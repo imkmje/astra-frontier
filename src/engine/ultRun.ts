@@ -16,6 +16,16 @@ import { startGenesis, stepGenesis } from './exmachina';
 import { startLastScales, stepLastScales } from './aurea';
 import { readVerdict } from './verdict';
 import { startRequiem, stepRequiem } from './tempo';
+import { startAllIn, stepAllIn } from './cards';
+import { startPeak, stepPeak } from './vents';
+import { startNight, stepNight } from './dreams';
+import { startHours, stepHours } from './sundial';
+import { startFalls, stepFalls } from './weight';
+import { startRollCall, stepRollCall } from './medal';
+import { startParade, stepParade } from './pilgrim';
+import { startLowSky, stepLowSky } from './aurora';
+import { startReplySky, stepReplySky } from './flock';
+import { startPole, stepPole } from './stars';
 import { startSupernova, stepSupernova } from './forge';
 import { startWorlds, stepWorlds } from './janu';
 import { startWall, stepWall } from './avalanche';
@@ -65,6 +75,16 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     return true;
   }
   if (sp.kind === 'requiem') { startRequiem(s, sp, who); return true; }
+  if (sp.kind === 'replySky') { startReplySky(s, sp, pos, who); return true; }
+  if (sp.kind === 'lowSky') { startLowSky(s, sp, pos, who); return true; }
+  if (sp.kind === 'endlessParade') { startParade(s, sp, pos, who); return true; }
+  if (sp.kind === 'rollCall') { startRollCall(s, sp, pos, who); return true; }
+  if (sp.kind === 'threeFalls') { startFalls(s, sp, pos, who); return true; }
+  if (sp.kind === 'twelveNoons') { startHours(s, sp, pos, who); return true; }
+  if (sp.kind === 'longNight') { startNight(s, sp, pos, who); return true; }
+  if (sp.kind === 'wokenPeak') { startPeak(s, sp, pos, who); return true; }
+  if (sp.kind === 'poleStar') { startPole(s, sp, who); return true; }
+  if (sp.kind === 'allIn') { startAllIn(s, ctx, sp, who); return true; }
   if (sp.kind === 'supernova') { startSupernova(s, sp, who); return true; }
   if (sp.kind === 'twoWorlds') { startWorlds(s, sp, who); return true; }
   if (sp.kind === 'avalancheWall') { startWall(s, ctx, sp, pos, who); return true; }
@@ -499,6 +519,16 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
   if (r.kind === 'lastScales') return stepLastScales(s, ctx, r);
   if (r.kind === 'requiem') return stepRequiem(s, ctx, r);
+  if (r.kind === 'replySky') return stepReplySky(s, ctx, r);
+  if (r.kind === 'lowSky') return stepLowSky(s, ctx, r);
+  if (r.kind === 'endlessParade') return stepParade(s, ctx, r);
+  if (r.kind === 'rollCall') return stepRollCall(s, r);
+  if (r.kind === 'threeFalls') return stepFalls(s, ctx, r);
+  if (r.kind === 'twelveNoons') return stepHours(s, ctx, r);
+  if (r.kind === 'longNight') return stepNight(s, ctx, r);
+  if (r.kind === 'wokenPeak') return stepPeak(s, ctx, r);
+  if (r.kind === 'poleStar') return stepPole(s, ctx, r);
+  if (r.kind === 'allIn') return stepAllIn(s, ctx, r);
   if (r.kind === 'supernova') return stepSupernova(s, ctx, r);
   if (r.kind === 'twoWorlds') return stepWorlds(s, ctx, r);
   if (r.kind === 'avalancheWall') return stepWall(s, ctx, r);

@@ -16,6 +16,7 @@ import { S } from '../terrain3d';
 import { Sprites, softDot, hash, smooth, disposeTex } from './kitB';
 import { Clock, Sparks } from './sparks';
 import { thinRing } from './fKit';
+import { Pool } from './skillProps';
 import { snowTex } from '../puffs';
 import { ballRadius, wallFront } from '../../engine/avalanche';
 
@@ -34,6 +35,13 @@ const SHOW = 0.9;
 const VIS = 0.62;
 
 type WallRun = Extract<UltRun, { kind: 'avalancheWall' }>;
+
+/** 바람에 쌓인 눈 둔덕: 한쪽은 완만하고 다른 쪽은 처마처럼 가파르다. 바닥 y=0, 높이 1 */
+function moundGeo(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + 0.45 * y * y + (x < 0 ? x * 0.35 : 0), y * (0.88 + 0.12 * Math.sin(z * 5 + x * 3)), z * (1 - 0.18 * Math.max(0, x))); }
+  g.computeVertexNormals(); return g;
+}
 
 export function makeGridaUlt(): UltVfx {
   const group = new THREE.Group();
@@ -60,7 +68,8 @@ export function makeGridaUlt(): UltVfx {
   const clouds2 = new Sprites(160, puff2, false, false, 7);
   const glows = new Sprites(80, dot, false, true, 8);
   const sparks = new Sparks(900, dot, true);
-  group.add(balls, frost.mesh, rings.mesh, clouds.mesh, clouds2.mesh, glows.mesh, sparks.mesh);
+  const mounds = new Pool(moundGeo(), new THREE.MeshStandardMaterial({ color: 0x9fb2cc, roughness: 1 }), 90);
+  group.add(mounds.mesh, balls, frost.mesh, rings.mesh, clouds.mesh, clouds2.mesh, glows.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -85,6 +94,7 @@ export function makeGridaUlt(): UltVfx {
         return;
       }
       group.visible = true;
+      mounds.begin();
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.begin(ctx.camera);
 
       // ── 눈덩이 ──
@@ -149,6 +159,14 @@ export function makeGridaUlt(): UltVfx {
         const fx = e.effect as Extract<typeof e.effect, { kind: 'snowDrift' }>;
         const x = e.pos.x * S, z = e.pos.y * S, g = ctx.ground(x, z), R = fx.radius * S;
         rings.add(x, g + 0.15, z, R * 2, SNOW, 0.5, t * 0.2);
+        // 5.111 쌓인 눈: 바람 받는 쪽이 완만한 둔덕이 솟았다가 끝나면 꺼진다
+        {
+          const up = smooth(Math.min(1, e.elapsed / 0.8)) * smooth(Math.min(1, Math.max(0, (fx.duration - e.elapsed) / 1))), n = Math.max(10, Math.min(40, Math.round(R * 1.7)));
+          for (let i = 0; i < n; i++) {
+            const a = i * 2.39996 + e.id, o = R * 0.93 * Math.sqrt((i + 0.6) / n), bx = x + Math.cos(a) * o, bz = z + Math.sin(a) * o, w = 1.0 + 1.5 * hash(i, 4);
+            mounds.put(bx, ctx.ground(bx, bz) - 0.15, bz, w * 1.15 * up, w * (0.4 + 0.35 * hash(i, 9)) * up, w * 0.8 * up, 0, 0.5 + (hash(i, 7) - 0.5) * 0.8, 0);
+          }
+        }
         frost.add(x, g + 0.08, z, R * 2.1, FROST, 0.3);
         if (e.sourceSkillId === 'gd_mound') {
           // 그리다 「눈 둔덕」 교리: 가장자리에 낮게 쌓인 눈 둔덕 (무너지기 직전 옅어진다)
@@ -209,12 +227,13 @@ export function makeGridaUlt(): UltVfx {
         else if (age < 6) vfx.kick = Math.max(vfx.kick, 0.08);
       }
 
+      mounds.end();
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.dispose();
-      sparks.dispose();
+      sparks.dispose(); mounds.dispose();
       ballGeo.dispose(); ballMat.dispose(); balls.dispose();
       disposeTex(ring, dot, puff, puff2);
     },

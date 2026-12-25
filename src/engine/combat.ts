@@ -11,8 +11,13 @@ import { januFall } from './janu';
 import { twinShare } from './januDoc';
 import { loopCatch, orrShatter } from './orrDoc';
 import { ionCutKill } from './ionDoc';
+import { auroraMul } from './aurora';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
+import { fieldKill, nameCalled, standFast } from './medal';
 import { behindMul, eleventhCatch, wallBetween, wallBlocks, wallTook } from './bulkhead';
+import { slotSpin, wagerOnKill } from './cards';
+import { dreamBonus, dreamStruck } from './dreams';
+import { sunBonus } from './sundial';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
@@ -139,6 +144,12 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
   // 5.21 잠식 (에반): 10겹 가득 찬 적은 누구에게 맞든 더 아프게 맞는다
   if (u.corrode) dmg *= corrodeMul(s, u);
+  // 5.105 볕살 사수 (메리디아): 볕에 든 적을 더 아프게 친다
+  if (s.dialOn && u.side === 'enemy' && attackerUid !== null && attackerUid >= 0) dmg *= sunBonus(s, attackerUid, u);
+  // 5.109 오로라 (이바르): 장막을 지나는 공격은 내 것이면 세지고 적의 것이면 약해진다
+  if (s.curtains && attackerUid !== null && attackerUid >= 0) dmg *= auroraMul(s, u, attackerUid);
+  // 5.104 실 잣는 이 (레테): 잠든 적을 더 아프게 친다
+  if (u.dream && attackerUid !== null && attackerUid >= 0) dmg *= dreamBonus(s, attackerUid);
   // 5.31 판결 기입 (카논): 판결이 기입된 적은 누구에게 맞든 더 아프게 맞는다
   if (s.verdicts) dmg *= verdictMul(s, u);
   // 5.46 도시의 빛: 켠 거울탑만큼 적이 더 아프게 맞는다
@@ -222,6 +233,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp - dmg <= 0 && u.twin && s.januOn && januFall(s, u)) return;
   // 5.33 태양핵 (포르낙스 9단계 이상): 한 번 다시 일어선다
   if (u.hp - dmg <= 0 && (u.forgeTier ?? 0) > 0 && !u.forgeRevived && forgeCore(s, u)) return;
+  // 5.107 마지막 점호 · 전원 차렷 (하겐): 한 번은 버틴다
+  if (u.hp - dmg <= 0 && (u.rank || u.rollCall !== undefined) && standFast(s, u)) return;
   // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 그 자리에서 다시 일어선다
   if (u.hp - dmg <= 0 && u.stats.revive && !u.revived) {
     u.revived = true;
@@ -235,6 +248,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   }
   // 5.15 천칭 (아우레아): 실제로 깎인 양(보호막 포함)을 접시에 올린다
   if (s.scalesOn) scalesFeed(s, u, absorbed + Math.min(dmg, u.hp), attackerUid);
+  if (u.dream) dreamStruck(s, ctx, u, dmg); // 5.104 잠든 적: 깨울지 보고, 이어진 꿈으로 다른 적에게
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
@@ -276,7 +290,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u), unitById.get(u.defId));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (u.wager) wagerOnKill(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); if (s.loadout.doctrineId === 'hg_docField') fieldKill(s, u); } else if (u.rank) nameCalled(s, u);
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   if (u.side === 'enemy' && s.loadout.mainCommanderId === 'kshir') chainKill(s, u); // 크쉬르 「연이은 사냥」 교리
   if (u.defId === 'odr_mouth') mouthFall(s, ctx, u); // 오드라 「굴 요새」 교리: 부서진 입구 둘레 땅이 꺼진다
@@ -689,7 +703,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 5.32 강박 (토니카): 강박이 걸린 공격은 더 세고, 토니카 병력은 강박 공격 모양이 달라진다
   const acc = u.accent !== undefined ? takeAccent(u) : 1;
   const strong = acc !== 1;
-  const hitMul = (amb?.mul ?? 1) * acc * (u.icFirst ? takeFirstShot(u) : 1); // 아이언클레드 「급속 전개」: 펴고 난 첫 탄
+  const hitMul = (amb?.mul ?? 1) * acc * (def.jackpot ? slotSpin(s, u, def.jackpot) : 1) * (u.icFirst ? takeFirstShot(u) : 1); // 아이언클레드 「급속 전개」: 펴고 난 첫 탄
   const tp = def.tempo;
   if (tp?.kind === 'drum') u.drumUntil = undefined;
   if (strong && tp?.kind === 'sweep' && pj.cleave) {

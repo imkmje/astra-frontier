@@ -841,9 +841,9 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
 function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): void {
   const fx = e.effect;
   if (fx.kind !== 'beam' || e.fromUid !== undefined) return; // 4.45 몸에서 나가는 광선은 3D 연출만 (가슴 높이)
-  // 4.75.1 불·물·얼음·균열 같은 광선은 3D 연출이 제 모양을 그린다. 바닥 레이저 띠는 기계(레이저) 계열에만
+  // 5.111 계열이 있는 광선은 모두 3D 연출이 제 모양을 그린다. 바닥 띠는 계열을 모르는 광선에만 (기계 계열까지 칠해 기총 소사·궤도 레이저가 흰 띠에 묻혔다)
   const look = lookOf(e.sourceSkillId);
-  if (fx.wave || (look && look !== 'tech')) return;
+  if (fx.wave || look) return;
   const fade = Math.min(1, (fx.duration - e.elapsed) / 0.3, e.elapsed / 0.12 + 0.3);
   const fl = (0.8 + 0.2 * Math.sin(F.t * 90 + e.id)) * fade;
   const col = sideColor(e.side) === F.player ? '#8ff1ff' : '#ff9a7a';

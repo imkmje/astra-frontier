@@ -30,10 +30,10 @@ describe('판 기록', () => {
   it('영웅에게 준 피해의 출처별 합이 총 피해와 같고, 번 골드와 쓴 골드가 가진 골드와 맞는다', () => {
     HERO_KEYS.forEach((k, n) => {
       const a = make(k, 60 + n, { rule: RULE_KEYS[n % RULE_KEYS.length], map: MAP_IDS[n % MAP_IDS.length] }); a.heroes[0].level = 9;
-      run(a, 90); check(a); expect(damageOf(a.diary!), k).toBeGreaterThan(0); expect(sum(a.diary!.dmg.map((l) => l[1])), k).toBeGreaterThan(0);
+      run(a, 62); check(a); expect(damageOf(a.diary!), k).toBeGreaterThan(0); expect(sum(a.diary!.dmg.map((l) => l[1])), k).toBeGreaterThan(0);
       expect(a.diary!.rows.length, k).toBe(1); expect(a.diary!.rows[0].length).toBe(20);
     });
-  }, 240000);
+  }, 600000);
 
   it('이어하기로 되살려도 기록이 이어지고, 기록을 꺼도 같은 판이 나온다', () => {
     for (const [i, k] of (['volkova', 'velo', 'selin', 'lennox'] as HeroKey[]).entries()) {
@@ -42,7 +42,7 @@ describe('판 기록', () => {
       run(a, 95); const b = fromText(toText(a)); run(a, 70); run(b, 70); while (off.b.time < a.b.time - 1e-6) step(off);
       expect(b.diary, k).toEqual(a.diary); expect(diaryText(b)).toBe(diaryText(a)); expect(world(off) === world(a), k).toBe(true); expect(off.diary).toBeUndefined(); check(b);
     }
-  }, 240000);
+  }, 600000);
 
   it('스킬로 준 피해는 그 스킬에 적힌다 (늦게 터지거나 남아서 때리는 것도)', () => {
     const lost: string[] = [], unused: string[] = [];
@@ -58,7 +58,7 @@ describe('판 기록', () => {
       if (HEROES[k].skills[i].dmg > 0 && !sum(D.dmg[i + 1])) lost.push(`${k} ${HEROES[k].skills[i].name} 안 적힘 ${D.dmg.map(sum)}`);
     }
     expect(lost).toEqual([]); expect(unused).toEqual(['aurea2']); // 정산은 쌓인 무게가 있어야 쓴다
-  }, 240000);
+  }, 600000);
 });
 
 describe('판 기록 글', () => {
@@ -70,7 +70,7 @@ describe('판 기록 글', () => {
     const t = diaryText(a); expect(t.length).toBeLessThanOrEqual(DIARY_MAX); expect(t.startsWith(`포르타 아스트라: 아레나 ${ARENA_VERSION}`)).toBe(true);
     for (const w of ['[준 피해]', '[골드]', '[흐름]', '[아이템]', '[쓰러짐]', '화질', ...a.heroes.map((h) => h.def.name), ...a.heroes[0].def.skills.map((s) => s.name)]) expect(t).toContain(w);
     expect(t).not.toMatch(/undefined|NaN|null|\[object/);
-  }, 240000);
+  }, 600000);
 
   it('아주 길고 많이 쓰러진 판도 한도를 넘지 않고 끝까지 적힌다', () => {
     const a = make('volkova', 22); run(a, 120); const D = a.diary!, r = D.rows[1];

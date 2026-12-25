@@ -377,6 +377,13 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 5.52 차량: 바퀴 둘레의 1/3(2πr÷3), 무한궤도는 판 한 칸
   en_raider: 1.047, un_tanker: 1.089, un_howitzer: 0.42, ug_lancer: 0.42, en_escortCar: 0.67, en_cargoCar: 0.67, en_turretCar: 0.67, cv_hauler: 1.173, cv_evac: 0.88,
   ska_lance: 0.42, bor_mortar: 0.42, mrg_mobileBattery: 0.42, en_rammer: 0.42, mag_coil: 1.0, brn_mortar: 1.1, lc_signal: 0.97, ug_hammer: 0.42, ug_hawkeye: 0.42, un_bridgehead: 0.77, en_archon: 1.74, en_spear: 1.2, en_obelisk: 0.97, mrg_sapper: 1.1,
+  vn_warden: 0.68, vn_harpooner: 0.78, vn_colossus: 0.72,   // 5.103 벨켄
+  iv_warden: 0.839, iv_signal: 1.2, iv_beacon: 1.885,   // 5.109 이바르 (보폭 ÷ 딛는 비율 · 바퀴는 한 바퀴)
+  nb_porter: 0.806, nb_blower: 1.167,   // 5.110 누비 (보폭 ÷ 딛는 비율)
+  wa_companion: 0.767, wa_bellman: 0.733, wa_shrine: 0.833,   // 5.108 비아토르 (보폭 ÷ 딛는 비율)
+  rl_orrery: 4.5, md_needle: 5, nd_spire: 5,   // 떠다니는 큰 병력: 눈으로 맞춘 값 (고리·돌조각이 1~2초에 한 바퀴)
+  hg_recruit: 1.1, hg_drill: 1.048, hg_carrier: 0.67,   // 5.107 하겐 (보폭 ÷ 딛는 비율)
+  rk_bouncer: 0.839, rk_dealer: 1.0, rk_slot: 0.77,   // 5.101 리코 (보폭 ÷ 딛는 비율)
   mta_hero: 1.16, mta_deckhand: 1.2, mta_welder: 1.03, mta_rivet: 1.06, mta_loader: 1.3,   // 5.84 마르타 (보폭 ÷ 딛는 비율)
   tr_hero: 1.35, tr_slinger: 1.2, tr_shield: 1.06, tr_beast: 1.32,
   kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)

@@ -120,6 +120,16 @@ export const LIVERIES: Record<string, Livery> = {
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
   canon: { id: 'canon', hull: 0xf4f1ea, dark: 0x3a3e4a, accent: 0xf2d27a },      // 율법 서기관: 흰 도자기, 금 인장빛
+  nubi: { id: 'nubi', hull: 0x2f6f66, dark: 0x173c3a, accent: 0xffb59a },      // 홀씨 배달부: 짙은 청록 우편복, 살굿빛 홀씨
+  ivar: { id: 'ivar', hull: 0xe9f0f5, dark: 0x24405a, accent: 0x7ff0c4 },      // 극야의 등대수: 눈빛 판금 · 남색 외투, 초록 등불
+  viator: { id: 'viator', hull: 0xf2efe8, dark: 0x74392a, accent: 0xffd08a },      // 순례 인도자: 흰 도자기 · 황토빛 망토, 등불
+  hagen: { id: 'hagen', hull: 0x5d6349, dark: 0x22262a, accent: 0xffc25a },      // 이름을 외우는 교관: 빛바랜 국방색 · 황동
+  nadir: { id: 'nadir', hull: 0x3b4560, dark: 0x0d1018, accent: 0x7fe9ff },      // 거꾸로 걷는 이: 검은 추 · 푸른 잿빛 돌, 청록 솔기
+  meridia: { id: 'meridia', hull: 0xd9cdb4, dark: 0x3a3026, accent: 0xffd27a },      // 해시계지기: 흰 석회석 · 놋쇠 눈금, 정오 볕
+  lethe: { id: 'lethe', hull: 0x9aa0b4, dark: 0x2a2e3e, accent: 0xb8c4ff },          // 꿈지기: 바랜 홑이불빛 · 밤하늘 남색, 달빛
+  velken: { id: 'velken', hull: 0x4a4440, dark: 0x241f1d, accent: 0xff8a3c },       // 화구지기: 검은 현무암 · 그을린 가죽, 용암빛
+  rael: { id: 'rael', hull: 0xf2efe8, dark: 0x24305c, accent: 0xc9d4ff },           // 별지기: 흰 도자기 · 남빛 밤하늘, 별빛
+  riko: { id: 'riko', hull: 0x5a2f2a, dark: 0x1e1614, accent: 0xffcf5a },           // 노름꾼: 바랜 붉은 천과 놋쇠, 금빛 등
   loco: { id: 'loco', hull: 0x4a4038, dark: 0x1e1c1a, accent: 0xff8a3a },           // 궤도 기관사: 그을린 철판, 화실 주황빛
   silla: { id: 'silla', hull: 0x1a191e, dark: 0x0a0a0c, accent: 0xf2ecdc },         // 신경 직조자: 검은 윤기 갑각, 진주빛 신경
   evan: { id: 'evan', hull: 0x3a3630, dark: 0x121110, accent: 0xe0a040 },           // 잠식된 소대장: 바랜 군복 위 검은 갑각, 호박 결정
@@ -407,7 +417,9 @@ export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): bool
 /** 5.36 문장을 붙이지 않는 사령관 병력 모델 (루엔의 식물: 꼭대기에 문장 판이 얹히면 잎·봉오리를 가린다) */
 const NO_EMBLEM = new Set(['ksh_maw', 'odr_spitter', 'odr_digger', 'odr_eggsac', 'arc_carrier', 'arc_mother', 'sel_broodmother', 'sel_behemoth', 'ves_queen', 'sl_webber', 'sl_cocoon', 'sl_weaver', 'ru_sprout', 'ru_bush', 'ru_tree',
   // 케흐트 거구: 문장이 머리 위에 떠서 얼굴을 가린다
-  'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall']);
+  'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall',
+  // 5.101~5.110 새 사령관의 큰 병력: 문장 판이 지붕·고리·송이 위에 떠 보인다
+  'rk_slot', 'rl_orrery', 'vn_colossus', 'lt_cradle', 'md_needle', 'nd_spire', 'wa_shrine', 'iv_beacon', 'nb_wagon']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */
@@ -945,7 +957,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
 /** 발자국이 좁고 키가 큰 몸은 너비에 맞추면 너무 커진다: 그림만 줄인다 (판정 크기는 그대로) */
-const SLENDER: Record<string, number> = { en_lastKnight: 0.52, cv_ember: 0.52, fp_orden: 0.52, fp_echo: 0.5, en_coldMote: 0.8 };
+const SLENDER: Record<string, number> = { en_lastKnight: 0.52, cv_ember: 0.52, fp_orden: 0.52, fp_echo: 0.5, en_coldMote: 0.8, wa_shrine: 0.68, nb_porter: 0.72 };
 /**
  * 걷는 병종의 보폭: 걸음 한 주기(왼발·오른발 한 번씩)에 몸이 나아가는 거리(모델 단위).
  * 화면 배율로 나눠 걸음 빠르기를 정하므로, 디딘 발이 땅에서 미끄러지지 않는다.
@@ -961,6 +973,10 @@ const IDLE_FRAME = 120;
 const DIVE_FRAME = 140;
 const DIVE_UNITS = new Set(['hlv_hero', 'exm_hero']);
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
+/** 5.108.1 떠서 가는 보병: 땅을 딛지 않으니 1초에 한 번쯤 느리게 일렁인다 (사람 걸음 값을 쓰면 1초에 네 번 떨린다) */
+const FLOAT_STRIDE = 5;
+/** 자세 한 바퀴에 나아가는 거리 (없으면 걷는 자세가 없는 병력) */
+export const strideOf = (kind: ModelKind, def: UnitDef): number | undefined => KNIGHT_STRIDE[def.id] ?? (kind === 'soldier' && def.visual.locomotion === 'hover' ? FLOAT_STRIDE : WALK_STRIDE[kind]);
 /** 4.67 공격 단계 경계 (준비·치기는 짧고 거두기는 길게) */
 const ATK_EDGES = [0.1, 0.2, 0.32, 0.5, 0.72];
 /** 4.79 자세 섞기: 끄려면 주소 뒤에 ?noblend. 동작이 바뀔 때 넘어가는 시간(초) */
@@ -1159,7 +1175,7 @@ export class UnitLayer {
   private framesFor(kind: ModelKind, def: UnitDef, l: { variant: Variant; livery: Livery; sig: string }): number[] {
     const fr = [-1];
     if (!unitLook.frontier) return fr;
-    if (KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind]) for (let i = 0; i < F.WALK_FRAMES; i++) fr.push(i);
+    if (strideOf(kind, def)) for (let i = 0; i < F.WALK_FRAMES; i++) fr.push(i);
     const gen = genMotionOf(kind, def.id);
     // 5.14: 공격 동작을 받는 보행 기계는 쏘기 한 장 대신 세 장 (아래)
     if (SWING_UNITS.has(def.id) || (gen !== 2 && mechFor(kind, l.variant, l.livery, l.sig))) fr.push(SHOOT_FRAME);
@@ -1337,7 +1353,7 @@ export class UnitLayer {
         return base + i;
       }
     }
-    const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];
+    const stride = strideOf(kind, def);
     if (!unitLook.frontier || !stride) return -1;
     // 5.14 움직임 1차: 쏜 순간(반동이 새로 튄 때)을 걸을 때도 적어 두고, 서 있으면 공격 동작을 보인다
     const gen = genMotionOf(kind, def.id);
@@ -1463,6 +1479,11 @@ export class UnitLayer {
       }
       // 4.77 어퍼컷: 맞은 적이 0.45초 동안 살짝 떠올랐다 떨어진다 (자리는 그대로)
       if (u.popAt !== undefined && now - u.popAt < 0.45 && now >= u.popAt) lift += Math.sin(((now - u.popAt) / 0.45) * Math.PI) * 1.6;
+      // 5.106 나디르가 띄운 적: 천천히 떠올라 흔들리다가 끝에 뚝 떨어진다
+      if (u.lofted) {
+        const up = Math.min(1, Math.max(0, (now - u.lofted.from) / 0.5)), dn = Math.min(1, Math.max(0, (u.lofted.until - now) / 0.2));
+        lift += (up * up * (3 - 2 * up)) * (1 - (1 - dn) ** 2) * (3.4 + Math.sin(now * 2.3 + u.uid) * 0.3);
+      }
       // 4.51 비행 포격: 0.6초 동안 높이 떠올랐다가 끝날 때 내려온다
       if (u.skyFrom !== undefined && u.skyUntil !== undefined && now < u.skyUntil + 0.6) {
         const up = Math.min(1, (now - u.skyFrom) / 0.6), down = Math.min(1, Math.max(0, (u.skyUntil + 0.6 - now) / 0.6));

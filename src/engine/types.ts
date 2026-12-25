@@ -339,6 +339,28 @@ export interface UnitDef {
   /** 5.32 토니카 박자 공격: 강박(그 마디 첫 박)이 걸린 공격만 달라진다.
    *  wave = 음파가 일직선으로 꿰뚫어 pierce 기까지(폭 width) · sweep = 앞쪽 반원(반지름 radius, 좌우 arc 도) 휩쓸기 · drum = 강박에만 친다 */
   tempo?: { kind: 'wave'; pierce: number; width: number } | { kind: 'sweep'; radius: number; arc: number } | { kind: 'drum' };
+  /** 5.109 썰매 등대 (이바르): 둘레 radius 의 아군 사거리 +range */
+  lampAura?: { radius: number; range: number };
+  /** 5.108 걷는 사당 (비아토르): 둘레 radius 의 아군이 1초마다 최대 체력의 heal 을 되찾는다 */
+  shrineAura?: { radius: number; heal: number };
+  /** 5.107 교관 장갑차 (하겐): 둘레 radius 의 아군 공격 속도 +haste */
+  drillAura?: { radius: number; haste: number };
+  /** 5.106 거꾸로 선 탑 (나디르): 둘레 radius 의 적이 slow 만큼 느려진다 */
+  gravAura?: { radius: number; slow: number };
+  /** 5.105 볕살 사수 (메리디아): 볕에 든 적에게 주는 피해 +sunBonus */
+  sunBonus?: number;
+  /** 5.105 떠도는 해바늘 (메리디아): 둘레 radius 의 적에게 초당 dps. 이 둘레도 볕으로 친다 */
+  sunGlow?: { radius: number; dps: number };
+  /** 5.104 실 잣는 이 (레테): 잠든 적에게 주는 피해 +dreamBonus */
+  dreamBonus?: number;
+  /** 5.104 요람지기 (레테): every 초마다 radius 안의 깬 적 하나를 sleep 초 재운다 */
+  cradle?: { radius: number; every: number; sleep: number };
+  /** 5.103 현무암 거수 (벨켄): 화구 곁에서 공격 속도 +ventHaste */
+  ventHaste?: number;
+  /** 5.102 천구의 (라엘): 별자리 안에서 공격 속도 +starHaste */
+  starHaste?: number;
+  /** 5.101 당첨 전차 (리코): 쏠 때마다 chance 확률로 피해 mul 배, 자재 +alloy */
+  jackpot?: { chance: number; mul: number; alloy: number };
   /** 5.33 모루 수호자 (포르낙스): 받는 피해 -reduce, 곁(radius) 같은 편 병력이 받는 피해의 share 를 대신 받는다 */
   anvilGuard?: { radius: number; share: number; reduce: number };
   /** 5.34 야누 쌍둥이 병력: 짝(twin) 병종과 이 병종의 층(light = 빛의 층, 앞에 선 몸 · shade = 그늘의 층, 숨은 몸). taken = 이 몸이 받는 피해 -비율 */
@@ -509,6 +531,64 @@ export type Effect =
   | { kind: 'round'; delay: number; power: number }
   /** 5.33 담금질 (포르낙스): duration 초 동안 반지름 안 내 병력의 받는 피해 -reduce. 끝날 때 안의 적에게 damage */
   | { kind: 'quench'; radius: number; duration: number; reduce: number; damage: number }
+  /** 5.110 씨앗 소포 (누비): 떨어져 damage, 그 자리에 싹이 duration 초 (초당 dps, 느려짐 slow) */
+  | { kind: 'podDrop'; radius: number; damage: number; duration: number; dps: number; slow: number }
+  /** 5.110 순풍 (누비): 아군 이동 +speed · 공격 속도 +haste, 홀씨 떼는 두 배로 모은다 */
+  | { kind: 'tailwind'; radius: number; speed: number; haste: number; duration: number }
+  /** 5.110 재채기 가루 (누비): every 초마다 times 번, 그때마다 stun 초 멈춤과 damage */
+  | { kind: 'sneeze'; radius: number; times: number; every: number; stun: number; damage: number }
+  /** 5.109 고드름 (이바르): count 개가 차례로 떨어진다. 하나의 둘레는 radius 의 절반 */
+  | { kind: 'icicleFall'; radius: number; damage: number; count: number; freeze: number }
+  /** 5.109 하얀 밤 (이바르): 안의 적은 사거리 -range, 공격 간격 +slow */
+  | { kind: 'whiteNight'; radius: number; duration: number; range: number; slow: number }
+  /** 5.109 뜨거운 찻주전자 (이바르): 최대 체력의 heal 회복, 느려짐·멈춤이 풀리고 공격 속도 +haste */
+  | { kind: 'hotKettle'; radius: number; heal: number; haste: number; duration: number }
+  /** 5.108 지팡이 내리치기 (비아토르) */
+  | { kind: 'staffFall'; radius: number; damage: number; stun: number }
+  /** 5.108 샘물 (비아토르): duration 동안 초당 최대 체력의 heal, 받는 피해 -guard */
+  | { kind: 'spring'; radius: number; duration: number; heal: number; guard: number }
+  /** 5.108 앞장서는 빛 (비아토르): 아군 이동 +speed, 공격 속도 +haste, 비아토르의 병력은 걸음 +steps */
+  | { kind: 'leadLight'; radius: number; speed: number; haste: number; steps: number; duration: number }
+  /** 5.107 구령 (하겐): 아군 이동 +move, 공격 속도 +haste */
+  | { kind: 'drillOrder'; radius: number; move: number; haste: number; duration: number }
+  /** 5.107 집중 사격 (하겐): damage + perRank × 싸우는 병사들의 계급 합 */
+  | { kind: 'volleyFire'; radius: number; damage: number; perRank: number }
+  /** 5.107 응급 처치 (하겐): 최대 체력의 heal, 진급한 병사는 두 배 */
+  | { kind: 'fieldKit'; radius: number; heal: number }
+  /** 5.106 짓누르기 (나디르): radius 에 damage, duration 초 동안 slow 만큼 느려진다. 뜬 적에게는 더 아프다 */
+  | { kind: 'gravPress'; radius: number; damage: number; slow: number; duration: number }
+  /** 5.106 한데 모으기 (나디르): duration 초 동안 가운데로 끌어당긴다 */
+  | { kind: 'gravPull'; radius: number; damage: number; duration: number }
+  /** 5.106 가벼운 몸 (나디르): 아군 이동 +move, 받는 피해 -guard */
+  | { kind: 'gravLight'; radius: number; move: number; guard: number; duration: number }
+  /** 5.105 한낮 (메리디아): radius 에 damage, 볕에 든 적은 inLight 배 */
+  | { kind: 'noonFlare'; radius: number; damage: number; inLight: number }
+  /** 5.105 태엽 감기 (메리디아): duration 초 동안 볕이 mul 배로 돈다 */
+  | { kind: 'windDial'; mul: number; duration: number }
+  /** 5.105 차양 (메리디아): 아군 회복 heal, duration 초 동안 받는 피해 -guard */
+  | { kind: 'awning'; radius: number; heal: number; guard: number; duration: number }
+  /** 5.104 속삭임 (레테): radius 에 damage, 곧바로 sleep 초 재운다 */
+  | { kind: 'whisper'; radius: number; damage: number; sleep: number }
+  /** 5.104 꿈 찢기 (레테): 잠든 적 모두에게 damage (깨지 않는다) */
+  | { kind: 'tearDreams'; damage: number }
+  /** 5.104 단잠 (레테): radius 안의 아군이 최대 체력의 heal + 잠든 적 하나마다 perDream(maxDreams 기까지) 만큼 회복 */
+  | { kind: 'sweetRest'; radius: number; heal: number; perDream: number; maxDreams: number }
+  /** 5.103 압력 돋우기 (벨켄): 튼 화구 모두의 압력 +amount */
+  | { kind: 'ventStoke'; amount: number }
+  /** 5.103 더운 김 (벨켄): 화구마다 radius 안의 아군이 최대 체력의 heal 만큼 회복, duration 초 동안 받는 피해 -guard */
+  | { kind: 'warmSteam'; radius: number; heal: number; guard: number; duration: number }
+  /** 5.102 별똥별 (라엘): delay 초 뒤 반지름 안 적에게 damage. 별자리 안에 떨어지면 × (1 + inStar) */
+  | { kind: 'skyFall'; radius: number; damage: number; delay: number; inStar: number }
+  /** 5.102 별빛 내리기 (라엘): 별자리 안(이어지지 않았으면 별마다 radius)의 아군이 최대 체력의 heal 만큼 회복, 적은 duration 초 동안 이동 -slow */
+  | { kind: 'starShower'; radius: number; heal: number; slow: number; duration: number }
+  /** 5.102 별자리 옮기기 (라엘): 떠 있는 별 모두가 모양 그대로 누른 곳으로, 별마다 extend 초 더 산다 */
+  | { kind: 'starMove'; extend: number }
+  /** 5.101 밑장 빼기 (리코): 겹치지 않는 패 count 장 */
+  | { kind: 'cardSlip'; count: number }
+  /** 5.101 주사위 폭탄 (리코): 주사위 dice 개가 delay 초 뒤 떨어져 저마다 반지름 안 적에게 눈 × perPip. 눈이 모두 같으면 × allSame. spread: 흩어지는 거리 */
+  | { kind: 'diceThrow'; radius: number; dice: number; perPip: number; allSame: number; spread: number; delay: number }
+  /** 5.101 판돈 걸기 (리코): 반지름 안 적이 duration 초 동안 받는 피해 +taken, 그동안 쓰러지면 자재 +alloy (중장갑 두 배, 보스 여덟 배) */
+  | { kind: 'wager'; radius: number; duration: number; taken: number; alloy: number }
   /** 5.33 별똥 망치 (포르낙스): delay 초 뒤 반지름 안 적에게 damage. 이것으로 쓰러진 적은 별 조각을 곱절로 떨군다 */
   | { kind: 'starHammer'; radius: number; damage: number; delay: number }
   /** 5.33 불씨 나누기 (포르낙스): 누른 곳 곁(pick)의 벼린 병력 하나를 골라, 그 곁(radius)의 내 병력이 duration 초 동안 그 단계의 절반(내림)만큼 벼림 단계를 더 얻는다 */
@@ -671,6 +751,29 @@ export type UltRun =
   | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
       /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
       notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
+  /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
+  | { kind: 'replySky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; heal: number; burst: number }
+  /** 5.109 하늘이 내려앉는 밤 (이바르): 장막 여섯은 state.curtains 에 따로 있다 */
+  | { kind: 'lowSky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; burst: number; freeze: number }
+  /** 5.108 끝없는 행렬 (비아토르): (x,y) 에서 ang 쪽으로 length 만큼의 길 */
+  | { kind: 'endlessParade'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; length: number; start: number; until: number; next: number; dps: number; heal: number; hits: number }
+  /** 5.107 전원 차렷 (하겐): 끝날 때까지 그림만 본다 */
+  | { kind: 'rollCall'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number }
+  /** 5.106 세 번 뒤집히는 하늘 (나디르): rise 에 띄우고 next 에 떨어뜨리기를 falls 번 */
+  | { kind: 'threeFalls'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; rise: number; every: number; n: number; falls: number; reach: number; damage: number; last: number; bossMul: number }
+  /** 5.105 열두 번의 정오 (메리디아): every 초마다 한 시각씩 damage, 끝에 last */
+  | { kind: 'twelveNoons'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; every: number; hour: number; reach: number; damage: number; last: number; bossMul: number }
+  /** 5.104 아무도 깨지 않는 밤 (레테): until 까지 reach 안의 적이 잠들고, 끝나는 순간 dawn */
+  | { kind: 'longNight'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; reach: number; echo: number; damage: number; dawn: number; bossMul: number }
+  /** 5.103 깨어난 산 (벨켄): until 까지 (x, y) 의 화산이 interval 마다 reach 안의 적에게 용암덩이 하나 */
+  | { kind: 'wokenPeak'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; last: number; interval: number; reach: number; radius: number; damage: number; bossMul: number; n: number;
+      falling: Array<{ x: number; y: number; at: number; done: boolean }> }
+  /** 5.102 북극성 (라엘): until 까지 지도 전체가 별자리 안(power 배), interval 마다 별 하나가 적이 몰린 곳에 */
+  | { kind: 'poleStar'; who: 'player' | 'allyAI'; start: number; until: number; next: number; last: number; interval: number; radius: number; damage: number; bossMul: number; power: number;
+      falling: Array<{ x: number; y: number; at: number; done: boolean }> }
+  /** 5.101 올인 (리코): interval 마다 큰 주사위 하나를 적이 몰린 곳에 떨군다 (눈 × perPip, 보스 × bossMul) */
+  | { kind: 'allIn'; who: 'player' | 'allyAI'; start: number; until: number; left: number; next: number; interval: number; radius: number; perPip: number; bossMul: number;
+      falling: Array<{ x: number; y: number; n: number; at: number; done: boolean }> }
   /** 5.33 초신성 단조 (포르낙스): start~until 동안 내 병력 모두 벼림 단계 +tiers. 끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul) */
   | { kind: 'supernova'; who: 'player' | 'allyAI'; start: number; until: number; tiers: number; radius: number; perTier: number; bossMul: number;
       /** 터진 자리·단계·때 (그림 전용) */ burst?: { x: number; y: number; tier: number; at: number; uid: number } }
@@ -765,6 +868,26 @@ export type UltSpecial =
   /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
    *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
   | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
+  /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
+  | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
+  /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
+  | { kind: 'lowSky'; radius: number; duration: number; dps: number; burst: number; freeze: number; boost: number; guard: number }
+  /** 5.108 끝없는 행렬 (비아토르) */
+  | { kind: 'endlessParade'; length: number; duration: number; dps: number; heal: number }
+  /** 5.107 전원 차렷 (하겐) */
+  | { kind: 'rollCall'; duration: number; heal: number; attack: number; haste: number; guard: number }
+  /** 5.106 세 번 뒤집히는 하늘 (나디르) */
+  | { kind: 'threeFalls'; falls: number; every: number; reach: number; damage: number; last: number; bossMul: number }
+  /** 5.105 열두 번의 정오 (메리디아) */
+  | { kind: 'twelveNoons'; every: number; reach: number; damage: number; last: number; bossMul: number }
+  /** 5.104 아무도 깨지 않는 밤 (레테) */
+  | { kind: 'longNight'; duration: number; reach: number; echo: number; damage: number; dawn: number; bossMul: number }
+  /** 5.103 깨어난 산 (벨켄) */
+  | { kind: 'wokenPeak'; duration: number; interval: number; reach: number; radius: number; damage: number; bossMul: number }
+  /** 5.102 북극성 (라엘) */
+  | { kind: 'poleStar'; duration: number; power: number; interval: number; radius: number; damage: number; bossMul: number }
+  /** 5.101 올인 (리코): 여섯 패를 모두 여섯 장 세기로 duration 초 펴고, 주사위 dice 개가 interval 마다 떨어진다 */
+  | { kind: 'allIn'; duration: number; dice: number; interval: number; radius: number; perPip: number; bossMul: number }
   /** 5.33 초신성 단조 (포르낙스): duration 초 동안 내 병력 모두 벼림 단계 +tiers (강화만, 태양핵 부활은 빼고).
    *  끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul). 터진 병력은 살아남는다 */
   | { kind: 'supernova'; duration: number; tiers: number; radius: number; perTier: number; bossMul: number }
@@ -990,6 +1113,26 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
   /** 5.84 격벽 내리기 (마르타): 누른 곳에 폭 width 의 벽을 hold 초 세운다. 끝나거나 다시 누르면 push 만큼 밀고 나가 dmgMin~dmgMax 피해 · stun 초 멈춤 */
+  /** 5.110 홀씨 떼 (누비): 늘 떠 있는 떼 하나. 적 위에서 초당 dps 를 주며 capacity 까지 모으고, 아군 곁에서 초당 heal 을 푼다. 가득 찬 채로 불려 오면 최대 체력의 burstHeal 회복과 burstSec 초 공격력 +burstAttack */
+  | { type: 'sporeFlock'; maxDistance: number; speed: number; radius: number; dps: number; slow: number; capacity: number; heal: number; burstHeal: number; burstAttack: number; burstSec: number; name: string; description: string }
+  /** 5.109 오로라 드리우기 (이바르): 누른 곳에 길이 length 의 장막이 duration 초 선다. 지나는 내 편 공격 피해 +boost, 적 공격 피해 -guard. 건너는 적은 damage 피해를 받고 freeze 초 언다 */
+  | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
+  /** 5.108 순례길 (비아토르): 누른 곳(내 병력에게서 maxDistance 안)에 이정표가 서고 가장 가까운 병력 둘레 gather 의 무리가 걸어간다. 걷는 동안 이동 +speed, 받는 피해 -guard. 닿으면(arrive) heal. 걸음은 step 만큼 걸을 때마다 하나, maxSteps 까지, 하나마다 stepAttack·stepGuard. stay 는 무리가 닿은 뒤 이정표가 남는 시간 */
+  | { type: 'pilgrimage'; recharge: number; maxCharges: number; maxDistance: number; gather: number; speed: number; guard: number; arrive: number; heal: number; stay: number; step: number; maxSteps: number; stepAttack: number; stepGuard: number }
+  /** 5.107 훈장 수여 (하겐): 누른 자리 radius 안의 내 병사가 한 계급 오른다. 계급마다 attack·hp·guard, 오를 때 heal. 상사(3)는 aura 안의 전우 공격 속도 +haste */
+  | { type: 'medals'; recharge: number; maxCharges: number; radius: number; maxRank: number; attack: number; hp: number; guard: number; heal: number; aura: number; haste: number }
+  /** 5.106 들어 올리기 (나디르): radius 의 적을 hang 초 띄우고, 다시 누르면 reach 안으로 던진다. 피해 base + perMass × 무게(maxMass 까지) */
+  | { type: 'gravity'; recharge: number; maxCharges: number; maxDistance: number; radius: number; hang: number; reach: number; base: number; perMass: number; maxMass: number }
+  /** 5.105 해시계 (메리디아): recharge 초마다 볕 하나. 땅을 누르면 세우고, 안을 누르면 그쪽에 noon 초 멈춘다. half: 볕의 반각, turn: 한 바퀴 초, burn: 초당 피해 */
+  | { type: 'sundial'; recharge: number; maxCharges: number; maxDistance: number; reach: number; half: number; turn: number; burn: number; noon: number }
+  /** 5.104 자장가 (레테): recharge 초마다 하나(maxCharges 까지). 누른 자리 radius 에 song 초 흐르고, 안에 머문 적이 sleep 초 잠든다 */
+  | { type: 'lullaby'; recharge: number; maxCharges: number; maxDistance: number; radius: number; song: number; sleep: number }
+  /** 5.103 화구 트기 (벨켄): recharge 초마다 화구를 틀 힘 하나(maxCharges 까지). 화구 maxVents 개가 fillTime 초에 걸쳐 압력을 채우고, 누르면 radius 에 damage (압력만큼) */
+  | { type: 'vents'; recharge: number; maxCharges: number; maxVents: number; maxDistance: number; fillTime: number; radius: number; damage: number }
+  /** 5.102 별자리 잇기 (라엘): recharge 초마다 별 하나(maxCharges 까지). 별 maxStars 개가 life 초 떠 있고, 셋이 이어지면 안의 아군 공격 +attack · 받는 피해 -guard, 적은 초당 burn · 이동 -slow (크기에 따라 세기가 달라진다). 지는 별은 fallRadius 에 fallDamage */
+  | { type: 'stars'; recharge: number; maxCharges: number; maxStars: number; maxDistance: number; life: number; attack: number; guard: number; burn: number; slow: number; fallRadius: number; fallDamage: number }
+  /** 5.101 패 돌리기 (리코): deal 초마다 여섯 종류 패 가운데 한 장. 누르면 모두 편다 — 패마다 (편 장수 × 값). 같은 종류가 겹치면 깨진다(bustKeep 세기로라도 펴진다) */
+  | { type: 'hand'; deal: number; duration: number; attack: number; guard: number; haste: number; heal: number; coin: number; bomb: number; bombRadius: number; bustKeep: number }
   | { type: 'bulkhead'; recharge: number; maxDistance: number; width: number; hold: number; push: number; dmgMin: number; dmgMax: number; stun: number }
   | { type: 'echoStake'; stakeId: Id; recharge: number; maxDistance: number; maxStakes: number; radius: number; vuln: number }
   /** 5.16 틈 덫 (미로): 충전(recharge)이 차면 아군 곁(maxDistance)에 덫(trapId)을 놓는다 (maxTraps 개, 넘치면 가장 오래된 것이 닫힌다).
@@ -1576,6 +1719,48 @@ export interface MechanicState {
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
+  /** 5.110 홀씨 떼 (누비): 떼를 보낸 수 · 가득 배달한 수 */
+  flocksSent?: number;
+  deliveries?: number;
+  /** 5.109 오로라 드리우기 (이바르): 모아 둔 오로라 · 드리운 수 */
+  auroraCharges?: number;
+  aurorasHung?: number;
+  /** 5.108 순례길 (비아토르): 모아 둔 이정표 · 떠난 순례 수 · 서 있는 이정표 (ax,ay 는 무리가 떠난 자리) */
+  wayCharges?: number;
+  wayTrips?: number;
+  waystones?: Array<{ id: number; x: number; y: number; ax: number; ay: number; at: number; until: number; came: number; back: number; total: number }>;
+  /** 5.107 훈장 수여 (하겐): 모아 둔 훈장 · 준 훈장 수 · 지금까지 붙인 이름 수 */
+  medals?: number;
+  medalsGiven?: number;
+  medalNames?: number;
+  /** 5.106 들어 올리기 (나디르): 모아 둔 수 · 지금 띄워 둔 무리 · 던진 횟수 */
+  gravCharges?: number;
+  gravHeld?: { x: number; y: number; from: number; until: number; uids: number[] };
+  gravThrown?: number;
+  /** 5.105 해시계 (메리디아): 모아 둔 볕 · 세운 해시계 · 정오를 세운 수. swept: 지난 종 뒤로 돈 각, since: 지금 쪽을 비추기 시작한 때 */
+  dialCharges?: number;
+  dial?: { x: number; y: number; reach: number; half: number; ang: number; born: number; since: number; noonUntil: number; swept: number; windUntil: number; windMul: number };
+  dialNoons?: number;
+  /** 5.104 자장가 (레테): 모아 둔 수 · 흐르는 자장가 · 재운 수 */
+  songCharges?: number;
+  songs?: Array<{ x: number; y: number; r: number; from: number; until: number; sleep: number }>;
+  slept?: number;
+  /** 5.103 화구 (벨켄): 모아 둔 힘 · 튼 화구 · 남은 용암 · 터뜨린 횟수 */
+  ventCharges?: number;
+  vents?: VentState[];
+  lavaPools?: Array<{ x: number; y: number; r: number; until: number }>;
+  ventBursts?: number;
+  /** 5.102 별자리 (라엘): 모아 둔 별 · 떠 있는 별 · 마지막으로 이어진 때 · 이은 횟수 */
+  starCharges?: number;
+  stars?: SkyStar[];
+  starLinkAt?: number;
+  starLinks?: number;
+  /** 5.101 패 돌리기 (리코): 쥔 패 · 마지막으로 받은 때 · 깨진 때와 그 패 · 한 번에 편 가장 많은 장수 */
+  hand?: CardKind[];
+  dealtAt?: number;
+  bustAt?: number;
+  bustCard?: CardKind;
+  handBest?: number;
   /** 5.32 박자 (토니카): 지금 악장 · 포르티시모 충전(0~1) · 남은 포르티시모 박 · 마지막으로 친 박 번호와 때(그림·단추용) */
   tempoMove?: 'allegro' | 'adagio';
   tempoFf?: number;
@@ -2016,6 +2201,25 @@ export interface UnitState {
   };
   /** 5.16 어지러움 (미로): 이 시각까지 움직이지도 쏘지도 못한다 (굴절 사수가 더 세게 친다) */
   dazedUntil?: number;
+  /** 5.108 비아토르의 병력: 쌓은 걸음 · 다음 걸음까지 걸은 거리 · 마지막으로 움직인 때 */
+  steps?: { n: number; walked: number; restAt: number };
+  /** 5.108 순례 중: 향하는 이정표와 설 자리 */
+  march?: { id: number; at: number; x: number; y: number };
+  /** 5.107 하겐이 진급시킨 병사: 계급(1 상병·2 하사·3 상사)과 이름 · 마지막 점호로 버텼는지 */
+  rank?: { lv: number; name: string; at: number; stood?: boolean };
+  /** 5.107 전원 차렷: 이때까지 한 번 버틴다 */
+  rollCall?: number;
+  /** 5.107 야전 진급: 쓰러뜨린 수 */
+  fieldKills?: number;
+  /** 5.106 나디르가 띄운 적: 이때까지 공중에 떠 있다 (움직이지도 쏘지도 못한다) */
+  lofted?: { from: number; until: number };
+  /** 5.104 잠 (레테). doze: 선잠(보스·길을 따라가는 적), hurt: 잠든 뒤 곧바로 맞은 피해 */
+  dream?: { from: number; until: number; who: 'player' | 'allyAI'; hurt: number; doze: boolean };
+  /** 5.104 이때까지 다시 잠들지 않는다 · 자장가 안에 머문 시간 · 메아리 그림을 마지막으로 그린 때 · 요람지기가 다시 재울 수 있는 때 */
+  dreamGuard?: number;
+  drowsy?: number;
+  dreamEchoAt?: number;
+  cradleAt?: number;
   /** 미로 「떠도는 덫」 교리: 틈 정찰기가 다시 적을 삼킬 수 있는 때 */
   mrRoamAt?: number;
   /** 베일 「후송 관문」 교리: 기지 관문 속에서 회복하는 중 · 마지막으로 물러난 때 */
@@ -2052,6 +2256,8 @@ export interface UnitState {
   forgeTier?: number;
   forgeSpent?: number;
   forgeUntil?: number;
+  /** 5.101 판돈 걸기 (리코): 이때까지 쓰러지면 건 쪽에 자재 */
+  wager?: { until: number; alloy: number; who: MechanicOwner };
   forgeRevived?: boolean;
   /** 그리트 「고철 껴입기」 교리: 덧대 입은 잔해 수 (장갑 +) · 「재기동」 교리: 한 번 다시 일어선 병력 */
   grtPlates?: number;
@@ -2296,7 +2502,18 @@ export interface ParticleState {
 }
 
 /** 시간을 두고 진행되는 효과 (지연 폭발·포격·장판·방벽·빔·강하 예고 등) */
+/** 5.103 벨켄이 튼 화구. p: 압력, due: 저절로 터질 때, last: 마지막으로 터진 때 */
+export interface VentState { x: number; y: number; born: number; p: number; due?: number; last?: number }
+/** 5.102 라엘이 띄운 별 */
+export interface SkyStar { x: number; y: number; born: number; until: number }
+/** 5.101 리코의 패 여섯 종류 */
+export type CardKind = 'sword' | 'shield' | 'boot' | 'heart' | 'coin' | 'bomb';
+
 export interface ActiveEffectState {
+  /** 5.102 별똥별: 떨어지는 그림을 이미 띄웠다 */
+  starShown?: boolean;
+  /** 5.101 주사위 폭탄: 굴린 눈 */
+  dice?: number[];
   id: number;
   effect: Effect;
   side: Side;            // 시전 진영
@@ -2354,6 +2571,27 @@ export interface SkillSlotState {
   /** 레벨 보상(skillTweak)으로 정해진 재사용 배율·효과 배율. 생략 시 1 */
   cooldownMul?: number;
   effectScale?: number;
+}
+
+/** 5.110 홀씨 떼 (누비). (tx,ty) 는 가는 곳, (sx,sy) 는 떠난 곳 */
+export interface SporeFlock {
+  id: number; who: 'player' | 'allyAI'; x: number; y: number; tx: number; ty: number; sx: number; sy: number; moving: boolean;
+  pollen: number; cap: number; power: number; r: number; at: number; sentAt: number;
+  /** 순풍이 끝나는 때 · 마지막으로 모은 때 · 나눠 준 때 */
+  windUntil?: number; eatAt?: number; giveAt?: number;
+  /** 빠른 등기: 이번에 스친 적 · 남기고 가는 씨앗: 직전에 안에 있던 적 */
+  passed?: number[]; near?: Array<{ uid: number; x: number; y: number }>;
+}
+
+/** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
+export interface AuroraCurtain {
+  id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; half: number; at: number; until: number;
+  boost: number; guard: number; damage: number; freeze: number;
+  /** 적 uid → 다시 얼릴 수 있는 때 */
+  hit: Record<number, number>;
+  /** 겹친 하늘 · 밀려가는 빛(1초에 나아가는 거리) · 깨지는 하늘 · 궁극기의 장막 */
+  layer?: boolean; drift?: number; shatter?: boolean; ult?: boolean;
+  litAt?: number;
 }
 
 export interface BattleState {
@@ -2441,6 +2679,45 @@ export interface BattleState {
   verdictAuraAt?: number;
   /** 5.32 토니카 박자 그림 (짧게 남는다): 강박 공격·포르티시모·쉼표·음표 자리. 엔진 계산에는 쓰지 않는다 */
   tempoFx?: Array<{ x: number; y: number; at: number; kind: 'wave' | 'sweep' | 'drum' | 'ff' | 'hush' | 'note' | 'round'; r: number; dir?: number; len?: number }>;
+  /** 5.110 누비의 홀씨 떼 · 떨어지는 소포와 남긴 씨앗 · 싹 · 재채기하는 적 */
+  flocks?: SporeFlock[];
+  podSeeds?: Array<{ x: number; y: number; r: number; at: number; born: number; damage: number; sprout?: { duration: number; dps: number; slow: number } }>;
+  sprouts?: Array<{ x: number; y: number; r: number; at: number; until: number; dps: number; slow: number }>;
+  sneezes?: Array<{ uid: number; next: number; left: number; every: number; stun: number; damage: number }>;
+  /** 5.110 누비 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
+  sporeFx?: Array<{ x: number; y: number; at: number; kind: 'gift' | 'deliver' | 'pass' | 'pod' | 'seed' | 'sneeze' | 'dust' | 'wind' | 'breeze' | 'bloom'; r: number; k: number; uid?: number }>;
+  /** 5.109 이바르의 장막 · 떨어질 고드름 · 하얀 밤 */
+  curtains?: AuroraCurtain[];
+  icicles?: Array<{ x: number; y: number; r: number; at: number; damage: number; freeze: number }>;
+  whiteNights?: Array<{ x: number; y: number; r: number; at: number; until: number; range: number; slow: number }>;
+  /** 5.109 이바르 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
+  skyFx?: Array<{ x: number; y: number; at: number; kind: 'pass' | 'ice' | 'icicle' | 'kettle' | 'warm' | 'break' | 'fall'; r: number; k: number; uid?: number; ang?: number }>;
+  /** 5.108 비아토르의 샘 */
+  springs?: Array<{ x: number; y: number; r: number; at: number; until: number; heal: number; guard: number }>;
+  /** 5.108 비아토르 그림 (짧게 남는다): 이정표·도착·돌아옴·지팡이·빛. 엔진 계산에는 쓰지 않는다 */
+  wayFx?: Array<{ x: number; y: number; at: number; kind: 'stone' | 'bless' | 'back' | 'staff' | 'light'; r: number; k: number; uid?: number }>;
+  /** 5.107 하겐 그림 (짧게 남는다): 진급·버팀·이름·구령·사격·처치·점호. 엔진 계산에는 쓰지 않는다 */
+  rankFx?: Array<{ x: number; y: number; at: number; kind: 'promote' | 'stand' | 'name' | 'order' | 'volley' | 'kit' | 'roll'; r: number; k: number; uid?: number }>;
+  /** 5.106 나디르: 떠 있는 적·끌어당김을 쓴 적이 있다 · 던져서 날아가는 무리 · 끌어당기는 자리 */
+  gravOn?: boolean;
+  gravThrows?: Array<{ who: MechanicOwner; uids: number[]; go: Array<{ uid: number; x: number; y: number; tx: number; ty: number }>; fx: number; fy: number; x: number; y: number; at: number; land: number; radius: number; damage: number; mass: number; skipped?: boolean }>;
+  gravPulls?: Array<{ x: number; y: number; r: number; until: number }>;
+  /** 5.106 나디르 그림 (짧게 남는다): 띄움·던짐·떨어짐·끌어당김·짓누름·가벼움·뒤집힘. 엔진 계산에는 쓰지 않는다 */
+  gravFx?: Array<{ x: number; y: number; tx?: number; ty?: number; at: number; kind: 'lift' | 'throw' | 'land' | 'pull' | 'press' | 'light' | 'rise' | 'fall'; r: number; k: number }>;
+  /** 5.105 해시계나 메리디아의 그림을 쓴 적이 있다 */
+  dialOn?: boolean;
+  /** 5.105 메리디아 그림 (짧게 남는다): 세움·정오·종·태엽·한낮·차양·시각·열두 시. 엔진 계산에는 쓰지 않는다 */
+  dialFx?: Array<{ x: number; y: number; at: number; kind: 'raise' | 'noon' | 'chime' | 'wind' | 'flare' | 'awning' | 'hour' | 'twelve'; r: number; ang: number }>;
+  /** 5.104 잠든 적이 있거나 레테의 그림이 남아 있다 */
+  dreamOn?: boolean;
+  /** 5.104 레테 그림 (짧게 남는다): 잠듦·깸·가위눌림·메아리·속삭임·찢김·단잠·새벽. 엔진 계산에는 쓰지 않는다 */
+  dreamFx?: Array<{ x: number; y: number; tx?: number; ty?: number; at: number; kind: 'sleep' | 'wake' | 'mare' | 'echo' | 'hush' | 'tear' | 'rest' | 'dawn'; r: number }>;
+  /** 5.103 벨켄 그림 (짧게 남는다): 트임·닫힘·터짐·이어짐·돋움·김·용암덩이. 엔진 계산에는 쓰지 않는다 */
+  ventFx?: Array<{ x: number; y: number; tx?: number; ty?: number; at: number; kind: 'open' | 'close' | 'burst' | 'link' | 'stoke' | 'steam' | 'bomb'; r: number; p: number }>;
+  /** 5.102 라엘 그림 (짧게 남는다): 떠오름·이어짐·짐·떨어짐·별똥별·별빛. 엔진 계산에는 쓰지 않는다. land: 떨어지기까지(초) */
+  starFx?: Array<{ x: number; y: number; at: number; kind: 'rise' | 'link' | 'fade' | 'drop' | 'meteor' | 'shower' | 'fly'; r: number; land?: number; /** fly: 옮겨 갈 자리 */ to?: Vec2 }>;
+  /** 5.101 리코 그림 (짧게 남는다): 편 패·깨진 판·주사위·판돈·당첨. 엔진 계산에는 쓰지 않는다. n: 주사위 눈 또는 편 세기, land: 떨어지기까지(초) */
+  cardFx?: Array<{ x: number; y: number; at: number; kind: 'play' | 'bust' | 'slip' | 'die' | 'bigDie' | 'wager' | 'jackpot'; r: number; n?: number; land?: number; cards?: CardKind[]; uid?: number }>;
   /** 5.32 돌림노래 (토니카): 다음 스킬을 한 번 더 울릴 준비 (쪽마다) */
   roundArm?: Partial<Record<MechanicOwner, { power: number; at: number; delay?: number }>>;
   /** 5.32 돌림노래: 다시 울릴 스킬들 (때가 되면 같은 자리에서 power 세기로) */

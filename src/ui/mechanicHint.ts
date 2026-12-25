@@ -6,6 +6,7 @@ import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
+import { flockFill } from '../engine/flock';
 import { doctrineText } from './doctrineText';
 
 export interface MechanicHint {
@@ -39,7 +40,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
 
 function baseHint(s: BattleState): MechanicHint | null {
   const m = mechanicOf(s);
-  if (!m || (s.mechanic.uses ?? 0) > 0) return null;
+  // 라엘은 별 하나로는 아직 써 본 것이 아니다: 별자리를 한 번 이을 때까지 알려 준다
+  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   switch (m.type) {
     case 'biomass':
@@ -54,6 +56,10 @@ function baseHint(s: BattleState): MechanicHint | null {
         ? { key: 'titan-ready', now: true, title: '성채 주포 발사 준비 완료', text: '깜빡이는 [성채 주포]를 누른 뒤, 적이 가장 많이 뭉친 곳을 누르세요. 넓은 범위를 한 번에 쓸어 버립니다.' }
         : { key: 'titan-charge', now: false, title: '성채 주포 충전 중', text: `${josa(name, '이/가')} 있는 동안 주포가 천천히 충전됩니다. 다 차면 다시 알려 드릴게요.` };
     }
+    case 'hand':
+      return (s.mechanic.hand?.length ?? 0) >= 2
+        ? { key: 'hand-ready', now: true, title: '패를 펴 보세요', text: '깜빡이는 버튼을 누르면 가진 패를 모두 폅니다. 많이 모아 펼수록 세지지만, 같은 패가 겹쳐 들어오면 판이 깨집니다. 깨질 확률이 버튼에 적혀 있습니다' }
+        : { key: 'hand-charge', now: false, title: '리코의 고유 장치: 패 돌리기', text: '패가 한 장씩 저절로 들어와 버튼에 놓입니다. 두 장이 모이면 다시 알려 드릴게요' };
     case 'phaseGate':
       return s.mechanic.charge >= 1
         ? { key: 'gate-ready', now: true, title: '위상 관문을 세워 보세요', text: '깜빡이는 [위상 관문]을 누른 뒤 싸우는 곳 가까이를 누르세요. 기지 앞 관문과 이어져, 새로 뽑은 병력이 걸어가지 않고 그 관문으로 곧장 건너옵니다.' }
@@ -114,6 +120,46 @@ function baseHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.snowCharges ?? 0) >= 1
         ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }
         : { key: 'snow-charge', now: false, title: '그리다의 고유 장치: 눈사태', text: '[눈사태] 버튼 왼쪽 위 칸이 모아 둔 눈덩이예요(25초마다 하나, 둘까지). 멀리 떨어진 적 무리를 향해 굴리면 가는 동안 커져서 더 세게 부딪힙니다. 설산 거인 곁을 지나가게 하면 거인이 걷어차 더 키워 줍니다.' };
+    case 'sporeFlock': {
+      const n = flockFill(s);
+      return n >= 0.999 ? { key: 'flk-full', now: true, title: '꽃가루가 가득 찼습니다', text: '[홀씨 떼]를 누른 뒤 다친 아군이 모인 곳을 누르세요. 모은 것이 한꺼번에 쏟아집니다' }
+        : { key: 'flk-send', now: n < 0.02, title: '누비의 고유 장치: 홀씨 떼', text: '[홀씨 떼]를 누른 뒤 적이 모인 곳을 누르세요. 적 위에서 꽃가루를 모읍니다' };
+    }
+    case 'aurora':
+      return (s.mechanic.auroraCharges ?? 0) < 1 ? { key: 'aur-charge', now: false, title: '이바르의 고유 장치: 오로라 드리우기', text: '13초마다 오로라가 하나씩 모입니다(둘까지). 장막 너머로 쏘는 내 공격은 강해집니다' }
+        : { key: 'aur-ready', now: true, title: '오로라를 드리워 보세요', text: '[오로라 드리우기]를 누른 뒤 내 병력과 적 사이를 누르세요. 건너오는 적은 얼어붙습니다' };
+    case 'pilgrimage':
+      return (s.mechanic.wayCharges ?? 0) < 1 ? { key: 'way-charge', now: false, title: '비아토르의 고유 장치: 순례길', text: '14초마다 이정표가 하나씩 생깁니다(둘까지). 비아토르의 병력은 걸을수록 강해집니다' }
+        : { key: 'way-ready', now: true, title: '무리를 걷게 해 보세요', text: '[순례길]을 누른 뒤 가고 싶은 땅을 한 번 누르세요. 가장 가까운 무리가 빠르게 걸어가고, 닿으면 걸음이 가득 찹니다' };
+    case 'medals':
+      return (s.mechanic.medals ?? 0) < 1 ? { key: 'medal-charge', now: false, title: '하겐의 고유 장치: 훈장 수여', text: '10초마다 훈장이 하나씩 생깁니다(셋까지). 훈장을 주면 그 병사가 한 계급 오릅니다' }
+        : { key: 'medal-ready', now: true, title: '병사를 진급시켜 보세요', text: '[훈장 수여]를 누른 뒤 내 병사를 누르세요. 한 병사를 상사까지 올리면 둘레의 전우도 빨라집니다' };
+    case 'gravity':
+      return s.mechanic.gravHeld ? { key: 'grav-throw', now: true, title: '이제 던져 보세요', text: '[들어 올리기]를 다시 누르고 떨어뜨릴 곳을 고르세요. 다른 적 무리 위에 떨어뜨리면 양쪽이 함께 다칩니다' }
+        : (s.mechanic.gravCharges ?? 0) < 1 ? { key: 'grav-charge', now: false, title: '나디르의 고유 장치: 들어 올리기', text: '15초마다 한 번씩 모입니다(두 번까지). 적 무리를 공중에 띄운 뒤 원하는 곳에 떨어뜨립니다' }
+        : { key: 'grav-ready', now: true, title: '적을 들어 올려 보세요', text: '[들어 올리기]를 누른 뒤 가까이 온 적 무리를 누르세요. 많이 띄울수록 무겁게 떨어집니다' };
+    case 'sundial':
+      return (s.mechanic.dialCharges ?? 0) < 1 ? { key: 'dial-charge', now: false, title: '메리디아의 고유 장치: 해시계', text: '14초마다 볕이 하나 모입니다(둘까지). 땅에 해시계를 세우면 볕이 시곗바늘처럼 돌며 적을 태웁니다' }
+        : s.mechanic.dial ? { key: 'dial-noon', now: true, title: '볕을 멈춰 보세요', text: '[해시계]를 누른 뒤 해시계 안에서 적이 많은 쪽을 누르세요. 볕이 그쪽에 5초 동안 멈추고 1.5배로 세집니다' }
+        : { key: 'dial-ready', now: true, title: '해시계를 세워 보세요', text: '[해시계]를 누른 뒤 적과 맞붙은 자리를 누르세요. 볕에 든 적은 타고, 볕에 든 아군은 공격이 빨라집니다' };
+    case 'lullaby':
+      return (s.mechanic.songCharges ?? 0) >= 1
+        ? { key: 'song-ready', now: true, title: '자장가를 불러 보세요', text: '[자장가]를 누른 뒤 적이 모인 땅을 누르세요. 안에서 1초를 머문 적이 잠듭니다. 잠든 적 하나를 때리면 잠든 적 모두가 함께 아파합니다' }
+        : { key: 'song-charge', now: false, title: '레테의 고유 장치: 자장가', text: '16초마다 자장가가 하나 모입니다(둘까지). 잠든 적은 움직이지도 쏘지도 못하지만, 너무 세게 맞으면 깨어납니다' };
+    case 'vents': {
+      const vs = s.mechanic.vents ?? [], ripe = vs.some((v) => v.p >= 0.8);
+      return !vs.length && (s.mechanic.ventCharges ?? 0) >= 1
+        ? { key: 'vent-ready', now: true, title: '화구를 터 보세요', text: '[화구 트기]를 누른 뒤 적이 지나갈 땅을 누르면 화구가 트입니다. 압력은 저절로 차오릅니다. 적이 화구 위에 왔을 때 버튼을 누르고 화구를 누르면 터집니다' }
+        : ripe
+          ? { key: 'vent-ripe', now: true, title: '화구가 끓고 있습니다', text: '[화구 트기]를 누른 뒤 끓는 화구를 누르면 터집니다. 적이 그 위에 모였을 때가 가장 좋습니다. 하나가 터지면 다른 화구도 끓어오릅니다' }
+          : { key: 'vent-charge', now: false, title: '벨켄의 고유 장치: 화구 트기', text: '14초마다 화구를 틀 힘이 하나 모입니다(둘까지). 튼 화구는 16초에 걸쳐 압력이 차고, 오래 참을수록 넓고 세게 터집니다' };
+    }
+    case 'stars': {
+      const n = s.mechanic.stars?.length ?? 0;
+      return (s.mechanic.starCharges ?? 0) >= 1 && n < 3
+        ? { key: 'star-ready', now: true, title: '별을 띄워 보세요', text: `[별자리 잇기]를 누른 뒤 싸움터 둘레를 누르면 별이 뜹니다. 별 셋이 싸움을 감싸도록 띄우면 삼각형 별자리가 이어지고, 안의 아군은 세지고 적은 약해집니다. 작게 그릴수록 셉니다 (지금 ${n}/3)` }
+        : { key: 'star-charge', now: false, title: '라엘의 고유 장치: 별자리 잇기', text: '버튼 왼쪽 위 칸이 모아 둔 별이에요(9초마다 하나, 셋까지). 별 셋이 이어진 뒤에 새 별을 띄우면 가장 오래된 별이 지고 별자리 모양이 바뀝니다' };
+    }
     case 'mirror':
       return (s.mechanic.mirrorCharges ?? 0) >= 1
         ? { key: 'mirror-ready', now: true, title: '거울판 준비 완료', text: '깜빡이는 [거울판]을 누른 뒤, 적 궁수·포병이 쏘아 대는 쪽 아군 바로 앞을 누르세요. 거울판 곁의 아군을 노린 화살과 포탄은 거울판이 대신 받아 쏜 적에게 돌려보냅니다. 내 궁수와 성상이 거울판 곁의 적을 쏘면 빛이 한 번 더 튑니다.' }

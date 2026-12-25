@@ -10,6 +10,11 @@
  *   - 전역 버프: 교전 중인 아군이 5기 이상일 때
  *   - 자원 지급: 준비되면 바로
  */
+import { canSlip, handOf, rkDocOf } from './cards';
+import { ventsOf } from './vents';
+import { sleepers } from './dreams';
+import { dialOf } from './sundial';
+import { insideRing, moveSpot, ringOf, starsOf } from './stars';
 import { skillById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { autoMechanic } from './mechanicAI';
@@ -98,7 +103,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -255,6 +260,23 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const mf = sk.effects.find((e) => e.kind === 'mirrorFlare');
     if (mf?.kind === 'mirrorFlare') return s && flareWanted(s, who, mf.radius) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('mirrorPolish')) return s && polishWanted(s, who) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    // 5.104 레테: 꿈 찢기는 잠든 적이 셋 넘을 때 (속삭임·단잠은 여느 피해·회복 스킬처럼 자리를 고른다)
+    // 5.105 메리디아: 태엽 감기는 해시계 안에 적이 셋 넘을 때
+    if (kinds.has('windDial')) { const d = s ? dialOf(s) ?? dialOf(s, 'allyAI') : null; return d && foes.filter((f) => Math.hypot(f.pos.x - d.x, f.pos.y - d.y) <= d.reach).length >= 3 ? { pos: { x: d.x, y: d.y }, dir: 0 } : null; }
+    if (kinds.has('tearDreams')) return s && sleepers(s).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    // 5.103 벨켄: 압력 돋우기는 적이 화구 곁에 있는데 압력이 덜 찼을 때, 더운 김은 화구 곁에 다친 아군이 셋 넘을 때
+    if (kinds.has('ventStoke')) return s && ventsOf(s, who).some((v) => v.p < 0.65 && foes.filter((e) => Math.hypot(e.pos.x - v.x, e.pos.y - v.y) <= 180).length >= 3) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    if (kinds.has('warmSteam')) return s && mine.filter((u) => u.hp < u.stats.maxHp * 0.65 && ventsOf(s, who).some((v) => Math.hypot(u.pos.x - v.x, u.pos.y - v.y) <= 200)).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    // 5.102 라엘: 별자리 옮기기는 싸움이 별자리 밖에서 벌어질 때, 별빛 내리기는 별자리 안에 다친 아군이 셋 넘을 때
+    if (kinds.has('starMove')) { const p = s && moveSpot(s, who); return p ? { pos: p, dir: 0 } : null; }
+    if (kinds.has('starShower')) {
+      const st = s ? starsOf(s, who) : [];
+      if (st.length < 3) return null;
+      const ring = ringOf(st);
+      return mine.filter((u) => u.hp < u.stats.maxHp * 0.65 && insideRing(u.pos, ring)).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    }
+    // 5.101 밑장 빼기 (리코): 두 장 이상 쥐었고 곧 펼 만큼 맞붙었을 때 (빠른 손 교리는 바로 펴지므로 장수를 따지지 않는다)
+    if (kinds.has('cardSlip')) return s && canSlip(s, who) && (rkDocOf(s, who) === 'quick' || handOf(s, who).length >= 2) && engaged(mine, foes).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('round')) return s && !roundArmed(s, who) && engaged(mine, foes).length >= 4 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('nerveSpur')) return engaged(mine.filter((u) => (u.nerveLinks ?? 0) > 0), foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
@@ -351,7 +373,7 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const c = densest(engaged(mine, foes).filter((u) => u.hp < u.stats.maxHp * ward.below), radius);
     return c && c.score >= 3 ? { pos: c.pos, dir: 0 } : null;
   }
-  const pool = kinds.has('heal') ? mine.filter((u) => u.hp < u.stats.maxHp * 0.6) : engaged(mine, foes);
+  const pool = kinds.has('heal') || kinds.has('sweetRest') || kinds.has('awning') || kinds.has('gravLight') || kinds.has('drillOrder') || kinds.has('spring') || kinds.has('hotKettle') || kinds.has('tailwind') || kinds.has('leadLight') || kinds.has('fieldKit') ? mine.filter((u) => u.hp < u.stats.maxHp * 0.6) : engaged(mine, foes);
   const c = densest(pool, radius);
   return c && c.score >= 4 ? { pos: c.pos, dir: 0 } : null;
 }

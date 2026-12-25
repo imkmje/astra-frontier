@@ -11,15 +11,16 @@ import { commanders } from './roster';
 export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 'spore' | 'scrap' | 'tech' | 'quake';
 
 const BY_COMMANDER: Record<string, SkillLook> = {
-  valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech', marta: 'tech',
-  selin: 'spore', arche: 'spore', vespa: 'spore', evan: 'spore', silla: 'spore', ruen: 'spore',
-  veil: 'rift', orr: 'rift', ion: 'rift', miro: 'rift', janu: 'rift',
-  grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', igna: 'flame',
-  helia: 'solar', nox: 'solar', velo: 'solar', fornax: 'solar',
-  rien: 'echo', echo: 'echo', charon: 'echo', oyeon: 'echo', tonica: 'echo', teres: 'spore',
-  borea: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
+  valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech', hagen: 'tech', marta: 'tech',
+  selin: 'spore', arche: 'spore', vespa: 'spore', evan: 'spore', silla: 'spore', ruen: 'spore', nubi: 'spore',
+  veil: 'rift', orr: 'rift', ion: 'rift', miro: 'rift', nadir: 'rift', janu: 'rift',
+  grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', riko: 'scrap', igna: 'flame',
+  helia: 'solar', nox: 'solar', velo: 'solar', fornax: 'solar', meridia: 'solar',
+  rien: 'echo', echo: 'echo', charon: 'echo', oyeon: 'echo', tonica: 'echo', lethe: 'echo', teres: 'spore',
+  borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
   odra: 'spore', kshir: 'spore', ursha: 'water', kecht: 'spore',
-  exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar',
+  exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar', rael: 'solar', viator: 'solar',
+  velken: 'flame',
 };
 /** 사령관 계열과 다른 스킬 */
 const BY_SKILL: Record<string, SkillLook> = {

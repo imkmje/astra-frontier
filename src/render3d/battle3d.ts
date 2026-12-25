@@ -5,6 +5,8 @@
  *  - 효과: 상태 변화를 보고 만든다 (사라진 유닛 → 폭발, 포구 섬광 → 연기, 사라진 포탄 → 명중 불꽃)
  *  - 카메라: 2D 카메라(중심·배율)를 그대로 따라간다. 기울기는 고정, 회전 없음.
  */
+import { lookOf } from '../data/skillLooks';
+import { DropPods, PODS, podLook, type PodLook } from './dropPods';
 import * as THREE from 'three';
 import { UNIT_LIFT } from './unitLift';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
@@ -135,6 +137,9 @@ const DRESS_AMOUNT: Record<Quality3D, DressAmount> = { high: { grass: 1, rock: 1
 const lastScale = new Map<Quality3D, number>();
 
 const DAY_GOLD = new THREE.Color();
+/** 낙하 껍데기의 꼬리빛 */
+const POD_TAIL = Object.fromEntries(Object.entries(PODS).map(([k, v]) => [k, new THREE.Color(v.tail)])) as Record<PodLook, THREE.Color>;
+
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -192,12 +197,12 @@ export class Battle3D {
   private pacer = new Pacer(1);
   private lastFrameAt = -1;
   // 강하 포드 (발키리 신호기·스킬 증원)
-  private pods: THREE.InstancedMesh;
+  private pods = new DropPods();
   private crateMesh: THREE.InstancedMesh | null = null;
   /** 5.24 로코 선로: 쪽마다 지금 깔린 선로 그림 (선로 번호가 바뀌면 다시 깐다) */
   private trackGfx: Partial<Record<'player' | 'allyAI', { id: number; group: THREE.Group }>> = {};
-  private podsSeen = new Set<object>();
-  private podsNow = new Set<object>();
+  private podsSeen = new Map<object, { look: PodLook; sc: number }>();
+  private podsNow = new Map<object, { look: PodLook; sc: number }>();
   // 방벽 스킬: 반투명 반구
   private domes: THREE.Mesh[] = [];
   /** 위상 관문 (3.5): 서 있는 고리 + 안쪽 물빛 막 */
@@ -303,9 +308,7 @@ export class Battle3D {
     const seg = new THREE.Mesh(this.segGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     seg.frustumCulled = false; seg.renderOrder = 4; this.scene.add(seg);
 
-    const podGeo = new THREE.ConeGeometry(0.9, 3.2, 8).rotateX(Math.PI).translate(0, 1.6, 0);
-    this.pods = new THREE.InstancedMesh(podGeo, new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.4, metalness: 0.6 }), 48);
-    this.pods.castShadow = true; this.pods.frustumCulled = false; this.pods.count = 0; this.scene.add(this.pods);
+    this.scene.add(this.pods.group);
     this.scene.add(this.drones.group);
     if (mission.loot) {
       const crateMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.45, metalness: 0.55, emissive: 0x6b4a10, emissiveIntensity: 0.8 });
@@ -1602,39 +1605,38 @@ export class Battle3D {
   private s4 = new THREE.Vector3();
   /** 떨어지는 포드: 높이 = (1-진행)^1.6 × 70m, 불꽃 꼬리, 착지하면 흙먼지 폭발 */
   private drawPods(state: BattleState, theme: RenderTheme): void {
-    const list: Array<{ key: object; x: number; y: number; p: number; side: 'player' | 'enemy' }> = [];
-    for (const d of state.drops) list.push({ key: d, x: d.pos.x, y: d.pos.y, p: Math.max(0, Math.min(1, 1 - (d.at - state.time) / d.total)), side: 'player' });
+    const list: Array<{ key: object; x: number; y: number; p: number; side: 'player' | 'enemy'; look: PodLook; sc: number; fly?: boolean }> = [];
+    for (const d of state.drops) list.push({ key: d, x: d.pos.x, y: d.pos.y, p: Math.max(0, Math.min(1, 1 - (d.at - state.time) / d.total)), side: 'player', look: 'tech', sc: 1 });
     for (const e of state.effects) {
       if (e.done || e.effect.kind !== 'spawnUnits') continue;
       const delay = e.effect.delay ?? 0;
       if (delay <= 0 || e.elapsed >= delay) continue;
-      list.push({ key: e, x: e.pos.x, y: e.pos.y, p: e.elapsed / delay, side: e.side });
+      list.push({ key: e, x: e.pos.x, y: e.pos.y, p: e.elapsed / delay, side: e.side, look: podLook(lookOf(e.sourceSkillId)), sc: 1 + Math.min(6, e.effect.count) * 0.09, fly: unitById.get(e.effect.unitId)?.tags.includes('air') });
     }
     const now = this.podsNow; now.clear();
-    let c = 0;
+    this.pods.begin(state.time);
     for (const d of list) {
-      now.add(d.key);
+      if (d.fly) continue; // 나는 병력은 껍데기 없이 제 날개로 온다
+      now.set(d.key, d);
       const X = d.x * S, Z = d.y * S, g = this.hf.at(X, Z);
       const h = Math.pow(1 - d.p, 1.6) * 70;
-      if (c < 48) {
-        this.m4.compose(this.tmpA.set(X, g + h, Z), this.q4.identity(), this.s4.setScalar(1));
-        this.pods.setMatrixAt(c++, this.m4);
-      }
-      const cc = col(d.side === 'player' ? theme.player : theme.enemy);
+      this.pods.falling(d.look, X, g + h, Z, d.sc);
+      const cc = d.side === 'player' ? POD_TAIL[d.look] : col(theme.enemy);
       this.seg(X, g + h + 3, Z, X, g + h + 16, Z, cc, 4, 0, 1.1);
       this.fx.glow.add({ x: X, y: g + h + 3.2, z: Z, life: 0.08, s0: 2.6, s1: 1.2, r: cc.r, g: cc.g, b: cc.b, a: 1.2 });
       if (Math.random() < 0.5) this.fx.smoke.add({ x: X, y: g + h + 5, z: Z, vy: 1, drag: 1, life: 1.6, s0: 1, s1: 3.5, r: 0.7, g: 0.68, b: 0.64, a: 0.3 });
     }
     // 착지한 포드
-    for (const k of this.podsSeen) {
+    for (const [k, v] of this.podsSeen) {
       if (now.has(k)) continue;
       const d = k as { pos: Vec2 };
       const X = d.pos.x * S, Z = d.pos.y * S;
-      this.boom(this.tmpA.set(X, this.hf.at(X, Z), Z), 0.55, false);
+      if (v.look === 'tech') this.boom(this.tmpA.set(X, this.hf.at(X, Z), Z), 0.55, false);
+      this.pods.land(v.look, X, this.hf.at(X, Z), Z, v.sc, state.time);
       for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; this.fx.smoke.add({ x: X, y: this.hf.at(X, Z) + 0.3, z: Z, vx: Math.cos(a) * 9, vy: 0.5, vz: Math.sin(a) * 9, drag: 2.2, life: 2.2, s0: 1.5, s1: 6, r: 0.55, g: 0.48, b: 0.38, a: 0.45 }); }
     }
     this.podsNow = this.podsSeen; this.podsSeen = now;
-    this.pods.count = c; upload(this.pods.instanceMatrix, c);
+    this.pods.end(state.time);
     this.segGeo.setDrawRange(0, this.nSeg * 6);
     upload(this.segGeo.attributes.position as THREE.BufferAttribute, this.nSeg * 4);
     upload(this.segGeo.attributes.color as THREE.BufferAttribute, this.nSeg * 4);

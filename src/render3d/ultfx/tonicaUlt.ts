@@ -18,6 +18,7 @@ import type { UltVfx, VfxCtx } from './types';
 import { BEAT_SEC } from '../../engine/tempo';
 import { S } from '../terrain3d';
 import { Beams, Sprites, canvasTex, softDot, smooth, hash, disposeTex } from './kitB';
+import { Pool } from './skillProps';
 import { Clock, Sparks } from './sparks';
 import { thinRing } from './fKit';
 
@@ -29,6 +30,16 @@ const GOLD_HOT = new THREE.Color(1.9, 1.6, 0.9);
 const GREY = new THREE.Color(0x8a9aa6);
 const SHOW = 0.7;
 const MAX = 160;
+
+/** 넋의 파이프: 입술 홈이 파인 오르간 관. 밑이 y=0, 높이 1 */
+function pipeGeo(): THREE.BufferGeometry {
+  const g = new THREE.LatheGeometry([[0.05, 0], [0.09, 0.02], [0.2, 0.2], [0.21, 0.23], [0.2, 0.25], [0.2, 0.93], [0.24, 0.95], [0.24, 1], [0.17, 1], [0.16, 0.8]].map(([x, y]) => new THREE.Vector2(x, y)), 10).toNonIndexed(), p = g.attributes.position, a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, mouth = y > 0.25 && y < 0.7 && z > 0.12 && Math.abs(x) < 0.09, rim = y > 0.93 || (y > 0.19 && y < 0.26);
+    for (let k = 0; k < 3; k++) a.set(mouth ? [0.3, 1.9, 1.7] : rim ? [0.75, 0.6, 0.32] : [0.36, 0.44, 0.52], (i + k) * 3);
+  }
+  g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
 
 export function makeTonicaUlt(): UltVfx {
   const group = new THREE.Group();
@@ -54,7 +65,9 @@ export function makeTonicaUlt(): UltVfx {
   const notes = new Sprites(96, noteTex, false, true, 9);
   const beams = new Beams(MAX, band, true, 8);
   const sparks = new Sparks(500, dot, true);
-  group.add(rings.mesh, beams.mesh, glows.mesh, notes.mesh, sparks.mesh);
+  // 5.111 크레셴도: 박마다 한 겹씩, 바깥으로 갈수록 높은 관이 선다
+  const pipes = new Pool(pipeGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.6 }), 170);
+  group.add(pipes.mesh, rings.mesh, beams.mesh, glows.mesh, notes.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -72,7 +85,7 @@ export function makeTonicaUlt(): UltVfx {
         return;
       }
       group.visible = true;
-      rings.begin(ctx.camera); glows.begin(ctx.camera); notes.begin(ctx.camera); beams.begin(ctx.camera);
+      pipes.begin(); rings.begin(ctx.camera); glows.begin(ctx.camera); notes.begin(ctx.camera); beams.begin(ctx.camera);
 
       if (list) for (const f of list) {
         const age = t - f.at;
@@ -117,6 +130,8 @@ export function makeTonicaUlt(): UltVfx {
           case 'hush':
             rings.add(x, g + 0.12, z, R * 2 * (1.3 - 0.3 * grow), GREY, 0.9 * k, 0);
             glows.add(x, g + 0.6, z, R * 1.6, GREY, 0.25 * k);
+            // 둘러선 관이 한꺼번에 땅으로 잠긴다: 소리가 끊긴다
+            for (let w = 0; w < 3; w++) { const m = 7 + w * 7; for (let j = 0; j < m; j++) { const a = j / m * Math.PI * 2 + w * 0.4, rr = R * (0.3 + w * 0.31), px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, hh = 2.6 + w * 0.7 + hash(j, w); pipes.put(px, ctx.ground(px, pz) - hh * 1.05 * smooth(Math.max(0, (age / SHOW - 0.3 - (2 - w) * 0.1) / 0.45)), pz, 1.7, hh * smooth(Math.min(1, age / 0.12)), 1.7, 0, -a, 0); } }
             break;
           case 'note':
             notes.add(x, g + 1.5 + grow * 3, z, 2.2, GOLD_HOT, 1.6 * k, Math.sin(age * 6) * 0.2);
@@ -138,7 +153,15 @@ export function makeTonicaUlt(): UltVfx {
         const n = Math.min(12, Math.floor(e.elapsed / BEAT_SEC));
         const pulse = 1 - ((e.elapsed / BEAT_SEC) % 1);
         rings.add(x, g + 0.1, z, R * 2, TEAL, 0.7, 0);
-        for (let i = 0; i < n; i++) rings.add(x, g + 0.11 + i * 0.01, z, R * 2 * (0.2 + 0.065 * i), i === n - 1 ? TEAL_HOT : TEAL, 0.25 + 0.6 * (i === n - 1 ? pulse : 0.3), 0);
+        for (let i = 0; i < n; i++) rings.add(x, g + 0.11 + i * 0.01, z, R * 2 * (0.2 + 0.065 * i), i === n - 1 ? TEAL_HOT : TEAL, i === n - 1 ? 0.2 + 0.4 * pulse : 0.14, 0);
+        const sink = smooth(Math.min(1, Math.max(0, (e.elapsed - eff.duration + 0.5) / 0.5)));
+        for (let i = 0; i < n; i++) {
+          const cnt = 5 + i, rr = R * (0.16 + 0.07 * i), born = Math.min(1, (e.elapsed / BEAT_SEC - i - 1) * 3), hop = i === n - 1 ? pulse * 0.25 : 0;
+          for (let j = 0; j < cnt; j++) {
+            const a = (j / cnt) * Math.PI * 2 + i * 0.7, px = x + Math.cos(a) * rr, pz = z + Math.sin(a) * rr, hh = (1.5 + i * 0.24) * (0.82 + 0.3 * hash(i, j)), w = 1.1 + i * 0.09;
+            pipes.put(px, ctx.ground(px, pz) - 0.1 - (1 - smooth(born) + sink) * hh * 1.1 + hop, pz, w, hh * (1 + hop * 0.4), w, 0, hash(j, i) - 0.5, 0);
+          }
+        }
       }
 
       // 레퀴엠: 쓰러진 적 자리의 음표가 떠오른다 + 박마다 화면 살짝 울림
@@ -154,12 +177,12 @@ export function makeTonicaUlt(): UltVfx {
         if (t < req.until && req.lastAt > 0 && t - req.lastAt < 0.05) vfx.kick = Math.max(vfx.kick, 0.04);
       }
 
-      rings.end(); glows.end(); notes.end(); beams.end();
+      pipes.end(); rings.end(); glows.end(); notes.end(); beams.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, glows, notes]) sp.dispose();
-      beams.dispose(); sparks.dispose();
+      beams.dispose(); sparks.dispose(); pipes.dispose();
       disposeTex(ring, dot, band, noteTex);
     },
   };
