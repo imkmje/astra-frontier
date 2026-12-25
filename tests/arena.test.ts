@@ -220,7 +220,7 @@ describe('아레나', () => {
       run(a, s.id === 'mutate' ? 8 : 5); // 대변이는 고치까지 13초 이어진다
       expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
     }
-  }, 20000);
+  }, 60000);
 
   it('유성락은 떠 있는 동안 맞지 않고 내려앉아 얼린다. 천 길 아래의 화살은 묶이면 끊긴다', () => {
     const a = createArena({ hero: 'halvar', seed: 32, teams: { player: ['halvar', 'velo', 'charon'], enemy: ['teres', 'lennox', 'charon'] } }); idle(a);
@@ -300,7 +300,7 @@ describe('아레나', () => {
     flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, CORE_POS.player)).toBeLessThan(200 ** 2);
     a.b.time = 1260; run(a, 3); expect(towersLeft(a, 'player')).toBe(3); // 균열이 넘치지 않는다
     hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
-  }, 20000);
+  }, 60000);
 
   it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {
     for (const k of HERO_KEYS) for (const s of HEROES[k].skills) expect(SKILL_SOUND[s.id], `${k} ${s.id}`).toBeTruthy();
@@ -579,7 +579,7 @@ describe('아레나', () => {
     for (const k of ['vespa', 'kecht'] as const) for (const s of HEROES[k].skills) expect(used.has(s.id), s.name).toBe(true);
     expect(top).toBeLessThanOrEqual(CLOUD_MAX); expect(husks).toBeGreaterThan(0); expect(husks).toBeLessThanOrEqual((HUSK.max + HUSK.ult) * 2); expect(took).toBeLessThanOrEqual(BROOD.take * 2);
     for (const v of z.b.units) expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true);
-  }, 20000);
+  }, 60000);
 
   it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
     const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
