@@ -528,7 +528,7 @@ describe('아레나', () => {
   it('베스파: 군락 점령은 단단한 병사 셋을 12초 동안 빼앗고, 골드와 경험치는 빼앗을 때 한 번만 준다. 적 영웅은 다치고 묶인다', () => {
     const { a, h, u, foes: [f, g] } = duo('vespa'), at = { x: u.pos.x + 300, y: u.pos.y }; f.pos = { x: at.x + 60, y: at.y }; g.pos = { x: at.x, y: at.y + 700 }; a.heroes[1].level; 
     const mk = (kind: 'melee' | 'siege', hp: number, k: number) => addUnit(a, kind === 'siege' ? 'ug_lancer' : 'ug_shield', 'enemy', 'enemyAI', { x: at.x - 40 + k * 25, y: at.y + 40 - k * 20 }, { kind, hero: null, armor: 0, xp: 30, gold: 20, splash: 0 }, { hp, atk: 20, cd: 1, range: 40, speed: 100, body: 10 });
-    const troops = [mk('melee', 300, 0), mk('melee', 300, 1), mk('siege', 800, 2), mk('melee', 500, 3)], beast = a.b.units.find((v) => kindOf(a, v) === 'beast'); run(a, 0.1);
+    const troops = [mk('melee', 300, 0), mk('melee', 300, 1), mk('siege', 800, 2), mk('melee', 700, 3)], beast = a.b.units.find((v) => kindOf(a, v) === 'beast'); run(a, 0.1);
     const gold = h.gold, xp = h.xp + h.level * 1e6, cs = h.cs, fhp = f.hp, ghp = g.hp;
     cast(a, h, 3, at); run(a, BROOD.at - 0.2); expect(troops.every((t) => t.side === 'enemy')).toBe(true); run(a, 0.3);
     const mine = troops.filter((t) => t.side === 'player'); expect(mine.length).toBe(BROOD.take); expect(troops[0].side === 'enemy' || troops[1].side === 'enemy').toBe(true); expect(troops[2].side).toBe('player'); expect(troops[3].side).toBe('player');
