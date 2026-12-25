@@ -144,11 +144,11 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'aster', 'aurea', 'borea', 'bran', 'canon', 'cecilia', 'charon', 'echo', 'evan', 'exmachina', 'fornax', 'grida', 'grit', 'hagen', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'ivar', 'janu', 'kaya', 'kecht', 'kshir', 'lennox', 'lethe', 'linnea', 'loco', 'logan', 'magna', 'maren', 'marta', 'meridia', 'miro', 'morgan', 'muyoung', 'nadir', 'nox', 'nubi', 'odra', 'orr', 'oyeon', 'rael', 'rien', 'riko', 'ruen', 'selin', 'seraph', 'silla', 'skadi', 'teres', 'tonica', 'ursha', 'valkyrie07', 'veil', 'velken', 'velo', 'vespa', 'viator', 'volkova', 'zarkan']);
+      ['arche', 'aster', 'aurea', 'borea', 'bran', 'canon', 'cecilia', 'charon', 'echo', 'evan', 'exmachina', 'fornax', 'grida', 'grit', 'hagen', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'ivar', 'janu', 'kaya', 'kecht', 'kshir', 'lennox', 'lethe', 'linnea', 'loco', 'logan', 'magna', 'maren', 'marta', 'meridia', 'miro', 'morgan', 'muyoung', 'nadir', 'nox', 'nubi', 'odra', 'orr', 'oyeon', 'rael', 'rien', 'riko', 'ruen', 'selin', 'seraph', 'sigur', 'silla', 'skadi', 'teres', 'tonica', 'ursha', 'valkyrie07', 'veil', 'velken', 'velo', 'vespa', 'viator', 'volkova', 'zarkan']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
-    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl', greatBurrow: 'burrowNet', tentacles: 'tentacle' };
+    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl', greatBurrow: 'burrowNet', tentacles: 'tentacle', greatTree: 'axeThrow' };
     const free = new Set(['maskStage', 'highNoon', 'replySky', 'lowSky', 'endlessParade', 'rollCall', 'threeFalls', 'twelveNoons', 'longNight', 'wokenPeak', 'poleStar', 'abyssShot', 'siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom', 'firestorm', 'bloodTrail', 'genesis', 'lastScales', 'runawayTrain', 'verdictReading', 'requiem', 'supernova', 'twoWorlds', 'avalancheWall', 'greatShed', 'kaleidoscope', 'fullSeason', 'eleventh', 'allIn']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });

@@ -5,7 +5,7 @@ import { ATTACK_UNITS } from '../src/render3d/knightModel';
 import { classify, strideOf } from '../src/render3d/units3d';
 import { unitById } from '../src/data/registry';
 
-const MODS = import.meta.glob<{ MODELS: Record<string, (ph: number) => THREE.Group> }>('../src/render3d/models/{muyoung,riko,rael,velken,lethe,meridia,nadir,hagen,viator,ivar,nubi,kaya,canon}.ts', { eager: true });
+const MODS = import.meta.glob<{ MODELS: Record<string, (ph: number) => THREE.Group> }>('../src/render3d/models/{sigur,muyoung,riko,rael,velken,lethe,meridia,nadir,hagen,viator,ivar,nubi,kaya,canon}.ts', { eager: true });
 const points = (g: THREE.Object3D): number[] => {
   g.updateMatrixWorld(true); const out: number[] = [], v = new THREE.Vector3();
   g.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); out.push(v.x, v.y, v.z); } });

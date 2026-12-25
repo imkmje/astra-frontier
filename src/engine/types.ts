@@ -531,6 +531,12 @@ export type Effect =
   | { kind: 'round'; delay: number; power: number }
   /** 5.33 담금질 (포르낙스): duration 초 동안 반지름 안 내 병력의 받는 피해 -reduce. 끝날 때 안의 적에게 damage */
   | { kind: 'quench'; radius: number; duration: number; reduce: number; damage: number }
+  /** 5.114 장작 패기 (시구르): 앞 reach 안을 찍어 radius 안에 damage. 이미 언 적에게 split 배. 도끼가 꽂혀 있으면 꽂힌 자리에서 솟고 freeze 초 얼린다 */
+  | { kind: 'chop'; reach: number; radius: number; damage: number; split: number; freeze: number }
+  /** 5.114 나무 쓰러뜨리기 (시구르): length × width 의 언 나무가 delay 초 뒤 쓰러져 damage · stun, duration 초 남아 slow. drop 이면 누른 곳이 한가운데 (부관) */
+  | { kind: 'treeFall'; length: number; width: number; damage: number; stun: number; delay: number; duration: number; slow: number; drop?: true }
+  /** 5.114 나무꾼의 호통 (시구르): radius 안의 적이 sec 초 시구르를 노리고, 시구르는 duration 초 받는 피해 -guard · 바로 heal 회복 */
+  | { kind: 'axeRoar'; radius: number; sec: number; duration: number; guard: number; heal: number }
   /** 5.113 맴돌기 (무영): 영웅 둘레 radius 의 적에게 duration 초 동안 초당 dps */
   | { kind: 'whirl'; duration: number; radius: number; dps: number }
   /** 5.113 탈 던지기 (무영): 지금 쓴 탈에 따라 damage · stun · 아군 heal(최대 체력 비율). face 'all' 이면 셋 다 (부관) */
@@ -763,6 +769,8 @@ export type UltRun =
   | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
       /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
       notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
+  /** 5.114 천년목 (시구르): 세 번 찍어 dir 쪽으로 넘어뜨린다. n 0~2 찍기 · 4 닿음 · 그 뒤 줄기가 밑동부터 깨진다 */
+  | { kind: 'greatTree'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; dir: number; start: number; until: number; n: number; len: number; width: number; damage: number; freeze: number; shard: number }
   /** 5.113 탈놀이 한마당 (무영): 무대(reach) 안에 세 탈의 기운을 모두 주고 every 초마다 탈이 차례로 터진다 */
   | { kind: 'maskStage'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; last: number; until: number; next: number; n: number; every: number; reach: number; power: number }
   /** 5.112 정오의 여섯 발 (카야): fire 때부터 gap 초마다 한 발씩 picks 를 쏜다 */
@@ -884,6 +892,8 @@ export type UltSpecial =
   /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
    *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
   | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
+  /** 5.114 천년목 (시구르): length × width 에 damage 와 freeze 초, 이어 줄기가 깨지며 토막마다 shard */
+  | { kind: 'greatTree'; length: number; width: number; damage: number; freeze: number; shard: number }
   /** 5.113 탈놀이 한마당 (무영): duration 초 동안 reach 안에 세 기운을 모두, every 초마다 붉은 탈·검은 탈·흰 탈이 차례로 power 배로 터진다 */
   | { kind: 'maskStage'; duration: number; reach: number; every: number; power: number }
   /** 5.112 정오의 여섯 발 (카야): rise 초 뒤 reach 안의 가장 튼튼한 적부터 gap 초마다 한 발씩 shots 발 (damage + 잃은 체력 × missing) */
@@ -1133,6 +1143,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
   /** 5.84 격벽 내리기 (마르타): 누른 곳에 폭 width 의 벽을 hold 초 세운다. 끝나거나 다시 누르면 push 만큼 밀고 나가 dmgMin~dmgMax 피해 · stun 초 멈춤 */
+  /** 5.114 도끼 던지기 (시구르): maxDistance 안에 던져 꽂고(radius·damage), 꽂힌 동안 fieldRadius 에 fieldDps·fieldSlow. 되부르면 폭 width 를 backDamage·freeze 초로 벤다. 잡으면 catchSec 초 공격력 catchAttack. 나이테는 maxRings 까지 ringAttack 씩 */
+  | { type: 'axeThrow'; recharge: number; maxDistance: number; radius: number; damage: number; fieldRadius: number; fieldDps: number; fieldSlow: number; stay: number; width: number; backDamage: number; freeze: number; catchAttack: number; catchSec: number; maxRings: number; ringAttack: number; name: string; description: string }
   /** 5.113 탈 바꾸기 (무영): recharge 초마다 다음 탈로 (붉은→검은→흰). radius 안 아군에게 attack · guard · mend(초당), 바꾸는 순간 burstRadius 에 burst*. 신명은 maxSpirit 까지 haste 씩, spiritSec 초 안 바꾸면 식는다 */
   | { type: 'maskDance'; recharge: number; radius: number; attack: number; guard: number; mend: number; burstRadius: number; burstDamage: number; burstStun: number; burstHeal: number; haste: number; maxSpirit: number; spiritSec: number; name: string; description: string }
   /** 5.112 정조준 (카야): 영웅 곁(maxDistance)의 적 하나를 aim 초 겨눠 damage + 잃은 체력 × missing (장갑 무시, 보스 bossMul). 쓰러뜨리면 window 초 안에 이어서 shots 발까지 */
@@ -1743,6 +1755,12 @@ export interface MechanicState {
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
+  /** 5.114 시구르: 던진 도끼들 · 나이테 수와 식는 때 · 지금까지 벤 수와 한 번에 가장 많이 벤 수 */
+  axes?: ThrownAxe[];
+  rings?: number;
+  ringCool?: number;
+  axeCuts?: number;
+  axeBest?: number;
   /** 5.113 탈 바꾸기 (무영): 지금 쓴 탈 face · 바로 전 탈 prev · 쓴 때 since · 신명 spirit 과 식는 때 cool · 바꾼 횟수 turns */
   mask?: { face: 0 | 1 | 2; prev?: 0 | 1 | 2; since: number; spirit: number; cool: number; turns?: number };
   /** 맴도는 중 */
@@ -2212,6 +2230,8 @@ export interface UnitState {
   diveHold?: number;
   diveHoldT?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
+/** 5.114 시구르: 도끼를 던져 두어 맨손 (그림용) */
+  bareHands?: boolean;
   chilledUntil?: number;
   /** 5.13 공포 (오연): 이 시각까지 공격을 멈추고 fearFrom 에서 달아난다. 끝나면 겁먹음(받는 피해 +) */
   fearUntil?: number;
@@ -2714,6 +2734,9 @@ export interface BattleState {
   verdictAuraAt?: number;
   /** 5.32 토니카 박자 그림 (짧게 남는다): 강박 공격·포르티시모·쉼표·음표 자리. 엔진 계산에는 쓰지 않는다 */
   tempoFx?: Array<{ x: number; y: number; at: number; kind: 'wave' | 'sweep' | 'drum' | 'ff' | 'hush' | 'note' | 'round'; r: number; dir?: number; len?: number }>;
+  /** 5.114 시구르: 쓰러지는 나무 (그림도 이것을 읽는다) · 짧은 기록 */
+  trees?: Array<{ who: 'player' | 'allyAI'; x: number; y: number; dir: number; len: number; width: number; start: number; fall: number; until: number; damage: number; stun: number; slow: number; hit: boolean }>;
+  axeFx?: Array<{ kind: 'throw' | 'land' | 'pull' | 'catch' | 'chop' | 'roar'; at: number; x: number; y: number; r: number; x2?: number; y2?: number; k?: number; uid?: number }>;
   /** 5.113 무영: 그림이 읽는 짧은 기록 (탈이 터짐·탈 던지기·맴돌기·추임새) */
   maskFx?: Array<{ kind: 'burst' | 'toss' | 'whirl' | 'cheer'; at: number; x: number; y: number; r: number; face: 0 | 1 | 2; x2?: number; y2?: number; k?: number; uid?: number }>;
   /** 5.112 카야: 구른 자리의 연막 · 그림이 읽는 짧은 기록 (한 발·현상금·올가미·구르기·멀리서 온 한 발) */
@@ -3018,6 +3041,9 @@ export function underHud(hud: HudRect[] | undefined, x0: number, y0: number, x1:
   for (const r of hud) if (x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0) return true;
   return false;
 }
+
+/** 5.114 시구르가 던진 도끼: 날아가는 중(fly) · 꽂힘(set) · 돌아오는 중(back). f 는 떠난 자리, t 는 꽂힐 자리 */
+export interface ThrownAxe { id: number; phase: 'fly' | 'set' | 'back' | 'done'; x: number; y: number; fx: number; fy: number; tx: number; ty: number; start: number; at: number; next: number; until: number; hit: number[] }
 
 export interface RenderTheme { player: string; enemy: string }
 

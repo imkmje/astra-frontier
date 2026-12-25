@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
 import { podDrop, sneezeDust, tailwind } from './flock';
+import { axeRoar, chop, treeFall } from './axes';
 import { maskReady, maskToss, startWhirl } from './masks';
 import { lassoThrow, longShot, smokeRoll } from './bounty';
 import { moveStars, skyFallTick, starShower } from './stars';
@@ -358,6 +359,17 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'quench': {
       // 5.33 담금질 (포르낙스): 구역 안 내 병력은 덜 맞고, 끝날 때 불길
       quenchTick(s, ctx, fx, e);
+      return;
+    }
+    case 'chop': case 'treeFall': case 'axeRoar': {
+      // 5.114 장작 패기 · 나무 쓰러뜨리기 · 나무꾼의 호통 (시구르)
+      const who = fx.owner ?? 'player', h = heroUnit(s, who);
+      if (e.kind === 'treeFall') {
+        const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? fx.pos;
+        treeFall(s, fx.pos, e.drop ? Math.atan2(fx.pos.y - base.y, fx.pos.x - base.x) : fx.dir, e, fx.scale, who);
+      } else if (h && e.kind === 'chop') chop(s, ctx, h, e, who, fx.scale);
+      else if (h && e.kind === 'axeRoar') axeRoar(s, h, e);
+      fx.done = true;
       return;
     }
     case 'whirl': case 'maskToss': case 'maskReady': {

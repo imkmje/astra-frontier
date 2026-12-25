@@ -50,7 +50,7 @@ describe('루엔 (5.36)', () => {
     const c = commanderById.get('ruen')!;
     expect([c.name, c.title, c.origin]).toEqual(['루엔', '정원사', '공생']);
     expect(c.units.map((u) => u.id)).toEqual(['ru_pruner', 'ru_pollen', 'ru_ancient']);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[300, 16], [210, 22], [1600, 40]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[400, 22], [280, 29], [2140, 54]]);
     expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[75, 0], [100, 15], [240, 50]]);
     expect(c.units.every((u) => u.tags.includes('bio'))).toBe(true);
     expect(c.units.find((u) => u.id === 'ru_pollen')!.stats.attackRange).toBe(260);

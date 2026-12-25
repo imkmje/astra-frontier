@@ -16,8 +16,8 @@ describe('5.1.1 사령관 조정', () => {
     expect(armorAt(7)).toBe(false);
     expect(lv(7).some((p) => p.type === 'modifier' && p.modifier.stat === 'startEther')).toBe(true);
   });
-  it('헬리아: 광선 소총병 공격력 16 (5.19 13→16, 시작 6명 그대로)', () => {
-    expect(unit('helia', 'hel_ray').stats.attackDamage).toBe(16);
+  it('헬리아: 광선 소총병 공격력 17 (5.115 16→17, 시작 6명 그대로)', () => {
+    expect(unit('helia', 'hel_ray').stats.attackDamage).toBe(17);
     expect(cmd('helia').startingSquad).toEqual([{ unitId: 'hel_ray', count: 6 }]);
   });
   it('아이언클레드: 정찰차 5대로 시작, 공성 보행기갑 공격 간격 2.1초 (레일건은 그대로)', () => {

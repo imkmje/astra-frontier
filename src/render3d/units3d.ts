@@ -26,7 +26,7 @@ import { forgeScale, forgeStage } from '../engine/forge';
 const FLY_BASE: Record<string, number> = { en_wraith: 10, en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
+const HERO_FOOT: Record<string, number> = { sg_hero: 1.5, sg_hero_bare: 1.5, mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
@@ -120,6 +120,7 @@ export const LIVERIES: Record<string, Livery> = {
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
   canon: { id: 'canon', hull: 0xf4f1ea, dark: 0x3a3e4a, accent: 0xf2d27a },      // 율법 서기관: 흰 도자기, 금 인장빛
+  sigur: { id: 'sigur', hull: 0x6d5a48, dark: 0x2c3a3c, accent: 0x9fe0ea },   // 얼음숲 나무꾼: 언 나무껍질, 짙은 침엽수, 얼음 날
   muyoung: { id: 'muyoung', hull: 0xe6dcc6, dark: 0x3b2f52, accent: 0xe8503f },   // 탈춤꾼: 흰 소매, 보랏빛 어둠, 붉은 띠
   kaya: { id: 'kaya', hull: 0x9a5a34, dark: 0x3a2c26, accent: 0xffc45c },      // 현상금 사냥꾼: 붉은 흙빛 줄무늬 망토, 금빛 조준경
   nubi: { id: 'nubi', hull: 0x2f6f66, dark: 0x173c3a, accent: 0xffb59a },      // 홀씨 배달부: 짙은 청록 우편복, 살굿빛 홀씨
@@ -1123,6 +1124,8 @@ export class UnitLayer {
     // 5.38 케흐트: 허물은 벗은 병력 모양 그대로의 빈 껍질, 껍질을 벗은 겹껍질 거구는 겹이 줄어든 모양
     if (u.husk) return { ...r, sig: `um:kt_husk_${u.husk}` };
     if (u.ktLayers && u.defId === 'kt_giant') return { ...r, sig: `um:kt_giant_l${Math.min(2, u.ktLayers)}` };
+    // 5.114 시구르: 도끼를 던져 둔 동안은 맨손
+    if (u.bareHands) return { ...r, sig: `um:${u.defId}_bare` };
     // 3.43: 고치를 깨고 나온 변이체는 가시·혹이 돋은 다른 모델
     const m = mutantLook(u, this.now) ? { ...r, sig: MUTANT_SIG + r.sig } : r;
     // 벼림 겉모습: 단계(1~3)마다 부품을 덧붙여 미리 구운 다른 모양 (색 덧칠이 아니라서 냉기·공포 색에 덮이지 않는다)

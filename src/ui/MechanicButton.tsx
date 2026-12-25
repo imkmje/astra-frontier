@@ -68,6 +68,7 @@ import { gravCharges, heldOf } from '../engine/weight';
 import { medalCount } from '../engine/medal';
 import { wayCharges } from '../engine/pilgrim';
 import { auroraCharges } from '../engine/aurora';
+import { axeOut, axeSet, recallAxe, recallCount, sgDocOf } from '../engine/axes';
 import { MASK_COLOR, MASK_NAME, changeMask, maskOf, muDocOf, nextFace, wornMul } from '../engine/masks';
 import { deadeyeOpen, deadeyeReady, deadeyeShots, kyDocOf } from '../engine/bounty';
 import { flockFill, flocksOf } from '../engine/flock';
@@ -644,6 +645,21 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`거울판을 모으는 중입니다 (다음 거울판 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'axeThrow') {
+    // 5.114 시구르 도끼 던지기: 들고 있으면 던질 곳을 겨누고, 꽂혀 있으면 조준 없이 바로 되부른다
+    const hero = s.units.find((u) => u.defId === 'sg_hero' && u.controller === 'player' && u.hp > 0), out = axeOut(s), set = axeSet(s);
+    const a = s.mechanic.axes?.[0], n = hero && set ? recallCount(s, m, hero, 'player') : 0;
+    ready = !!hero && (set || (!out && s.mechanic.charge >= 1));
+    fill = set && a ? Math.max(0, (a.until - s.time) / Math.max(1, a.until - a.start)) : out ? 1 : s.mechanic.charge;
+    if (!sgDocOf(s, 'player')) pips = { n: s.mechanic.rings ?? 0, max: m.maxRings, color: '#7fc9b2' };
+    title = out ? '되부르기' : '도끼 던지기';
+    sub = !hero ? '시구르 회복 중' : set ? (n > 0 ? `길에 적 ${n}` : '꽂혀 있음') : out ? '날아가는 중' : ready ? '꽂을 곳 고르기' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!hero) { onToast('시구르가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다'); return; }
+      if (set) { if (recallAxe(s, 'player')) onToast(n > 0 ? `도끼가 돌아옵니다! 길에 적 ${n}` : '도끼가 돌아옵니다'); return; }
+      if (!ready) { onToast(out ? '도끼가 날아가는 중입니다' : `도끼 던지기를 준비하는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      onAim();
+    };
   } else if (m.type === 'maskDance') {
     // 5.113 무영 탈 바꾸기: 제목은 다음에 쓸 탈, 아래 글은 지금 쓴 탈과 신명. 조준 없이 바로 바꾼다
     const mk = maskOf(s), hero = s.units.some((u) => u.defId === 'mu_hero' && u.controller === 'player' && u.hp > 0), nx = nextFace(mk.face), one = muDocOf(s, 'player') === 'one';
@@ -980,6 +996,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'shed' ? `버튼 왼쪽 위 칸이 모아 둔 탈피입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 탈피가 있을 때 버튼을 누른 뒤 다친 병력이 모인 곳을 누르기: 빛 원(${Math.round(m.radius)}) 안의 체력 ${Math.round(m.hpBelow * 100)}% 아래 내 병력이 허물을 벗고 체력이 최대 체력의 ${Math.round(m.healTo * 100)}%까지 차오릅니다(넘으면 그대로, ${m.hasteFor}초 동안 이동 +${Math.round(m.haste * 100)}%). 벗은 자리마다 허물이 남습니다(체력은 그 병력의 ${Math.round(m.huskHp * 100)}%, ${m.huskLife}초, 지도 전체 ${m.maxHusks}개). 둘레(${m.lure})의 적은 허물을 먼저 칩니다(보스 제외). 허물이 깨지면 둘레(${m.poisonRadius})에 독 가루가 ${m.poisonFor}초 동안 초당 ${Math.round(m.poisonDps)} 피해. 버튼의 '허물 ○'이 지도 위 허물 수입니다`
     : m.type === 'garden' ? `버튼 왼쪽 위 칸이 모아 둔 씨앗입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 씨앗이 있을 때 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)의 땅을 누르면 씨앗을 심습니다. 식물은 ${m.maxPlants}그루까지(넘치면 가장 먼저 심은 것이 시듦)이고 시간이 지나며 자랍니다. 싹(${m.sproutTime}초): 둘레 ${Math.round(m.healRadius)}의 아군 초당 ${Math.round(m.sproutHeal * 1000) / 10}% 회복. 덤불(${m.bushTime}초): 둘레 ${Math.round(m.thornRadius)}의 적 이동 -${Math.round(m.thornSlow * 100)}%, 초당 ${m.thornDps} 가시. 나무(${m.treeTime}초): ${m.fruitEvery}초마다 ${m.fruitRange} 안의 적에게 열매 ${Math.round(m.fruitDamage)} 피해(둘레 ${m.fruitSplash}), 둘레 아군 초당 ${Math.round(m.treeHeal * 1000) / 10}% 회복. 식물은 적이 부술 수 있지만 적은 다른 표적이 없을 때 노립니다. 아군 전열 바로 뒤에 심으세요`
     : m.type === 'avalanche' ? `버튼 왼쪽 위 칸이 모아 둔 눈덩이입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 눈덩이가 있을 때 버튼을 누른 뒤 굴릴 쪽을 누르기: 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다(최대 ${Math.round(m.reach)}). 반지름 ${m.startRadius}에서 ${m.growEvery} 굴러갈 때마다 1씩 커지고(최대 ${m.maxRadius}), 닿은 적은 ${m.damage}~${Math.round(m.maxDamage)} 피해. 일반·경량 적은 ${m.maxHeld}기까지 말려 들어가 초당 ${Math.round(m.heldDps)} 피해를 받다가, 멈추거나 부서지면 ${m.release}초 얼어붙은 채 풀려납니다. 정예·중장갑은 밀리고, 보스는 눈덩이를 멈춥니다(보스 피해 ${m.bossDamage} × 크기/${m.maxRadius}). 바위에 부딪히면 둘레 ${m.crashRadius}에 냉기 폭발(${m.crashDamage}). 이미 얼어붙은 적을 말면 피해 ${m.frozenMul}배. 멀리 있는 적 무리를 노리면 가는 동안 커집니다`
+    : m.type === 'axeThrow' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 시구르 곁(${Math.round(m.maxDistance)} 안)의 땅을 누르세요. 도끼가 날아가 꽂히며 둘레(${Math.round(m.radius)})에 피해 ${Math.round(m.damage)}를 줍니다. 꽂혀 있는 동안 버튼을 다시 누르면 조준 없이 곧장 돌아오며 길의 적을 모두 베어 피해 ${Math.round(m.backDamage)}를 주고 ${m.freeze}초 얼립니다. 도끼가 없는 동안 시구르는 맨주먹이라 약하지만 빠릅니다.`
     : m.type === 'maskDance' ? `막대가 다 차면(${Math.round(m.recharge)}초) 누르세요. 조준 없이 바로 다음 탈로 바꿔 씁니다. 차례는 늘 붉은 탈, 검은 탈, 흰 탈입니다. 쓰고 있는 동안 무영 곁(${Math.round(m.radius)} 안)의 아군이 붉은 탈이면 공격력 +${Math.round(m.attack * 100)}%, 검은 탈이면 받는 피해 -${Math.round(m.guard * 100)}%, 흰 탈이면 초당 체력 ${(m.mend * 100).toFixed(1)}% 회복을 받습니다. 바꾸는 순간에는 새 탈이 둘레(${Math.round(m.burstRadius)})에 한 번 울립니다. 왼쪽 위 칸은 신명입니다.`
     : m.type === 'deadeye' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 카야 곁(${Math.round(m.maxDistance)} 안)의 적을 누릅니다. 카야가 ${m.aim}초 겨눈 뒤 장갑을 무시하는 한 발(피해 ${Math.round(m.damage)} + 잃은 체력의 ${Math.round(m.missing * 100)}%, 보스는 ${Math.round(m.bossMul * 100)}%)을 쏩니다. 쏠 수 있을 때는 한 발에 쓰러질 큰 적 위에 금빛 과녁이 뜹니다. 쓰러뜨리면 ${m.window}초 안에 다음 적을 바로 누를 수 있고, 모두 ${m.shots}발까지 이어집니다. 왼쪽 위 칸이 남은 총알입니다. 못 쓰러뜨리면 처음부터 다시 충전합니다.`
     : m.type === 'sporeFlock' ? `막대가 모은 꽃가루입니다(${m.capacity}까지). 버튼을 누른 뒤 지도를 누르면 홀씨 떼가 그곳으로 날아갑니다. 적 위에서는 1초마다 ${Math.round(m.dps)} 피해를 주며 꽃가루를 모으고, 적이 없는 아군 곁에서는 조금씩 풀어 고쳐 줍니다. 가득 찬 떼를 멀리 있는 아군에게 부르면 한꺼번에 쏟아져 최대 체력의 ${Math.round(m.burstHeal * 100)}%를 되찾고 ${m.burstSec}초 동안 공격력이 ${Math.round(m.burstAttack * 100)}% 오릅니다.`

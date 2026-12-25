@@ -8,10 +8,10 @@ const heroStats = (c: string) => cmd(c).hero!.unit.stats;
 
 describe('5.19.0 약한 사령관 상향', () => {
   it('헬리아(55%): 보병·차량·포대·보행기 모두 강해진다', () => {
-    expect(unit('helia', 'hel_ray')).toMatchObject({ maxHp: 210, attackDamage: 16 });
-    expect(unit('helia', 'hel_skiff')).toMatchObject({ maxHp: 360, attackDamage: 19 });
-    expect(unit('helia', 'hel_corona')).toMatchObject({ maxHp: 420, attackDamage: 52 });
-    expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1200, attackDamage: 33 });
+    expect(unit('helia', 'hel_ray')).toMatchObject({ maxHp: 230, attackDamage: 17 });
+    expect(unit('helia', 'hel_skiff')).toMatchObject({ maxHp: 390, attackDamage: 21 });
+    expect(unit('helia', 'hel_corona')).toMatchObject({ maxHp: 460, attackDamage: 57 });
+    expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1310, attackDamage: 36 });
   });
   it('마렌(57%): 병력 강화 + 물보라 샘 충전 20초·피해 55 + 수룡 기갑 값 270/50', () => {
     expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 600, attackDamage: 23 });
@@ -26,8 +26,8 @@ describe('5.19.0 약한 사령관 상향', () => {
   it('아르케·오드라·크쉬르·리엔·로건: 주력 병력 체력·공격력 소폭', () => {
     expect(unit('arche', 'arc_swarmling')).toMatchObject({ maxHp: 180, attackDamage: 9 });
     expect(unit('arche', 'arc_mother')).toMatchObject({ maxHp: 2800, attackDamage: 44 });
-    expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 230, attackDamage: 13 });
-    expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1450, attackDamage: 30 });
+    expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 255, attackDamage: 14 });
+    expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1610, attackDamage: 33 });
     expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 270, attackDamage: 17 });
     expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 1750, attackDamage: 64 });
     expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });
@@ -38,8 +38,8 @@ describe('5.19.0 약한 사령관 상향', () => {
 describe('5.19.0 너무 센 영웅 소폭 하향 (약 5%)', () => {
   it('카론·할바르·자르칸', () => {
     expect(heroStats('charon')).toMatchObject({ maxHp: 1900, attackDamage: 32 });
-    expect(heroStats('halvar')).toMatchObject({ maxHp: 1760, attackDamage: 32 });
-    expect(heroStats('zarkan')).toMatchObject({ maxHp: 1710, attackDamage: 28 });
+    expect(heroStats('halvar')).toMatchObject({ maxHp: 2180, attackDamage: 40 });
+    expect(heroStats('zarkan')).toMatchObject({ maxHp: 1920, attackDamage: 31 });
   });
 });
 
