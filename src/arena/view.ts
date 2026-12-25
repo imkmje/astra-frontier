@@ -699,7 +699,7 @@ export class ArenaView {
   private spread(list: UnitState[], W: number, H: number): void {
     const g = this.top, a = this.a, put: Box[] = [];
     for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); put.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
-    if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다
+    if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다. 이름표끼리 조금 겹치는 것보다 카드에 가리는 것이 더 나쁘다
     const live = new Set<number>(), over = (p: Box, q: Box) => Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
     const heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => +!!heroOf(a, q)?.me - +!!heroOf(a, p)?.me || q.pos.y - p.pos.y || p.uid - q.uid);
     for (const u of heroes) {
@@ -709,7 +709,7 @@ export class ArenaView {
       let best = { c: Infinity, dx: 0, dy: 0 };
       for (const [dx, dy] of [...LABEL_SPOTS, ...besides(boxAt(0, 0), this.card, H * 0.6)]) {
         const r = boxAt(dx, dy); if ((dx || dy) && (r.y0 < 4 || r.x0 < 4 || r.x1 > W - 4)) continue;
-        let c = Math.hypot(dx, dy * 1.15) * (h.me ? 1.5 : 1) - (Math.hypot(dx - s.tx, dy - s.ty) < 24 ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += 45 + o / 3; }
+        let c = Math.hypot(dx, dy * 1.15) * (h.me ? 1.5 : 1) - (Math.hypot(dx - s.tx, dy - s.ty) < 24 ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += (q === this.card ? 400 : 45) + o / 3; }
         if (c < best.c) best = { c, dx, dy };
       }
       s.tx = best.dx; s.ty = best.dy; s.dx += (s.tx - s.dx) * 0.25; s.dy += (s.ty - s.dy) * 0.25; put.push(boxAt(s.tx, s.ty));
