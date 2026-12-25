@@ -20,9 +20,5 @@ export function inView(r: Rect, W: number, H: number, gap = 8): { dx: number; dy
   const dx = r.x1 > W - gap ? W - gap - r.x1 : r.x0 < gap ? gap - r.x0 : 0;
   const up = H - PAD.h - 4 - r.y1; return { dx, dy: r.x1 + dx > W - PAD.w && up < 0 && up > -110 ? up : 0 };
 }
-/** 영웅 이름표가 카드와 겹칠 때 옮겨 볼 자리들. 여럿이 한꺼번에 밀려나도 포개지지 않게 한 칸씩 띄운 자리도 함께 낸다 */
-export function besides(r: Rect, card: Rect | null, under: number): Array<readonly [number, number]> {
-  const o = shy(r, card, under); if (!o.dx && !o.dy) return [];
-  const w = r.x1 - r.x0 + 4, h = r.y1 - r.y0 + 2;
-  return o.dx ? [0, h, -h, h * 2].map((d) => [o.dx, d] as const) : [[0, o.dy], [0, o.dy + h], [-w, o.dy], [w, o.dy], [0, o.dy + h * 2]];
-}
+/** 화면 아래 단추 묶음과 내 상태 판이 놓이는 네모 (arena.css .ar-pad, .ar-me). 레벨 글과 별다리 글이 그 밑에 깔리지 않게 한다 */
+export const deck = (W: number, H: number): [Rect, Rect] => { const c = W * (W <= 1100 ? 0.45 : 0.47), w = W <= 1100 ? 230 : 262; return [{ x0: W - PAD.w, y0: H - PAD.h, x1: W, y1: H }, { x0: c - w, y0: H - 140, x1: c + w, y1: H }]; };

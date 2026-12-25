@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { besides, inView, shy, topBar, type Rect } from '../src/arena/shy';
+import { deck, inView, shy, type Rect } from '../src/arena/shy';
 
 const card: Rect = { x0: 762, y0: 138, x1: 1012, y1: 304 };
 const hits = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -25,11 +25,7 @@ describe('화면 가장자리와 단추', () => {
     expect(inView(r(600), 1180, 820)).toEqual({ dx: 0, dy: 0 }); expect(inView(r(1170), 1180, 820).dx).toBe(-98); expect(inView(r(20), 1180, 820).dx).toBe(88);
   });
   it('스킬 단추 밑에 살짝 걸리면 위로 올린다', () => { const o = inView(r(1100, 560), 1180, 820); expect(560 + o.dy).toBeLessThan(520); expect(inView(r(1100, 700), 1180, 820).dy).toBe(0); });
-  it('점수 칸 밑에 깔린 이름표는 그 아래나 옆으로 나온다', () => {
-    const bar = topBar(1024), box = { x0: 460, x1: 579, y0: 8, y1: 45 }, [dx, dy] = besides(box, bar, 460)[0]; expect(dx).toBe(0); expect(box.y0 + dy).toBeGreaterThanOrEqual(bar.y1); expect(besides({ x0: 60, x1: 180, y0: 8, y1: 45 }, bar, 460)).toEqual([]);
-  });
-  it('이름표가 카드에 걸리면 카드를 벗어난 자리들을 낸다', () => {
-    const card = { x0: 900, x1: 1170, y0: 138, y1: 330 }, box = r(1000, 250, 60); expect(besides(r(400), card, 500)).toEqual([]); const l = besides(box, card, 500); expect(l.length).toBeGreaterThan(3);
-    const [dx, dy] = l[0]; expect(box.x1 + dx <= card.x0 || box.y0 + dy >= card.y1).toBe(true);
+  it('단추 묶음과 상태 판이 놓이는 자리는 화면 안쪽 아래에 있고 서로 겹치지 않는다', () => {
+    for (const [W, H] of [[1024, 768], [1180, 820], [1376, 1032]]) { const [pad, me] = deck(W, H); expect(hits(pad, me)).toBe(false); expect(me.x0).toBeGreaterThan(0); expect(pad.x1).toBe(W); expect(pad.y1).toBe(H); }
   });
 });

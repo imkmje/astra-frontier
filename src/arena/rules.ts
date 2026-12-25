@@ -191,7 +191,7 @@ interface FxInfo { art?: number; hero: number; uid: number; dmg: number; slow?: 
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number; /** 야누의 다른 몸이 한 번 더 때린다 (닿는 거리를 따지지 않는다) */ twin?: true }
 
-export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal' | /** 스킬이 안 나간 까닭 */ 'note'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string }
+export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal' | /** 스킬이 안 나간 까닭 */ 'note'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string; /** 누가 맞았나: 화면이 잇단 숫자를 모을 때 쓴다 */ to?: number }
 /** 화면 위에 크게 띄우는 알림: 궁극기와 처치 */
 export interface Call { kind: 'ult' | 'kill'; hero: number; at: number; key: number; other?: number; text: string }
 export interface Feed { at: number; text: string; side: Side | null; key: number }
@@ -491,9 +491,9 @@ export function say(a: ArenaState, text: string, side: Side | null): void {
   a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++ });
   if (a.feed.length > 6) a.feed.shift();
 }
-function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string): void {
+function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string, to?: number): void {
   if (a.popups.length > 40) a.popups.shift();
-  a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill });
+  a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill, to });
 }
 
 /** 건물은 처음 from 분 동안 단단하고, 그 뒤 1분마다 받는 피해가 up 만큼씩 늘어난다: 판이 끝없이 늘어지지 않게 */
@@ -648,8 +648,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     }
   }
   // 스킬로 병사를 쓸어 담을 때는 숫자를 띄우지 않는다 (한꺼번에 몰려 정작 영웅 피해가 안 보인다)
-  if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90, byArt ? src.def.color : undefined);
-  else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90, byArt ? src!.def.color : undefined);
+  if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90, byArt ? src.def.color : undefined, t.uid);
+  else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90, byArt ? src!.def.color : undefined, t.uid);
   if (i.kind === 'beast' && from.uid !== null) i.rage ??= from.uid;
   if (i.kind === 'core' && t.side === 'player') a.deeds.low = Math.min(a.deeds.low, Math.max(0, t.hp) / t.stats.maxHp);
   if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }

@@ -1,6 +1,7 @@
 /** 레벨이 올랐을 때 발밑에 뜨는 글: 몇 레벨인지, 무엇이 열렸는지, 강화할 수 있는지 */
 import type { UnitState, Vec2 } from '../engine/types';
 import { UNLOCK } from './heroes';
+import type { Letterer, Lettering } from './lettering';
 import { POINTS_AT, ULT_AT, pointsLeft, rankOf } from './grade';
 import type { Rect } from './shy';
 import { bodyOf, type ArenaState, type HeroSt } from './rules';
@@ -14,20 +15,14 @@ export function levelNote(h: HeroSt): string {
   else if (last !== undefined && (POINTS_AT as readonly number[]).includes(h.level)) out.push(`「${S[last].name}」 ${rankOf(h, last)}단계`);
   return out.join(', ');
 }
-/** 글이 놓일 자리: 발밑이 먼저이고, 이름표(본진 이름, 체력 띠)와 겹치면 오른쪽, 왼쪽, 더 아래에서 빈 곳을 찾는다. p 는 발, w 는 글의 너비. 돌려주는 것은 글 네모의 위 가운데 */
-export function levelSpot(p: Vec2, w: number, h: number, boxes: readonly Rect[], W: number): Vec2 {
-  const half = w / 2 + 4, under = Math.max(0, ...boxes.filter((b) => b.x0 < p.x + half && b.x1 > p.x - half && b.y0 < p.y + 200 && b.y1 > p.y).map((b) => b.y1 - p.y)) + 6;
-  const spots = [[0, 6], [half + 34, -h - 14], [-half - 34, -h - 14], [0, under]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }));
-  return spots.find((q) => q.x - half >= 4 && q.x + half <= W - 4 && !boxes.some((b) => q.x - half < b.x1 && q.x + half > b.x0 && q.y < b.y1 && q.y + h > b.y0)) ?? spots[0];
-}
 /** 글이 머무는 시간 */
-const STAY = 2.6;
-export function drawLevel(g: CanvasRenderingContext2D, a: ArenaState, at: (p: Vec2) => { x: number; y: number } | null, boxes: readonly Rect[], W: number): void {
-  const h = a.heroes[0], u: UnitState | null = bodyOf(a, h), t = a.b.time - h.levelAt; if (!h.me || !u || t < 0 || t >= STAY || h.level < 2) return;
-  const foot = at(u.pos); if (!foot) return; const note = levelNote(h);
-  g.save(); g.globalAlpha = Math.min(1, (STAY - t) / 0.4); g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.fillStyle = '#ffe9b0';
-  const BIG = "700 22px 'Pretendard Variable', Pretendard, sans-serif", LINE = "700 16px 'Pretendard Variable', Pretendard, sans-serif"; g.font = LINE; const p = levelSpot(foot, Math.max(80, note ? g.measureText(note).width : 0), note ? 48 : 26, boxes, W);
-  g.font = BIG; g.strokeText(`레벨 ${h.level}`, p.x, p.y + 20); g.fillText(`레벨 ${h.level}`, p.x, p.y + 20);
-  if (note) { g.font = LINE; g.fillStyle = '#ffffff'; g.strokeText(note, p.x, p.y + 42); g.fillText(note, p.x, p.y + 42); }
-  g.restore();
+const STAY = 2.6, FILM = [['rgba(10,12,14,0.85)', 4]] as const;
+/** 레벨 글: 발밑이 제자리이고, 이름표나 괴수 글, 단추와 겹치면 빈 곳으로 비켜 선다. put 은 네모를 받아 비킬 만큼을 돌려준다. 돌려주는 것은 글이 놓인 네모 */
+export function drawLevel(g: CanvasRenderingContext2D, a: ArenaState, at: (p: Vec2) => { x: number; y: number } | null, letters: Letterer, dpr: number, put: (r: Rect) => { dx: number; dy: number }): Rect | null {
+  const h = a.heroes[0], u: UnitState | null = bodyOf(a, h), t = a.b.time - h.levelAt; if (!h.me || !u || t < 0 || t >= STAY || h.level < 2) return null;
+  const foot = at(u.pos); if (!foot) return null;
+  const note = levelNote(h), head = `레벨 ${h.level}`, A: Lettering = { weight: 700, px: 22, fill: '#ffe9b0', rings: FILM }, B: Lettering = { weight: 700, px: 16, fill: '#ffffff', rings: FILM };
+  const half = Math.max(80, note ? letters.width(note, B, dpr) : 0) / 2 + 4, y = foot.y + 6, r: Rect = { x0: foot.x - half, x1: foot.x + half, y0: y, y1: y + (note ? 52 : 32) }, o = put(r);
+  g.globalAlpha = Math.min(1, (STAY - t) / 0.4); letters.put(g, head, A, dpr, foot.x + o.dx, y + 20 + o.dy); if (note) letters.put(g, note, B, dpr, foot.x + o.dx, y + 42 + o.dy); g.globalAlpha = 1;
+  return { x0: r.x0 + o.dx, x1: r.x1 + o.dx, y0: r.y0 + o.dy, y1: r.y1 + o.dy };
 }
