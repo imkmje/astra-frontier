@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.4.2', date: '2026-12-25', title: '리엔의 새 모습',
+    changes: [
+      { category: '변경', text: '리엔을 새 초상에 맞춰 처음부터 다시 만들었습니다. 얼굴 없는 보랏빛 머리 곁에 소리 고리가 번지고, 양털 깃을 댄 낡은 재킷을 입었습니다. 쓰러지면 몸이 흩어지고 재킷만 남습니다.' },
+      { category: '변경', text: '셀린과 크쉬르, 로건의 옷과 껍질, 갑옷 빛깔을 초상에 가깝게 고쳤습니다.' },
+      { category: '밸런스', text: '관문 돌파에서 자리를 차지하는 관문과 마지막 결전의 적을 조금 약하게 했습니다. 스킬 강화가 생긴 뒤 이 두 관문만 유난히 어려워졌습니다.' },
+    ],
+  },
+  {
     version: '1.4.1', date: '2026-12-25', title: '남은 흠',
     changes: [
       { category: '수정', text: '오르가 멈춘 적을 여럿이 때리면 쌓인 피해가 모두 마지막에 때린 영웅의 것이 되던 것을 고쳤습니다. 이제 때린 만큼 나누어 적히고, 함께 때린 영웅은 도움으로 인정받습니다.' },
