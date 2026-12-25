@@ -4,6 +4,7 @@ import { CORE_POS } from '../src/arena/map';
 import { BEYOND, FOLD, LAYER, MARCH, REFUGE, SIEGE, SLIP, TRAP, away, marching, sieged } from '../src/arena/phase';
 import { marksOf, trapShown } from '../src/arena/phasefx';
 import { addUnit, bodyOf, canCast, cast, give, guarded, heroArmor, heroAtk, hurt, kindOf, strike, stunned, type ArenaState } from '../src/arena/rules';
+import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 야누·아이언클레드·미로 (0.26.0) */
@@ -40,7 +41,7 @@ describe('야누', () => {
   it('두 세계의 행군: 두 층의 이로움을 모두 얻고 평타가 한 번 더 때리며, 8초 뒤 끝난다', () => {
     const { a, h, u, v } = duo('janu'), atk = heroAtk(h); cast(a, h, 3, u.pos); expect(marching(a, h)).toBe(true); expect(u.stats.attackRange).toBe(LAYER.range); expect(u.stats.attackDamage).toBeGreaterThan(atk);
     u.cooldown = 0; v.pos = { x: u.pos.x + 90, y: u.pos.y }; expect(strike(a, u, v)).toBe(true); expect(a.swings.filter((s) => s.twin).length).toBe(1); const hp = v.hp; run(a, 0.6); expect(v.hp).toBeLessThan(hp - u.stats.attackDamage * 0.6);
-    run(a, MARCH.sec); expect(marching(a, h)).toBe(false); expect(u.stats.attackRange).toBe(HEROES.janu.range); expect(u.stats.attackDamage).toBeCloseTo(atk, 5);
+    run(a, MARCH.sec * fxOf(h, 3)); expect(marching(a, h)).toBe(false); expect(u.stats.attackRange).toBe(HEROES.janu.range); expect(u.stats.attackDamage).toBeCloseTo(atk, 5);
   });
 });
 

@@ -17,6 +17,7 @@ import { CUT, CUT_LAG, UltCuts } from './ultcut';
 import { UltFx } from './ultfx';
 import { GroundFx } from './groundfx';
 import { FogOfWar } from './fog';
+import { drawLevel } from './gradefx';
 import { Grass } from './grass';
 import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
@@ -669,12 +670,11 @@ export class ArenaView {
   }
   /** 레벨이 오르면 발밑에서 빛기둥이 솟는다 */
   private pillars(): void {
-    const g = this.top, a = this.a;
+    const g = this.top, a = this.a; drawLevel(g, a, (p) => this.at(p));
     for (const h of a.heroes) {
       const e = (a.b.time - h.levelAt) / 0.95, u = bodyOf(a, h); if (e < 0 || e >= 1 || !u || !seen(a, 'player', u)) continue;
       const p = this.at(u.pos); if (!p) continue; const w = 30 * (1 - e * 0.6), top = p.y - 210 * Math.min(1, e * 4), fade = g.createLinearGradient(0, p.y, 0, top); fade.addColorStop(0, h.def.color); fade.addColorStop(1, 'rgba(0,0,0,0)');
       g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - e) * 0.8; g.fillStyle = fade; g.fillRect(p.x - w, top, w * 2, p.y - top); g.globalAlpha = (1 - e) * 0.9; g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(p.x - w * 0.25, top + (p.y - top) * 0.3, w * 0.5, (p.y - top) * 0.7); g.restore();
-      if (h.me) { g.save(); g.globalAlpha = Math.min(1, (1 - e) * 2); g.font = "700 22px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.fillStyle = '#ffe9b0'; g.strokeText(`레벨 ${h.level}`, p.x, p.y + 26); g.fillText(`레벨 ${h.level}`, p.x, p.y + 26); g.restore(); }
     }
   }
   /** 영웅 머리 위 이름표가 놓일 본디 자리 */

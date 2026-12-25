@@ -4,6 +4,7 @@
  * 그림은 phasefx.ts.
  */
 import { art, by, enter } from './diary';
+import { ease, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -59,14 +60,14 @@ export function swapLayer(a: ArenaState, h: HeroSt, u: UnitState, r: number, D: 
   emit(a.b, 'ring', u.pos, c, { life: 0.45, size: r * 2 }); emit(a.b, 'flash', u.pos, c, { life: 0.2, size: r }); emit(a.b, 'spark', u.pos, c, { count: 10, speed: 200, life: 0.4, size: 2.4 });
 }
 export function refuge(a: ArenaState, h: HeroSt, u: UnitState): void {
-  a.info.get(u.uid)!.awayUntil = a.b.time + REFUGE.sec; h.mendUntil = a.b.time + REFUGE.sec;
+  a.info.get(u.uid)!.awayUntil = h.mendUntil = a.b.time + REFUGE.sec * vigor();
   emit(a.b, 'ring', u.pos, '#d6f6ff', { life: 0.5, size: 80 });
 }
 
 /* ───────────── 아이언클레드 ───────────── */
 
 export function setSiege(a: ArenaState, h: HeroSt, u: UnitState, on: boolean): void {
-  h.siegeUntil = on ? a.b.time + SIEGE.sec : 0; h.layerAt = a.b.time; refreshHero(a, h);
+  h.siegeUntil = on ? a.b.time + SIEGE.sec * vigor() : 0; h.layerAt = a.b.time; refreshHero(a, h);
   emit(a.b, 'smoke', u.pos, '#b9a88c', { count: on ? 8 : 4, speed: 70, life: 0.8, size: 11 });
   if (on) emit(a.b, 'ring', u.pos, h.def.color, { life: 0.5, size: 70 });
 }
@@ -75,7 +76,7 @@ export function repair(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: n
   let n = 0;
   for (const o of a.heroes) {
     const v = o.side === h.side ? bodyOf(a, o) : null; if (!v || v.hp <= 0 || d2(v.pos, u.pos) > r * r) continue;
-    mend(a, v, (REPAIR.flat + REPAIR.up * h.level) * mul / (1 + 0.1 * (h.level - 1)) + v.stats.maxHp * REPAIR.heal, '#8dffb0'); n++;
+    mend(a, v, (REPAIR.flat + REPAIR.up * h.level) * ease(h) * mul + v.stats.maxHp * REPAIR.heal, '#8dffb0'); n++;
   }
   emit(a.b, 'ring', u.pos, '#8dffb0', { life: 0.7, size: r * 2 });
   return n;

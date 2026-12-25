@@ -5,6 +5,7 @@
  * 일으켜 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없고, 소환된 것에게서는 넋도 고철도 나오지 않는다.
  */
 import { art, by } from './diary';
+import { flat } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
@@ -88,7 +89,7 @@ export const rising = (a: ArenaState, i: UnitInfo): boolean => !!i.raised && a.b
 export const lordOf = (a: ArenaState, i: UnitInfo): UnitState | null => (i.raised && i.hero !== null ? bodyOf(a, a.heroes[i.hero]) : null);
 function ghostUp(a: ArenaState, h: HeroSt, at: Vec2, dmg: number, dir: number): UnitState {
   const mine = raisedOf(a, h); for (let k = 0; k <= mine.length - RAISE.max; k++) wither(mine[k]);
-  const u = addUnit(a, 'ech_ghost', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: RAISE.armor, xp: 0, gold: 0, splash: 0, raised: { kind: 'ghost', at: a.b.time } }, { hp: RAISE.hp + RAISE.hpUp * h.level, atk: dmg, cd: RAISE.cd, range: RAISE.range, speed: RAISE.speed, body: RAISE.body });
+  const u = addUnit(a, 'ech_ghost', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: RAISE.armor, xp: 0, gold: 0, splash: 0, raised: { kind: 'ghost', at: a.b.time } }, { hp: flat(h, RAISE.hp + RAISE.hpUp * h.level), atk: dmg, cd: RAISE.cd, range: RAISE.range, speed: RAISE.speed, body: RAISE.body });
   u.expireAt = a.b.time + RAISE.sec; u.facing = u.turretAngle = dir; u.cooldown = RAISE.rise; return u;
 }
 /** 행렬의 맨 앞줄이 떠난 자리에서 나아간 거리 */
@@ -270,7 +271,7 @@ export function tickRelic(a: ArenaState): void {
         break;
       }
       case 'titan':
-        if (!p.n) { p.n = 1; for (const v of raisedOf(a, h)) wither(v); const v = addUnit(a, 'grt_titan', h.side, ctlOf(h.side), p.pos, { kind: 'larva', hero: h.id, armor: TITAN.armor, xp: 0, gold: 0, splash: 0, raised: { kind: 'giant', at: now } }, { hp: TITAN.hp + TITAN.hpUp * h.level, atk: p.dmg * TITAN.atk, cd: TITAN.cd, range: TITAN.range, speed: TITAN.speed, body: TITAN.body }); v.expireAt = now + TITAN.rise + TITAN.sec; v.facing = v.turretAngle = p.dir; v.cooldown = TITAN.rise + 0.2; }
+        if (!p.n) { p.n = 1; for (const v of raisedOf(a, h)) wither(v); const v = addUnit(a, 'grt_titan', h.side, ctlOf(h.side), p.pos, { kind: 'larva', hero: h.id, armor: TITAN.armor, xp: 0, gold: 0, splash: 0, raised: { kind: 'giant', at: now } }, { hp: flat(h, TITAN.hp + TITAN.hpUp * h.level), atk: p.dmg * TITAN.atk, cd: TITAN.cd, range: TITAN.range, speed: TITAN.speed, body: TITAN.body }); v.expireAt = now + TITAN.rise + TITAN.sec; v.facing = v.turretAngle = p.dir; v.cooldown = TITAN.rise + 0.2; }
         if (p.n === 1 && due(a, p.at + TITAN.rise)) { p.n = 2; blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => { mark(p, now, t.pos); stun(a, t, TITAN.stun); }); b.shake = Math.max(b.shake, 0.6); sound(b, 'boomBig', p.pos); }
         break;
     }

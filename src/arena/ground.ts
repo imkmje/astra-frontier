@@ -7,6 +7,7 @@ import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
+import { ease, levelMul, power } from './grade';
 import { addUnit, bodyOf, d2, dist, guarded, heal, hurt, kindOf, living, other, preyOf, seen, slow, startFx, unitOf, type ArenaState, type HeroSt, type UnitInfo } from './rules';
 
 /** 줄(rail)은 pos→to 를 잇고 r 이 반폭, 나머지는 pos 가운데 r 이 반지름 */
@@ -99,24 +100,25 @@ export function tickGround(a: ArenaState, dt: number): void {
 const stageOf = (i: UnitInfo): number => i.plant?.stage ?? 0;
 /** 이 영웅이 심어 지금 살아 있는 식물 (먼저 심은 순) */
 export const plantsOf = (a: ArenaState, h: HeroSt): UnitState[] => a.b.units.filter((u) => u.hp > 0 && a.info.get(u.uid)?.plant?.owner === h.id);
-const hpOf = (stage: number, lv: number): number => Math.round(GARDEN.hp[stage] * (1 + 0.1 * (lv - 1)));
+/** k 는 심을 때의 레벨과 스킬 단계를 셈한 배수 */
+const hpOf = (stage: number, k: number): number => Math.round(GARDEN.hp[stage] * k);
 function wither(a: ArenaState, u: UnitState): void {
   u.hp = 0; emit(a.b, 'debris', u.pos, '#8a6a3a', { count: 8, speed: 60, life: 0.8, size: 2.4 }); emit(a.b, 'smoke', u.pos, AMBER, { count: 4, speed: 30, life: 0.9, size: 6, drag: 2 });
 }
 /** 식물을 그 단계로 바꾼다 (자리와 번호는 그대로, 자라면 다친 곳도 조금 아문다) */
 function setStage(a: ArenaState, u: UnitState, i: UnitInfo, stage: number, full = false): void {
-  const p = i.plant!, max = hpOf(stage, p.lv), ratio = u.hp / u.stats.maxHp;
+  const p = i.plant!, max = hpOf(stage, p.k), ratio = u.hp / u.stats.maxHp;
   p.stage = stage; p.next = a.b.time + GARDEN.stay[stage]; p.fruit = a.b.time + 0.6;
   u.defId = GARDEN.ids[stage]; u.radius = GARDEN.body[stage]; u.stats = { ...u.stats, maxHp: max }; u.hp = full ? max : Math.min(max, Math.max(1, (ratio + 0.2) * max));
   emit(a.b, 'ring', u.pos, stage === 2 ? AMBER : LEAF, { life: 0.6, size: u.radius * 6 }); emit(a.b, 'spark', u.pos, stage === 2 ? AMBER : LEAF, { count: 8, speed: 60, life: 0.6, size: 2.4, dir: -Math.PI / 2, spread: 1.4 });
 }
 /** 씨앗을 심는다. 셋을 넘으면 가장 먼저 심은 식물이 시든다. D 는 열매 한 알의 피해 */
 export function sow(a: ArenaState, h: HeroSt, at: Vec2, D: number): UnitState {
-  const pos = inMap(at) ? at : { ...(bodyOf(a, h)?.pos ?? at) }, mine = plantsOf(a, h);
+  const pos = inMap(at) ? at : { ...(bodyOf(a, h)?.pos ?? at) }, mine = plantsOf(a, h), grit = levelMul(h) * power();
   for (let k = 0; k <= mine.length - GARDEN.max; k++) wither(a, mine[k]);
   const u = addUnit(a, GARDEN.ids[0], h.side, h.side === 'player' ? 'defense' : 'enemyAI', pos,
-    { kind: 'plant', hero: h.id, armor: GARDEN.armor, xp: 0, gold: 0, splash: 0, plant: { owner: h.id, stage: 0, next: a.b.time + GARDEN.stay[0], tick: a.b.time + 0.5, fruit: 0, dmg: D, lv: h.level } },
-    { hp: hpOf(0, h.level), atk: 0, cd: 1, range: 0, speed: 0, body: GARDEN.body[0] });
+    { kind: 'plant', hero: h.id, armor: GARDEN.armor, xp: 0, gold: 0, splash: 0, plant: { owner: h.id, stage: 0, next: a.b.time + GARDEN.stay[0], tick: a.b.time + 0.5, fruit: 0, dmg: D, k: grit } },
+    { hp: hpOf(0, grit), atk: 0, cd: 1, range: 0, speed: 0, body: GARDEN.body[0] });
   u.facing = u.turretAngle = -Math.PI / 2;
   emit(a.b, 'debris', pos, '#6e5546', { count: 8, speed: 90, life: 0.6, size: 2.6 }); emit(a.b, 'ring', pos, LEAF, { life: 0.5, size: 50 });
   return u;
@@ -164,7 +166,7 @@ export function plantStep(a: ArenaState, u: UnitState, i: UnitInfo): void {
 }
 /** 거름: 자리 안의 우리 영웅을 고치고 내 식물을 키운다. 고친 영웅 수와 키운 식물 수 */
 export function compost(a: ArenaState, h: HeroSt, at: Vec2, r: number): { healed: number; grown: number } {
-  let healed = 0, grown = 0; const by = GARDEN.mend + GARDEN.mendUp * h.level;
+  let healed = 0, grown = 0; const by = (GARDEN.mend + GARDEN.mendUp * h.level) * ease(h);
   for (const t of living(a, h.side)) if (kindOf(a, t) === 'hero' && d2(t.pos, at) <= (r + t.radius) ** 2) { heal(a, t, by); emit(a.b, 'ember', t.pos, LEAF, { count: 6, speed: 40, life: 0.8, size: 2.8 }); healed++; }
   for (const u of plantsOf(a, h)) if (d2(u.pos, at) <= (r + u.radius) ** 2) { grow(a, u); grown++; }
   emit(a.b, 'ring', at, LEAF, { life: 0.7, size: r * 2 });

@@ -4,6 +4,7 @@
  * 세워 둔 종(a.bells)과 땅에 남는 자리(a.glades: 렌즈·태양·포자)는 판에 적는다. 그림은 dreadfx.ts.
  */
 import { art, by, enter } from './diary';
+import { flat, vigor } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
@@ -69,10 +70,11 @@ export const cowed = (a: ArenaState, u: UnitState): boolean => !feared(a, u) && 
 export const helpless = (a: ArenaState, u: UnitState): boolean => stunned(a, u) || feared(a, u);
 export const doomed = (a: ArenaState, u: UnitState): boolean => a.b.time < (a.info.get(u.uid)?.doomUntil ?? 0);
 /** 공포에 질리게 한다. from 은 소리가 난 자리, by 는 그 임자. 서 있는 것과 칠 수 없는 몸에는 듣지 않고, 괴수는 달아나는 대신 느려진다 */
-export function fear(a: ArenaState, u: UnitState, sec: number, from: Vec2, by: Vec2 = from): boolean {
+export function fear(a: ArenaState, u: UnitState, base: number, from: Vec2, by: Vec2 = from): boolean {
   const k = kindOf(a, u), i = a.info.get(u.uid), now = a.b.time;
   if (!i || u.hp <= 0 || k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || k === 'decor' || guarded(a, u)) return false;
-  if (k === 'beast') { slow(a, u, FEAR.beast, sec); return false; }
+  if (k === 'beast') { slow(a, u, FEAR.beast, base); return false; }
+  const sec = base * vigor();
   const src = d2(u.pos, from) > 20 * 20 ? from : by, dir = d2(u.pos, src) > 1 ? Math.atan2(u.pos.y - src.y, u.pos.x - src.x) : u.facing + Math.PI;
   const was = i.fear && now < i.fear.until ? i.fear : null;
   i.fear = { until: Math.max(was?.until ?? 0, now + sec), at: was?.at ?? now, from: { ...src }, dir, side: was?.side ?? 1 }; i.cowUntil = i.fear.until + FEAR.cow;
@@ -161,7 +163,7 @@ export function brood(a: ArenaState, h: HeroSt, at: Vec2): UnitState[] {
   const alive = a.b.units.filter((v) => v.hp > 0 && v.defId === 'sel_brood' && a.info.get(v.uid)?.hero === h.id).length, out: UnitState[] = [], w0 = rand(a.b) * Math.PI * 2;
   for (let k = 0; k < SWARM.n && alive + out.length < SWARM.max; k++) {
     const w = w0 + k * Math.PI * 2 / SWARM.n, p = openSpot({ x: at.x + Math.cos(w) * 34, y: at.y + Math.sin(w) * 34 }, at);
-    const v = addUnit(a, 'sel_brood', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', p, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 }, { hp: SWARM.hp + SWARM.hpUp * h.level, atk: SWARM.atk + SWARM.atkUp * h.level, cd: 0.55, range: 90, speed: 155, body: 8 });
+    const v = addUnit(a, 'sel_brood', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', p, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 }, { hp: flat(h, SWARM.hp + SWARM.hpUp * h.level), atk: flat(h, SWARM.atk + SWARM.atkUp * h.level), cd: 0.55, range: 90, speed: 155, body: 8 });
     v.expireAt = a.b.time + SWARM.sec; out.push(v); emit(a.b, 'debris', p, '#a99ab8', { count: 7, speed: 130, life: 0.6, size: 3 });
   }
   return out;
@@ -179,16 +181,16 @@ export function useDread(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
       return true;
     }
     case 'knell': a.bells = a.bells.filter((c) => c.hero !== h.id); a.bells.push({ id: b.nextId++, art: art(), hero: h.id, side: h.side, pos: openSpot(p, u.pos), r: sk.size, dmg: D, at: now, until: now + BELL.sec, n: 0, rang: -99, heard: new Map() }); return true;
-    case 'farewell': { const t = partingOf(a, h, u, sk.range); a.info.get(t.uid)!.vow = { at: now, until: now + VOW.sec }; emit(b, 'ring', t.pos, PALE, { life: 0.8, size: 90 }); emit(b, 'ember', t.pos, '#f2f6ea', { count: 12, speed: 40, life: 1.2, size: 2.8 }); return true; }
+    case 'farewell': { const t = partingOf(a, h, u, sk.range); a.info.get(t.uid)!.vow = { at: now, until: now + VOW.sec * vigor(), art: art() }; emit(b, 'ring', t.pos, PALE, { life: 0.8, size: 90 }); emit(b, 'ember', t.pos, '#f2f6ea', { count: 12, speed: 40, life: 1.2, size: 2.8 }); return true; }
     case 'hundred': S.peal = { art: art(), at: now, n: 0, dmg: D, r: sk.size }; return true;
     case 'sunray': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: SUNRAY.late }, p, dir, sk.icon, { dmg: D, core: { k: SUNRAY.core, mul: SUNRAY.mul } }).plain = true; return true;
-    case 'lens': a.glades = a.glades.filter((g) => !(g.kind === 'lens' && g.hero === h.id)); glade('lens', 0, LENS.sec, 0); return true;
+    case 'lens': a.glades = a.glades.filter((g) => !(g.kind === 'lens' && g.hero === h.id)); glade('lens', 0, LENS.sec * vigor(), 0); return true;
     case 'focus': S.ray = { art: art(), at: now, until: now + RAY.sec, next: now + RAY.every, n: 0, dir, dmg: D, len: sk.range, w: sk.size, foe: markOf(a, h, u, dir, sk.range, 0.9) }; h.holdUntil = now + RAY.sec; return true;
     case 'sun': glade('sun', 0, SUN.sec, SUN.every); return true;
     case 'sporecloud': glade('mist', SPORE.late, SPORE.sec, SPORE.every); return true;
     case 'swarmlings': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: SWARM.late }, p, dir, sk.icon, { dmg: D, land: 'brood' }).plain = true; return true;
     case 'frenzy': boost(a, h, 'frenzy', FRENZY.sec, { aspd: FRENZY.aspd, speed: FRENZY.speed }); emit(b, 'ring', u.pos, col, { life: 0.5, size: 80 }); emit(b, 'ember', u.pos, '#e6c8ff', { count: 10, speed: 90, life: 0.7, size: 2.8 }); return true;
-    case 'mutate': S.form = { art: art(), at: now, wake: now + MUTATE.shell, until: now + MUTATE.shell + MUTATE.sec, dmg: D, r: sk.size, woke: false }; h.holdUntil = now + MUTATE.shell; return true;
+    case 'mutate': S.form = { art: art(), at: now, wake: now + MUTATE.shell, until: now + MUTATE.shell + MUTATE.sec * vigor(), dmg: D, r: sk.size, woke: false }; h.holdUntil = now + MUTATE.shell; return true;
   }
   return false;
 }
@@ -200,7 +202,7 @@ export function tickDread(a: ArenaState): void {
   const b = a.b, now = b.time;
   for (const h of a.heroes) {
     const u = bodyOf(a, h); if (!u) continue; const i = a.info.get(u.uid)!, S = h.dread, from: HitFrom = { hero: h.id, uid: u.uid };
-    if (i.vow && now >= i.vow.until) { i.vow = undefined; heal(a, u, (u.stats.maxHp - u.hp) * VOW.heal); emit(b, 'ring', u.pos, '#dff5e6', { life: 0.6, size: 80 }); }
+    if (i.vow && now >= i.vow.until) { enter(i.vow.art); i.vow = undefined; heal(a, u, (u.stats.maxHp - u.hp) * VOW.heal); enter(); emit(b, 'ring', u.pos, '#dff5e6', { life: 0.6, size: 80 }); }
     switch (h.def.key) {
       case 'oyeon': {
         const p = S.peal; if (!p) break; enter(p.art);

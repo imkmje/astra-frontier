@@ -7,6 +7,7 @@ import { cocoonOf, openSpot } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
 import { addUnit, bodyOf, canCast, cast, dist, give, hurt, kindOf, look, seen, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 마르타·볼코바·아르케 (0.32.0) */
@@ -55,7 +56,7 @@ describe('마르타', () => {
   it('열하루째: 5초 동안 둘레의 우리 영웅은 1 아래로 내려가지 않고, 끝날 때 충격파가 퍼진다', () => {
     const { a, h, u, v, mates, s, foe } = duo('marta'); mates[0].pos = { x: s.x - 200, y: s.y }; mates[1].pos = { x: s.x - 400, y: s.y }; cast(a, h, 3, u.pos); run(a, HOLD.late + 0.05); expect(upheld(a, u)).toBe(true); expect(hatchWord(a, mates[0])).toBe('버팀');
     for (const t of [u, mates[0]]) { hurt(a, t, 1e6, from(foe)); hurt(a, t, 1e6, { hero: null, uid: null, burn: true }); hurt(a, t, 1e6, { ...from(foe), pure: true }); hurt(a, t, 1e6, { ...from(foe), sear: true }); expect(t.hp).toBeGreaterThan(0); expect(t.hp).toBeLessThan(3); } hurt(a, mates[1], 1e6, from(foe)); expect(mates[1].hp).toBe(0);
-    const hp = v.hp; run(a, HOLD.sec - 0.2); expect(v.hp).toBe(hp); run(a, 0.3); expect(v.hp).toBeLessThan(hp); expect(dist(v.pos, u.pos)).toBeGreaterThan(130); hurt(a, u, 1e6, from(foe)); expect(h.uid).toBeNull();
+    const hp = v.hp; run(a, HOLD.sec * fxOf(h, 3) - 0.2); expect(v.hp).toBe(hp); run(a, 0.3); expect(v.hp).toBeLessThan(hp); expect(dist(v.pos, u.pos)).toBeGreaterThan(130); hurt(a, u, 1e6, from(foe)); expect(h.uid).toBeNull();
   });
 });
 

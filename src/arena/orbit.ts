@@ -6,6 +6,7 @@
  * 분신은 병력이 아니라 그림자다. 맞지도 막지도 않고, 골드와 경험치도 없다.
  */
 import { again, art, by, enter } from './diary';
+import { powerOf, vigor } from './grade';
 import { sound } from '../engine/fx';
 import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -108,7 +109,7 @@ export function rung(a: ArenaState, h: HeroSt, t: UnitState, dmg: number): void 
   if (h.def.key === 'aster' && ++O.shots % WATCH.every === 0) { make(a, h, 'watch', t.pos, WATCH.r, heroAtk(h) * WATCH.atk, 0, t.pos, WATCH.late, 0.02); return; }
   if (h.def.key !== 'rien') return;
   if (t.hp > 0 && echoOf(a, t) >= ECHO.max && a.info.get(t.uid)!.echo!.by === h.id) O.peals.push({ at: now + ECHO.late, target: t.uid, dmg: dmg * ECHO.dmg, twin: false });
-  const d = doubleOf(a, h); if (d && t.hp > 0) O.peals.push({ at: now + DOUBLE.lag, target: t.uid, dmg: dmg * DOUBLE.dmg, twin: true });
+  const d = doubleOf(a, h); if (d && t.hp > 0) O.peals.push({ at: now + DOUBLE.lag, target: t.uid, dmg: dmg * DOUBLE.dmg * powerOf(d.art), twin: true });
   resound(a, h, t);
 }
 function ringPeals(a: ArenaState, h: HeroSt, u: UnitState): void {
@@ -139,7 +140,7 @@ export function useOrbit(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
     case 'echodouble': {
       if (canSwap(a, h)) { swap(a, h, u); return; }
       const old = doubleOf(a, h); if (old) old.gone = a.b.time;
-      const e = put('double', u.pos, sk.size, DOUBLE.late, DOUBLE.sec); e.dir = u.facing; h.orbit.twin = { id: e.id, at: a.b.time, cd: cdOf(a, h, 2), swapped: false }; h.cds[2] = DOUBLE.late + 0.3; return;
+      const e = put('double', u.pos, sk.size, DOUBLE.late, DOUBLE.sec * vigor()); e.dir = u.facing; h.orbit.twin = { id: e.id, at: a.b.time, cd: cdOf(a, h, 2), swapped: false }; h.cds[2] = DOUBLE.late + 0.3; return;
     }
     case 'thousandechoes': put('choir', u.pos, sk.size, CHOIR.late, CHOIR.sec); return;
   }

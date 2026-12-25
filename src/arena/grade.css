@@ -1,0 +1,28 @@
+/* 스킬 강화 (GradeBits.tsx) */
+.ar-pad .ar-up { width: 50px; height: 50px; display: grid; justify-items: center; align-content: center; gap: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 15px; font-weight: 700; box-shadow: 0 0 0 2px rgba(14, 16, 19, 0.9); animation: ar-up-in 0.22s ease-out both; }
+.ar-pad .ar-up svg { margin-bottom: -1px; }
+/* 스킬의 바깥쪽, 엄지가 스킬 사이를 오가는 길 밖에 둔다 */
+.ar-pad .ar-up.s0 { right: 246px; bottom: 34px; }
+.ar-pad .ar-up.s1 { right: 234px; bottom: 124px; }
+.ar-pad .ar-up.s2 { right: 9px; bottom: 170px; }
+.ar-pad .ar-up:active { filter: brightness(1.2); }
+.ar-match.pc .ar-up kbd { position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; }
+.g-grade .ar-pad .ar-up { animation: ar-lead 1.2s ease-in-out infinite; }
+@keyframes ar-up-in { from { opacity: 0; transform: scale(0.6); } }
+/* 단계 점: 스킬 단추 안쪽 아래. 컴퓨터에서는 글쇠 이름이 아래에 있어 위로 올린다 */
+.ar-match.pc .ar-pips { top: 7px; bottom: auto; }
+.ar-pips { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); z-index: 1; display: flex; gap: 3px; padding: 2px 3px; border-radius: 999px; background: rgba(10, 12, 14, 0.72); pointer-events: none; }
+.ar-pips > span { width: 6px; height: 6px; border-radius: 50%; background: rgba(235, 229, 213, 0.3); }
+.ar-pips > span.on { background: var(--accent); }
+/* 강화한 순간의 빛 */
+.ar-lit { position: absolute; width: 78px; height: 78px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 214, 120, 0.55) 55%, transparent 72%); box-shadow: 0 0 0 4px var(--accent); animation: ar-lit 0.65s ease-out both; }
+.ar-lit.s0 { right: 160px; bottom: 22px; } .ar-lit.s1 { right: 148px; bottom: 112px; } .ar-lit.s2 { right: 66px; bottom: 156px; } .ar-lit.s3 { right: 156px; bottom: 206px; width: 86px; height: 86px; }
+@keyframes ar-lit { from { opacity: 1; transform: scale(0.9); } to { opacity: 0; transform: scale(1.35); } }
+/* 설명 창의 표 */
+.ar-tip dl.ar-grow { display: grid; gap: 4px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.ar-tip dl.ar-grow div { justify-content: space-between; }
+.ar-grow i { margin: 0 8px; font-style: normal; font-weight: 400; color: var(--ink-mid); } .ar-grow b { color: var(--accent); }
+.ar-tip .ar-grow-end { margin: 0 0 8px; font-size: 14px; color: var(--ink-mid); }
+.ar-info .ar-grade-note { margin: 12px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink-mid); }
+@media (prefers-reduced-motion: reduce) { .ar-pad .ar-up { animation: none; } .g-grade .ar-pad .ar-up { animation: none; outline: 4px solid var(--accent); } .ar-lit { animation-duration: 0.01s; } }
+.ar-match .ar-drill-do button.wide { grid-column: 1 / -1; }

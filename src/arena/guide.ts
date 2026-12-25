@@ -4,6 +4,7 @@
  */
 import { SKYWAY } from './skyway';
 import { UNLOCK } from './heroes';
+import { POINTS_AT, pointsLeft } from './grade';
 import { priceOf } from './items';
 import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
 import { RECALL, atFountain, buyNext, bodyOf, kindOf, living, type ArenaState } from './rules';
@@ -15,7 +16,7 @@ export const guideOn = (played: number): boolean => { try { const v = localStora
 export const setGuide = (on: boolean): void => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
 
 /** 반짝일 자리 */
-export type Spot = 'stick' | 'attack' | 'skill' | 'ult' | 'home' | 'shop' | 'map' | 'sign';
+export type Spot = 'stick' | 'attack' | 'skill' | 'ult' | 'home' | 'shop' | 'map' | 'sign' | 'grade';
 export interface Step {
   id: string; title: string; text: (pc: boolean) => string; spot?: Spot;
   /** 이때가 되어야 보여 준다 */ when?: (a: ArenaState, g: Guide) => boolean;
@@ -37,7 +38,9 @@ export const STEPS: Step[] = [
   { id: 'skill', title: '스킬 쓰기', spot: 'skill', when: (a, g) => g.did('fight') && a.heroes[0].cds[0] <= 0, done: (a) => a.heroes[0].cds.some((c) => c > 0),
     text: (pc) => (pc ? 'Q를 누르면 알아서 적을 노립니다. 단추에 마우스를 올리면 설명이 나옵니다.' : '노란 테두리가 켜진 스킬을 짧게 누르면 알아서 적을 노립니다. 누른 채 끌면 직접 겨눕니다.') },
   { id: 'level', title: '레벨 올리기', when: (_, g) => g.did('skill'), done: (a) => a.heroes[0].level >= 2,
-    text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다.` },
+    text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다. 레벨 ${POINTS_AT[0]}부터는 스킬이 단계마다 강화됩니다.` },
+  { id: 'grade', title: '스킬 강화하기', spot: 'grade', when: (a) => !a.heroes[0].auto && pointsLeft(a.heroes[0]) > 0, done: (a) => a.heroes[0].picks.length > 0,
+    text: (pc) => `스킬 곁의 + 단추${pc ? '나 Shift와 Q, W, E' : ''}를 눌러 하나를 고르세요. 그 스킬이 세지고 대기 시간이 줄어듭니다. 스킬을 ${pc ? '가리키면' : '꾹 누르면'} 얼마나 느는지 나옵니다.` },
   { id: 'tower', title: '포탑은 병사와 함께', when: (a) => foeTower(a, 760), sec: 11,
     text: () => '포탑은 같은 영웅을 이어 때릴수록 아파집니다. 우리 병사가 앞에 설 때 치세요. 혼자 치면 피해가 거의 들어가지 않습니다.' },
   { id: 'home', title: '쉼터로 돌아가기', spot: 'home', when: (a) => { const u = me(a); return !!u && !atFountain(a, a.heroes[0]) && a.heroes[0].level >= 2 && (rich(a) || u.hp < u.stats.maxHp * 0.4); }, done: (_, g) => g.recalled,

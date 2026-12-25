@@ -4,6 +4,7 @@
  */
 import { GFX_LABEL, loadGfx } from '../store/gfx';
 import { REST, earned, rowOf, type Diary } from './diary';
+import { pointsLeft, rankOf } from './grade';
 import { itemById } from './items';
 import { ARENA_MISSION } from './map';
 import { RULES } from './modes';
@@ -52,6 +53,7 @@ export function diaryText(a: ArenaState): string {
       `우리 편 ${side('player')} / 적 ${side('enemy')}`,
       device(), '',
       `[내 영웅] 레벨 ${h.level}, 처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}, 공격력 ${num(heroAtk(h))}, 방어력 ${num(heroArmor(h))}, 스킬 피해 ${skillMul(h).toFixed(2)}배`,
+      `스킬 단계 ${h.def.skills.map((s, i) => `${s.name} ${rankOf(h, i) || '-'}`).join(', ')}${h.picks.length ? `. 강화한 차례 ${h.picks.map((i) => h.def.skills[i].name).join(', ')}` : ''}${pointsLeft(h) ? `. 남긴 점수 ${pointsLeft(h)}` : ''}`,
       `병사 막타 ${h.cs}, 곁에서 놓친 막타 ${D.lost}, 받은 피해 ${num(h.taken)}`,
       `귀환 ${D.homes}번, 본진에 있던 시간 ${num(D.rest)}초, 쓰러져 있던 시간 ${num(D.down)}초`, '',
       `[준 피해] 합 ${num(damageOf(D))}`, '출처 | 씀 | 맞힘 | 영웅 맞힘 | 영웅 | 병사 | 건물 | 괴수',
