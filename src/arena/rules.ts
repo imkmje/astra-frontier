@@ -685,7 +685,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     // 여럿이 나누면 한 사람 몫은 줄지만 합은 조금 는다
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
     for (const h of near) give(a, h, share, src === h ? i.gold : i.gold * 0.35, src === h ? WAY.troop : WAY.near);
-    if (src && src.side !== t.side) { temper(a, src, 1, t.pos); src.cs++; if (src.me) { pop(a, t.pos, `+${Math.round(i.gold * RULES[a.rule].gold)}`, 'gold'); cue(a, 'gold', undefined, true); } }
+    if (src && src.side !== t.side) { temper(a, src, 1, t.pos); src.cs++; if (src.me && i.gold > 0) { pop(a, t.pos, `+${Math.round(i.gold * RULES[a.rule].gold)}`, 'gold'); cue(a, 'gold', undefined, true); } }
     return;
   }
   if (i.kind === 'tower') {
