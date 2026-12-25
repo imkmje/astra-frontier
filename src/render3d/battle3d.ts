@@ -8,6 +8,7 @@
 import { lookOf } from '../data/skillLooks';
 import { DropPods, PODS, podLook, type PodLook } from './dropPods';
 import * as THREE from 'three';
+import { snapSun } from './sunGrid';
 import { UNIT_LIFT } from './unitLift';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -1070,9 +1071,9 @@ export class Battle3D {
     // 해: 카메라가 보는 곳을 따라다닌다 → 그림자 해상도를 화면에만 쓴다
     const half = Math.ceil(W * 0.85 / 10) * 10;
     const sd = this.bio.sun.dir;
-    this.sun.position.set(tx + sd[0], sd[1] + d * 0.1, tz + sd[2]);
     this.fx.setSun(this.tmpA.set(sd[0], sd[1], sd[2]));
-    this.sun.target.position.set(tx, 0, tz);
+    const far = this.tmpA.set(sd[0], sd[1] + d * 0.1, sd[2]), at = snapSun(this.sun.target.position.set(tx, 0, tz), far, half * 2 / this.sun.shadow.mapSize.x); // 그림자 가장자리가 떨리지 않게
+    this.sun.position.copy(at).add(far);
     if (half !== this.shadowHalf) {
       this.shadowHalf = half;
       Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 400 + half });
