@@ -3,7 +3,7 @@ import { HEROES } from '../src/arena/heroes';
 import { AIR, CARRIER, CLIMB, COCOON, COLLAPSE, DEN, DIG, DRONE, KNOT, MOUTH, STRAFE, THREAD, WEB, WORM, airReady, airborne, cocoonOf, mouthsOf, openSpot, rooted, syncing, threadsOf, tunnelAim, wayHome, wovenOf } from '../src/arena/links';
 import { LinksFx, Worms, gapeOf, surge } from '../src/arena/linksfx';
 import { ARENA_MISSION, MAP_H, MAP_IDS, MAP_W, enterMap } from '../src/arena/map';
-import { addUnit, autoAim, bodyOf, canCast, cast, give, guarded, hurt, inSky, kindOf, strike, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, give, guarded, hurt, inSky, kindOf, strike, stunned, type ArenaState, type HeroSt, duelMul } from '../src/arena/rules';
 import { flat, fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 import { blockedAt, navOf } from '../src/engine/nav';
@@ -56,7 +56,7 @@ describe('실라', () => {
   it('전 군체 동기화: 거리와 상관없이 셋이 이어지고 20% 덜 다치며, 겹친 실도 한 번만 때린다. 쓰러지면 끊긴다', () => {
     const { a, h, u, v, mates, s } = duo('silla'); mates[0].pos = { x: s.x - 600, y: s.y }; mates[1].pos = { x: s.x - 600, y: s.y + 6 }; v.stats.maxHp = v.hp = 9000; v.pos = { x: s.x - 300, y: s.y };
     cast(a, h, 3, u.pos); expect(syncing(a, h)).toBe(true); expect(threadsOf(a, h).length).toBe(3); for (const [n, m] of [u, ...mates].entries()) expect(wovenOf(a, a.heroes[n], m)).toBeCloseTo(KNOT.taken);
-    run(a, 0.45); const hp = v.hp, armor = a.info.get(v.uid)!.armor; run(a, 0.1); const once = HEROES.silla.skills[3].dmg * 1.9 * 100 / (100 + armor); expect(hp - v.hp).toBeLessThan(once * 1.1); expect(hp - v.hp).toBeGreaterThan(once * 0.6);
+    run(a, 0.45); const hp = v.hp, armor = a.info.get(v.uid)!.armor; run(a, 0.1); const once = HEROES.silla.skills[3].dmg * 1.9 * duelMul(h) * 100 / (100 + armor); expect(hp - v.hp).toBeLessThan(once * 1.1); expect(hp - v.hp).toBeGreaterThan(once * 0.6);
     run(a, KNOT.sync); expect(syncing(a, h)).toBe(false); expect(h.wire).toBeNull(); h.cds[3] = 0; cast(a, h, 3, u.pos); a.info.get(u.uid)!.cocoon = undefined; hurt(a, u, 1e6, from(a.heroes[3])); expect(h.wire).toBeNull(); expect(wovenOf(a, a.heroes[1], mates[0])).toBe(0);
   });
 });

@@ -6,7 +6,7 @@ import type { BattleState } from '../src/engine/types';
 
 const buff = (until: number, from?: string) => ({ modifiers: [], until, ...(from ? { from } : {}) });
 const unit = (uid: number, buffs: ReturnType<typeof buff>[], side = 'player') => ({ uid, defId: 'un_rifle', side, hp: 100, radius: 12, pos: { x: uid * 20, y: 100 }, buffs });
-const ctx = { ground: () => 0, camera: new THREE.PerspectiveCamera() } as unknown as Parameters<ReturnType<typeof makeBuffVfx>['update']>[1];
+const ctx = { ground: () => 0, camera: new THREE.PerspectiveCamera(), topOf: () => 2 } as unknown as Parameters<ReturnType<typeof makeBuffVfx>['update']>[1];
 const st = (time: number, units: unknown[]) => ({ time, units }) as unknown as BattleState;
 
 describe('5.99 강화·방해 스킬 표시', () => {

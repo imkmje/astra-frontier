@@ -12,7 +12,7 @@ import { rand } from '../engine/rng';
 import { STEP } from '../engine/simulation';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import type { ArenaSkill } from './heroes';
-import { ARENA_MISSION, CORE_POS, MAP_H, MAP_W } from './map';
+import { ARENA_MISSION, HAVEN_POS, MAP_H, MAP_W } from './map';
 import { away } from './phase';
 import {
   addUnit, blast, bodyOf, boost, d2, dist, guarded, heal, hurt, kindOf, preyOf, seen, startFx,
@@ -227,7 +227,7 @@ export function tunnelAim(a: ArenaState, h: HeroSt, u: UnitState, range: number)
 /** 컴퓨터가 달아날 때: 본진에 훨씬 가까운 내 입구 */
 export function wayHome(a: ArenaState, h: HeroSt, u: UnitState): Vec2 | null {
   if (!hugged(a, h, u)) return null;
-  const c = CORE_POS[h.side], now = dist(u.pos, c), m = mouthsOf(a, h).filter((q) => dist(q.pos, u.pos) >= DEN.r && dist(q.pos, c) < now - 200).sort((p, q) => d2(p.pos, c) - d2(q.pos, c))[0];
+  const c = HAVEN_POS[h.side], now = dist(u.pos, c), m = mouthsOf(a, h).filter((q) => dist(q.pos, u.pos) >= DEN.r && dist(q.pos, c) < now - 200).sort((p, q) => d2(p.pos, c) - d2(q.pos, c))[0];
   return m ? { ...m.pos } : null;
 }
 export function openMouth(a: ArenaState, h: HeroSt, at: Vec2, big: boolean): Mouth {

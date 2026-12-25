@@ -107,6 +107,16 @@ import { echOnRaise, echRaiseMech, updateBombs, updateGather } from './echoDoc';
 import { rieAfterClone, rieCloneLife, rieCloneMods, rieDocOf, rieRechargeMul } from './rienDoc';
 import { PULL_DIST, PULL_MORE, PULL_STUN, buildGolems, fortify, magDocOf, magRechargeMul, scrapMountain, mergeBlocked, pullAllTargets, pullHurt } from './magnaDoc';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
+import { layHand, pruneCardFx, updateHand } from './cards';
+import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
+import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { flockValid, sendFlock, updateFlock, updateSpores } from './flock';
+import { startPilgrimage, updatePilgrimage, updateWays, wayValid } from './pilgrim';
+import { medalValid, updateMedals, updateRanks, useMedal } from './medal';
+import { gravValid, updateGravity, updateLofted, useGravity } from './weight';
+import { dialValid, touchDial, updateDial, updateSunlight } from './sundial';
+import { sing, songValid, updateDreams, updateSongs } from './dreams';
+import { pruneStarFx, starValid, updateStars, useStar } from './stars';
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
 import { updateJanu, updateRefuge, useShift } from './janu';
@@ -215,6 +225,9 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'shed') return m.radius;
   if (m?.type === 'mirror') return ccDocOf(s, who) === 'wall' ? WALL_GUARD : m.guard; // 세실리아 「거울 성벽」 교리: 더 넓게 지킨다
   if (m?.type === 'garden') return m.healRadius;
+  if (m?.type === 'stars') return 60;
+  if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
+  if (m?.type === 'sundial') return m.reach;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -263,6 +276,15 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'shed') return shedValid(s, pos, who);
   if (m?.type === 'mirror') return mirrorValid(s, ctx, pos, who);
   if (m?.type === 'garden') return gardenValid(s, ctx, pos, who);
+  if (m?.type === 'vents') return ventValid(s, ctx, pos, who);
+  if (m?.type === 'lullaby') return songValid(s, ctx, pos, who);
+  if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
+  if (m?.type === 'aurora') return auroraValid(s, ctx, pos, who);
+  if (m?.type === 'pilgrimage') return wayValid(s, ctx, pos, who);
+  if (m?.type === 'medals') return medalValid(s, pos, who);
+  if (m?.type === 'gravity') return gravValid(s, ctx, pos, who);
+  if (m?.type === 'sundial') return dialValid(s, ctx, pos, who);
+  if (m?.type === 'stars') return starValid(s, ctx, pos, who);
   if (m?.type === 'forge') { const u = forgeTargetAt(s, pos, who); return !!u && (st.forgeShards ?? 0) + 1e-9 >= forgeCostOf(s, who, m, u); }
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -295,7 +317,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' || m.type === 'verdict' || m.type === 'mirror' || m.type === 'garden' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' || m.type === 'verdict' || m.type === 'mirror' || m.type === 'garden' || m.type === 'stars' || m.type === 'vents' || m.type === 'lullaby' || m.type === 'sundial' || m.type === 'gravity' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -319,6 +341,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'scales') { const r = releaseScales(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.21 결정화 연쇄 (에반): 조준 없이 잠식된 적을 모두 터뜨린다
   if (m.type === 'crystalChain') { const r = releaseChain(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.101 패 펴기 (리코): 조준 없이 쥔 패를 모두 편다
+  if (m.type === 'hand') { const r = layHand(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.34 층 바꾸기 (야누): 조준 없이 내 쌍둥이 병력 모두 층을 바꾼다
   if (m.type === 'phaseShift') { const r = useShift(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.23 번개 그물 (실라): 조준 없이 모든 실을 번개로 바꾼다
@@ -338,6 +362,15 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   // 5.84 격벽 내리기 (마르타): 벽을 세운다. 서 있으면 밀고 나간다
   if (m.type === 'bulkhead') { const r = useBulkhead(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.36 씨앗 심기 (루엔): 누른 곳에 씨앗 (모아 둔 것 하나)
+  if (m.type === 'sporeFlock') { const r = sendFlock(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'pilgrimage') { const r = startPilgrimage(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'medals') { const r = useMedal(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'gravity') { const r = useGravity(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'sundial') { const r = touchDial(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'lullaby') { const r = sing(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'vents') { const r = useVent(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'stars') { const r = useStar(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'garden') { const r = useSeed(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
   if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
@@ -1114,6 +1147,16 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     // 5.31 판결 기입 (카논): 다 찬 충전은 판결 하나로 (최대 maxCharges 개까지 모아 둔다)
     if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
     // 5.32 박자 (토니카): 악장 바꾸기 충전 · 포르티시모 막대 · 지나간 박마다 강박과 악장
+    if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
+    if (m.type === 'aurora') { if ((st.auroraCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAuroraCharge(s, m, dt, who); }
+    if (m.type === 'pilgrimage') { if ((st.wayCharges ?? 0) < m.maxCharges) recharge(m.recharge); updatePilgrimage(s, ctx, m, dt, who); }
+    if (m.type === 'medals') { if ((st.medals ?? 0) < m.maxCharges) recharge(m.recharge); updateMedals(s, m, who); }
+    if (m.type === 'gravity') { if ((st.gravCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateGravity(s, ctx, m, who); }
+    if (m.type === 'sundial') { if ((st.dialCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateDial(s, ctx, m, who, dt); }
+    if (m.type === 'lullaby') { if ((st.songCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateSongs(s, m, who, dt); }
+    if (m.type === 'vents') { if ((st.ventCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVents(s, ctx, m, who, dt); }
+    if (m.type === 'stars') { if ((st.starCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateStars(s, ctx, m, who, dt); }
+    if (m.type === 'hand') { recharge(m.deal); updateHand(s, ctx, m, who); }
     if (m.type === 'tempo') { recharge(m.recharge); updateTempo(s, ctx, m, who, dt); }
     // 5.33 별의 용광로 (포르낙스): 충전은 없다 (별 조각). 다 벼려진 병력의 단계 · 걸린 단계 강화
     if (m.type === 'forge') updateForge(s, ctx, m, who);
@@ -1170,6 +1213,16 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateGarden(s, ctx, dt); // 5.36 루엔 식물 · 고목 뿌리 (장치가 없어도: 부관 스킬·고목의 싹)
   updateRefuge(s, dt); // 5.34 피신 (야누 · 부관 스킬): 숨어 있는 동안 회복, 돌아오면 표시
   if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)
+  if (s.cardFx) pruneCardFx(s);
+  if (s.starFx) pruneStarFx(s);
+  if (s.ventFx) pruneVentFx(s);
+  if (s.dreamOn) updateDreams(s, ctx);
+  updateSunlight(s, ctx, dt);
+  updateLofted(s, ctx, dt);
+  updateRanks(s, dt);
+  updateWays(s, dt);
+  updateSky(s, ctx, dt);
+  updateSpores(s, ctx, dt);
   if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)
   freeOrphans(s);
 }

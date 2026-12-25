@@ -3,7 +3,7 @@
  * 세로 탭(최근 · 전체 · 기원별)으로 묶음을 고르고, 큰 카드로 사령관을 고른다.
  * 처음엔 지금 고른 사령관의 기원 탭이 열린다. 전체 탭은 기원별 제목을 달아 한꺼번에 보여 준다.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CommanderDef, Origin } from '../engine/types';
 import { groupByOrigin, originName, originOf } from '../data/origins';
 import { isApex } from '../data/levelsBeyond';
@@ -64,6 +64,9 @@ export function CommanderPicker(p: PickerProps) {
     { id: 'all', label: '전체', n: p.commanders.length },
     ...groups.map((g) => ({ id: g.origin as Tab, label: originName(g.origin), n: g.items.length })),
   ];
+  const list = useRef<HTMLDivElement>(null);
+  /* 5.111 고른 사령관의 카드가 아래쪽에 있으면 이름까지 다 보이게 목록을 굴려 둔다 */
+  useEffect(() => { list.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' }); }, [tab, p.selectedId]);
   const cur: Tab = tab === 'recent' && !recent.length ? 'all' : tab;
   const curLabel = tabs.find((t) => t.id === cur)?.label ?? '';
 
@@ -76,7 +79,7 @@ export function CommanderPicker(p: PickerProps) {
           </button>
         ))}
       </nav>
-      <div className="cp-list" role="radiogroup" aria-label={`주력 사령관 고르기: ${curLabel}`}>
+      <div ref={list} className="cp-list" role="radiogroup" aria-label={`주력 사령관 고르기: ${curLabel}`}>
         {cur === 'all'
           ? <>
               {groups.map((g) => (

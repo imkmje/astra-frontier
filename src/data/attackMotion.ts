@@ -8,12 +8,18 @@ export const LAND_AT = 0.2;
 /** 5.58 이 병종의 무기가 닿아 보이기까지 걸리는 시간(초) */
 export const landDelay = (id: string): number => (ATTACK_DUR[id] ?? 0.15) * LAND_AT;
 
+/** 5.108.1 멀리서 쏘는 병력: 겨누기 → 쏘기 → 거두기. 몸을 던지지 않으니 움직임은 작고, 포는 뒤로 밀리기도 한다 */
+export const AIM_UNITS: Record<string, number> = {
+  lt_spinner: 0.6, md_archer: 0.55, md_needle: 0.75, nd_slinger: 0.7, rl_lantern: 0.55, rl_orrery: 0.8, vn_harpooner: 0.65, nb_blower: 0.6, nb_wagon: 0.8, iv_signal: 0.7, iv_beacon: 0.8, wa_bellman: 0.6, wa_shrine: 0.8, rk_slot: 0.7, cn_scribe: 0.55, cn_warden: 0.7,
+};
+
 /**
  * 5.49 가까이서 싸우는 병력: 무기에 맞는 공격 동작이 있고(strike.ts), 서 있을 때 숨쉬기·떠다니는 일렁임은 병종 공용 것을 그대로 쓴다.
  * 값은 공격 한 번에 걸리는 시간(초): 가벼운 갈퀴·칼은 짧게, 큰 망치·주먹은 길게
  */
 export const CLOSE_UNITS: Record<string, number> = {
-  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
+  ...AIM_UNITS,
+  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, rl_acolyte: 0.5, hg_drill: 0.5, wa_companion: 0.55, iv_warden: 0.55, nb_porter: 0.55, nd_plumb: 0.6, nd_spire: 0.75, md_ward: 0.55, lt_lantern: 0.6, lt_cradle: 0.7, vn_warden: 0.55, vn_colossus: 0.8, rk_bouncer: 0.55, rk_dealer: 0.5, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
   cha_thrall: 0.5, cha_wraith: 0.5, ech_reaper: 0.65, ech_shade: 0.45, oy_chain: 0.7, tn_string: 0.55,
   vk_warden: 0.6, bor_lancer: 0.55, mag_crab: 0.5, mag_golem: 0.85, en_colossus: 0.95,
   // 5.51 던지는 병력 · 치는 병력

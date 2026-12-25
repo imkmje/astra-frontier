@@ -6,13 +6,13 @@ import type { DeathBody, HitFeel, HitMaterial, HitTone, HitWeapon, SoundKind, Un
 
 /** 이름 앞머리로 정하는 재질 (위상 종족은 결정, 잔향·망령은 유령, 파수대는 돌) */
 const BY_PREFIX: ReadonlyArray<readonly [string, HitMaterial]> = [
-  ['vel_', 'crystal'], ['orr_', 'crystal'], ['ion_', 'crystal'], ['jn_', 'crystal'], ['mr_', 'crystal'], ['df_phase', 'crystal'],
-  ['ech_', 'ghost'], ['oy_', 'ghost'],
+  ['vel_', 'crystal'], ['orr_', 'crystal'], ['ion_', 'crystal'], ['nd_', 'crystal'], ['jn_', 'crystal'], ['mr_', 'crystal'], ['df_phase', 'crystal'],
+  ['ech_', 'ghost'], ['lt_', 'ghost'], ['oy_', 'ghost'],
 ];
 /** 태그·앞머리만으로는 틀리는 것 */
 const BY_ID: Record<string, HitMaterial> = {
   // 결정·얼음·유리
-  en_mite: 'crystal', bor_colossus: 'crystal', ev_hulk: 'crystal', cc_statue: 'crystal', cc_mirror: 'crystal', cc_shield: 'crystal', df_frostSpire: 'crystal', arc_nest: 'flesh',
+  en_mite: 'crystal', bor_colossus: 'crystal', ev_hulk: 'crystal', cc_statue: 'crystal', rl_orrery: 'crystal', cc_mirror: 'crystal', cc_shield: 'crystal', df_frostSpire: 'crystal', arc_nest: 'flesh',
   // 돌
   en_shard: 'stone', en_spear: 'stone', en_colossus: 'stone', en_obelisk: 'stone', en_archon: 'stone', en_warden: 'stone',
   en_coldMote: 'stone', en_coldHusk: 'stone', en_sunHand: 'stone', gd_giant: 'stone', tr_stake: 'stone', odr_mouth: 'stone', cd_mouth: 'stone',
@@ -41,7 +41,7 @@ export function materialOf(def: UnitDef): HitMaterial {
 }
 
 /** 둔기(주먹·망치·방패·몸통)로 치는 근접 병력. 나머지 근접은 날붙이 */
-const BLUNT = new Set(['mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
+const BLUNT = new Set(['nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
   'exm_warden', 'cn_warden', 'fx_apprentice', 'fx_anvil', 'jn_shield', 'jn_titan', 'gd_giant', 'ru_ancient', 'cc_shield', 'kt_giant', 'en_coldHusk',
   'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer']);
 /**
@@ -56,7 +56,7 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
-const THROWN = new Set(['hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
+const THROWN = new Set(['rk_dealer', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);
@@ -103,13 +103,13 @@ export function weaponOf(def: UnitDef | undefined, style: UnitDef['projectile'][
 const OLD_ARMS = ['vlo_', 'hlv_', 'gd_', 'cc_', 'cha_', 'ech_', 'oy_', 'tn_', 'ru_', 'mag_', 'zrk_', 'fp_orden', 'en_hollow', 'en_lastKnight', 'cv_ember'];
 /** 병종의 이름 앞머리로 정하는 세력 색. 개척 연합·강철(총과 기계)과 마렌·에반은 덧붙이지 않는다 */
 const TONES: ReadonlyArray<readonly [HitTone, readonly string[]]> = [
-  ['light', ['hel_', 'nox_', 'vlo_', 'ast_', 'fx_', 'df_solar', 'df_beacon']],
-  ['glass', ['vel_', 'orr_', 'ion_', 'mr_', 'jn_', 'df_phase']],
-  ['bio', ['sel_', 'arc_', 'ves_', 'zrk_', 'sl_', 'odr_', 'ksh_', 'urs_', 'tr_', 'kt_', 'cd_', 'cd15_', 'hg_', 'df_thorn', 'df_spore', 'df_burrow', 'df_acid']],
-  ['scrap', ['grt_', 'mag_', 'brn_', 'ign_', 'lc_', 'df_scrap', 'df_junk']],
-  ['frost', ['bor_', 'ska_', 'lin_', 'hlv_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
-  ['void', ['rie_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
-  ['halo', ['exm_', 'au_', 'cn_', 'cc_', 'df_judgment', 'df_halo']],
+  ['light', ['md_', 'hel_', 'nox_', 'vlo_', 'ast_', 'fx_', 'df_solar', 'df_beacon']],
+  ['glass', ['nd_', 'vel_', 'orr_', 'ion_', 'mr_', 'jn_', 'df_phase']],
+  ['bio', ['nb_', 'sel_', 'arc_', 'ves_', 'zrk_', 'sl_', 'odr_', 'ksh_', 'urs_', 'tr_', 'kt_', 'cd_', 'cd15_', 'hg_tentacle', 'df_thorn', 'df_spore', 'df_burrow', 'df_acid']],
+  ['scrap', ['grt_', 'mag_', 'brn_', 'ign_', 'lc_', 'rk_', 'df_scrap', 'df_junk']],
+  ['frost', ['bor_', 'iv_', 'ska_', 'lin_', 'hlv_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
+  ['void', ['rie_', 'lt_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
+  ['halo', ['exm_', 'au_', 'cn_', 'cc_', 'rl_', 'wa_', 'df_judgment', 'df_halo']],
 ];
 const has = (id: string, list: readonly string[]): boolean => list.some((p) => id.startsWith(p));
 

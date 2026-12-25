@@ -39,7 +39,7 @@ import { helDoctrine } from '../engine/heliaDoc';
 import { noxDoctrine } from '../engine/noxDoc';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
-import type { BattleState } from '../engine/types';
+import type { BattleState, CardKind } from '../engine/types';
 import { josa } from '../engine/josa';
 import { brawlHero, brawlOf, useGrab } from '../engine/brawl';
 import { airCenter, grabbable, grabGain, grabGiant, liveTanker, useScrapGrab, useTanker } from '../engine/airSalvage';
@@ -61,8 +61,19 @@ import { mainLayer, swappable, useShift, worldsOf } from '../engine/janu';
 import { ballsOf, snowCharges } from '../engine/avalanche';
 import { liveHusks, shedCharges } from '../engine/shed';
 import { mirrorCharges, platesOf } from '../engine/mirror';
+import { ventCharges, ventReady, ventsOf } from '../engine/vents';
+import { sleepers, songCharges } from '../engine/dreams';
+import { dialCharges, dialOf } from '../engine/sundial';
+import { gravCharges, heldOf } from '../engine/weight';
+import { medalCount } from '../engine/medal';
+import { wayCharges } from '../engine/pilgrim';
+import { auroraCharges } from '../engine/aurora';
+import { flockFill, flocksOf } from '../engine/flock';
+import { maxStars, starCharges, starPower, starsOf } from '../engine/stars';
 import { plantsOf, seedCharges } from '../engine/garden';
 import { mtaDocOf, pushWall, wallOf } from '../engine/bulkhead';
+import { CARD_COLOR, CARD_KINDS, CARD_NAME, HIGH_BONUS, QUICK_POWER, bustChance, handOf, layHand, rkDocOf } from '../engine/cards';
+import { CardGlyph } from './CardGlyph';
 import { beatInBar, fortissimoReady, MOVEMENT_LABEL, movementOf, requiemOf, roundArmed } from '../engine/tempo';
 
 interface Props {
@@ -101,6 +112,8 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   let pips: { n: number; max: number; color?: string } | null = null;
   /** 5.32 박자: 지금 마디 안 몇째 박인가 (0 = 강박) · 모든 박이 강박인가(레퀴엠) */
   let beats: { at: number; all: boolean } | null = null;
+  /** 5.101 패 돌리기: 손에 든 패 (이름 아래 여섯 칸) · 방금 판이 깨졌는가 */
+  let cards: { hand: CardKind[]; bust: boolean } | null = null;
 
   if (m.type === 'orbitalShip') {
     const sh = shipOf(s)!;
@@ -629,6 +642,83 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`거울판을 모으는 중입니다 (다음 거울판 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'sporeFlock') {
+    // 5.110 누비 홀씨 떼: 막대는 모은 꽃가루. 가득 차면 아군에게 부르라고 알린다
+    const n = flockFill(s, 'player'), full = n >= 0.999, eating = flocksOf(s, 'player').some((f) => s.time - (f.eatAt ?? -9) < 0.6);
+    ready = true;
+    fill = n;
+    sub = full ? '가득 참! 아군에게 부르기' : eating ? `모으는 중 ${Math.floor(n * 100)}%` : `꽃가루 ${Math.floor(n * 100)}%`;
+    onClick = () => onAim();
+  } else if (m.type === 'aurora') {
+    // 5.109 이바르 오로라: 모아 둔 오로라 칸 + 다음 오로라까지의 막대
+    const n = auroraCharges(s, 'player'), up = s.curtains?.filter((c) => c.who === 'player' && !c.ult).length ?? 0;
+    pips = { n, max: m.maxCharges, color: '#7ff0c4' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = n < 1 ? `다음 오로라 ${Math.floor(s.mechanic.charge * 100)}%` : up ? `장막 ${up}장이 서 있음` : '드리울 곳 고르기';
+    onClick = () => { if (!ready) { onToast(`다음 오로라를 기다리는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'pilgrimage') {
+    // 5.108 비아토르 순례길: 모아 둔 이정표 칸 + 다음 이정표까지의 막대
+    const n = wayCharges(s, 'player'), walking = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.march).length;
+    pips = { n, max: m.maxCharges, color: '#ffd08a' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = walking ? `${walking}명이 걷는 중` : n < 1 ? `다음 이정표 ${Math.floor(s.mechanic.charge * 100)}%` : '걸어갈 곳 고르기';
+    onClick = () => { if (!ready) { onToast(`다음 이정표를 기다리는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'medals') {
+    // 5.107 하겐 훈장 수여: 모아 둔 훈장 칸 + 다음 훈장까지의 막대
+    const n = medalCount(s, 'player');
+    pips = { n, max: m.maxCharges, color: '#ffcf6b' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = n < 1 ? `다음 훈장 ${Math.floor(s.mechanic.charge * 100)}%` : '진급할 병사 고르기';
+    onClick = () => { if (!ready) { onToast(`다음 훈장을 기다리는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'gravity') {
+    // 5.106 나디르 들어 올리기: 모아 둔 칸 + 충전 막대. 띄운 동안에는 남은 시간이 막대로 줄어든다
+    const n = gravCharges(s, 'player'), h = heldOf(s, 'player');
+    pips = { n, max: m.maxCharges, color: '#7fe9ff' };
+    ready = !!h || n >= 1;
+    fill = h ? Math.max(0, (h.until - s.time) / m.hang) : n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = h ? `던질 곳 고르기 ${Math.max(0, h.until - s.time).toFixed(1)}초` : n < 1 ? `힘 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%` : '띄울 적 고르기';
+    onClick = () => { if (!ready) { onToast(`다시 들어 올릴 힘을 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'sundial') {
+    // 5.105 메리디아 해시계: 모아 둔 볕 칸 + 다음까지의 충전 막대 + 지금 정오인가
+    const n = dialCharges(s, 'player'), d = dialOf(s, 'player'), noon = d ? Math.max(0, d.noonUntil - s.time) : 0;
+    pips = { n, max: m.maxCharges, color: '#ffd27a' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = noon > 0 ? `정오 ${Math.ceil(noon)}초` : n < 1 ? `볕 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%` : d ? '볕을 멈출 쪽 고르기' : '세울 곳을 고르세요';
+    onClick = () => { if (!ready) { onToast(`다음 볕을 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'lullaby') {
+    // 5.104 레테 자장가: 모아 둔 자장가 칸 + 다음까지의 충전 막대 + 지금 잠든 적 수
+    const n = songCharges(s, 'player'), z = sleepers(s).length;
+    pips = { n, max: m.maxCharges, color: '#b8c4ff' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = z ? `잠든 적 ${z}` : n >= 1 ? '부를 곳을 고르세요' : `목 고르는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => { if (!ready) { onToast(`다음 자장가를 준비하는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'vents') {
+    // 5.103 벨켄 화구: 틀 힘 칸(모아 둔 수) + 다음 힘까지의 충전 막대 + 튼 화구마다 지금 압력
+    const n = ventCharges(s, 'player'), vs = ventsOf(s, 'player');
+    pips = { n, max: m.maxCharges, color: '#ff9a4a' };
+    ready = ventReady(s, 'player');
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = vs.length ? `압력 ${vs.map((v) => Math.floor(v.p * 100)).join(' · ')}%` : n >= 1 ? '틀 곳을 고르세요' : `힘 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!ready) { onToast(vs.length ? '화구가 아직 덜 찼습니다 (4분의 1은 차야 터집니다)' : `화구를 틀 힘을 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      onAim();
+    };
+  } else if (m.type === 'stars') {
+    // 5.102 라엘 별자리: 별 칸(모아 둔 수) + 다음 별까지의 충전 막대 + 떠 있는 수, 이어졌으면 지금 세기
+    const n = starCharges(s, 'player'), up = starsOf(s, 'player').length, k = starPower(s, 'player');
+    pips = { n, max: m.maxCharges, color: '#c9d4ff' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    sub = k > 0 ? `별자리 세기 ${Math.round(k * 100)}%` : `뜬 별 ${up}/${maxStars(s, m, 'player')}`;
+    onClick = () => {
+      if (!ready) { onToast(`별을 모으는 중입니다 (다음 별 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      onAim();
+    };
   } else if (m.type === 'phaseShift') {
     // 5.34 야누 층 바꾸기: 충전 막대 + 왼쪽 위 지금 층. 다 차면 눌러(조준 없음) 내 쌍둥이 병력 모두 바꾼다
     const n = swappable(s, 'player').length;
@@ -698,6 +788,22 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (r.reason === 'charge') onToast(live ? '번개 그물이 타고 있습니다' : `번개 그물 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
       else onToast(`이어진 신경 실이 없습니다. 내 병력을 서로 ${NERVE_REACH + (s.loadout.doctrineId === 'sl_docPulse' ? 60 : 0)} 안에 모아 두세요`);
     };
+  } else if (m.type === 'hand') {
+    // 5.101 리코 패 돌리기: 이름 옆에 다음 장에 깨질 확률, 아래 여섯 칸에 가진 패. 조준 없이 바로 편다
+    const hand = handOf(s), doc = rkDocOf(s, 'player'), odds = Math.round(bustChance(s) * 100);
+    const bust = s.mechanic.bustAt !== undefined && s.time - s.mechanic.bustAt < 1.6;
+    cards = { hand, bust };
+    fill = s.mechanic.charge;
+    ready = hand.length > 0;
+    title = doc === 'quick' ? '빠른 손' : bust ? '판 깨짐!' : hand.length ? `펴기 ×${hand.length + (doc === 'high' ? HIGH_BONUS : 0)}` : m.name;
+    sub = doc === 'quick' ? '들어오는 대로 폄' : hand.length ? doc === 'pair' ? '겹치면 두 배' : `깨질 확률 ${odds}%` : '패 기다리는 중';
+    onClick = () => {
+      if (!ctx) return;
+      if (doc === 'quick') { onToast(`패가 들어오는 대로 저절로 폅니다(빠른 손 교리). 한 장이 ${QUICK_POWER}장 세기입니다`); return; }
+      const r = layHand(s, ctx);
+      if (r.ok) { onToast(`패 ${r.n}장을 폈습니다: ${hand.map((k) => CARD_NAME[k]).join(' · ')}`); return; }
+      onToast(r.reason === 'noTarget' ? '패를 받을 병력이 없습니다' : `아직 가진 패가 없습니다. ${Math.round(m.deal)}초마다 한 장씩 저절로 들어옵니다`);
+    };
   } else if (m.type === 'scales') {
     // 5.15 아우레아 천칭: 두 접시를 따로 보이고, 가득 찬 접시를 누르면 비운다 (둘 다 찼으면 둘 다)
     const p = pansOf(s);
@@ -732,12 +838,21 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   }
 
   const art = paintedIcon(`mech_${s.loadout.mainCommanderId}`);
+  const handRow = cards && (
+  // 5.101 가진 패: 들어온 순서대로 색 칸에 그림, 빈자리는 테두리만
+  <span aria-label={cards.hand.length ? `가진 패: ${cards.hand.map((k) => CARD_NAME[k]).join(', ')}` : '가진 패 없음'} style={S.hand}>
+    {Array.from({ length: CARD_KINDS.length }, (_, i) => {
+      const k = cards!.hand[i];
+      return <span key={i} style={{ ...S.card, background: k ? CARD_COLOR[k] : 'transparent', borderColor: k ? CARD_COLOR[k] : cards!.bust ? '#ff6a5a' : 'rgba(255,255,255,0.28)' }}>{k && <CardGlyph kind={k} size={10} />}</span>;
+    })}
+  </span>
+  );
   return (
     <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onHold} keyId="mechanic" ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 ${m.type === 'forge' ? '알아서 벼리기' : '설명'}`}
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.75,
-        ...(s.auto.mechanic || layerTag ? { paddingTop: 12 } : {}),
+        ...(s.auto.mechanic || layerTag || (pips && !art) ? { paddingTop: 12 } : {}),
       }} state={aiming ? 'aim' : ready && (fill !== null || pans) ? 'ready' : undefined}>
       {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
       {art ? (
@@ -745,13 +860,15 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
         <span style={S.row}>
           <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.6) brightness(0.7)' }} />
           <span style={S.col}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-            <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+            <span style={{ fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+            <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+            {handRow}
           </span>
         </span>
       ) : (<>
-        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-        <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+        <span style={{ fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+        <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+        {handRow}
       </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
       {pips && (
@@ -803,6 +920,8 @@ const S = {
   row: { display: 'flex', alignItems: 'center', gap: 7 },
   col: { display: 'grid', gap: 1, justifyItems: 'start' },
   art: { width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
+  hand: { display: 'flex', gap: 2, height: 13, marginBottom: 2 },
+  card: { width: 12, height: 13, borderRadius: 3, border: '1px solid', boxSizing: 'border-box', display: 'grid', placeItems: 'center', color: '#14120e' },
   pips: { position: 'absolute', top: 4, left: 5, display: 'flex', gap: 4 },
   pip: { width: 7, height: 7, transform: 'rotate(45deg)', border: '1px solid #f2d27a' },
   beat: { borderRadius: '50%', alignSelf: 'center', transition: 'background 0.08s' },
@@ -836,9 +955,19 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'shed' ? `버튼 왼쪽 위 칸이 모아 둔 탈피입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 탈피가 있을 때 버튼을 누른 뒤 다친 병력이 모인 곳을 누르기: 빛 원(${Math.round(m.radius)}) 안의 체력 ${Math.round(m.hpBelow * 100)}% 아래 내 병력이 허물을 벗고 체력이 최대 체력의 ${Math.round(m.healTo * 100)}%까지 차오릅니다(넘으면 그대로, ${m.hasteFor}초 동안 이동 +${Math.round(m.haste * 100)}%). 벗은 자리마다 허물이 남습니다(체력은 그 병력의 ${Math.round(m.huskHp * 100)}%, ${m.huskLife}초, 지도 전체 ${m.maxHusks}개). 둘레(${m.lure})의 적은 허물을 먼저 칩니다(보스 제외). 허물이 깨지면 둘레(${m.poisonRadius})에 독 가루가 ${m.poisonFor}초 동안 초당 ${Math.round(m.poisonDps)} 피해. 버튼의 '허물 ○'이 지도 위 허물 수입니다`
     : m.type === 'garden' ? `버튼 왼쪽 위 칸이 모아 둔 씨앗입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 씨앗이 있을 때 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)의 땅을 누르면 씨앗을 심습니다. 식물은 ${m.maxPlants}그루까지(넘치면 가장 먼저 심은 것이 시듦)이고 시간이 지나며 자랍니다. 싹(${m.sproutTime}초): 둘레 ${Math.round(m.healRadius)}의 아군 초당 ${Math.round(m.sproutHeal * 1000) / 10}% 회복. 덤불(${m.bushTime}초): 둘레 ${Math.round(m.thornRadius)}의 적 이동 -${Math.round(m.thornSlow * 100)}%, 초당 ${m.thornDps} 가시. 나무(${m.treeTime}초): ${m.fruitEvery}초마다 ${m.fruitRange} 안의 적에게 열매 ${Math.round(m.fruitDamage)} 피해(둘레 ${m.fruitSplash}), 둘레 아군 초당 ${Math.round(m.treeHeal * 1000) / 10}% 회복. 식물은 적이 부술 수 있지만 적은 다른 표적이 없을 때 노립니다. 아군 전열 바로 뒤에 심으세요`
     : m.type === 'avalanche' ? `버튼 왼쪽 위 칸이 모아 둔 눈덩이입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 눈덩이가 있을 때 버튼을 누른 뒤 굴릴 쪽을 누르기: 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다(최대 ${Math.round(m.reach)}). 반지름 ${m.startRadius}에서 ${m.growEvery} 굴러갈 때마다 1씩 커지고(최대 ${m.maxRadius}), 닿은 적은 ${m.damage}~${Math.round(m.maxDamage)} 피해. 일반·경량 적은 ${m.maxHeld}기까지 말려 들어가 초당 ${Math.round(m.heldDps)} 피해를 받다가, 멈추거나 부서지면 ${m.release}초 얼어붙은 채 풀려납니다. 정예·중장갑은 밀리고, 보스는 눈덩이를 멈춥니다(보스 피해 ${m.bossDamage} × 크기/${m.maxRadius}). 바위에 부딪히면 둘레 ${m.crashRadius}에 냉기 폭발(${m.crashDamage}). 이미 얼어붙은 적을 말면 피해 ${m.frozenMul}배. 멀리 있는 적 무리를 노리면 가는 동안 커집니다`
+    : m.type === 'sporeFlock' ? `막대가 모은 꽃가루입니다(${m.capacity}까지). 버튼을 누른 뒤 지도를 누르면 홀씨 떼가 그곳으로 날아갑니다. 적 위에서는 1초마다 ${Math.round(m.dps)} 피해를 주며 꽃가루를 모으고, 적이 없는 아군 곁에서는 조금씩 풀어 고쳐 줍니다. 가득 찬 떼를 멀리 있는 아군에게 부르면 한꺼번에 쏟아져 최대 체력의 ${Math.round(m.burstHeal * 100)}%를 되찾고 ${m.burstSec}초 동안 공격력이 ${Math.round(m.burstAttack * 100)}% 오릅니다.`
+    : m.type === 'aurora' ? `버튼 왼쪽 위 칸이 모아 둔 오로라입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력과 적 사이를 누르면 길이 ${m.length}의 장막이 ${m.duration}초 동안 섭니다. 방향은 저절로 맞춰집니다. 장막을 지나는 내 공격은 피해가 ${Math.round(m.boost * 100)}% 늘고, 적의 공격은 ${Math.round(m.guard * 100)}% 줄어듭니다. 장막에 닿은 적은 ${m.damage} 피해를 받고 ${m.freeze}초 동안 얼어붙습니다.`
+    : m.type === 'pilgrimage' ? `버튼 왼쪽 위 칸이 모아 둔 이정표입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 지도를 누르면 가장 가까운 무리(둘레 ${m.gather})가 싸우지 않고 그곳까지 걸어갑니다. 걷는 동안 ${Math.round(m.speed * 100)}% 빠르고 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 닿으면 체력 ${Math.round(m.heal * 100)}%를 되찾고 걸음이 가득 찹니다. 걸음 하나마다 공격력이 ${Math.round(m.stepAttack * 100)}% 오르고, 걸음이 가득한 병력은 머리 위에 작은 등불이 켜집니다.`
+    : m.type === 'medals' ? `버튼 왼쪽 위 칸이 모아 둔 훈장입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병사를 누르면 한 계급 오릅니다(상병, 하사, 상사). 오르는 순간 최대 체력의 ${Math.round(m.heal * 100)}%를 되찾고, 계급마다 공격력 ${Math.round(m.attack * 100)}%와 최대 체력 ${Math.round(m.hp * 100)}%가 늘고 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 상사 둘레(${m.aura})의 전우는 공격 속도가 ${Math.round(m.haste * 100)}% 빨라집니다.`
+    : m.type === 'gravity' ? `버튼 왼쪽 위 칸이 남은 횟수입니다(${m.maxCharges}번까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)의 적을 누르면 둘레(${Math.round(m.radius)})의 적이 ${m.hang}초 동안 공중에 뜹니다. 그동안 버튼을 다시 누르고 ${Math.round(m.reach)} 안의 땅을 고르면 그리로 던집니다. 피해는 기본 ${Math.round(m.base)}에 무게 하나마다 ${Math.round(m.perMass)}(보병 1·장갑 2·중장 3, 합쳐서 ${m.maxMass}까지)입니다. 던지지 않으면 제자리에 떨어지고 피해는 60%입니다.`
+    : m.type === 'sundial' ? `버튼 왼쪽 위 칸이 모아 둔 볕입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)을 누르면 해시계가 서고, 볕 한 줄기가 ${m.turn}초에 한 바퀴씩 돌며 적을 초당 ${Math.round(m.burn)} 피해로 태웁니다. 볕에 든 아군은 공격 속도가 25% 빨라집니다. 해시계 안(${Math.round(m.reach)})을 누르면 볕이 그쪽에 ${m.noon}초 동안 멈추고 1.5배로 세집니다. 해시계 밖을 누르면 옮겨 세웁니다.`
+    : m.type === 'lullaby' ? `버튼 왼쪽 위 칸이 모아 둔 자장가입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)을 누르면 둘레(${Math.round(m.radius)})에 ${m.song}초 동안 자장가가 흐르고, 1초를 머문 적이 ${Math.round(m.sleep * 10) / 10}초 동안 잠듭니다. 잠든 적은 최대 체력의 30%만큼 직접 맞으면 깹니다. 보스와 길을 따라 달리는 적은 잠드는 대신 느려집니다.`
+    : m.type === 'vents' ? `버튼 왼쪽 위 칸이 화구를 틀 힘입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)의 빈 땅을 누르면 화구가 트입니다. 화구의 압력은 ${Math.round(m.fillTime)}초에 걸쳐 저절로 차고, 버튼에 화구마다 지금 압력이 보입니다. 버튼을 누른 뒤 튼 화구를 누르면 터집니다. 가득 찼으면 둘레(${Math.round(m.radius)})에 ${Math.round(m.damage)} 피해와 어지러움, 덜 찼으면 좁고 약합니다.`
+    : m.type === 'stars' ? `버튼 왼쪽 위 칸이 모아 둔 별입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 버튼을 누른 뒤 내 병력 곁(${Math.round(m.maxDistance)} 안)을 누르면 별이 ${Math.round(m.life)}초 동안 뜹니다. 별 셋이 뜨면 별자리가 이어집니다. 안의 아군은 공격력 +${Math.round(m.attack * 100)}%, 받는 피해 -${Math.round(m.guard * 100)}%, 적은 초당 ${Math.round(m.burn)} 피해와 이동 속도 -${Math.round(m.slow * 100)}%. 작게 그리면 이 효과가 1.6배까지 세지고 크게 그리면 0.6배까지 약해집니다. 버튼에 지금 세기가 보입니다.`
     : m.type === 'mirror' ? `버튼 왼쪽 위 칸이 모아 둔 거울판입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 거울판이 있을 때 버튼을 누른 뒤 내 병력 곁(빛 원 안)의 땅을 누르면 거울판이 섭니다(동시에 ${m.maxPlates}장, ${Math.round(m.duration)}초, 금 ${m.cracks}번이면 깨짐. 체력 막대가 남은 금입니다). 거울판 둘레 ${m.guard} 안의 아군을 노린 적 원거리 공격은 거울판이 대신 받아 쏜 적에게 되돌립니다. 근접으로 거울판을 친 적은 ${m.dazzle}초 동안 이동·공격 속도 -${Math.round(m.dazzleSlow * 100)}%. 아군 원거리 공격이 거울판 곁의 적을 맞히면 +${Math.round(m.boost * 100)}%, ${m.bounceRange} 안의 다른 적에게 한 번 튀어 ${Math.round(m.bounceMul * 100)}% (빛 기둥 성상은 셋으로 갈라짐, 거울판마다 1초에 ${m.perSec}번). 적 궁수·포병이 많은 쪽, 아군 바로 앞에 세우세요`
     : m.type === 'phaseShift' ? `야누의 병력은 하나를 뽑으면 한 쌍입니다: 앞에 선 몸(빛의 층, 근접·방어)과 숨은 몸(그늘의 층, 원거리). 숨은 몸은 맞지 않고 초당 최대 체력의 ${Math.round(m.hiddenRegen * 1000) / 10}%를 되찾으며, 체력 막대 아래 얇은 막대가 숨은 몸의 체력입니다(청록 = 빛, 자홍 = 그늘). 막대가 다 차면(${Math.round(m.recharge)}초, 첫 사용은 전투 시작 ${Math.round(m.firstUse)}초 뒤) 버튼을 누르기 (조준 없음). 내 쌍둥이 병력 모두가 그 자리에서 짝과 바뀌고, 병력마다 둘레(${Math.round(m.burstRadius)})의 적에게 위상 파열 ${Math.round(m.burstDamage)} 피해(같은 적은 ${m.burstMax}번까지). 버튼 왼쪽 위 '빛'·'그늘'이 지금 더 많이 서 있는 층입니다. 앞에 선 몸이 지쳤을 때, 또는 적이 가까이 달려들면 빛, 멀리서 쏘면 그늘로 바꾸세요. 한쪽 몸이 쓰러지면 남은 몸이 그 자리에 나와 계속 싸웁니다`
     : m.type === 'forge' ? `내 병력 곁(${Math.round(m.shardRange)} 안)에서 적이 쓰러지면 별 조각이 생깁니다(보통 ${m.shards.normal}, 정예 ${m.shards.elite}, 보스 ${m.shards.boss}). 버튼에 모은 조각 수가 보이고, 막대는 다음 벼림 값까지 얼마나 찼는지입니다. 버튼을 누른 뒤 벼릴 내 병력을 누르세요. 그 병력이 ${m.forgeTime}초 동안 그 자리에서 벼려지고(그동안 맞지 않음) 단계가 하나 오릅니다. n 단계 값은 ${m.costPer} × n 조각이고, 단계에는 끝이 없습니다. 단계마다 최대 체력 +${Math.round(m.perTier.hp * 100)}%, 공격력 +${Math.round(m.perTier.damage * 100)}%. ${m.armorTier}단계부터 받는 피해 -${Math.round(m.armor * 100)}%, ${m.flareTier}단계부터 공격마다 맞은 곳 둘레(${Math.round(m.flareRadius)})에 ${Math.round(m.flareMul * 100)}% 불꽃, ${m.coreTier}단계부터 쓰러지면 한 번 체력 ${Math.round(m.coreRevive * 100)}%로 다시 일어섭니다. 머리 위 별이 단계입니다(큰 별 하나 = 5단계). 버튼을 길게 누르거나 조준 띠의 [알아서 고르기]를 누르면 단계가 가장 높은 병력(없으면 가장 비싼 병력)을 벼립니다. 한 병력을 꾸준히 키우면 영웅이 됩니다`
+    : m.type === 'hand' ? `${Math.round(m.deal)}초마다 여섯 종류 패 가운데 한 장이 저절로 들어와 버튼에 놓입니다. 버튼을 누르면 가진 패를 모두 폅니다 (조준 없음). 한 장의 세기는 편 장수만큼 커집니다: 세 장을 펴면 저마다 세 배입니다. 한 장 기준으로 칼은 공격력 +${Math.round(m.attack * 100)}%, 방패는 받는 피해 -${Math.round(m.guard * 100)}%, 장화는 이동·공격 속도 +${Math.round(m.haste * 100)}%(셋 다 ${Math.round(m.duration)}초), 심장은 체력 ${Math.round(m.heal * 1000) / 10}% 회복, 동전은 자재 ${Math.round(m.coin)}, 폭탄은 내 병력 곁(${Math.round(m.bombRadius)})의 적에게 피해 ${Math.round(m.bomb)}. 같은 종류가 또 들어오면 판이 깨져 가진 패를 잃고, ${Math.round(m.bustKeep * 100)}% 세기로만 펴집니다. 다음 장에 깨질 확률이 버튼에 적힙니다. 보통은 석 장이나 넉 장에서 펴는 것이 이득입니다`
     : m.type === 'tempo' ? `누를 것 없이 박자가 흐릅니다. 버튼 왼쪽 위 네 점이 한 마디(3초)이고, 큰 첫 점이 강박입니다. 강박마다 내 병력 모두의 다음 공격이 ${Math.round((m.accent - 1) * 100)}% 세집니다. 막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 눌러 위쪽 띠에서 악장을 고르세요: 알레그로(공격 속도 +${Math.round(m.allegro.attackSpeed * 100)}%, 받는 피해 +${Math.round(m.allegro.taken * 100)}%) 또는 아다지오(받는 피해 -${Math.round(m.adagio.taken * 100)}%, 이동 속도 -${Math.round(m.adagio.slow * 100)}%, 초당 체력 ${Math.round(m.adagio.regen * 1000) / 10}% 회복). 포르티시모는 따로 ${Math.round(m.fortissimo.charge)}초에 차고, 울리면 ${m.fortissimo.beats}박 동안 박마다 토니카 병력 곁(${Math.round(m.fortissimo.radius)})의 적이 ${Math.round(m.fortissimo.damage)} 피해를 받습니다. 적이 토니카 병력 곁에 몰렸을 때 쓰세요`
     : m.type === 'verdict' ? `버튼 왼쪽 위 마름모가 모아 둔 판결입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 판결이 있을 때 버튼을 누른 뒤 판결을 쓸 적을 누르기(아군 곁 ${m.maxDistance} 안, 누른 곳에서 가장 가까운 적, 시설 제외). ${m.duration}초 동안 그 적이 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고, 시간이 다 되면 최대 체력의 ${Math.round(m.pct * 100)}%(보스 ${Math.round(m.bossPct * 100)}%)를 잃습니다. 봉인 서기·증거 제출이 쌓은 증거 한 겹마다 ${Math.round(m.evidencePer * 100)}%p 더(${m.evidenceMax}겹까지, 보스 절반). 판결이 내려지기 전에 그 적이 쓰러지면 곁(${Math.round(m.transferRadius)})의 다른 적에게 옮겨 갑니다. 체력 많은 큰 적에게 쓰고, 봉인 서기로 증거를 먼저 쌓아 두면 좋습니다`
     : m.type === 'railway' ? `막대가 다 차면 버튼을 누른 뒤 지도에서 두 점을 차례로 누르기(또는 한 번에 끌기). 첫 점은 아군 곁(${m.maxDistance} 안)이어야 하고, 선로는 ${Math.round(m.maxLength)}까지 깔립니다(더 멀면 잘림). 선로는 ${Math.round(m.duration)}초 동안 남고 하나뿐이라, 새로 깔면 옛것은 걷힙니다. 무장 열차가 그 위를 오가며 곁(160)의 적을 쏘고(부서질 수 있음), 선로 위·곁(${m.buffWidth})의 내 병력은 이동 속도 +${Math.round(m.speedBuff * 100)}%. 증기 정비로 선로 곁(150)의 병력은 조금씩 고쳐집니다. 싸움줄을 따라 깔면 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 빨리 달려갑니다`

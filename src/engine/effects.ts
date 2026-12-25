@@ -17,6 +17,16 @@ import { addTakenBuff, applyFear, FEAR_COLOR, keyedBuff, KNELL_KEY, nearestDread
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { evidenceArea } from './verdict';
+import { diceTick, placeWager, slipCards } from './cards';
+import { stokeVents, warmSteam } from './vents';
+import { sweetRest, tearDreams, whisper } from './dreams';
+import { awning, noonFlare, windDial } from './sundial';
+import { gravPress, gravPull, lighten } from './weight';
+import { drillOrder, fieldKit, volleyFire } from './medal';
+import { leadLight, openSpring, staffFall } from './pilgrim';
+import { hotKettle, icicleFall, whiteNight } from './aurora';
+import { podDrop, sneezeDust, tailwind } from './flock';
+import { moveStars, skyFallTick, starShower } from './stars';
 import { armRound, crescendoTick, hushArea } from './tempo';
 import { hammerTick, quenchTick, shareFire } from './forge';
 import { januEffect } from './janu';
@@ -76,7 +86,7 @@ const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.p
 /** 끝난 강화·회복·방해를 그림이 읽어 갈 때까지 남겨 두는 시간 (초) */
 const CAST_KEEP = 0.5;
 /** 걸리는 즉시 끝나 화면에 남지 않던 효과들 */
-export const CAST_SHOWN: ReadonlySet<string> = new Set(['buff', 'heal', 'freeze', 'mark', 'strip', 'fear', 'shove', 'web', 'ward', 'daze', 'equalize', 'sendBack']);
+export const CAST_SHOWN: ReadonlySet<string> = new Set(['buff', 'heal', 'freeze', 'mark', 'strip', 'fear', 'shove', 'web', 'ward', 'daze', 'equalize', 'sendBack', 'tremor', 'evidence', 'refuge', 'forgeShare', 'layerSwap', 'ruSnare', 'glare']);
 
 export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, controllerOfSide: (side: Side) => Controller): void {
   for (const fx of s.effects) {
@@ -346,6 +356,106 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'quench': {
       // 5.33 담금질 (포르낙스): 구역 안 내 병력은 덜 맞고, 끝날 때 불길
       quenchTick(s, ctx, fx, e);
+      return;
+    }
+    case 'podDrop': case 'tailwind': case 'sneeze': {
+      // 5.110 씨앗 소포 · 순풍 · 재채기 가루 (누비)
+      if (e.kind === 'podDrop') podDrop(s, fx.pos, e, fx.scale);
+      else if (e.kind === 'tailwind') tailwind(s, fx.pos, e);
+      else sneezeDust(s, fx.pos, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'icicleFall': case 'whiteNight': case 'hotKettle': {
+      // 5.109 고드름 · 하얀 밤 · 뜨거운 찻주전자 (이바르)
+      if (e.kind === 'icicleFall') icicleFall(s, fx.pos, e, fx.scale);
+      else if (e.kind === 'whiteNight') whiteNight(s, fx.pos, e);
+      else hotKettle(s, fx.pos, e);
+      fx.done = true;
+      return;
+    }
+    case 'staffFall': case 'spring': case 'leadLight': {
+      // 5.108 지팡이 내리치기 · 샘물 · 앞장서는 빛 (비아토르)
+      if (e.kind === 'staffFall') staffFall(s, ctx, fx.pos, e, fx.scale);
+      else if (e.kind === 'spring') openSpring(s, fx.pos, e);
+      else leadLight(s, fx.pos, e);
+      fx.done = true;
+      return;
+    }
+    case 'drillOrder': case 'volleyFire': case 'fieldKit': {
+      // 5.107 구령 · 집중 사격 · 응급 처치 (하겐)
+      if (e.kind === 'drillOrder') drillOrder(s, fx.pos, e);
+      else if (e.kind === 'volleyFire') volleyFire(s, ctx, fx.pos, e, fx.scale);
+      else fieldKit(s, fx.pos, e);
+      fx.done = true;
+      return;
+    }
+    case 'gravPress': case 'gravPull': case 'gravLight': {
+      // 5.106 짓누르기 · 한데 모으기 · 가벼운 몸 (나디르)
+      if (e.kind === 'gravPress') gravPress(s, ctx, fx.pos, e, fx.scale);
+      else if (e.kind === 'gravPull') gravPull(s, ctx, fx.pos, e, fx.scale);
+      else lighten(s, fx.pos, e.radius, e.duration, e.move, e.guard);
+      fx.done = true;
+      return;
+    }
+    case 'noonFlare': case 'windDial': case 'awning': {
+      // 5.105 한낮 · 태엽 감기 · 차양 (메리디아)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') {
+        if (e.kind === 'noonFlare') noonFlare(s, ctx, fx.pos, e, fx.scale);
+        else if (e.kind === 'windDial') windDial(s, own, e.mul, e.duration);
+        else awning(s, fx.pos, e, fx.scale);
+      }
+      fx.done = true;
+      return;
+    }
+    case 'whisper': case 'tearDreams': case 'sweetRest': {
+      // 5.104 속삭임 · 꿈 찢기 · 단잠 (레테)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') {
+        if (e.kind === 'whisper') whisper(s, ctx, own, fx.pos, e, fx.scale);
+        else if (e.kind === 'tearDreams') tearDreams(s, ctx, e.damage, fx.scale);
+        else sweetRest(s, fx.pos, e, fx.scale);
+      }
+      fx.done = true;
+      return;
+    }
+    case 'ventStoke': case 'warmSteam': {
+      // 5.103 압력 돋우기 · 더운 김 (벨켄)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') { if (e.kind === 'ventStoke') stokeVents(s, own, e.amount); else warmSteam(s, own, e, fx.scale); }
+      fx.done = true;
+      return;
+    }
+    case 'skyFall': {
+      // 5.102 별똥별 (라엘)
+      skyFallTick(s, ctx, fx, e);
+      return;
+    }
+    case 'starShower': case 'starMove': {
+      // 5.102 별빛 내리기 · 별자리 옮기기 (라엘)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') { if (e.kind === 'starShower') starShower(s, own, e, fx.scale); else moveStars(s, own, fx.pos, e.extend); }
+      fx.done = true;
+      return;
+    }
+    case 'cardSlip': {
+      // 5.101 밑장 빼기 (리코): 겹치지 않는 패
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') slipCards(s, ctx, own, e.count);
+      fx.done = true;
+      return;
+    }
+    case 'diceThrow': {
+      // 5.101 주사위 폭탄 (리코)
+      diceTick(s, ctx, fx, e);
+      return;
+    }
+    case 'wager': {
+      // 5.101 판돈 걸기 (리코)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') placeWager(s, own, fx.pos, e, fx.scale);
+      fx.done = true;
       return;
     }
     case 'starHammer': {

@@ -680,9 +680,10 @@ export class ArenaView {
   /** 영웅 머리 위 이름표가 놓일 본디 자리 */
   private headY(u: UnitState): { x: number; y: number } | null { const f = this.at(u.pos); if (!f) return null; const m = this.b3d!.anchorOf(u); return { x: f.x, y: Math.max(8, f.y - (f.y - m.y) * 2 - 20) }; }
   /** 포탑·본진 체력 칸의 높이와, 딸린 글자까지 싼 네모 */
+  /** 본진의 띠는 꼭대기가 아니라 몸 가운데에 둔다: 뒤쪽 쉼터에 선 영웅을 가리지 않게 */
   private workBox(u: UnitState, foot: Vec2, topY: number): { y: number; box: Box } {
     const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = guarded(this.a, u) && !(core && u.side === 'player');
-    const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? this.garden.get(u.uid)?.p.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
+    const y = Math.max(40, (this.at(u.pos, kindOf(this.a, u) === 'core' ? 9 : this.works.find((q) => q.uid === u.uid)?.model.top ?? this.garden.get(u.uid)?.p.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
     return { y, box: { x0: foot.x - half, x1: foot.x + half, y0: y - (core ? 27 : lock ? 20 : 3), y1: y + (core && lock ? 30 : 11) } };
   }
   /** 이름표가 밀려난 만큼 (dx·dy: 지금 그리는 자리, tx·ty: 가려는 자리) */

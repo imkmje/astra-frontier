@@ -8,7 +8,7 @@ import { clearRelic, unblight } from './relic';
 import { clearTide } from './tide';
 import { clearOrbit, unecho } from './orbit';
 import { MAX_LEVEL } from './heroes';
-import { CORE_POS, MAP } from './map';
+import { HAVEN_POS, MAP } from './map';
 import { bodyOf, give, heroOf, xpNeed, type ArenaState, type HeroSt } from './rules';
 
 export interface Drill {
@@ -48,7 +48,7 @@ export function flip(a: ArenaState, k: DrillSwitch): void {
   if (k === 'waves' && d.waves) a.nextWave = a.b.time + 1;
   if (k === 'fight' || k === 'mates') for (const h of a.heroes) if (!h.me && h.side === (k === 'fight' ? 'enemy' : 'player')) { h.ai = d[k]; h.move = { x: 0, y: 0 }; h.attack = false; h.focus = null; h.recallAt = 0; }
   // 끄면 우리 편은 본진으로, 적은 허수아비 자리로 돌아가 체력을 채운다
-  if (k === 'mates' && !d.mates) a.heroes.filter((h) => h.side === 'player').forEach((h, n) => { const u = bodyOf(a, h); if (u && !h.me) { put(u, { x: CORE_POS.player.x + 110, y: CORE_POS.player.y + (n - 1) * 90 }); u.hp = u.stats.maxHp; calm(a, u); } });
+  if (k === 'mates' && !d.mates) a.heroes.filter((h) => h.side === 'player').forEach((h, n) => { const u = bodyOf(a, h); if (u && !h.me) { put(u, { x: HAVEN_POS.player.x + 35, y: HAVEN_POS.player.y + (n - 1) * 90 }); u.hp = u.stats.maxHp; calm(a, u); } });
   if (k === 'fight' && !d.fight) for (const h of a.heroes) { const u = bodyOf(a, h); if (u && h.side === 'enemy') { put(u, spotOf(a, h)); u.hp = u.stats.maxHp; calm(a, u); } }
 }
 export function levelUp(a: ArenaState, to: 'one' | 'max'): void {

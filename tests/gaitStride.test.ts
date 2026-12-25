@@ -5,15 +5,13 @@ import * as THREE from 'three';
 import { humanPose, registerHumans, setFrames } from '../src/render3d/humanKit';
 import { COMMANDER_MODELS as CM } from '../src/render3d/commanderModels';
 import { KNIGHT_STRIDE, SOLO_UNITS } from '../src/render3d/knightModel';
-import { classify } from '../src/render3d/units3d';
+import { classify, strideOf } from '../src/render3d/units3d';
 import { unitById } from '../src/data/registry';
 
 const MODS = import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('../src/render3d/models/*.ts', { eager: true });
 const MODELS: Record<string, (ph: number) => THREE.Group> = Object.assign({}, CM, ...Object.values(MODS).map((m) => m.MODELS ?? {}));
-/** units3d 의 병종 공용 값과 같게 */
-const WALK_STRIDE: Record<string, number> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 /** 땅을 딛지 않고 떠서 움직이는 모델 (보폭을 눈으로 맞춤) */
-const FLOATING = new Set(['mar_serpent']);
+const FLOATING = new Set(['mar_serpent', 'rl_orrery', 'md_needle', 'nd_spire']);
 
 /** 가장 낮은 점(땅에 닿은 발)의 앞뒤 위치 */
 function contactX(g: THREE.Object3D): number {
@@ -47,7 +45,7 @@ describe('걸음 보폭 (4.80.2)', () => {
     for (const [id, fn] of Object.entries(MODELS)) {
       const def = unitById.get(id); if (!def || FLOATING.has(id)) continue;
       let { kind } = classify(def); if (SOLO_UNITS.has(id) && kind === 'soldier') kind = 'walker';
-      const stride = KNIGHT_STRIDE[id] ?? WALK_STRIDE[kind]; if (!stride) continue;
+      const stride = strideOf(kind, def); if (!stride) continue;
       const D = stepsOf((t) => contactX(fn(t)));
       if (D < 0.3) continue;   // 떠다니거나 다리가 땅을 밀지 않는 모델
       const r = stride / D;

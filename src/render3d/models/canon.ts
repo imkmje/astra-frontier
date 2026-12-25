@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { CELESTIAL_KIT as K } from './exmachina';
+import { strikeOf } from '../strike';
 
 const { put, sub, flatten, swordPlate, glow, loopOf, TAU, V } = K;
 /** 판결의 금빛 */
@@ -30,7 +31,7 @@ function scroll(p: THREE.Object3D, len: number, r: number, m: ReturnType<typeof 
 
 function scribe(ph: number): THREE.Group {
   const m = K.mats(), lb = verdictLight(), u = loopOf(ph), a = u * TAU;
-  const atk = ph >= 3 && ph < 5 ? 1 : 0;
+  const atk = strikeOf(ph).n(0, -0.45, 1);
   const root = new THREE.Group();
   const B = sub(root, 0, 0.45 + Math.sin(a) * 0.06, 0, 0, 0, -0.04);
   // 아래가 빈 짧은 옷자락 + 금 테 둘
@@ -67,7 +68,7 @@ function scribe(ph: number): THREE.Group {
 
 function warden(ph: number): THREE.Group {
   const m = K.mats(), lb = verdictLight(), u = loopOf(ph), a = u * TAU;
-  const atk = ph >= 3 && ph < 5 ? 1 : 0;
+  const atk = strikeOf(ph).n(0, -0.45, 1);
   const root = new THREE.Group();
   const B = sub(root, 0, 0.5 + Math.sin(a) * 0.05, 0, 0, 0, -0.05 + atk * 0.06);
   // 넓고 묵직한 옷자락 (아래 빔) + 금 테 셋

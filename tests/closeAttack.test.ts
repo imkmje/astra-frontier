@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ATTACK_POSE, ATTACK_STEPS } from '../src/render3d/frontierModels';
 import { ATTACK_DUR, ATTACK_UNITS, CLOSE_UNITS, KNIGHT_STRIDE } from '../src/render3d/knightModel';
+import { AIM_UNITS } from '../src/data/attackMotion';
 import { strikeOf } from '../src/render3d/strike';
 import { COMMANDER_MODELS, genMotionOf, unitLook } from '../src/render3d/units3d';
 import { unitById } from '../src/data/registry';
@@ -27,7 +28,8 @@ describe('5.49 근접 공격 동작', () => {
     for (const p of [...hit, pts(f(0.3))]) { expect(p.length).toBe(rest.length); expect(p.every(Number.isFinite)).toBe(true); }
     // 감은 자세 → 친 자세: 어느 한 점은 0.4 넘게 움직이고, 칠 때가 감을 때보다 앞에 나가 있다
     let far = 0; for (let i = 0; i < rest.length; i += 3) far = Math.max(far, Math.hypot(hit[0][i] - hit[3][i], hit[0][i + 1] - hit[3][i + 1], hit[0][i + 2] - hit[3][i + 2]));
-    expect(far).toBeGreaterThan(0.4); if (id !== 'tn_timpani') expect(front(hit[3])).toBeGreaterThan(front(hit[0]) + 0.05); // 팀파니 주자는 앞에 놓인 북을 위에서 내려친다
+    // 5.108.1 쏘는 병력은 겨눈 채 반동만 받으니 움직임 기준이 낮고, 앞으로 나갈 필요가 없다
+    expect(far).toBeGreaterThan(id in AIM_UNITS ? 0.2 : 0.4); if (id !== 'tn_timpani' && !(id in AIM_UNITS)) expect(front(hit[3])).toBeGreaterThan(front(hit[0]) + 0.05); // 팀파니 주자는 앞에 놓인 북을 위에서 내려친다
     // 거두고 나면 평소 자세에 가깝다 → 뚝 끊기지 않는다
     let gap = 0; for (let i = 0; i < rest.length; i++) gap += Math.abs(rest[i] - hit[5][i]); const tall = rest.reduce((m, v, i) => (i % 3 === 1 ? Math.max(m, v) : m), 0); expect(gap / rest.length).toBeLessThan(Math.max(0.12, tall * 0.045)); // 큰 몸은 키에 견주어
   });

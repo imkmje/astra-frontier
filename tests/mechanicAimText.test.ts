@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { commanders } from '../src/data/registry';
 
 /** 조준 없이 쓰거나(버튼만), 맨 끝의 기본 문구가 제 것인 장치 */
-const NO_AIM = new Set(['brawl', 'duel', 'overdrive', 'raiseDead', 'siegeMode', 'titanCannon', 'scrapGrab', 'tanker', 'scales', 'crystalChain', 'lightningNet', 'phaseShift']);
+const NO_AIM = new Set(['hand', 'brawl', 'duel', 'overdrive', 'raiseDead', 'siegeMode', 'titanCannon', 'scrapGrab', 'tanker', 'scales', 'crystalChain', 'lightningNet', 'phaseShift']);
 
 describe('고유 장치 조준 안내 문구', () => {
   const src = readFileSync(new URL('../src/ui/BattleScreen.tsx', import.meta.url), 'utf8');

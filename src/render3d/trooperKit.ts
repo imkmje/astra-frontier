@@ -41,7 +41,7 @@ export function legs(g: THREE.Object3D, ph: number, s: LegSpec): void {
     strut(g, t0, t1, seg(s.w), s.w * 1.8, s.thigh, X);
     const [s0, s1] = cut(knee, ankle, 0.02);
     strut(g, s0, s1, seg(s.w * 0.82, 0.8), s.w * 1.5, s.shin, X);
-    if (s.knee) g.add(mesh(new THREE.OctahedronGeometry(s.w * 0.95, 0).scale(1.1, 1, 0.9), s.knee, knee.x + s.w * 0.45, knee.y, knee.z));
+    if (s.knee) g.add(mesh(new THREE.IcosahedronGeometry(s.w * 0.98, 0).scale(0.7, 1.2, 0.95), s.knee, knee.x + s.w * 0.42, knee.y, knee.z));
     const ft = mesh(prism([[bl * 0.62, 0], [bl * 0.5, bh * 0.55], [bl * 0.12, bh], [-bl * 0.38, bh * 0.95], [-bl * 0.38, 0]], bw, 0.02), s.boot, foot.x, foot.y, foot.z);
     ft.rotation.z = -up * 0.8; g.add(ft);
   }
@@ -55,8 +55,20 @@ export function arm(g: THREE.Object3D, S: THREE.Vector3, H: THREE.Vector3, L1: n
   strut(g, a0, a1, seg(w), w * 1.7, upper, Z);
   const [b0, b1] = cut(el, H, 0.015);
   strut(g, b0, b1, seg(w * 0.9, 0.85), w * 1.6, lower, Z);
-  g.add(mesh(new THREE.OctahedronGeometry(hs, 0).scale(1.2, 0.9, 0.9), hand, H.x, H.y, H.z));
+  g.add(mesh(new THREE.IcosahedronGeometry(hs * 0.98, 0).scale(1.08, 0.92, 0.9), hand, H.x, H.y, H.z));
   return el;
+}
+
+/** 사람 얼굴: 눈썹뼈 · 눈 두 점 · 코 · 턱 · 귀. (x,y) 는 머리 가운데, rx·ry·rz 는 머리 반지름 */
+export function face(up: THREE.Object3D, skin: THREE.Material, eye: THREE.Material, x: number, y: number, rx: number, ry: number, rz: number): void {
+  const at = (geo: THREE.BufferGeometry, m: THREE.Material, dx: number, dy: number, dz: number) => up.add(mesh(geo, m, x + dx * rx, y + dy * ry, dz * rz));
+  at(prism([[0, 0], [rx * 0.3, 0], [rx * 0.24, ry * 0.2], [0, ry * 0.24]], rz * 1.25, 0.006), skin, 0.72, 0.2, 0);
+  for (const s of [-1, 1]) {
+    at(new THREE.BoxGeometry(rx * 0.12, ry * 0.15, rz * 0.32), eye, 0.92, 0.1, s * 0.4);
+    at(new THREE.IcosahedronGeometry(rz * 0.24, 0).scale(1, 1.2, 0.6), skin, -0.05, 0.02, s * 1.02);
+  }
+  at(prism([[0, 0], [rx * 0.38, 0.0], [rx * 0.1, ry * 0.4], [0, ry * 0.42]], rz * 0.26, 0.005), skin, 0.85, -0.25, 0);
+  at(prism([[0, 0], [rx * 0.5, ry * 0.04], [rx * 0.55, ry * 0.36], [0, ry * 0.4]], rz * 0.95, 0.012), skin, 0.4, -0.98, 0);
 }
 
 /** 위 몸 묶음: 엉덩이 자리에서 앞으로 숙이고(lean) 걸음에 맞춰 살짝 비튼다 */
