@@ -620,6 +620,7 @@ describe('아레나', () => {
     for (const k of HERO_KEYS) {
       const id = HEROES[k].unitId, n = poseList(id).length;
       if (HEROES[k].born) continue; // 새로 태어난 몸은 옛 모형이 없고 hero/ 의 동작만 쓴다 (arenaModels 시험)
+      if (['kaya', 'muyoung', 'sigur'].includes(k)) { expect(KITS[id], id).toBeUndefined(); continue; } // 원작에 제 몸이 있지만 아레나에서는 hero/ 의 동작만 쓴다
       expect(KITS[id], id).toBeDefined();
       for (const [c, clip] of Object.entries(KITS[id].clips)) {
         const end = clip.keys[clip.keys.length - 1][0], u = { defId: id, cast: { id: c, at: 0 }, vel: { x: 0, y: 0 } } as never as Parameters<typeof pickMotion>[0];
