@@ -44,6 +44,8 @@ import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARE
 /** plant 는 루엔의 식물과 모르간의 자동 포탑(적이 부술 수 있는 설치물), decor 는 그림만 있는 것(폭주 기관차: 아무도 치지 못한다) */
 export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast' | 'plant' | 'decor' | 'larva' | 'husk';
 
+/** 멈춘 시간에 쌓인 피해 한 몫: 누가(영웅·몸) 무엇으로(스킬의 표, 평타) 얼마나 */
+export interface Held { hero: number | null; uid: number | null; art: number; swing: boolean; dmg: number }
 /** 병력 하나에 딸린 아레나 정보 (uid 로 찾는다) */
 export interface UnitInfo {
   /** 불러낸 것: 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
@@ -74,8 +76,8 @@ export interface UnitInfo {
   proof?: { n: number; at: number; due?: boolean };
   /** 마지막으로 스킬에 맞은 때 · 세기(0~1) · 스킬 임자의 빛깔 (그림만) */
   struck?: { at: number; k: number; color: string };
-  /** 오르가 멈춘 시간: 그동안 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 */
-  still?: { until: number; bank: number; from: HitFrom; art?: number };
+  /** 오르가 멈춘 시간: 그동안 받은 피해를 때린 이마다 따로 모아 두었다가 풀릴 때 한꺼번에 */
+  still?: { until: number; bank: Held[] };
   /** 제 사거리와, 적의 어둠에 들어 줄어든 채인가 (ground.ts) */
   range0?: number; dim?: true;
   /** 루엔의 식물: 임자 · 단계(0 싹 1 덤불 2 나무) · 다음 단계로 가는 때 · 다음 효과 때 · 다음 열매 때 · 열매 피해 · 심을 때의 레벨 */
@@ -543,14 +545,19 @@ export function tend(a: ArenaState, h: HeroSt): void {
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 천칭이 쏟은 피해 (오른쪽 접시에 다시 쌓이지 않는다) */ poured?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true; /** 화상에 타는 피해 */ sear?: true; /** 평타에 딸려 나간 타격 (diary.ts) */ extra?: true }
+export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 천칭이 쏟은 피해 (오른쪽 접시에 다시 쌓이지 않는다) */ poured?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true; /** 화상에 타는 피해 */ sear?: true; /** 평타에 딸려 나간 타격 (diary.ts) */ extra?: true; /** 멈춘 시간에 쌓였다가 터지는 피해. 맞힌 횟수는 쌓일 때 이미 셌다 (diary.ts) */ held?: 'swing' | 'art' }
 
+/** 미로, 틈새 걸음: 때가 되었으면 피해 하나를 흘린다 */
+function slips(a: ArenaState, who: HeroSt, t: UnitState): boolean {
+  const b = a.b; if (who.def.key !== 'miro' || b.time < who.slipAt) return false;
+  who.slipAt = b.time + SLIP; pop(a, t.pos, '흘림', 'heal'); emit(b, 'ring', t.pos, who.def.color, { life: 0.35, size: 50 }); return true;
+}
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
   if (t.hp <= 0 || !i || a.winner || guarded(a, t)) return 0;
   const src = from.hero !== null ? a.heroes[from.hero] : null;
   const who = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
-  if (who?.def.key === 'miro' && src && !from.echo && b.time >= who.slipAt) { who.slipAt = b.time + SLIP; pop(a, t.pos, '흘림', 'heal'); emit(b, 'ring', t.pos, who.def.color, { life: 0.35, size: 50 }); return 0; } // 틈새 걸음
+  if (who && src && !from.echo && !from.held && slips(a, who, t)) return 0;
   if (who && evades(a, who, t, from)) { pop(a, t.pos, '빗나감', 'heal'); return 0; } // 위상 회피
   if (a.gate && who && boonEnds(a, src, t, from)) { raw = t.stats.maxHp * 9; from = { ...from, pure: true }; pop(a, t.pos, '끝', 'deal', true); }
   let dmg = from.burn || from.pure ? raw : raw * (100 / (100 + i.armor * (b.time < (i.acidUntil ?? 0) ? 1 - ACID.armor : 1) * (1 - (src?.gear.pen ?? 0))));
@@ -597,7 +604,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!from.basic && src) dmg *= 0.35; // 스킬은 건물에 약하다
   }
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다
-  if (i.still && b.time < i.still.until && !from.burn) { i.still.bank += dmg; if (from.hero !== null) i.still.from = { hero: from.hero, uid: from.uid }; t.hitFlash = 0.12; return 0; }
+  if (i.still && b.time < i.still.until && !from.burn) { bank(a, i, i.still.bank, dmg, from); t.hitFlash = 0.12; return 0; }
   if (who) dmg = soak(a, t, dmg); // 고치가 먼저 받는다
   dmg = Math.min(t.hp, dmg);
   if (vowed(a, t) || who && a.hatch.length && upheld(a, t)) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 마지막 배웅, 열하루째
@@ -763,9 +770,19 @@ export function accuse(a: ArenaState, h: HeroSt, t: UnitState, n: number): void 
   const p = i.proof && now - i.proof.at < PROOF.keep ? i.proof : { n: 0, at: now }; p.n = Math.min(PROOF.full, p.n + n); p.at = now; i.proof = p;
   if (p.n >= PROOF.full) { p.due = true; sentence(a, h, t); }
 }
-/** 오르: 멈췄던 시간이 풀린다 */
+/** 멈춘 적에게 들어간 피해를 때린 이의 몫으로 쌓는다. 차례는 처음 때린 순서다 */
+function bank(a: ArenaState, i: UnitInfo, l: Held[], dmg: number, from: HitFrom): void {
+  if (from.hero === 0) noteHit(a, i, dmg, from, true);
+  const tag = from.echo ? 0 : art(), swing = !!from.basic && !from.extra, p = l.find((p) => p.hero === from.hero && p.uid === from.uid && p.art === tag && p.swing === swing);
+  if (p) p.dmg += dmg; else l.push({ hero: from.hero, uid: from.uid, art: tag, swing, dmg });
+}
+/** 오르: 멈췄던 시간이 풀린다. 쌓인 피해는 저마다 때린 이가 준 것으로, 때린 차례대로 들어간다. 병사와 포탑의 몫을 먼저 넣어 처치가 영웅에게 돌아가게 한다 */
 function thaw(a: ArenaState): void {
-  for (const u of [...a.b.units]) { const i = a.info.get(u.uid), s = i?.still; if (!i || !s || a.b.time < s.until) continue; i.still = undefined; u.stasisUntil = undefined; if (u.hp > 0 && s.bank > 0) { enter(s.art); hurt(a, u, s.bank * 1.2, { ...s.from, pure: true }); enter(); emit(a.b, 'flash', u.pos, '#bffcf2', { life: 0.25, size: 70 }); emit(a.b, 'spark', u.pos, '#5fe0d0', { count: 12, speed: 220, life: 0.45, size: 2.8 }); } }
+  for (const u of [...a.b.units]) { const i = a.info.get(u.uid), s = i?.still; if (!i || !s || a.b.time < s.until) continue; i.still = undefined; u.stasisUntil = undefined;
+    if (u.hp > 0 && s.bank.length) {
+      const o = heroOf(a, u), up = a.gate?.b.up, whole = !!o && !guarded(a, u) && slips(a, o, u); // 미로는 쌓인 것을 통째로 흘린다
+      if (o && !whole) for (const p of s.bank) if (p.hero !== null && a.heroes[p.hero].side !== o.side) o.hurtBy.set(p.hero, a.b.time); // 함께 쌓은 영웅은 모두 도움으로 친다
+      for (const p of whole ? [] : [...s.bank.filter((q) => q.hero === null), ...s.bank.filter((q) => q.hero !== null)]) { if (a.gate?.b.up !== up) break; /* 축복으로 되살아났다 */ enter(p.art); hurt(a, u, p.dmg * 1.2, { hero: p.hero, uid: p.uid, pure: true, held: p.swing ? 'swing' : 'art' }); } enter(); emit(a.b, 'flash', u.pos, '#bffcf2', { life: 0.25, size: 70 }); emit(a.b, 'spark', u.pos, '#5fe0d0', { count: 12, speed: 220, life: 0.45, size: 2.8 }); } }
 }
 /** 괴수를 잡았다: 잡은 영웅이 보상을, 거수는 온 편이 */
 function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): void {

@@ -9,3 +9,18 @@ export function shy(r: Rect, card: Rect | null, under: number, gap = 8): { dx: n
   const left = card.x0 - gap - r.x1, down = card.y1 + gap - r.y0;
   return r.y1 + down > under || -left <= down ? { dx: left, dy: 0 } : { dx: 0, dy: down };
 }
+/** 오른쪽 아래 스킬 단추 묶음이 차지하는 크기 (arena.css .ar-pad) */
+const PAD = { w: 250, h: 300 };
+/**
+ * 괴수 이름과 설명이 화면 옆에서 잘리거나 스킬 단추 밑에 깔리지 않게 옮길 만큼.
+ */
+export function inView(r: Rect, W: number, H: number, gap = 8): { dx: number; dy: number } {
+  const dx = r.x1 > W - gap ? W - gap - r.x1 : r.x0 < gap ? gap - r.x0 : 0;
+  const up = H - PAD.h - 4 - r.y1; return { dx, dy: r.x1 + dx > W - PAD.w && up < 0 && up > -110 ? up : 0 };
+}
+/** 영웅 이름표가 카드와 겹칠 때 옮겨 볼 자리들. 여럿이 한꺼번에 밀려나도 포개지지 않게 한 칸씩 띄운 자리도 함께 낸다 */
+export function besides(r: Rect, card: Rect | null, under: number): Array<readonly [number, number]> {
+  const o = shy(r, card, under); if (!o.dx && !o.dy) return [];
+  const w = r.x1 - r.x0 + 4, h = r.y1 - r.y0 + 2;
+  return o.dx ? [0, h, -h, h * 2].map((d) => [o.dx, d] as const) : [[0, o.dy], [0, o.dy + h], [-w, o.dy], [w, o.dy], [0, o.dy + h * 2]];
+}

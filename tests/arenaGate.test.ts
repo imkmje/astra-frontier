@@ -11,6 +11,8 @@ import { readArenaLogs } from '../src/arena/record';
 import { bodyOf, cast, hurt, strike, towersOf, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
+import { lastDiary } from '../src/arena/diarytext';
+import { diaryOf } from '../src/arena/GateRoom';
 import { arenaTally, sanitizeArenaLog } from '../src/store/arenaRecords';
 
 const run = (a: ArenaState, sec: number) => { for (let i = 0; i < sec * 30 && !a.winner; i++) stepArena(a); };
@@ -172,5 +174,13 @@ describe('이어 가기와 저장', () => {
   }, 60000);
   it('전적의 관문 자료가 이상하면 거른다. 옛 전적은 그대로 남는다', () => {
     const l = { at: '2026-01-01T00:00:00.000Z', m: 'arena_horizonRoad', c: 'velo', w: true, t: 600, k: 1, d: 2, s: 3, l: 9 }; expect(sanitizeArenaLog([l])).toEqual([l]); expect(sanitizeArenaLog([{ ...l, r: 'gate', q: { n: 99 } }])).toEqual([]); expect(sanitizeArenaLog([{ ...l, r: 'gate', q: { n: 2, day: '어제' } }])).toEqual([]);
+  });
+});
+
+describe('관문의 판 기록', () => {
+  it('관문마다 판 기록이 남고, 끝난 화면은 이 도전의 것일 때만 내놓는다', () => {
+    store(); let r = enter(newRun('velo', 'normal', 21)); saveRun(r); const a = field(r); run(a, 65.6); expect(a.diary!.rows).toHaveLength(1); a.winner = 'enemy'; new Keeper(a).settle(); r = loadRun()!;
+    expect(lastDiary()!.text).toContain(`규칙 관문 돌파 1관문 ${GATES[planNow(r).kind].name}`); expect(lastDiary()!.head).toContain('패배'); expect(diaryOf(r)).toBe(lastDiary()!.text);
+    const other = createArena({ hero: 'bran', seed: 2 }); run(other, 61); new Keeper(other).drop(); expect(lastDiary()!.head).toContain('끝내지 않음'); expect(diaryOf(r)).toBeNull();
   });
 });

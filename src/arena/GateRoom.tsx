@@ -5,6 +5,8 @@ import { sfx } from '../audio/sfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { bust, face } from './pics';
 import { BOONS, type BoonId } from './boons';
+import { DiaryCopy } from './DiaryCopy';
+import { lastDiary } from './diarytext';
 import { Sure } from './DrillPanel';
 import { GATES, LAST_FALLS, type GatePlan } from './gate';
 import { gainRun } from './gatekeep';
@@ -96,8 +98,15 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
 }
 
 /** 도전이 끝났다 */
+/** 이 도전의 마지막 관문을 적은 판 기록. 그 뒤에 다른 판을 했으면 없다 */
+export function diaryOf(r: GateRun): string | null {
+  const l = lastDiary(), g = r.log[r.log.length - 1]; if (!l || !g) return null;
+  // 도전의 시간은 반올림이고 판 기록의 시간은 버림이라 1초까지 다를 수 있다
+  const ends = g.w ? ['승리'] : ['패배', '끝내지 않음'], where = `${HEROES[r.hero].name}, ${MAPS[r.plans[g.n - 1].map].mission.name}`;
+  return ends.some((e) => [g.t, g.t - 1].some((t) => l.head === `${where}, ${e}, ${clock(Math.max(0, t))}`)) ? l.text : null;
+}
 function End({ r }: { r: GateRun }) {
-  const win = r.stage === 'clear', n = cleared(r), [g] = useState(() => gainRun(r)), [note, setNote] = useState('');
+  const win = r.stage === 'clear', n = cleared(r), [g] = useState(() => gainRun(r)), [note, setNote] = useState(''), [diary] = useState(() => diaryOf(r));
   const was = bestOf(g.before, r.day), rec = n > was.n || win && (was.t === null || r.sum.t < was.t);
   useEffect(() => {
     if (r.auto) return; if (!r.logged) { setNote('전적을 저장하지 못했습니다.'); return; } setNote('전적을 저장했습니다.');
@@ -112,6 +121,7 @@ function End({ r }: { r: GateRun }) {
         <dl className="gt-sum"><div><dt>깬 관문</dt><dd>{n} / {r.plans.length}</dd></div><div><dt>걸린 시간</dt><dd>{clock(r.sum.t)}</dd></div><div><dt>처치 / 쓰러짐 / 도움</dt><dd>{r.sum.k} / {r.sum.d} / {r.sum.s}</dd></div><div><dt>{r.day ? '이날의 최고' : '최고 기록'}</dt><dd>{bestWord(bestOf(g.logs, r.day))}</dd></div></dl>
         {r.logged && <Gain before={g.before} log={g.log} />}
         <p className="gt-note" role="status">{note}</p>
+        {diary && <DiaryCopy text={() => diary} say={setNote} />}
       </div>
       <aside><h3>고른 축복</h3><Boons list={r.boons} empty="고른 축복이 없습니다." /></aside>
     </div>

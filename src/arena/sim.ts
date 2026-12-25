@@ -15,7 +15,7 @@ import { autoUpgrade } from './grade';
 import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
+import { HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
 import { pickTarget, think, shun } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
@@ -101,7 +101,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   for (const h of a.heroes) { spawnHero(a, h); h.gold += R.purse; while (h.level < R.level) give(a, h, xpNeed(h.level) / R.xp, 0); }
   if (MAP.skyway) a.skyway = newSkyway(!!a.drill);
   if (a.drill) drillStep(a);
-  if (setup.gate) { openGate(a, setup.gate); look(a); return a; }
+  if (setup.gate) { openGate(a, setup.gate); a.diary = newDiary(a.heroes[0].gold); look(a); return a; }
   if (!a.drill) a.diary = newDiary(a.heroes[0].gold);
   look(a);
   say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
@@ -165,7 +165,7 @@ function separate(a: ArenaState): void {
     const hp = kindOf(a, p) === 'hero', hq = kindOf(a, q) === 'hero', wp = hp && !hq ? 0.3 : 1, wq = hq && !hp ? 0.3 : 1;
     shove(p, -x * k * wp, -y * k * wp); shove(q, x * k * wq, y * k * wq);
   }
-  const blocks = [...a.b.units.filter((u) => u.hp > 0 && kindOf(a, u) === 'tower'), a.cores.player, a.cores.enemy].filter((c) => c.hp > 0).map((c) => ({ pos: c.pos, radius: c.radius })).concat(POSTS.map((pos) => ({ pos, radius: 5 })));
+  const blocks = [...a.b.units.filter((u) => u.hp > 0 && kindOf(a, u) === 'tower'), a.cores.player, a.cores.enemy].filter((c) => c.hp > 0).map((c) => ({ pos: c.pos, radius: c.radius })).concat(POSTS.map((pos) => ({ pos, radius: 5 })), HAVEN_BLOCKS);
   for (const u of us) for (const t of blocks) {
     const r = t.radius + u.radius + 4, l = dist(u.pos, t.pos);
     if (l >= r) continue;

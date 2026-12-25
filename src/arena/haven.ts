@@ -4,7 +4,7 @@
  * 편은 천과 빛의 색(우리 푸른빛, 적 붉은빛)으로 가른다. 바닥은 땅의 높낮이를 따라 눕힌다.
  */
 import * as THREE from 'three';
-import { FOUNTAIN_R, HAVEN_POS, MAP, type MapId } from './map';
+import { FOUNTAIN_R, HAVEN_POS, HAVEN_SPOT, MAP, type MapId } from './map';
 import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
 import type { Battle3D } from '../render3d/battle3d';
 import { capGeo, spireGeo, spireMat } from '../render3d/field/growth';
@@ -50,7 +50,7 @@ export function raiseHavens(b3: Battle3D, root: THREE.Group, junk: Array<{ dispo
     const crate = (g: THREE.Group, x: number, z: number, s: number, py = 0) => g.add(part(box(s, s, s), wood, x, py + s / 2, z), part(box(s * 1.04, s * 0.12, s * 1.04), gold, x, py + s * 0.8, z));
     const goods = (g: THREE.Group, py: number, z: number) => { for (let i = 0; i < 6; i++) g.add(jar(-2 + i * 0.8, py, z, i % 2 ? gold : glow)); };
     /** 테두리 둘레의 자리 (드나드는 길 쪽은 비운다) */
-    const rim = [0.62, 0.86, 1.14, 1.38, 1.62].map((a) => [Math.cos(a * Math.PI) * R * d, Math.sin(a * Math.PI) * R] as const), shop = new THREE.Group(), SX = d * R * 0.34, SZ = -R * 0.98, WX = -d * R * 0.45, WZ = -R * 0.86;
+    const rim = [0.62, 0.86, 1.14, 1.38, 1.62].map((a) => [Math.cos(a * Math.PI) * R * d, Math.sin(a * Math.PI) * R] as const), shop = new THREE.Group(), { shop: P, spring: Q } = HAVEN_SPOT, SX = d * R * P.x, SZ = R * P.y, WX = d * R * Q.x, WZ = R * Q.y;
 
     lay(0, R * 0.96, 0.07, floor, 0, 0, id === 'sylvan' ? 0.03 : 0); lay(R * 0.96, R, 0.12, glow);
 
@@ -92,8 +92,8 @@ export function raiseHavens(b3: Battle3D, root: THREE.Group, junk: Array<{ dispo
       // 눈집 상점: 눈벽돌 둥근 지붕, 안에서 비치는 불빛, 가죽 차양
       shop.add(part(new THREE.SphereGeometry(3.4, 26, 12, 0, TAU, 0, Math.PI / 2).scale(1, 1.05, 0.9), snow), part(new THREE.CylinderGeometry(1.35, 1.35, 1.6, 20, 1, false, 0, TAU).rotateX(Math.PI / 2), snow, 0, 0.9, 2.9), part(new THREE.CircleGeometry(1.1, 20), glow, 0, 0.95, 3.72));
       for (let i = 1; i < 4; i++) { const r = 3.42 * Math.cos(i * 0.36); shop.add(part(new THREE.TorusGeometry(r, 0.05, 4, 40).rotateX(Math.PI / 2).scale(1, 1, 0.9), stone, 0, 3.57 * Math.sin(i * 0.36), 0)); }
-      shop.add(part(box(3.6, 0.12, 2.2, 0.04), dye, -4.6, 2.9, 1.6, [0.24, 0, 0]), part(box(3.7, 0.2, 0.4, 0.1), snow, -4.6, 2.66, 2.65)); for (const x of [-6.2, -3]) shop.add(part(new THREE.CylinderGeometry(0.1, 0.13, 2.7, 7), wood, x, 1.35, 2.5)); shop.add(part(box(3.4, 1.05, 1), wood, -4.6, 0.55, 2), part(box(3.7, 0.14, 1.3), gold, -4.6, 1.12, 2));
-      for (let i = 0; i < 4; i++) shop.add(jar(-5.8 + i * 0.8, 1.19, 2, i % 2 ? gold : glow)); crate(shop, 4.1, 1.4, 1.3); crate(shop, 4, 1.3, 0.8, 1.3); set(shop, SX + d * 1.5, SZ, 0, 1.2);
+      shop.add(part(box(3.6, 0.12, 2.2, 0.04), dye, -3.9, 2.9, 1.6, [0.24, 0, 0]), part(box(3.7, 0.2, 0.4, 0.1), snow, -3.9, 2.66, 2.65)); for (const x of [-5.5, -2.3]) shop.add(part(new THREE.CylinderGeometry(0.1, 0.13, 2.7, 7), wood, x, 1.35, 2.5)); shop.add(part(box(3.4, 1.05, 1), wood, -3.9, 0.55, 2), part(box(3.7, 0.14, 1.3), gold, -3.9, 1.12, 2));
+      for (let i = 0; i < 4; i++) shop.add(jar(-5.1 + i * 0.8, 1.19, 2, i % 2 ? gold : glow)); crate(shop, 4.1, 1.4, 1.3); crate(shop, 4, 1.3, 0.8, 1.3); set(shop, SX + d * 1.5, SZ, 0, 1.2);
       // 화로
       for (const [x, z] of rim.slice(0, 4)) { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.add(part(rib([[0.75, 0, 0.14, 0.14], [0.35, 1.1, 0.12, 0.12], [0.55, 1.9, 0.12, 0.12]], 6), wood, 0, 0, 0, [0, a, 0])); } g.add(part(lathe([[0, 1.3], [0.6, 1.5], [0.85, 2], [0.7, 2], [0, 1.7]], 14), gold), part(new THREE.ConeGeometry(0.5, 1.5, 7), glow, 0, 2.6, 0)); set(g, x, z); }
     } else {

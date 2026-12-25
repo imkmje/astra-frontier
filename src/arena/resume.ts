@@ -92,7 +92,7 @@ export class Keeper {
   settle(): Settled | null {
     const a = this.a; if (this.end || !a.winner) return this.end;
     // 관문: 어느 창이든 먼저 갈린 승패를 도전에 적는다. 그 관문의 저장은 이제 쓸모가 없다 (다른 창에서 이어 하던 것도)
-    if (a.gate) { if (!this.off) { this.off = true; if (endGate(a)) dropRun(this.slot); } return null; }
+    if (a.gate) { if (!this.off) { this.off = true; if (endGate(a)) { keepDiary(a); dropRun(this.slot); } } return null; }
     const own = read(OWNER), done = doneList(), again = done.includes(this.id) || (own !== null && own !== this.mine && own.startsWith(`${this.id} `));
     const before = readArenaLogs(), log = logOf(a), auto = a.heroes[0].ai; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     if (!again) { keepDiary(a); write(DONE, JSON.stringify([this.id, ...done].slice(0, 12))); if (own === this.mine) dropRun(); }

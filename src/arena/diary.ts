@@ -65,12 +65,13 @@ const TARGET: Partial<Record<Kind, number>> = { hero: 0, tower: 2, core: 2, beas
 /** 한 번만 센다. 오래 남는 스킬이 겹쳐도 되게 요즘 것 여럿을 기억한다 */
 const once = (l: number[], n: number): boolean => { if (l.includes(n)) return false; l.push(n); if (l.length > 24) l.shift(); return true; };
 
-/** 내 영웅이 준 피해 (hurt 가 부른다). i 는 맞은 것 */
-export function noteHit(a: ArenaState, i: UnitInfo, dmg: number, from: HitFrom): void {
+/** 내 영웅이 준 피해 (hurt 가 부른다). i 는 맞은 것. 멈춘 시간에 쌓일 때(froze)는 맞힌 횟수만 세고, 터질 때(held)는 피해만 적는다 */
+export function noteHit(a: ArenaState, i: UnitInfo, dmg: number, from: HitFrom, froze = false): void {
   const D = a.diary; if (!D || dmg <= 0) return;
   const by = from.uid === null ? undefined : a.info.get(from.uid), mine = !by || by.kind === 'hero'; // 불러낸 것이 때렸으면 그것에 붙은 표를 본다
-  const raw = from.echo ? 0 : mine ? held : by.art ?? 0, tag = raw < 64 ? 0 : plain(raw), s = mine && from.basic && !from.extra ? 0 : tag ? tag % 8 : REST, k = TARGET[i.kind] ?? 1;
-  D.dmg[s][k] += dmg;
+  const raw = from.echo ? 0 : mine ? held : by.art ?? 0, tag = raw < 64 ? 0 : plain(raw), s = mine && (from.basic && !from.extra || from.held === 'swing') ? 0 : tag ? tag % 8 : REST, k = TARGET[i.kind] ?? 1;
+  if (!froze) D.dmg[s][k] += dmg;
+  if (from.held) return;
   if (s === 0) {
     if (D.hitAt !== a.b.time) { D.hitAt = a.b.time; D.hits[0]++; }
     if (k === 0 && D.heroAt !== a.b.time) { D.heroAt = a.b.time; D.onHero[0]++; }

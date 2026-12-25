@@ -10,8 +10,8 @@ import { BEASTS } from './rules';
 
 /** 0 우리 편 · 1 적 */
 export type Who = 0 | 1;
-/** 한 일: 영웅 쓰러뜨림 · 포탑 · 거수 · 본진 · 정해진 처치를 채움(결투) */
-export const DEED = { kill: 0, tower: 1, giant: 2, core: 3, goal: 4 } as const;
+/** 한 일: 영웅 쓰러뜨림 · 포탑 · 거수 · 본진 · 정해진 처치를 채움(결투) · 별다리를 놓음(스텔라 브리지) */
+export const DEED = { kill: 0, tower: 1, giant: 2, core: 3, goal: 4, bridge: 5 } as const;
 /**
  * 어느 편이 한 일 한 묶음. n 횟수.
  * kill: x 서로 다른 영웅 수, y 하나뿐일 때 그 영웅 번호, z 그 가운데 내 영웅이 쓰러뜨린 수
@@ -59,8 +59,8 @@ export function unpackReview(v: string | undefined): Review | null {
     const [t, win] = nums([q[1], q[2]], 2);
     return {
       heroes, t: t > 0 ? t : bad(), win: win === 1, line: nums(q[3], 2, 60).map((n) => n * 10),
-      marks: list(q[4], 60).map((m) => { const [at, k, s] = nums(m, 3); return { t: at, k: pick(k, 4), s: who(s) }; }),
-      beats: list(q[5], 6).map((b) => { const l = list(b, 6), [at, to, gold, was, lead] = nums(l.slice(0, 5), 5); return { t: at, to, gold: gold * 10, was: was * 10, lead: who(lead), deeds: list(l[5], 12).map((d) => { const [k, s, n, x = 0, y = 0, z = 0, loose = 0] = nums(d, 3, 7); return { k: pick(k, 4), s: who(s), n, x: pick(x, 5), y: pick(y, 5), z, loose }; }) }; }),
+      marks: list(q[4], 60).map((m) => { const [at, k, s] = nums(m, 3); return { t: at, k: pick(k, 5), s: who(s) }; }),
+      beats: list(q[5], 6).map((b) => { const l = list(b, 6), [at, to, gold, was, lead] = nums(l.slice(0, 5), 5); return { t: at, to, gold: gold * 10, was: was * 10, lead: who(lead), deeds: list(l[5], 12).map((d) => { const [k, s, n, x = 0, y = 0, z = 0, loose = 0] = nums(d, 3, 7); return { k: pick(k, 5), s: who(s), n, x: pick(x, 5), y: pick(y, 5), z, loose }; }) }; }),
       tips: list(q[6], 4).map((p) => { const [k, n, of, i] = nums(p, 4); return { k: pick(k, 5), n, of, i: pick(i, 3) }; }),
       trend: (([k, at, gold]) => ({ k: pick(k, 4), at, gold: gold * 10 }))(nums(q[7], 3)), towers: nums(q[8], 2) as [number, number], giants: nums(q[9], 2) as [number, number],
     };
@@ -99,6 +99,7 @@ function phrase(d: Deed, r: Review, map: string): [string, string, string] {
   if (d.k === DEED.kill) return d.n > d.x ? both(`${d.s ? '우리' : '적'} 영웅을 ${times(d.n)}`, '쓰러뜨리', '쓰러뜨렸', '쓰러뜨린') : both(d.n === 3 ? `${o}을 모두` : josa(o, '을/를'), '쓰러뜨리', '쓰러뜨렸', '쓰러뜨린');
   if (d.k === DEED.giant) return both(josa(o, '을/를') + (d.n > 1 ? ` ${times(d.n)}` : ''), '잡', '잡았', '잡은');
   if (d.k === DEED.goal) return both(`처치 ${d.n}번을`, '먼저 채우', '먼저 채웠', '먼저 채운');
+  if (d.k === DEED.bridge) return both(`별다리를${d.n > 1 ? ` ${times(d.n)}` : ''}`, '놓', '놓았', '놓은');
   return both(josa(o, '을/를'), '무너뜨리', '무너뜨렸', '무너뜨린');
 }
 /** 한 편이 한 일을 한 문장으로 */

@@ -44,6 +44,7 @@
 .ar-podium p { margin: 2px 0 0; color: var(--hero); font-size: 16px; }
 .ar-card.on::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--hero); border-radius: 6px; pointer-events: none; }
 .ar-info, .ar-cards { position: relative; z-index: 1; }
+.ar-info, .ar-pause, .ar-shop aside { word-break: keep-all; } /* 낱말 가운데에서 줄이 바뀌지 않게 */
 .ar-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
 /* 설명만 안에서 넘겨 본다. 난이도·시작 단추는 늘 아래 제자리에 있다 */
 .ar-info-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0 -6px; padding: 0 6px 22px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }

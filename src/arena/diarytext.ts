@@ -4,6 +4,7 @@
  */
 import { GFX_LABEL, loadGfx } from '../store/gfx';
 import { REST, earned, rowOf, type Diary } from './diary';
+import { GATES } from './gate';
 import { pointsLeft, rankOf } from './grade';
 import { itemById } from './items';
 import { ARENA_MISSION } from './map';
@@ -49,7 +50,7 @@ export function diaryText(a: ArenaState): string {
   const cut = (step: number, falls: number, bag: number): string => {
     const lines = [
       `포르타 아스트라: 아레나 ${ARENA_VERSION} 판 기록`,
-      `${ARENA_MISSION.name}, 규칙 ${RULES[a.rule].name}, 난이도 ${LEVELS[a.level].name}, 길이 ${clock(a.b.time)}, ${a.winner ? (a.winner === 'player' ? '승리' : '패배') : '끝내지 않음'}${h.ai ? ', 컴퓨터가 대신 둠' : ''}`,
+      `${ARENA_MISSION.name}, 규칙 ${RULES[a.rule].name}${a.gate ? ` ${a.gate.n}관문 ${GATES[a.gate.kind].name}` : ''}, 난이도 ${LEVELS[a.level].name}, 길이 ${clock(a.b.time)}, ${a.winner ? (a.winner === 'player' ? '승리' : '패배') : '끝내지 않음'}${h.ai ? ', 컴퓨터가 대신 둠' : ''}`,
       `우리 편 ${side('player')} / 적 ${side('enemy')}`,
       device(), '',
       `[내 영웅] 레벨 ${h.level}, 처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}, 공격력 ${num(heroAtk(h))}, 방어력 ${num(heroArmor(h))}, 스킬 피해 ${skillMul(h).toFixed(2)}배`,

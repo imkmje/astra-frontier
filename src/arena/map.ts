@@ -17,6 +17,8 @@ export const baseStage = (hp: number, max: number): number => (hp <= 0 ? 4 : BAS
 export const TOWER_NAME = ['바깥 포탑', '안쪽 포탑', '본진 포탑'];
 /** 쉼터의 크기: 되살아나고, 귀환하고, 체력을 채우고, 물건을 사는 곳. 본진 건물과 떨어져 있다 */
 export const FOUNTAIN_R = 165;
+/** 쉼터 한가운데에서 상점과 샘 모형이 선 자리 (FOUNTAIN_R 을 1로, x 는 적 진영 쪽이 +). haven.ts 가 여기에 세운다 */
+export const HAVEN_SPOT = { shop: { x: 0.34, y: -0.98 }, spring: { x: -0.45, y: -0.86 } } as const;
 /** 앞으로 나아가는 방향 (+1 오른쪽) */
 export const dirOf = (side: Side): 1 | -1 => (side === 'player' ? 1 : -1);
 
@@ -253,6 +255,8 @@ export let CORE_POS: Record<Side, Vec2> = coreOf(MAP);
 export let HAVEN_POS: Record<Side, Vec2> = havenOf(MAP);
 export let TOWER_POS = MAP.towers;
 export let POSTS = MAP.posts;
+/** 쉼터에서 몸이 부딪히는 둥근 자리: 상점과 샘. 둘 사이로는 영웅이 지나갈 수 있게 틈을 둔다 */
+export let HAVEN_BLOCKS = blocksOf();
 /** 옛 별문 (장식): 호라이즌 로드는 한복판 북쪽, 실반 크로스는 숲 한가운데 */
 export let RUIN_GATE = MAP.gate;
 export let BUSHES = MAP.bushes;
@@ -261,9 +265,14 @@ export let CAMPS = MAP.camps;
 function coreOf(m: ArenaMap): Record<Side, Vec2> { return { player: { x: 250, y: m.mid }, enemy: { x: MAP_W - 250, y: m.mid } }; }
 /** 쉼터 자리: 본진 뒤쪽 위. 본진을 때리는 영웅과 지키는 영웅이 맞붙는 자리에서는 닿지 않는다 */
 function havenOf(m: ArenaMap): Record<Side, Vec2> { return { player: { x: 175, y: m.mid - 335 }, enemy: { x: MAP_W - 175, y: m.mid - 335 } }; }
+function blocksOf(): Array<{ pos: Vec2; radius: number }> {
+  return (['player', 'enemy'] as const).flatMap((s) => { const c = HAVEN_POS[s], d = s === 'player' ? 1 : -1, at = (p: { x: number; y: number }, more = 0): Vec2 => ({ x: c.x + d * p.x * FOUNTAIN_R + more, y: c.y + p.y * FOUNTAIN_R });
+    // 글라시아의 상점은 조금 바깥에 서고, 차양이 왼쪽에 붙어 그만큼 넓다
+    return [MAP.id === 'glacia' ? { pos: at(HAVEN_SPOT.shop, d * 15 - 8), radius: 50 } : { pos: at(HAVEN_SPOT.shop), radius: 42 }, { pos: at(HAVEN_SPOT.spring), radius: 38 }]; });
+}
 export function enterMap(id: MapId): void {
   const m = MAP = MAPS[id];
-  MAP_H = m.h; LANE_Y = m.mid; ARENA_MISSION = m.mission; CORE_POS = coreOf(m); HAVEN_POS = havenOf(m); TOWER_POS = m.towers; POSTS = m.posts; RUIN_GATE = m.gate; BUSHES = m.bushes; CAMPS = m.camps;
+  MAP_H = m.h; LANE_Y = m.mid; ARENA_MISSION = m.mission; CORE_POS = coreOf(m); HAVEN_POS = havenOf(m); HAVEN_BLOCKS = blocksOf(); TOWER_POS = m.towers; POSTS = m.posts; RUIN_GATE = m.gate; BUSHES = m.bushes; CAMPS = m.camps;
 }
 
 export const bushAt = (p: Vec2): number => BUSHES.findIndex((b) => ((p.x - b.x) / b.rx) ** 2 + ((p.y - b.y) / b.ry) ** 2 <= 1);

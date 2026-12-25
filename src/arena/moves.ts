@@ -390,7 +390,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       for (const t of [...preyOf(a, u.side)]) {
         if (solid(a, t) || guarded(a, t) || d2(t.pos, p) > (sk.size + t.radius) ** 2) continue;
         const base = kindOf(a, t) === 'hero' ? 1.25 : 3, sec = base * vigor(), i = a.info.get(t.uid)!, raw = D * (100 / (100 + i.armor));
-        stun(a, t, base); t.stasisUntil = now + sec; i.still = { until: now + sec, bank: raw / 1.2, from, art: art() }; if (kindOf(a, t) === 'hero') prop(a, 'clock', t.pos, 0, sec, 40, col, t.uid);
+        stun(a, t, base); t.stasisUntil = now + sec; i.still = { until: now + sec, bank: [{ hero: from.hero, uid: from.uid, art: art(), swing: false, dmg: raw / 1.2 }] }; if (kindOf(a, t) === 'hero') prop(a, 'clock', t.pos, 0, sec, 40, col, t.uid);
       }
       prop(a, 'clock', p, 0, 3, sk.size, col); emit(b, 'ring', p, col, { life: 1, size: sk.size * 2 }); emit(b, 'flash', p, '#bffcf2', { life: 0.35, size: sk.size * 1.4 }); b.shake = Math.max(b.shake, 0.3);
       break;

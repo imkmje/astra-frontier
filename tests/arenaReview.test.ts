@@ -108,3 +108,15 @@ describe('전적에 남기기', () => {
   it('한 기기에만 돌아보기가 있으면 어느 쪽에서 합쳐도 남는다', () => { const a = [log(1, { v })], b = [log(1)]; expect(mergeArenaLogs(a, b)).toEqual(a); expect(mergeArenaLogs(b, a)).toEqual(a); });
   it('읽을 수 없는 글은 null 이다', () => { for (const x of [undefined, '', 'x', '|[]', 'velo|[1]', v.replace('velo', 'nobody'), v.replace('[1,600', '[2,600'), v.slice(0, -3), v.replace('[0,10,-20]', '["a"]')]) expect(unpackReview(x), String(x)).toBe(null); expect(unpackReview(v)).toEqual(base); });
 });
+
+describe('별다리', () => {
+  it('놓은 때와 편이 기록에 남고, 한 번에 하나씩만 센다', () => {
+    const a = make(5, 'std', 'stellar'); play(a, 2); expect(a.tape!.laid).toEqual([0, 0]); a.skyway!.laid[1]++; play(a, 6); a.skyway!.laid[0]++; play(a, 10);
+    expect(a.tape!.acts.filter((x) => x.k === DEED.bridge).map((x) => x.s)).toEqual([1, 0]); fell(a, 'enemy'); const out = a.tape!.out!; expect(out.marks.filter((m) => m.k === DEED.bridge).map((m) => m.s)).toEqual([1, 0]); expect(unpackReview(packReview(out))).toEqual(out);
+    const h = play(make(5), 2); expect(h.tape!.laid).toBeUndefined();
+  });
+  it('예전 판에서 이어 온 기록은 그때까지 놓인 다리를 다시 세지 않는다', () => {
+    const a = make(5, 'std', 'stellar'); play(a, 2); delete a.tape!.laid; a.skyway!.laid[0] = 2; play(a, 6); expect(a.tape!.laid).toEqual([2, 0]); expect(a.tape!.acts.filter((x) => x.k === DEED.bridge)).toHaveLength(0);
+  });
+  it('글로 읽힌다', () => { expect(say(0, deed(DEED.bridge, 0))).toContain('별다리를 놓'); expect(say(1, deed(DEED.bridge, 1, { n: 2 }))).toContain('별다리를 두 번 놓'); });
+});
