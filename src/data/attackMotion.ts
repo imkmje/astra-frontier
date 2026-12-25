@@ -10,7 +10,7 @@ export const landDelay = (id: string): number => (ATTACK_DUR[id] ?? 0.15) * LAND
 
 /** 5.108.1 멀리서 쏘는 병력: 겨누기 → 쏘기 → 거두기. 몸을 던지지 않으니 움직임은 작고, 포는 뒤로 밀리기도 한다 */
 export const AIM_UNITS: Record<string, number> = {
-  lt_spinner: 0.6, md_archer: 0.55, md_needle: 0.75, nd_slinger: 0.7, rl_lantern: 0.55, rl_orrery: 0.8, vn_harpooner: 0.65, ky_cover: 0.55, ky_wheel: 0.5, ky_wagon: 0.3, nb_blower: 0.6, nb_wagon: 0.8, iv_signal: 0.7, iv_beacon: 0.8, wa_bellman: 0.6, wa_shrine: 0.8, rk_slot: 0.7, cn_scribe: 0.55, cn_warden: 0.7,
+  lt_spinner: 0.6, md_archer: 0.55, md_needle: 0.75, nd_slinger: 0.7, rl_lantern: 0.55, rl_orrery: 0.8, vn_harpooner: 0.65, mu_piper: 0.55, mu_drum: 0.7, ky_cover: 0.55, ky_wheel: 0.5, ky_wagon: 0.3, nb_blower: 0.6, nb_wagon: 0.8, iv_signal: 0.7, iv_beacon: 0.8, wa_bellman: 0.6, wa_shrine: 0.8, rk_slot: 0.7, cn_scribe: 0.55, cn_warden: 0.7,
 };
 
 /**
@@ -19,7 +19,7 @@ export const AIM_UNITS: Record<string, number> = {
  */
 export const CLOSE_UNITS: Record<string, number> = {
   ...AIM_UNITS,
-  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, rl_acolyte: 0.5, hg_drill: 0.5, wa_companion: 0.55, iv_warden: 0.55, nb_porter: 0.55, ky_roper: 0.6, nd_plumb: 0.6, nd_spire: 0.75, md_ward: 0.55, lt_lantern: 0.6, lt_cradle: 0.7, vn_warden: 0.55, vn_colossus: 0.8, rk_bouncer: 0.55, rk_dealer: 0.5, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
+  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, rl_acolyte: 0.5, hg_drill: 0.5, wa_companion: 0.55, iv_warden: 0.55, nb_porter: 0.55, mu_sogo: 0.5, mu_ribbon: 0.6, ky_roper: 0.6, nd_plumb: 0.6, nd_spire: 0.75, md_ward: 0.55, lt_lantern: 0.6, lt_cradle: 0.7, vn_warden: 0.55, vn_colossus: 0.8, rk_bouncer: 0.55, rk_dealer: 0.5, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
   cha_thrall: 0.5, cha_wraith: 0.5, ech_reaper: 0.65, ech_shade: 0.45, oy_chain: 0.7, tn_string: 0.55,
   vk_warden: 0.6, bor_lancer: 0.55, mag_crab: 0.5, mag_golem: 0.85, en_colossus: 0.95,
   // 5.51 던지는 병력 · 치는 병력
@@ -41,7 +41,7 @@ export const CLOSE_UNITS: Record<string, number> = {
   urs_tendril: 0.45, urs_inker: 0.7, urs_bog: 0.75, cd_tendril: 0.45, cd_inker: 0.7, cd_bog: 0.75, cd15_bog: 0.8,
 };
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
-export const ATTACK_DUR: Record<string, number> = { ...CLOSE_UNITS, ky_hero: 0.75, cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
+export const ATTACK_DUR: Record<string, number> = { ...CLOSE_UNITS, mu_hero: 0.6, ky_hero: 0.75, cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
   // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
   exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
   // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)

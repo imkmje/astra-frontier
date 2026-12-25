@@ -7,7 +7,7 @@ import type { DeathBody, HitFeel, HitMaterial, HitTone, HitWeapon, SoundKind, Un
 /** 이름 앞머리로 정하는 재질 (위상 종족은 결정, 잔향·망령은 유령, 파수대는 돌) */
 const BY_PREFIX: ReadonlyArray<readonly [string, HitMaterial]> = [
   ['vel_', 'crystal'], ['orr_', 'crystal'], ['ion_', 'crystal'], ['nd_', 'crystal'], ['jn_', 'crystal'], ['mr_', 'crystal'], ['df_phase', 'crystal'],
-  ['ech_', 'ghost'], ['lt_', 'ghost'], ['oy_', 'ghost'],
+  ['ech_', 'ghost'], ['lt_', 'ghost'], ['mu_', 'ghost'], ['oy_', 'ghost'],
 ];
 /** 태그·앞머리만으로는 틀리는 것 */
 const BY_ID: Record<string, HitMaterial> = {
@@ -41,7 +41,7 @@ export function materialOf(def: UnitDef): HitMaterial {
 }
 
 /** 둔기(주먹·망치·방패·몸통)로 치는 근접 병력. 나머지 근접은 날붙이 */
-const BLUNT = new Set(['ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
+const BLUNT = new Set(['mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
   'exm_warden', 'cn_warden', 'fx_apprentice', 'fx_anvil', 'jn_shield', 'jn_titan', 'gd_giant', 'ru_ancient', 'cc_shield', 'kt_giant', 'en_coldHusk',
   'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer']);
 /**
@@ -108,7 +108,7 @@ const TONES: ReadonlyArray<readonly [HitTone, readonly string[]]> = [
   ['bio', ['nb_', 'sel_', 'arc_', 'ves_', 'zrk_', 'sl_', 'odr_', 'ksh_', 'urs_', 'tr_', 'kt_', 'cd_', 'cd15_', 'hg_tentacle', 'df_thorn', 'df_spore', 'df_burrow', 'df_acid']],
   ['scrap', ['ky_', 'grt_', 'mag_', 'brn_', 'ign_', 'lc_', 'rk_', 'df_scrap', 'df_junk']],
   ['frost', ['bor_', 'iv_', 'ska_', 'lin_', 'hlv_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
-  ['void', ['rie_', 'lt_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
+  ['void', ['rie_', 'lt_', 'mu_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
   ['halo', ['exm_', 'au_', 'cn_', 'cc_', 'rl_', 'wa_', 'df_judgment', 'df_halo']],
 ];
 const has = (id: string, list: readonly string[]): boolean => list.some((p) => id.startsWith(p));
