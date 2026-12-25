@@ -11,6 +11,7 @@ import { clearPath, cocoonOf, openSpot } from '../src/arena/links';
 import { ARENA_MISSION, MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
 import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, hurt, kindOf, recall, strike, stun, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 오연·헬리아·셀린 (0.29.0) */
@@ -118,7 +119,7 @@ describe('셀린', () => {
   });
   it('대변이: 1초 고치로 70% 덜 다치고, 깨어나며 때리고, 12초 동안 커진다', () => {
     const { a, h, u, v, foe, big } = duo('selin'); big(v); const max = u.stats.maxHp, atk = u.stats.attackDamage; u.hp = 800; const plain = hurt(a, u, 100, from(foe)); h.boosts = []; cast(a, h, 3, u.pos); expect(shelled(h)).toBe(true); expect(canCast(a, h, 0)).toBe(false); expect(hurt(a, u, 100, from(foe)) / plain).toBeCloseTo(1 - MUTATE.taken, 2); h.move = { x: 1, y: 0 }; const x = u.pos.x, hp = v.hp; run(a, 0.9); expect(u.pos.x).toBe(x); h.move = { x: 0, y: 0 }; const cur = u.hp; run(a, 0.15); expect(v.hp).toBeLessThan(hp); expect(mutated(a, h)).toBe(true);
-    expect(u.stats.maxHp).toBe(Math.round(max * (1 + MUTATE.hp))); expect(u.hp - cur).toBeGreaterThan(max * MUTATE.hp - 5); expect(u.stats.attackDamage / atk).toBeCloseTo(1 + MUTATE.atk, 5); h.dread.bio = FLESH.full; run(a, 6); expect(h.dread.bio).toBe(FLESH.full); u.hp = u.stats.maxHp; run(a, 6.1); expect(h.dread.form).toBeNull(); expect(u.stats.maxHp).toBe(max); expect(u.hp).toBeLessThanOrEqual(max); expect(mutated(a, h)).toBe(true); expect(MUTATE.shell).toBe(BURST);
+    expect(u.stats.maxHp).toBe(Math.round(max * (1 + MUTATE.hp))); expect(u.hp - cur).toBeGreaterThan(max * MUTATE.hp - 5); expect(u.stats.attackDamage / atk).toBeCloseTo(1 + MUTATE.atk, 5); h.dread.bio = FLESH.full; run(a, 6); expect(h.dread.bio).toBe(FLESH.full); u.hp = u.stats.maxHp; run(a, MUTATE.sec * fxOf(h, 3) - 5.9); expect(h.dread.form).toBeNull(); expect(u.stats.maxHp).toBe(max); expect(u.hp).toBeLessThanOrEqual(max); expect(mutated(a, h)).toBe(true); expect(MUTATE.shell).toBe(BURST);
   });
 });
 

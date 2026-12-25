@@ -3,7 +3,8 @@ import { HEROES } from '../src/arena/heroes';
 import { AIR, CARRIER, CLIMB, COCOON, COLLAPSE, DEN, DIG, DRONE, KNOT, MOUTH, STRAFE, THREAD, WEB, WORM, airReady, airborne, cocoonOf, mouthsOf, openSpot, rooted, syncing, threadsOf, tunnelAim, wayHome, wovenOf } from '../src/arena/links';
 import { LinksFx, Worms, gapeOf, surge } from '../src/arena/linksfx';
 import { ARENA_MISSION, MAP_H, MAP_IDS, MAP_W, enterMap } from '../src/arena/map';
-import { addUnit, autoAim, bodyOf, canCast, cast, give, guarded, hurt, inSky, kindOf, strike, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, give, guarded, hurt, inSky, kindOf, strike, stunned, type ArenaState, type HeroSt, duelMul } from '../src/arena/rules';
+import { flat, fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 import { blockedAt, navOf } from '../src/engine/nav';
 import * as THREE from 'three';
@@ -48,14 +49,14 @@ describe('실라', () => {
   });
   it('고치는 가장 다친 우리 영웅과 자신을 감싸 피해를 먼저 받고, 3초 뒤 사라진다', () => {
     const { a, h, u, foe, mates, s } = duo('silla'); mates[0].pos = { x: s.x - 200, y: s.y }; mates[1].pos = { x: s.x - 200, y: s.y + 100 }; mates[1].hp *= 0.3; cast(a, h, 2, u.pos);
-    const c = cocoonOf(a, mates[1])!; expect(c.max).toBeCloseTo(COCOON.flat + COCOON.up * h.level); expect(cocoonOf(a, u)).not.toBeNull(); expect(cocoonOf(a, mates[0])).toBeNull();
+    const c = cocoonOf(a, mates[1])!; expect(c.max).toBeCloseTo(flat(h, COCOON.flat + COCOON.up * h.level)); expect(cocoonOf(a, u)).not.toBeNull(); expect(cocoonOf(a, mates[0])).toBeNull();
     const hp = mates[1].hp; expect(hurt(a, mates[1], 60, from(foe))).toBe(0); expect(mates[1].hp).toBe(hp); expect(c.hp).toBeLessThan(c.max);
     hurt(a, mates[1], 800, from(foe)); expect(cocoonOf(a, mates[1])).toBeNull(); expect(mates[1].hp).toBeLessThan(hp); expect(cocoonOf(a, u)).not.toBeNull(); run(a, COCOON.sec + 0.05); expect(cocoonOf(a, u)).toBeNull();
   });
   it('전 군체 동기화: 거리와 상관없이 셋이 이어지고 20% 덜 다치며, 겹친 실도 한 번만 때린다. 쓰러지면 끊긴다', () => {
     const { a, h, u, v, mates, s } = duo('silla'); mates[0].pos = { x: s.x - 600, y: s.y }; mates[1].pos = { x: s.x - 600, y: s.y + 6 }; v.stats.maxHp = v.hp = 9000; v.pos = { x: s.x - 300, y: s.y };
     cast(a, h, 3, u.pos); expect(syncing(a, h)).toBe(true); expect(threadsOf(a, h).length).toBe(3); for (const [n, m] of [u, ...mates].entries()) expect(wovenOf(a, a.heroes[n], m)).toBeCloseTo(KNOT.taken);
-    run(a, 0.45); const hp = v.hp, armor = a.info.get(v.uid)!.armor; run(a, 0.1); const once = HEROES.silla.skills[3].dmg * 1.9 * 100 / (100 + armor); expect(hp - v.hp).toBeLessThan(once * 1.1); expect(hp - v.hp).toBeGreaterThan(once * 0.6);
+    run(a, 0.45); const hp = v.hp, armor = a.info.get(v.uid)!.armor; run(a, 0.1); const once = HEROES.silla.skills[3].dmg * 1.9 * duelMul(h) * 100 / (100 + armor); expect(hp - v.hp).toBeLessThan(once * 1.1); expect(hp - v.hp).toBeGreaterThan(once * 0.6);
     run(a, KNOT.sync); expect(syncing(a, h)).toBe(false); expect(h.wire).toBeNull(); h.cds[3] = 0; cast(a, h, 3, u.pos); a.info.get(u.uid)!.cocoon = undefined; hurt(a, u, 1e6, from(a.heroes[3])); expect(h.wire).toBeNull(); expect(wovenOf(a, a.heroes[1], mates[0])).toBe(0);
   });
 });
@@ -113,7 +114,7 @@ describe('오드라', () => {
   });
   it('지반 붕락: 땅이 꺼져 어지럽고 오드라가 한가운데로 솟으며, 큰 입구는 12초 남고 셋에 치지 않는다', () => {
     const { a, h, u, v, s } = duo('odra'), hp = v.hp; v.pos = { x: s.x + 350, y: s.y }; cast(a, h, 3, v.pos); run(a, DIG.fall - 0.1); expect(v.hp).toBeGreaterThanOrEqual(hp); expect(inSky(a, u)).toBe(true); run(a, 0.2); expect(v.hp).toBeLessThan(hp - 100); expect(stunned(a, v)).toBe(true); expect(Math.abs(u.pos.x - v.pos.x)).toBeLessThan(40);
-    const big = a.mouths[0]; expect(big.big).toBe(true); run(a, COLLAPSE.daze); expect(stunned(a, v)).toBe(false); for (let k = 0; k < 3; k++) { h.cds[1] = 0; u.pos = openSpot({ x: s.x - 600 + k * 300, y: s.y }, s); cast(a, h, 1, { ...u.pos }); run(a, DIG.near + 0.1); } expect(a.mouths.length).toBe(4); run(a, MOUTH.big); expect(a.mouths.length).toBe(3);
+    const big = a.mouths[0]; expect(big.big).toBe(true); run(a, COLLAPSE.daze * fxOf(h, 3)); expect(stunned(a, v)).toBe(false); for (let k = 0; k < 3; k++) { h.cds[1] = 0; u.pos = openSpot({ x: s.x - 600 + k * 300, y: s.y }, s); cast(a, h, 1, { ...u.pos }); run(a, DIG.near + 0.1); } expect(a.mouths.length).toBe(4); run(a, MOUTH.big); expect(a.mouths.length).toBe(3);
   });
 });
 

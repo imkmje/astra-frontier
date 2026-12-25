@@ -8,6 +8,7 @@ import { toDummies } from '../src/arena/practice';
 import { BLIGHT, CALL, CHAIN, COVER_AT, COVER_FIRE, JUNK, MARCHING, NADE, RAISE, REBUILD, SCRAP, SOUL, SPINNING, SPORES, TITAN, WAIL, blightOf, covering, dropScrap, infect, raisedOf, scrapsOf } from '../src/arena/relic';
 import { relicWord } from '../src/arena/relicfx';
 import { addUnit, bodyOf, cast, dist, give, heroArmor, hurt, kindOf, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 에코·에반·그리트 (0.33.0) */
@@ -108,7 +109,7 @@ describe('그리트', () => {
     u.stats.maxHp = u.hp = 90000; hurt(a, u, 3000, from(foe)); run(a, 0.1); expect(cocoonOf(a, u)).toBeFalsy(); expect(t.hp).toBeLessThan(hp);
   });
   it('고철 거인: 일어서며 피해와 1초 기절, 12초 동안 둘레까지 내리찍는다', () => {
-    const { a, h, s, v } = duo('grit'); v.stats.maxHp = v.hp = 90000; v.pos = { x: s.x + 180, y: s.y }; const t = troop(a, s.x + 220, s.y + 30); cast(a, h, 3, v.pos); run(a, TITAN.late + TITAN.rise - 0.1); expect(v.hp).toBe(90000); expect(raisedOf(a, h).length).toBe(1); run(a, 0.2); expect(v.hp).toBeLessThan(90000); expect(stunned(a, v)).toBe(true); run(a, TITAN.stun); expect(stunned(a, v)).toBe(false);
+    const { a, h, s, v } = duo('grit'); v.stats.maxHp = v.hp = 90000; v.pos = { x: s.x + 180, y: s.y }; const t = troop(a, s.x + 220, s.y + 30); cast(a, h, 3, v.pos); run(a, TITAN.late + TITAN.rise - 0.1); expect(v.hp).toBe(90000); expect(raisedOf(a, h).length).toBe(1); run(a, 0.2); expect(v.hp).toBeLessThan(90000); expect(stunned(a, v)).toBe(true); run(a, TITAN.stun * fxOf(h, 3)); expect(stunned(a, v)).toBe(false);
     const l = hits(a, t, 6); expect(l.length).toBeGreaterThan(2); expect(l[1] - l[0]).toBeGreaterThan(TITAN.cd - 0.2); h.cds[3] = 0; cast(a, h, 3, s); run(a, 2); expect(raisedOf(a, h).length).toBe(1); run(a, TITAN.sec + 0.2); expect(raisedOf(a, h).length).toBe(0);
   });
   it('쓰러지면 고철과 거인이 사라지고, 거인을 부숴도 골드가 없다', () => {

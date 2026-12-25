@@ -25,8 +25,9 @@ import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirO
 import {
   LEVELS, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
-  buyNext,
+  buyNext, skillMul,
 } from './rules';
+import { dmgOf } from './grade';
 
 const skillOf = (a: ArenaState, h: HeroSt) => LEVELS[h.side === 'enemy' ? a.level : 'normal'];
 const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith' || k === 'larva';
@@ -489,7 +490,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'procession') { const w = Math.atan2(t.u.pos.y - u.pos.y, t.u.pos.x - u.pos.x), n = near.filter((f) => f.d < s.range * 0.8 && Math.abs(Math.sin(Math.atan2(f.u.pos.y - u.pos.y, f.u.pos.x - u.pos.x) - w)) * f.d < s.size * 0.6).length; if (t.d > s.range * 0.75 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; }
     // 에반: 겹이 모였거나 터뜨려 끝낼 수 있을 때 결정을 깬다
     else if (s.id === 'coverfire') { if (t.d > s.range * 0.9) continue; }
-    else if (s.id === 'crystalchain') { const sum = near.filter((f) => f.d < s.range * 0.95).map((f) => ({ n: blightOf(a, f.u), f })), D = s.dmg * (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power); if (!sum.some((x) => x.n >= BLIGHT.max || x.n > 2 && x.n * D * 0.65 > x.f.u.hp || x.n >= 6 && (fleeing || x.f.u.hp < x.f.u.stats.maxHp * 0.4)) && sum.reduce((k, x) => k + x.n, 0) < 12) continue; }
+    else if (s.id === 'crystalchain') { const sum = near.filter((f) => f.d < s.range * 0.95).map((f) => ({ n: blightOf(a, f.u), f })), D = s.dmg * skillMul(h) * dmgOf(h, 2); if (!sum.some((x) => x.n >= BLIGHT.max || x.n > 2 && x.n * D * 0.65 > x.f.u.hp || x.n >= 6 && (fleeing || x.f.u.hp < x.f.u.stats.maxHp * 0.4)) && sum.reduce((k, x) => k + x.n, 0) < 12) continue; }
     else if (s.id === 'sporestorm') { const n = near.filter((f) => f.d < s.size * 0.85).length; if (n < (thin < 0.65 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 && t.d < s.size * 0.6 ? 1 : 2)) continue; }
     // 그리트: 고철이 모였거나 다쳤을 때 덧대고, 거인은 함께 맞붙을 때 세운다
     else if (s.id === 'reassemble') { if (t.d > 260 || b.time - h.lastHurt > 1.5 || !(scrapsOf(a, h).filter((x) => dist(x.pos, u.pos) < s.range).length > 1 || u.hp / u.stats.maxHp < 0.7)) continue; }

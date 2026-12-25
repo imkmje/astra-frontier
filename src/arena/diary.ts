@@ -37,7 +37,10 @@ export const newDiary = (gold: number): Diary => ({
 
 /* ───────────── 표 ───────────── */
 
-/** 지금 들고 있는 표 (0 = 내 스킬이 아님). 뒤의 세 자리가 스킬 번호 + 1, 앞은 몇 번째로 뗀 표인지 */
+/**
+ * 지금 들고 있는 표 (0 = 스킬이 아님). 이진수로 뒤의 세 자리가 스킬 번호 + 1, 그 앞 세 자리가 쓴 때까지 강화한 횟수(grade.ts),
+ * 나머지가 몇 번째로 뗀 표인지다. 차례는 판 기록을 적는 내 영웅만 매기고, 다른 영웅은 0 이다
+ */
 let held = 0;
 export const art = (): number => held;
 export const enter = (n = 0): void => { held = n; };
@@ -45,10 +48,13 @@ export const enter = (n = 0): void => { held = n; };
 export function* by<T extends { art?: number }>(l: readonly T[]): Generator<T> {
   const was = held; try { for (const x of l) { held = x.art ?? 0; yield x; } } finally { held = was; }
 }
-/** 스킬을 썼다. 내 영웅이면 새 표를 든다 */
-export function openArt(a: ArenaState, h: HeroSt, i: number): void {
-  const D = a.diary; if (h.id !== 0 || !D) { held = 0; return; }
-  D.uses[i + 1]++; D.last[i] = held = ++D.tags * 8 + i + 1;
+/** 표에 적힌 강화 횟수 · 강화 횟수를 지운 표 (피해에 딸려 일어나는 흡혈과 아이템의 힘은 강화를 타지 않는다) */
+export const levelsUp = (tag: number): number => Math.floor(tag / 8) % 8;
+export const plain = (tag: number): number => tag - levelsUp(tag) * 8;
+/** 스킬을 썼다. 새 표를 든다. n 은 지금까지 강화한 횟수 */
+export function openArt(a: ArenaState, h: HeroSt, i: number, n: number): void {
+  const D = a.diary; held = n * 8 + i + 1; if (h.id !== 0 || !D) return;
+  D.uses[i + 1]++; held += ++D.tags * 64; D.last[i] = held;
 }
 /** 그 스킬을 마지막으로 쓴 때의 표를 든다: 스킬이 걸려 있는 동안 평타에 딸려 나가는 타격 */
 export function again(a: ArenaState, h: HeroSt, i: number): void { held = h.id === 0 ? a.diary?.last[i] ?? 0 : 0; }
@@ -63,7 +69,7 @@ const once = (l: number[], n: number): boolean => { if (l.includes(n)) return fa
 export function noteHit(a: ArenaState, i: UnitInfo, dmg: number, from: HitFrom): void {
   const D = a.diary; if (!D || dmg <= 0) return;
   const by = from.uid === null ? undefined : a.info.get(from.uid), mine = !by || by.kind === 'hero'; // 불러낸 것이 때렸으면 그것에 붙은 표를 본다
-  const tag = from.echo ? 0 : mine ? held : by.art ?? 0, s = mine && from.basic && !from.extra ? 0 : tag ? tag % 8 : REST, k = TARGET[i.kind] ?? 1;
+  const raw = from.echo ? 0 : mine ? held : by.art ?? 0, tag = raw < 64 ? 0 : plain(raw), s = mine && from.basic && !from.extra ? 0 : tag ? tag % 8 : REST, k = TARGET[i.kind] ?? 1;
   D.dmg[s][k] += dmg;
   if (s === 0) {
     if (D.hitAt !== a.b.time) { D.hitAt = a.b.time; D.hits[0]++; }

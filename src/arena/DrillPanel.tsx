@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { MAX_LEVEL } from './heroes';
 import { drillRate, flip, levelUp, richer, toDummies, type DrillSwitch } from './practice';
+import { regrade } from './grade';
 import type { ArenaState } from './rules';
 
 const SWITCHES: Array<[DrillSwitch, string]> = [['free', '스킬 대기 없음'], ['tough', '쓰러지지 않음'], ['fight', '적이 맞서 싸움'], ['mates', '우리 편도 싸움'], ['waves', '병사 나옴']];
@@ -28,6 +29,7 @@ export function DrillPanel({ a, onAgain }: { a: ArenaState; onAgain: () => void 
           <button disabled={top} onClick={act(() => levelUp(a, 'max'))}>최고 레벨</button>
           <button onClick={act(() => richer(a))}>골드 3000</button>
           <button onClick={act(() => toDummies(a))}>허수아비 앞</button>
+          <button className="wide" disabled={!h.picks.length} onClick={act(() => regrade(a, h))}>강화 다시 고르기</button>
         </div>
         {SWITCHES.map(([k, name]) => <button key={k} role="switch" aria-checked={d[k]} className="ar-drill-sw" onClick={act(() => flip(a, k))}><span>{name}</span><i /></button>)}
         <Sure className="ar-drill-again" label="처음부터 다시" ask="정말 다시 할까요?" onYes={onAgain} />

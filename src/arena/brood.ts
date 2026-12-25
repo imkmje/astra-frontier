@@ -5,6 +5,7 @@
  * 구름(포자·독 가루)은 a.clouds 에 두고 view.ts 가 따로 그린다. 허물 모형은 hero/husk.ts.
  */
 import { WAY, art, by } from './diary';
+import { dmgOf, ease, flat, power, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
@@ -73,7 +74,7 @@ export function hatch(a: ArenaState, h: HeroSt, at: Vec2): UnitState[] {
   for (let k = 0; k < BROOD.n; k++) {
     const w = w0 + k * Math.PI * 2 / BROOD.n, q = { x: at.x + Math.cos(w) * 34, y: at.y + Math.sin(w) * 34 }, pos = inMap(q) ? q : inMap(at) ? { ...at } : { ...(bodyOf(a, h)?.pos ?? at) };
     const u = addUnit(a, 'ves_larva', h.side, ctlOf(h.side), pos, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 },
-      { hp: BROOD.hp + BROOD.hpUp * h.level, atk: BROOD.atk + BROOD.atkUp * h.level, cd: 0.55, range: 90, speed: 150, body: 8 });
+      { hp: flat(h, BROOD.hp + BROOD.hpUp * h.level), atk: flat(h, BROOD.atk + BROOD.atkUp * h.level), cd: 0.55, range: 90, speed: 150, body: 8 });
     u.expireAt = a.b.time + BROOD.sec; out.push(u);
     emit(a.b, 'ember', pos, PINK, { count: 6, speed: 70, life: 0.7, size: 2.4 });
   }
@@ -92,7 +93,7 @@ export function seize(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number):
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
     for (const o of near) give(a, o, share, o === h ? i.gold : i.gold * 0.35, o === h ? WAY.troop : WAY.near);
     if (!near.includes(h)) give(a, h, 0, i.gold, WAY.troop);
-    a.thralls++; h.cs++; i.xp = 0; i.gold = 0; i.thrall = { until: b.time + BROOD.takeSec, hero: h.id };
+    a.thralls++; h.cs++; i.xp = 0; i.gold = 0; i.thrall = { until: b.time + BROOD.takeSec * vigor(), hero: h.id };
     t.side = h.side; t.controller = ctlOf(h.side); t.targetUid = null; t.retargetAt = 0; t.slowUntil = 0; a.aggro.delete(t.uid);
     emit(b, 'ring', t.pos, PINK, { life: 0.7, size: 60 }); emit(b, 'ember', t.pos, PINK, { count: 10, speed: 60, life: 1, size: 2.8 });
   }
@@ -112,9 +113,9 @@ export function seize(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number):
 /** 이 영웅이 세워 지금 서 있는 허물 (먼저 세운 순) */
 export const husksOf = (a: ArenaState, h: HeroSt): UnitState[] => a.b.units.filter((u) => u.hp > 0 && a.info.get(u.uid)?.husk?.owner === h.id);
 /** 독 가루 한 번의 피해 (독 껍질 스킬의 수치를 따른다) */
-export const venomOf = (h: HeroSt): number => HEROES.kecht.skills[2].dmg * skillMul(h);
+export const venomOf = (h: HeroSt): number => HEROES.kecht.skills[2].dmg * skillMul(h) * dmgOf(h, 2);
 /** 벽·대탈피 허물의 체력 */
-export const huskHp = (h: HeroSt): number => HUSK.hp + HUSK.hpUp * h.level;
+export const huskHp = (h: HeroSt): number => (HUSK.hp + HUSK.hpUp * h.level) * ease(h);
 /** 허물을 세운다. 상한을 넘으면 가장 먼저 세운 것이 바스러진다 (extra: 대탈피의 허물은 상한 밖) */
 export function raise(a: ArenaState, h: HeroSt, at: Vec2, hp: number, sec: number, extra = false): UnitState {
   const pos = inMap(at) ? { ...at } : { ...(bodyOf(a, h)?.pos ?? at) };
@@ -146,7 +147,7 @@ export function detonate(a: ArenaState, h: HeroSt, u: UnitState, r: number): num
 /** 허물 벽: 겨눈 쪽을 가로막게 셋을 나란히 */
 export function wall(a: ArenaState, h: HeroSt, at: Vec2, dir: number, half: number): UnitState[] {
   const nx = -Math.sin(dir), ny = Math.cos(dir), gap = half * 0.62;
-  return [-1, 0, 1].map((k) => raise(a, h, { x: at.x + nx * gap * k, y: at.y + ny * gap * k }, huskHp(h), HUSK.wall));
+  return [-1, 0, 1].map((k) => raise(a, h, { x: at.x + nx * gap * k, y: at.y + ny * gap * k }, huskHp(h) * power(), HUSK.wall * vigor()));
 }
 /** 허물을 벗는다: 낫고(always 가 아니면 체력이 절반 아래일 때만) 빨라진다 */
 function slough(a: ArenaState, o: HeroSt, v: UnitState, always: boolean): void {
@@ -156,16 +157,16 @@ function slough(a: ArenaState, o: HeroSt, v: UnitState, always: boolean): void {
 }
 /** 탈피: 떠난 자리에 허물이 남는다 */
 export function shed(a: ArenaState, h: HeroSt, u: UnitState): UnitState {
-  const k = raise(a, h, u.pos, u.stats.maxHp * HUSK.shedHp, HUSK.shed);
+  const k = raise(a, h, u.pos, u.stats.maxHp * HUSK.shedHp * power(), HUSK.shed * vigor());
   slough(a, h, u, false); sound(a.b, 'deathSmall', u.pos);
   return k;
 }
 /** 대탈피: 곁의 우리 영웅이 모두 허물을 벗고, 앞쪽에 허물 다섯이 솟고, 한동안 독 가루가 2배로 아프다 */
 export function molt(a: ArenaState, h: HeroSt, u: UnitState, dir: number, r: number): UnitState[] {
   for (const o of a.heroes) { const v = o.side === h.side ? bodyOf(a, o) : null; if (v && d2(v.pos, u.pos) <= (r + v.radius) ** 2) slough(a, o, v, true); }
-  h.moltUntil = a.b.time + HUSK.moltSec;
+  h.moltUntil = a.b.time + HUSK.moltSec * vigor();
   const out: UnitState[] = [];
-  for (let k = 0; k < HUSK.ult; k++) { const w = dir + (k - (HUSK.ult - 1) / 2) * 0.42; out.push(raise(a, h, { x: u.pos.x + Math.cos(w) * 120, y: u.pos.y + Math.sin(w) * 120 }, huskHp(h), HUSK.wall, true)); }
+  for (let k = 0; k < HUSK.ult; k++) { const w = dir + (k - (HUSK.ult - 1) / 2) * 0.42; out.push(raise(a, h, { x: u.pos.x + Math.cos(w) * 120, y: u.pos.y + Math.sin(w) * 120 }, huskHp(h) * power(), HUSK.wall * vigor(), true)); }
   emit(a.b, 'ring', u.pos, DUST, { life: 1, size: r * 2 }); emit(a.b, 'flash', u.pos, '#f1ffd0', { life: 0.3, size: 140 }); emit(a.b, 'debris', u.pos, '#a8835a', { count: 22, speed: 240, life: 0.9, size: 3.4 }); sound(a.b, 'boomSmall', u.pos); a.b.shake = Math.max(a.b.shake, 0.3);
   return out;
 }

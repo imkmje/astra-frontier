@@ -109,7 +109,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   halvar: {
     key: 'halvar', unitId: 'hlv_hero', name: '케일', role: '창 전사', cls: 'vanguard', color: '#7fb0ff',
     blurb: '긴 얼음 창으로 칼보다 먼저 찌르고, 뛰어들어 여럿을 얼리는 앞줄 영웅입니다. 「서릿발 창끝」: 평타에 찔린 적은 1초 동안 20% 느려지고, 준 피해의 6%만큼 체력을 되찾습니다.',
-    melee: true, hp: 1150, hpUp: 127, atk: 69, atkUp: 6.3, armor: 36, armorUp: 4, speed: 126, range: 84, atkCd: 0.95, lifesteal: 0.06, splash: 0, body: 10,
+    melee: true, hp: 1185, hpUp: 131, atk: 71, atkUp: 6.5, armor: 36, armorUp: 4, speed: 126, range: 84, atkCd: 0.95, lifesteal: 0.06, splash: 0, body: 10,
     skills: [
       { id: 'throw', icon: 'hlv_throw', name: '빙창 투척', desc: '얼음 창을 던져 길 위의 적을 모두 꿰뚫고, 1.5초 동안 느리게 합니다.', aim: 'dir', range: 400, size: 60, cd: 8, dmg: 122 },
       { id: 'sweep', use: 'close', icon: 'hlv_sweep', name: '서리 휩쓸기', desc: '창대로 둘레를 크게 휩쓸어 맞은 적을 0.9초 동안 얼립니다.', aim: 'self', range: 120, size: 120, cd: 13, dmg: 90 },
@@ -153,7 +153,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   exmachina: {
     key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '수호 전사', cls: 'support', color: '#ffd77a',
     blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 고칩니다. 「함께 걷는 빛」: 곁에 우리 영웅이 하나 있을 때마다 자신이 받는 피해가 4%씩 줄어듭니다.',
-    melee: true, hp: 1155, hpUp: 127, atk: 71, atkUp: 6.4, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
+    melee: true, hp: 1120, hpUp: 123, atk: 69, atkUp: 6.2, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
     skills: [
       { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
       { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 채우고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 18, dmg: 0 },
@@ -164,7 +164,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 앞에 서서 길을 엽니다. 「고철 포탄」: 평타 포탄이 터져 둘레의 적도 함께 다칩니다.',
-    melee: false, hp: 1590, hpUp: 164, atk: 105, atkUp: 8.2, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
+    melee: false, hp: 1655, hpUp: 171, atk: 109, atkUp: 8.5, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
@@ -186,7 +186,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   cecilia: {
     key: 'cecilia', unitId: 'cc_hero', born: { style: 'tracer', speed: 0 }, name: '세실리아', role: '거울 기사', cls: 'bulwark', color: '#cfe6ff',
     blurb: '오래 버티며 싸움터 한가운데를 차지합니다. 「거울 갑주」: 적 영웅에게 맞은 피해의 6%를 늘 되돌립니다.',
-    melee: true, hp: 1270, hpUp: 140, atk: 76, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1220, hpUp: 134, atk: 73, atkUp: 6, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 165 },
       { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 10, dmg: 110 },
@@ -219,7 +219,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   valkyrie07: {
     key: 'valkyrie07', unitId: 'v07_hero', born: { style: 'bullet', speed: 1100, trail: 12 }, name: '발키리', role: '강하 사령관', cls: 'marksman', color: '#4fd1e8',
     blurb: '펄스 소총으로 멀리서 쏘고, 궤도의 불을 불러 내립니다. 위험하면 강하 포드로 자리를 옮깁니다. 「교범 사격」: 멀리 있는 적(사거리의 3분의 2 밖)에게 쏜 평타는 피해가 10% 늘어납니다.',
-    melee: false, hp: 905, hpUp: 95, atk: 80, atkUp: 8, armor: 25, armorUp: 3.2, speed: 121, range: 228, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 880, hpUp: 92, atk: 77, atkUp: 7.7, armor: 25, armorUp: 3.2, speed: 121, range: 228, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'grenade', icon: 'v07_pulseGrenadeField', name: '펄스 수류탄', desc: '고른 자리에 수류탄 셋을 던져 터뜨리고, 맞은 적을 1.2초 동안 느리게 합니다.', aim: 'point', range: 330, size: 60, cd: 9, dmg: 62, hits: 3 },
       { id: 'orbital', use: 'poke', icon: 'v07_orbitalLaser', name: '궤도 레이저 사격', desc: '0.9초 뒤 고른 자리에 궤도에서 굵은 빛줄기가 내리꽂힙니다. 늦지만 아픕니다.', aim: 'point', range: 420, size: 85, cd: 12, dmg: 180 },
@@ -230,7 +230,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   fornax: {
     key: 'fornax', unitId: 'fnx_hero', born: { style: 'tracer', speed: 0 }, name: '포르낙스', role: '별의 대장장이', cls: 'vanguard', color: '#ff9a3c',
     blurb: '큰 망치로 앞줄을 두드립니다. 「벼림」: 적을 쓰러뜨려 별 조각을 모으면 여섯 단계까지 몸이 커지고, 한 단계마다 공격력 4.5%와 최대 체력 3%를 얻습니다. 쓰러지면 한 단계 식습니다.',
-    melee: true, hp: 1165, hpUp: 135, atk: 72, atkUp: 6.7, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    melee: true, hp: 1095, hpUp: 127, atk: 68, atkUp: 6.3, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
     skills: [
       { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 136 },
       { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
@@ -263,7 +263,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   canon: {
     key: 'canon', unitId: 'cn_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '카논', role: '율법 서기관', cls: 'controller', color: '#f2d27a',
     blurb: '죄를 적어 두었다가 한꺼번에 묻습니다. 「판결 기입」: 평타와 스킬로 증거 네 장이 쌓인 영웅은 2.5초 뒤 최대 체력의 10%를 잃습니다.',
-    melee: false, hp: 1035, hpUp: 113, atk: 62, atkUp: 5.8, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1005, hpUp: 110, atk: 60, atkUp: 5.6, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'evidence', icon: 'cn_evidence', name: '증거 제출', desc: '고른 자리를 빛으로 내려찍고, 맞은 적에게 증거 두 장을 적습니다.', aim: 'point', range: 340, size: 105, cd: 8, dmg: 134 },
       { id: 'objection', icon: 'cn_noTolerance', name: '묵인 불가', desc: '넓은 자리의 적을 2초 동안 느리게 하고 증거 한 장을 적습니다. 숨은 적도 5초 동안 드러납니다.', aim: 'point', range: 360, size: 150, cd: 12, dmg: 72 },
@@ -285,7 +285,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   loco: {
     key: 'loco', unitId: 'lc_hero', born: { style: 'tracer', speed: 0 }, name: '로코', role: '궤도 기관사', cls: 'bulwark', color: '#b87333',
     blurb: '석탄 삽을 든 늙은 기관사. 선로를 깔아 우리 편을 빨리 들이고 빼며, 기관차로 길을 엽니다. 「증기 정비」: 내 선로 곁의 우리 영웅과 자신은 초마다 최대 체력의 1%씩 낫습니다.',
-    melee: true, hp: 1210, hpUp: 131, atk: 68, atkUp: 6.2, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1270, hpUp: 138, atk: 71, atkUp: 6.5, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'coal', icon: 'lc_coal', name: '석탄 투척', desc: '고른 자리에 불붙은 석탄 한 삽을 던집니다. 맞은 자리는 4초 동안 불타 안에 선 적을 계속 태웁니다.', aim: 'point', range: 320, size: 105, cd: 8, dmg: 120 },
       { id: 'rail', use: 'path', icon: 'mech_loco', name: '선로 깔기', desc: '발밑에서 고른 쪽으로 선로를 8초 동안 깝니다. 선로 위의 우리 편은 걸음이 25% 빨라집니다.', aim: 'dir', range: 520, size: 110, cd: 16, dmg: 0 },
@@ -329,7 +329,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
-    melee: true, hp: 1430, hpUp: 153, atk: 75, atkUp: 6.9, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1530, hpUp: 164, atk: 80, atkUp: 7.4, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
@@ -377,7 +377,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
       { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 41, hits: 10 },
-      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 80에 레벨마다 14를 더한 만큼이고, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
+      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 레벨과 스킬 단계, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
       { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 모두 20% 줄고, 모든 실과 실라 곁(90)에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 70, hits: 16 },
     ],
   },
@@ -417,7 +417,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   helia: {
     key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
     blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다. 깎인 보호막도 다시 6초 동안 맞지 않아야 찹니다.',
-    melee: false, hp: 950, hpUp: 98, atk: 67, atkUp: 6.3, armor: 23, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 910, hpUp: 94, atk: 64, atkUp: 6, armor: 23, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sunray', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데(반지름의 40%)에서 맞은 적은 1.35배로 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7.5, dmg: 120 },
       { id: 'lens', use: 'plant', icon: 'mech_helia', name: '집광 렌즈', desc: '고른 자리를 7초 동안 비춥니다. 빛의 원 안에 선 우리 영웅은 공격력이 18% 늡니다. 헬리아가 안에 서 있으면 모든 스킬의 사거리도 15% 늘어납니다.', aim: 'point', range: 280, size: 150, cd: 14, dmg: 0 },
@@ -439,7 +439,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   aurea: {
     key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
     blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 곁(450)의 우리 영웅이 받은 피해는 왼쪽 접시에, 적 영웅에게 준 피해는 오른쪽 접시에 쌓입니다. 병사와 괴수에게 준 피해는 10%만 쌓입니다. 쌓인 무게는 정산 스킬로 돌려줍니다.',
-    melee: false, hp: 1085, hpUp: 115, atk: 62, atkUp: 5.7, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1170, hpUp: 124, atk: 67, atkUp: 6.2, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 모두 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
       { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 되찾게 합니다. 멀쩡한 영웅의 체력이 많이 다친 영웅에게 건너가지만 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -450,7 +450,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   borea: {
     key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
     blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다. 냉기는 3초 동안 새로 쌓이지 않으면 사라집니다.',
-    melee: false, hp: 1035, hpUp: 111, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1095, hpUp: 118, atk: 61, atkUp: 5.7, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 92 },
       { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 다치며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 17, dmg: 15, hits: 10 },
@@ -461,7 +461,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
     blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 다칩니다.',
-    melee: true, hp: 1175, hpUp: 126, atk: 74, atkUp: 6.8, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1290, hpUp: 139, atk: 81, atkUp: 7.4, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 다치게 하고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 40, hits: 5 },
       { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
@@ -571,7 +571,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   linnea: {
     key: 'linnea', unitId: 'alin_hero', born: { style: 'tracer', speed: 780, trail: 14 }, name: '린네아', role: '얼음 성소의 수호자', cls: 'support', color: '#8ff0dc',
     blurb: '빙하 깊은 곳의 성소를 지켜 온 서리족 수호자. 「서리 숨결」: 린네아와 반경 260 안의 우리 영웅은 1초마다 최대 체력의 0.3%를 되찾고 받는 피해가 6% 줄어듭니다.',
-    melee: false, hp: 1120, hpUp: 120, atk: 69, atkUp: 6.3, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1210, hpUp: 130, atk: 75, atkUp: 6.8, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 9%를 되찾고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 13, dmg: 75 },
       { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 14, dmg: 105 },
@@ -582,7 +582,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   maren: {
     key: 'maren', unitId: 'amar_hero', born: { style: 'tracer', speed: 860, trail: 16 }, name: '마렌', role: '빙해의 물길잡이', cls: 'hunter', color: '#38c8ff',
     blurb: '얼음 밑 바다를 헤엄쳐 다니던 잠수 정찰대장. 「물장구 박자」: 스킬을 쓰면 3초 동안 걸음이 20% 빨라지고, 다음 평타 한 번이 물살을 일으켜 피해를 35% 더 주며 적을 40만큼 밀어냅니다.',
-    melee: false, hp: 1250, hpUp: 133, atk: 94, atkUp: 9, armor: 33, armorUp: 3.5, speed: 127, range: 175, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1310, hpUp: 140, atk: 99, atkUp: 9.5, armor: 33, armorUp: 3.5, speed: 127, range: 175, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'waterjet', icon: 'mar_jet', name: '물대포', desc: '제자리에 서서 고른 방향으로 1초 동안 센 물줄기를 뿜습니다. 물줄기에 닿은 적은 거듭 다치고 조금씩 뒤로 밀려납니다. 묶이거나 다른 스킬을 쓰면 물줄기가 끊깁니다.', aim: 'dir', range: 300, size: 60, cd: 9, dmg: 35, hits: 5 },
       { id: 'bigwave', use: 'dash', icon: 'mar_wave', name: '큰 물결', desc: '물결을 타고 고른 방향으로 260만큼 나아갑니다. 물결에 닿은 적은 피해를 입고 물결이 멎을 때까지 함께 쓸려 갑니다. 바위에 닿으면 물결도 멎습니다.', aim: 'dir', range: 260, size: 80, cd: 12, dmg: 110 },
@@ -593,7 +593,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   magna: {
     key: 'magna', unitId: 'amag_hero', born: { style: 'tracer', speed: 0 }, name: '마그나', role: '거대 자석의 고물상', cls: 'controller', color: '#ffcf5a',
     blurb: '커다란 말굽자석을 끌고 다니는 유랑단 고물상들의 우두머리. 「고물상 장부」: 반경 300 안에서 적이 쓰러지면 쇳조각이 마그나 둘레에 붙어 돕니다. 병사와 괴수는 하나, 영웅은 셋이며 여섯 개까지 모입니다. 쇳조각 하나마다 받는 피해가 2% 줄어듭니다. 쓰러지면 모두 잃습니다.',
-    melee: true, hp: 1145, hpUp: 122, atk: 70, atkUp: 6.4, armor: 33, armorUp: 3.7, speed: 118, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1200, hpUp: 128, atk: 74, atkUp: 6.7, armor: 33, armorUp: 3.7, speed: 118, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'magnetfield', use: 'hold', icon: 'mag_field', name: '자기장 덫', desc: '고른 자리에 4초 동안 자기장을 깝니다. 안의 적은 45% 느려지고 0.5초마다 피해를 입습니다. 처음 닿은 영웅과 병사는 0.6초 동안 묶입니다.', aim: 'point', range: 300, size: 110, cd: 13, dmg: 18, hits: 8 },
       { id: 'scrapdrop', icon: 'mag_drop', name: '고철 낙하', desc: '고철 덩어리 네 개를 고른 자리에 차례로 떨어뜨립니다. 마그나의 자기장 안에 떨어진 덩이는 피해를 30% 더 줍니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 44, hits: 4 },
@@ -604,7 +604,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   aster: {
     key: 'aster', unitId: 'aast_hero', born: { style: 'tracer', speed: 1200, trail: 22 }, name: '아스테르', role: '궤도 함장', cls: 'marksman', color: '#ff7b54',
     blurb: '궤도에 떠 있는 낡은 함선 「트와일라잇」의 함장. 이번만은 배에서 내려와 땅을 밟았습니다. 「궤도 관측」: 평타를 네 번 맞힐 때마다 0.3초 뒤 마지막으로 맞은 적이 있던 자리에 함선의 작은 포탄이 떨어져, 반경 70 안의 적에게 공격력의 60%만큼 피해를 더 줍니다.',
-    melee: false, hp: 1100, hpUp: 117, atk: 78, atkUp: 7.6, armor: 30, armorUp: 3.3, speed: 118, range: 200, atkCd: 0.97, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1155, hpUp: 123, atk: 82, atkUp: 8, armor: 30, armorUp: 3.3, speed: 118, range: 200, atkCd: 0.97, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'shipsalvo', icon: 'ast_salvo', name: '함포 일제사', desc: '고른 자리를 함선에 알립니다. 0.8초 뒤부터 0.18초마다 포탄이 하나씩, 모두 다섯 발 떨어집니다. 포탄 하나는 반경 72 안의 적을 다치게 하며, 한가운데에 있으면 다섯 발을 모두 맞습니다.', aim: 'point', range: 360, size: 115, cd: 9, dmg: 48, hits: 5 },
       { id: 'shockshell', use: 'hold', icon: 'ast_concussion', name: '충격 포탄', desc: '고른 자리에 표적이 뜨고, 1초 뒤 묵직한 포탄 한 발이 떨어집니다. 맞은 적은 바깥으로 90만큼 밀려나고 0.8초 동안 묶입니다.', aim: 'point', range: 340, size: 120, cd: 13, dmg: 125 },

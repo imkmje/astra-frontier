@@ -67,7 +67,7 @@ describe('스텔라 브리지', () => {
       while (!a.winner && a.b.time < 420) {
         stepArena(a); if (++run.n % 5) continue; const nav = navOf(ARENA_MISSION)!, now = new Map<number, number>();
         for (const u of a.b.units) { const k = kindOf(a, u); if (!['melee', 'ranged', 'siege', 'hero'].includes(k)) continue; if (blockedAt(nav, u.pos)) now.set(u.uid, (inPit.get(u.uid) ?? 0) + 1);
-          if (k !== 'hero') { const w = at.get(u.uid); if (!w || u.targetUid || dist(w, u.pos) > 12) at.set(u.uid, { ...u.pos, t: a.b.time }); else if (a.b.time - w.t > 4) stuck.push(`${rule} ${k} ${Math.round(u.pos.x)},${Math.round(u.pos.y)}`); } }
+          if (k !== 'hero') { const w = at.get(u.uid); if (!w || u.targetUid || dist(w, u.pos) > 12) at.set(u.uid, { ...u.pos, t: a.b.time }); else if (a.b.time - w.t > 4) stuck.push(`${rule} ${k} ${u.uid}번 ${Math.round(w.x)},${Math.round(w.y)}`); } }
         for (const v of now.values()) expect(v).toBeLessThan(12); inPit = now;
       }
       laid += a.skyway!.laid[0] + a.skyway!.laid[1]; expect(new Set(stuck).size, [...new Set(stuck)].join(' ')).toBeLessThan(3); expect(review(a, a.tape!, a.b.time).t).toBeGreaterThan(60);

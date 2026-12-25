@@ -5,6 +5,7 @@
  * 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
 import { art, by } from './diary';
+import { flat, fxOf, vigor } from './grade';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { emit, sound } from '../engine/fx';
@@ -90,7 +91,7 @@ const dismiss = (a: ArenaState, u: UnitState): void => { u.hp = 0; emit(a.b, 'sm
 export function plantSentry(a: ArenaState, h: HeroSt, at: Vec2, D: number, sec: number, fort: boolean): UnitState {
   if (!fort) { const mine = sentriesOf(a, h, false); for (let k = 0; k <= mine.length - SENTRY.max; k++) dismiss(a, mine[k]); }
   const u = addUnit(a, 'mrg_sentry', h.side, h.side === 'player' ? 'defense' : 'enemyAI', at, { kind: 'plant', hero: h.id, armor: SENTRY.armor, xp: 0, gold: 0, splash: 0, sentry: { owner: h.id, at: a.b.time, until: a.b.time + sec, fort } },
-    { hp: SENTRY.hp + SENTRY.hpUp * h.level, atk: D, cd: SENTRY.cd, range: SENTRY.range, speed: 0, body: SENTRY.body });
+    { hp: flat(h, SENTRY.hp + SENTRY.hpUp * h.level), atk: D, cd: SENTRY.cd, range: SENTRY.range, speed: 0, body: SENTRY.body });
   u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; u.cooldown = 0.6; emit(a.b, 'debris', at, '#7a6a58', { count: 9, speed: 120, life: 0.6, size: 3 }); return u;
 }
 /** 자동 포탑의 한 걸음: 모르간이 방금 친 적을 먼저, 아니면 가장 가까운 적을 쏜다 */
@@ -139,7 +140,7 @@ function hop(a: ArenaState, h: HeroSt, u: UnitState): void {
   if (helpless(a, u) || rooted(a, u) || inSky(a, u)) { if (!j.back) h.cds[2] = Math.min(h.cds[2], 1); else h.cds[2] = GATE.wait; return; }
   u.pos = j.back ? { ...j.to } : land(from, j.to); u.leapFrom = from; u.leapAt = now; h.movedAt = now; S.hop = { at: now, from, to: { ...u.pos } };
   if (j.back && S.gate) { h.cds[2] = Math.max(1, S.gate.cd - (now - S.gate.at)); S.gate = null; }
-  else { S.gate = { x: from.x, y: from.y, at: now, until: now + GATE.sec, cd: j.cd }; h.cds[2] = GATE.wait; }
+  else { S.gate = { x: from.x, y: from.y, at: now, until: now + GATE.sec * fxOf(h, 2), cd: j.cd }; h.cds[2] = GATE.wait; }
 }
 /** 접힌 자리: 바깥으로 튕겨 낸다. 같은 적은 2.5초에 한 번 */
 function bounce(a: ArenaState, p: Post, from: HitFrom): void {
@@ -157,12 +158,12 @@ export function useOutpost(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkil
   const now = a.b.time, put = (kind: Post['kind'], pos: Vec2, r: number, late: number, sec: number, dmg = D): Post => { const e: Post = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...u.pos }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, mines: [], met: new Map(), gun: 0, hits: [] }; a.posts.push(e); return e; };
   switch (sk.id) {
     case 'ironrain': put('rain', p, sk.size, RAIN.shots[0] + RAIN.fall, RAIN.shots[2] - RAIN.shots[0] + 0.02); return true;
-    case 'guardwall': put('dome', u.pos, sk.size, DOME.late, DOME.sec); return true;
+    case 'guardwall': put('dome', u.pos, sk.size, DOME.late, DOME.sec * vigor()); return true;
     case 'citadel': put('shell', p, sk.size, CITADEL.late, 0.02); return true;
     case 'laststand': put('ring', u.pos, sk.size, RING.late, RING.sec); return true;
     case 'minefield': put('mines', p, sk.size, MINE.late + MINE.fly, MINE.sec).mines = scatter(p, sk.size * 0.82, u.pos); return true;
     case 'sentry': put('drop', openSpot(p, u.pos), sk.size, SENTRY.late + SENTRY.fly, 0.02); return true;
-    case 'overclock': put('over', u.pos, sk.size, OVER.late, OVER.sec); return true;
+    case 'overclock': put('over', u.pos, sk.size, OVER.late, OVER.sec * vigor()); return true;
     case 'fortress': { const e = put('fort', p, sk.size, FORT.late, FORT.sec); e.mines = scatter(p, sk.size * FORT.mines, u.pos).slice(0, h.def.skills[3].hits); e.gun = h.def.skills[1].dmg * mul; return true; }
     case 'foldspace': put('fold', p, sk.size, FOLDS.late, 0.02); return true;
     case 'cutrift': put('rift', u.pos, sk.range, RIFT.late, RIFT.sec); return true;

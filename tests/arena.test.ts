@@ -13,6 +13,7 @@ import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
 import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, heal, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
+import { fxOf, upgrade } from '../src/arena/grade';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
 import type { UnitState } from '../src/engine/types';
@@ -230,7 +231,7 @@ describe('아레나', () => {
       expect(cast(a, h, n, foe.pos), `${k} ${s.id}`).toBe(true); expect(cast(a, h, n, foe.pos)).toBe(false);
       run(a, 6);
       if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);
-      run(a, s.id === 'mutate' ? 8 : 5); // 대변이는 고치까지 13초 이어진다
+      run(a, s.id === 'mutate' ? 10 : 5); // 2단계 대변이는 고치까지 15.4초 이어진다
       expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
     }
   }, 60000);
@@ -460,8 +461,8 @@ describe('아레나', () => {
     // 어둠 속에서도 스킬을 쓰면 잠깐 드러난다
     foes[0].pos = { x: u.pos.x + 330, y: u.pos.y }; run(a, 1.8); expect(seen(a, 'enemy', u)).toBe(false); cast(a, h, 0, foes[0].pos); run(a, 0.1); expect(seen(a, 'enemy', u)).toBe(true);
     // 개기 일식: 8초 동안 녹스를 따라 움직인다
-    const z = duo('nox'); cast(z.a, z.h, 3, z.u.pos); const f = z.a.fields[0]; expect(f.r).toBe(460); expect(f.until - z.a.b.time).toBeCloseTo(DARK.ult, 1); expect(z.a.info.get(z.foes[0].uid)!.dim ?? (run(z.a, 0.1), z.a.info.get(z.foes[0].uid)!.dim)).toBe(true);
-    z.h.move = { x: -1, y: 0 }; run(z.a, 2); expect(dist2(z.a.fields[0].pos, z.u.pos)).toBeLessThan(25); expect(z.a.fields[0].pos.x).toBeLessThan(f.pos.x + 1); z.h.move = { x: 0, y: 0 }; run(z.a, 6.2); expect(z.a.fields.length).toBe(0);
+    const z = duo('nox'); cast(z.a, z.h, 3, z.u.pos); const f = z.a.fields[0]; expect(f.r).toBe(460); expect(f.until - z.a.b.time).toBeCloseTo(DARK.ult * fxOf(z.h, 3), 1); expect(z.a.info.get(z.foes[0].uid)!.dim ?? (run(z.a, 0.1), z.a.info.get(z.foes[0].uid)!.dim)).toBe(true);
+    z.h.move = { x: -1, y: 0 }; run(z.a, 2); expect(dist2(z.a.fields[0].pos, z.u.pos)).toBeLessThan(25); expect(z.a.fields[0].pos.x).toBeLessThan(f.pos.x + 1); z.h.move = { x: 0, y: 0 }; run(z.a, DARK.ult * fxOf(z.h, 3) - 1.8); expect(z.a.fields.length).toBe(0);
   });
   it('루엔: 씨앗은 싹·덤불·나무로 자라며 제 몫을 하고, 셋까지만 서며, 적이 부술 수 있다', () => {
     const { a, h, u, foes: [f], mate } = duo('ruen'), bed = { x: u.pos.x - 40, y: u.pos.y + 60 }; for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
@@ -528,20 +529,20 @@ describe('아레나', () => {
   it('베스파: 군락 점령은 단단한 병사 셋을 12초 동안 빼앗고, 골드와 경험치는 빼앗을 때 한 번만 준다. 적 영웅은 다치고 묶인다', () => {
     const { a, h, u, foes: [f, g] } = duo('vespa'), at = { x: u.pos.x + 300, y: u.pos.y }; f.pos = { x: at.x + 60, y: at.y }; g.pos = { x: at.x, y: at.y + 700 }; a.heroes[1].level; 
     const mk = (kind: 'melee' | 'siege', hp: number, k: number) => addUnit(a, kind === 'siege' ? 'ug_lancer' : 'ug_shield', 'enemy', 'enemyAI', { x: at.x - 40 + k * 25, y: at.y + 40 - k * 20 }, { kind, hero: null, armor: 0, xp: 30, gold: 20, splash: 0 }, { hp, atk: 20, cd: 1, range: 40, speed: 100, body: 10 });
-    const troops = [mk('melee', 300, 0), mk('melee', 300, 1), mk('siege', 800, 2), mk('melee', 700, 3)], beast = a.b.units.find((v) => kindOf(a, v) === 'beast'); run(a, 0.1);
+    const troops = [mk('melee', 300, 0), mk('melee', 300, 1), mk('siege', 800, 2), mk('melee', 900, 3)], beast = a.b.units.find((v) => kindOf(a, v) === 'beast'); run(a, 0.1);
     const gold = h.gold, xp = h.xp + h.level * 1e6, cs = h.cs, fhp = f.hp, ghp = g.hp;
     cast(a, h, 3, at); run(a, BROOD.at - 0.2); expect(troops.every((t) => t.side === 'enemy')).toBe(true); run(a, 0.3);
     const mine = troops.filter((t) => t.side === 'player'); expect(mine.length).toBe(BROOD.take); expect(troops[0].side === 'enemy' || troops[1].side === 'enemy').toBe(true); expect(troops[2].side).toBe('player'); expect(troops[3].side).toBe('player');
     expect(h.gold - gold).toBeGreaterThanOrEqual(60); expect(h.xp + h.level * 1e6).toBeGreaterThanOrEqual(xp); expect(h.cs - cs).toBe(3); expect(fhp - f.hp).toBeGreaterThan(100); expect(stunned(a, f)).toBe(true); expect(g.hp).toBeGreaterThanOrEqual(ghp - 1); expect(beast === undefined || beast.side !== 'player').toBe(true);
-    for (const t of mine) { expect(a.info.get(t.uid)!.thrall!.until).toBeCloseTo(a.b.time + BROOD.takeSec, 0); expect(seen(a, 'player', t)).toBe(true); expect(t.targetUid === null || unitOf(a, t.targetUid)?.side !== 'player').toBe(true); }
+    for (const t of mine) { expect(a.info.get(t.uid)!.thrall!.until).toBeCloseTo(a.b.time + BROOD.takeSec * fxOf(h, 3), 0); expect(seen(a, 'player', t)).toBe(true); expect(t.targetUid === null || unitOf(a, t.targetUid)?.side !== 'player').toBe(true); }
     // 빼앗긴 병사를 옛 주인이 쓰러뜨려도 얻는 것이 없다
     const e = a.heroes[3], eg = e.gold, ex = e.xp, ec = e.cs; hurt(a, mine[0], 99999, from(3, f.uid)); expect(mine[0].hp).toBe(0); expect(e.gold).toBe(eg); expect(e.xp).toBe(ex); expect(e.cs).toBe(ec);
     // 우리 편으로 싸우고, 시간이 다하면 사라진다
-    run(a, 1.5); expect(stunned(a, f)).toBe(false); const left = mine.slice(1); expect(left.every((t) => t.hp > 0 && t.side === 'player')).toBe(true); const g2 = h.gold; run(a, BROOD.takeSec); expect(left.every((t) => t.hp <= 0)).toBe(true); expect(a.thralls).toBe(0); expect(h.gold - g2).toBeLessThan(40);
+    run(a, 1.5); expect(stunned(a, f)).toBe(false); const left = mine.slice(1); expect(left.every((t) => t.hp > 0 && t.side === 'player')).toBe(true); const g2 = h.gold; run(a, BROOD.takeSec * fxOf(h, 3)); expect(left.every((t) => t.hp <= 0)).toBe(true); expect(a.thralls).toBe(0); expect(h.gold - g2).toBeLessThan(40);
   });
   it('케흐트: 허물 벽은 셋이 서서 병사를 끌고, 깨지면 독 가루를 뿜으며, 여섯까지만 선다. 포탑과 영웅은 속지 않는다', () => {
     const { a, h, u, foes: [f] } = duo('kecht'); for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
-    const at = { x: u.pos.x + 200, y: u.pos.y }; cast(a, h, 0, at); run(a, 0.3); expect(husksOf(a, h).length).toBe(0); run(a, 0.2); const mine = husksOf(a, h); expect(mine.length).toBe(3); expect(kindOf(a, mine[0])).toBe('husk'); expect(mine[0].stats.maxHp).toBe(huskHp(h));
+    const at = { x: u.pos.x + 200, y: u.pos.y }; cast(a, h, 0, at); run(a, 0.3); expect(husksOf(a, h).length).toBe(0); run(a, 0.2); const mine = husksOf(a, h); expect(mine.length).toBe(3); expect(kindOf(a, mine[0])).toBe('husk'); expect(mine[0].stats.maxHp).toBe(Math.round(huskHp(h)));
     // 길을 막지 않고, 밀리거나 묶이지 않는다
     const p0 = { ...mine[1].pos }; stun(a, mine[1], 2); expect(stunned(a, mine[1])).toBe(false); u.pos = { ...mine[1].pos }; run(a, 0.2); expect(dist2(mine[1].pos, p0)).toBe(0); expect(dist2(u.pos, p0)).toBeLessThan(4); u.pos = { x: at.x - 200, y: at.y };
     // 병사는 곁의 허물부터 친다. 영웅(컴퓨터)과 포탑은 고르지 않는다
@@ -575,7 +576,7 @@ describe('아레나', () => {
     for (let k = 0; k < 2; k++) { h.cds = [0, 0, 0, 0]; cast(a, h, 0, { x: u.pos.x - 200, y: u.pos.y + 150 + k * 40 }); run(a, 0.5); } expect(husksOf(a, h).length).toBe(6);
     far.hp = 300; mate.hp = 300; u.hp = 300; cast(a, h, 3, { x: u.pos.x + 100, y: u.pos.y }); run(a, 0.7); expect(mate.hp).toBeLessThan(330); run(a, 0.2);
     expect(mate.hp - 300).toBeGreaterThan(mate.stats.maxHp * 0.17); expect(u.hp - 300).toBeGreaterThan(u.stats.maxHp * 0.17); expect(far.hp).toBeLessThan(340); expect(a.heroes[1].boosts.some((x) => x.id === 'shed')).toBe(true);
-    expect(husksOf(a, h).length).toBe(6 + HUSK.ult); expect(h.moltUntil).toBeCloseTo(a.b.time + HUSK.moltSec, 0);
+    expect(husksOf(a, h).length).toBe(6 + HUSK.ult); expect(h.moltUntil).toBeCloseTo(a.b.time + HUSK.moltSec * fxOf(h, 3), 0);
     // 2배 독
     f.pos = { x: u.pos.x + 30, y: u.pos.y }; a.info.get(f.uid)!.armor = 0; f.shield = 0; h.cds = [0, 0, 0, 0]; cast(a, h, 2, u.pos); run(a, 0.35); const one = hurt(a, f, venomOf(h), from(0, u.uid)); f.hp = f.stats.maxHp; const hp = f.hp; run(a, 0.5); expect((hp - f.hp) / one).toBeGreaterThan(1.7); expect((hp - f.hp) / one).toBeLessThan(2.3);
     run(a, HUSK.moltSec + 1); expect(a.clouds.length).toBe(0); expect(husksOf(a, h).length).toBe(0);
@@ -809,7 +810,8 @@ describe('아레나', () => {
     for (let k = 0; k < 4 && g.now?.id !== 'level'; k++) go(1.6); expect(g.now?.id).toBe('level');
     give(a, h, 9999, 0); go(); go(1.6); h.cds[3] = 50; go(); expect(g.did('level')).toBe(true);
     // 귀환해야 끝난다. 걸어서 본진에 들어간 것은 치지 않는다
-    expect(g.over).toBe(false); u().pos = { x: 900, y: 500 }; go(); h.recallAt = a.b.time + 9; g.tick(a); u().pos = { x: 300, y: 500 }; g.tick(a); expect(g.recalled).toBe(true); g.tick(a); for (let k = 0; k < 14 && !g.over; k++) go(1.6); expect(g.over).toBe(true);
+    expect(g.over).toBe(false); u().pos = { x: 900, y: 500 }; go(); h.recallAt = a.b.time + 9; g.tick(a); u().pos = { x: 300, y: 500 }; g.tick(a); expect(g.recalled).toBe(true); g.tick(a); for (let k = 0; k < 14 && g.now?.id !== 'grade'; k++) go(1.6); expect(g.now?.id).toBe('grade'); upgrade(a, h, 0); go(); expect(g.did('grade')).toBe(true); // 강화할 수 있으면 한 번 해 보게 한다
+    for (let k = 0; k < 14 && !g.over; k++) go(1.6); expect(g.over).toBe(true);
     for (const s of STEPS) for (const pc of [true, false]) expect(s.text(pc).length).toBeGreaterThan(20);
     expect(CORE.every((k) => STEPS.some((s) => s.id === k))).toBe(true);
   });

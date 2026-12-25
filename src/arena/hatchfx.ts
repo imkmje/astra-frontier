@@ -11,7 +11,7 @@ import { Crowd, LEAN, blob, dye, soot, stain, streak } from './elementsfx';
 import { hoop, light, pond, shade, type FinaleStage } from './finale';
 import { FLAME_TIME, flame } from './flamefx';
 import { inView } from './groundfx';
-import { ACID, GATHER, HIVE, MOTHER, NEST, OVERLOAD, SCAN, WALL, active, behind, creeping, dronesAway, pupsOf, scanned, tauntOf, taunted, upheld, wallOf, type Hatch } from './hatch';
+import { ACID, GATHER, MOTHER, NEST, OVERLOAD, SCAN, WALL, active, behind, creeping, dronesAway, pupsOf, scanned, tauntOf, taunted, upheld, wallOf, type Hatch } from './hatch';
 import { BROOD_STRIDE, CREEP, MATRON_STRIDE, brood, matron, nest } from './hero/arche';
 import { bulkhead } from './hero/marta';
 import { drone, swarmBody } from './hero/volkova';
@@ -273,7 +273,7 @@ export class HatchFx {
   private hum(p: Hatch): Show {
     const G = this.G, U = this.st.unit, c = this.hue(p.side, LIME), d = this.decal(p.pos, 150, 0.26, [[G.hoop, light(c, 0, 2.8)], [G.hoop, light(0xf6ffd0, 0, 2.6)], [G.pond, light(c, 0, 1.4)]]);
     return { live: true, draw: (now, real) => {
-      const h = this.a.heroes[p.hero], u = bodyOf(this.a, h), t = now - p.at, on = u && active(this.a, p) ? 1 - S(HIVE.sec - 0.4, HIVE.sec, t) : 0; if (u) d.move(u.pos); for (let i = 0; i < 2; i++) { const e = C01((t - i * 0.16) / 0.7), beat = fr(now * 0.8 + i * 0.5); d.on(i, t < i * 0.16 ? 0 : e < 1 ? (1 - e) ** 1.2 : 0.35 * on * (1 - beat), e < 1 ? 0.1 + 1.2 * (1 - (1 - e) ** 2.2) : 0.12 + 0.4 * beat); } d.on(2, t < 0 ? 0 : 0.7 * Math.exp(-t * 3) + 0.25 * on, 0.45); if (!on || !u) return; const ax = u.pos.x * U, az = u.pos.y * U, ay = this.y(u.pos.x, u.pos.y);
+      const h = this.a.heroes[p.hero], u = bodyOf(this.a, h), t = now - p.at, on = u && active(this.a, p) ? 1 - S(p.until - p.at - 0.4, p.until - p.at, t) : 0; if (u) d.move(u.pos); for (let i = 0; i < 2; i++) { const e = C01((t - i * 0.16) / 0.7), beat = fr(now * 0.8 + i * 0.5); d.on(i, t < i * 0.16 ? 0 : e < 1 ? (1 - e) ** 1.2 : 0.35 * on * (1 - beat), e < 1 ? 0.1 + 1.2 * (1 - (1 - e) ** 2.2) : 0.12 + 0.4 * beat); } d.on(2, t < 0 ? 0 : 0.7 * Math.exp(-t * 3) + 0.25 * on, 0.45); if (!on || !u) return; const ax = u.pos.x * U, az = u.pos.y * U, ay = this.y(u.pos.x, u.pos.y);
       for (let i = 0; i < 9; i++) { const v = fr(real * 1.1 + i / 9), w = i * 2.4 + real * 2; this.seg(ax + Math.cos(w) * 3.2, ay + 1 + 9 * v, az + Math.sin(w) * 3.2, ax + Math.cos(w + 0.5) * 3.2, ay + 3 + 9 * v, az + Math.sin(w + 0.5) * 3.2, 0.8 * (1 - v), i % 2 ? c : 0xf4ffc8); }
       for (const v of pupsOf(this.a, h)) { if (!seen(this.a, 'player', v)) continue; const x = v.pos.x * U, z = v.pos.y * U, y = this.y(v.pos.x, v.pos.y), r = v.radius * U * 2.2; for (let i = 0; i < 6; i++) { const w = i * TAU / 6 + real * 4; this.seg(x + Math.cos(w) * r, y + 1.2, z + Math.sin(w) * r, x + Math.cos(w + 0.7) * r, y + 1.4, z + Math.sin(w + 0.7) * r, 0.8, c); } if (t < 0.7 && d2(v.pos, u.pos) < 500 ** 2) this.bolt(ax, ay + 7, az, x, y + 2, z, Math.floor(now * 18) + v.uid, 0.7 * (1 - t / 0.7), c, 1.2); }
     }, dispose: () => d.dispose() };

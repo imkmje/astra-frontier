@@ -9,12 +9,13 @@ import type { HeroKey } from './heroes';
 import { CAMPS, CORE_POS, MAP, MAP_H, MAP_W, dirOf, laneY, type MapId, type TowerDef } from './map';
 import { RULES } from './modes';
 import type { BoonId } from './boons';
+import { pointsOf } from './grade';
 import { atFountain, bodyOf, d2, dist, give, inReach, kindOf, killsOf, living, other, refreshHero, say, seen, towersOf, xpNeed, type ArenaState, type HeroSt } from './rules';
 
 export type GateKind = 'hunt' | 'siege' | 'giant' | 'hold' | 'zone' | 'chief' | 'last';
 /** 관문 하나의 구성. 씨앗으로 뽑아 저장에 그대로 적는다 */
 export interface GatePlan { kind: GateKind; map: MapId; foes: HeroKey[]; seed: number; /** 점령할 길, 적장의 번호(0~2) */ pick: number }
-export interface Kit { items: string[]; gold: number }
+export interface Kit { items: string[]; gold: number; /** 강화한 스킬의 차례: 다음 관문에서도 같은 차례로 강화된다 */ ups?: number[] }
 /** 관문을 여는 데 드는 것 */
 export interface GateStart { /** 이어 가는 도전의 이름표 */ run: string; n: number; tries: number; plan: GatePlan; boons: BoonId[]; /** 우리 셋이 앞 관문에서 가져온 것 */ kit: Kit[] }
 
@@ -84,7 +85,7 @@ export function openGate(a: ArenaState, s: GateStart): void {
   a.camps.forEach((c, n) => { if (CAMPS[n].kind === 'giant') c.at = plan.kind === 'giant' ? GIANT.first : Infinity; });
   for (const h of a.heroes) {
     while (h.level < R.level) give(a, h, xpNeed(h.level) / RULES.gate.xp, 0);
-    if (h.side === 'player') { const k = s.kit[h.id]; h.items = [...(k?.items ?? [])]; h.gold = (k?.gold ?? 0) + R.purse; h.gear = gearOf(h.items); }
+    if (h.side === 'player') { const k = s.kit[h.id]; h.items = [...(k?.items ?? [])]; h.gold = (k?.gold ?? 0) + R.purse; h.gear = gearOf(h.items); h.picks = (k?.ups ?? []).slice(0, pointsOf(h.level)); }
     else { h.gold = R.worth; h.edge = { hp: R.hp * T.hp * (h.id === g.chief ? CHIEF.hp : 1), dmg: R.dmg * T.dmg * (h.id === g.chief ? CHIEF.dmg : 1) }; }
     refreshHero(a, h); const u = bodyOf(a, h); if (u) u.hp = u.stats.maxHp;
   }
@@ -92,7 +93,7 @@ export function openGate(a: ArenaState, s: GateStart): void {
 }
 
 /** 우리 셋이 다음 관문으로 가져갈 것 */
-export const kitOf = (a: ArenaState): Kit[] => a.heroes.filter((h) => h.side === 'player').map((h) => ({ items: [...h.items], gold: Math.round(h.gold) }));
+export const kitOf = (a: ArenaState): Kit[] => a.heroes.filter((h) => h.side === 'player').map((h) => ({ items: [...h.items], gold: Math.round(h.gold), ups: [...h.picks] }));
 
 /** 다음 병사가 나오기까지 */
 export const waveGap = (a: ArenaState, std: number): number => (a.gate!.kind === 'hold' ? HOLD.every : std);
