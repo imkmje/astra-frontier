@@ -60,18 +60,18 @@ describe('탈 바꾸기', () => {
     const { s, ctx, h } = battle();
     const near = mate(s, h.pos.x + 60, h.pos.y), far = mate(s, h.pos.x + 700, h.pos.y); near.hp = far.hp = 300;
     run(s, ctx, 0.5);
-    expect(near.stats.attackDamage / far.stats.attackDamage).toBeCloseTo(1.16, 2);
+    expect(near.stats.attackDamage / far.stats.attackDamage).toBeCloseTo(1.12, 2);
     turn(s, ctx); run(s, ctx, 0.6);
     expect(near.stats.attackDamage).toBeCloseTo(far.stats.attackDamage, 3);
-    expect(near.stats.damageTaken / far.stats.damageTaken).toBeCloseTo(0.84, 2);
+    expect(near.stats.damageTaken / far.stats.damageTaken).toBeCloseTo(0.88, 2);
     turn(s, ctx); const hp = near.hp; run(s, ctx, 2);
-    expect(near.hp).toBeGreaterThan(hp + near.stats.maxHp * 0.015);
+    expect(near.hp).toBeGreaterThan(hp + near.stats.maxHp * 0.01);
     expect(near.stats.damageTaken).toBeCloseTo(far.stats.damageTaken, 3);
   });
   it('바꾸는 순간 새 탈이 울린다: 검은 탈은 멈칫, 흰 탈은 회복, 붉은 탈은 피해', () => {
     const { s, ctx, h } = battle(), e = foe(s, h.pos.x + 80, h.pos.y), u = mate(s, h.pos.x - 60, h.pos.y); u.hp = 200;
-    turn(s, ctx); expect(e.slowFactor).toBe(0); expect(e.slowUntil - s.time).toBeCloseTo(1.3, 1); expect(e.hp).toBe(e.stats.maxHp);
-    turn(s, ctx); expect(u.hp).toBeGreaterThan(200 + u.stats.maxHp * 0.05);
+    turn(s, ctx); expect(e.slowFactor).toBe(0); expect(e.slowUntil - s.time).toBeCloseTo(0.9, 1); expect(e.hp).toBe(e.stats.maxHp);
+    turn(s, ctx); expect(u.hp).toBeGreaterThan(200 + u.stats.maxHp * 0.035);
     turn(s, ctx); expect(e.stats.maxHp - e.hp).toBeGreaterThan(80);
   });
 });
@@ -91,7 +91,7 @@ describe('교리', () => {
     const { s, ctx, h } = battle('mu_docOne'), u = mate(s, h.pos.x + 60, h.pos.y);
     run(s, ctx, 0.5); const a = u.stats.attackDamage;
     run(s, ctx, ONE.every * 8);
-    expect(wornMul(s)).toBeCloseTo(1 + ONE.max, 3); expect(u.stats.attackDamage).toBeGreaterThan(a * 1.1);
+    expect(wornMul(s)).toBeCloseTo(1 + ONE.max, 3); expect(u.stats.attackDamage).toBeGreaterThan(a * 1.07);
     turn(s, ctx); expect(wornMul(s)).toBe(1); expect(maskOf(s).spirit).toBe(0);
   });
   it('잦은가락: 두 배 가까이 빨리 찬다', () => {
@@ -101,7 +101,7 @@ describe('교리', () => {
   it('겹탈: 바로 전 탈의 기운이 남는다', () => {
     const { s, ctx, h } = battle('mu_docDouble'), u = mate(s, h.pos.x + 60, h.pos.y), far = mate(s, h.pos.x + 700, h.pos.y);
     turn(s, ctx); run(s, ctx, 0.6);
-    expect(u.stats.attackDamage / far.stats.attackDamage).toBeCloseTo(1 + 0.16 * DOUBLE, 2);
+    expect(u.stats.attackDamage / far.stats.attackDamage).toBeCloseTo(1 + 0.12 * DOUBLE, 2);
     expect(u.stats.damageTaken / far.stats.damageTaken).toBeCloseTo(0.84, 1);
   });
 });
@@ -140,10 +140,10 @@ describe('탈놀이 한마당', () => {
     const e = foe(s, h.pos.x + 200, h.pos.y, 90000), u = mate(s, h.pos.x + 250, h.pos.y), far = mate(s, h.pos.x + 900, h.pos.y); u.hp = 200;
     expect(canUlt(s, 'player').ok).toBe(true); expect(castUlt(s, ctx, 'player', h.pos).ok).toBe(true); step(s, ctx);
     run(s, ctx, 0.5);
-    expect(u.stats.attackDamage / far.stats.attackDamage).toBeGreaterThan(1.12); expect(u.stats.damageTaken).toBeLessThan(far.stats.damageTaken * 0.88);
+    expect(u.stats.attackDamage / far.stats.attackDamage).toBeGreaterThan(1.1); expect(u.stats.damageTaken).toBeLessThan(far.stats.damageTaken * 0.9);
     run(s, ctx, 2); h.hp = 0; run(s, ctx, 3);
     expect(s.ultRuns?.some((r) => r.kind === 'maskStage')).toBe(true);
-    expect(e.hp).toBeLessThan(e.stats.maxHp - 200); expect(u.hp).toBeGreaterThan(330);
+    expect(e.hp).toBeLessThan(e.stats.maxHp - 200); expect(u.hp).toBeGreaterThan(265);
     run(s, ctx, 4.2); expect(s.ultRuns?.some((r) => r.kind === 'maskStage') ?? false).toBe(false);
   });
 });

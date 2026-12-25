@@ -27,7 +27,7 @@ const BY_SKILL: Record<string, SkillLook> = {
   brn_furnace: 'flame', brn_deputyFurnace: 'flame',
   ast_repair: 'tech',
   lc_coal: 'flame', lc_deputyCoal: 'flame', brn_deputyStomp: 'flame', // 불붙은 석탄, 굴착 폭약
-  zrk_stomp: 'quake', zrk_deputyStomp: 'quake', odr_quake: 'quake', odr_deputyQuake: 'quake', brn_stomp: 'quake',
+  zrk_stomp: 'quake', zrk_deputyStomp: 'quake', odr_quake: 'quake', odr_deputyQuake: 'quake', brn_stomp: 'quake', tr_tremor: 'quake',
 };
 
 let prefix: Map<string, string> | null = null;

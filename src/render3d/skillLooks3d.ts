@@ -378,6 +378,53 @@ function strafeBeam(e: ActiveEffectState, ground: Ground): Show {
   };
 }
 
+/** 5.116 크쉬르의 땅 가르기: 땅에 틈이 벌어지며 뻗고, 양옆으로 바위가 솟고, 맨 앞을 땅속 짐승의 등가시가 가르며 달린다 */
+export function rendShow(e: ActiveEffectState, ground: Ground): Show {
+  const { L, W, root, dur } = beamFrame(e, ground);
+  const c = Math.cos(e.dir), s = Math.sin(e.dir), y0 = root.position.y, X = e.pos.x * K, Z = e.pos.y * K;
+  const at = (x: number, z: number) => ground(X + c * x - s * z, Z + s * x + c * z) - y0;
+  const Q = 40, pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= Q; j++) {
+    const x = (j / Q) * L, mid = (hash(j) - 0.5) * W * 0.22, w = W * (0.1 + 0.09 * hash(j + 7)) * Math.min(1, (Q - j) / 5 + 0.1);
+    for (const z of [mid - w, mid + w]) pos.push(x, at(x, z) + 0.07, z);
+    if (j < Q) idx.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 2, j * 2 + 1, j * 2 + 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  const pit = new THREE.MeshBasicMaterial({ color: 0x140a0a, transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const crack = new THREE.Mesh(g, pit); crack.userData.ownGeo = true; crack.frustumCulled = false; crack.renderOrder = 2; root.add(crack);
+  const N = 54, rockMat = new THREE.MeshStandardMaterial({ color: 0x5b4a45, roughness: 0.95, flatShading: true });
+  const rocks = new THREE.InstancedMesh(G().rock, rockMat, N); rocks.castShadow = true; rocks.frustumCulled = false; root.add(rocks);
+  const F = 7, finMat = new THREE.MeshStandardMaterial({ color: 0x6d1420, roughness: 0.45, flatShading: true, emissive: new THREE.Color(0x4a0a10), emissiveIntensity: 0.5 });
+  const fins = Array.from({ length: F }, () => { const m = new THREE.Mesh(G().spike, finMat); m.castShadow = true; root.add(m); return m; });
+  const dust = sprites(16, new THREE.Color(0x8d7f78), root, true);
+  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3(), run = 0.55;
+  return {
+    root, tail: 1.7,
+    tick(live, after, t) {
+      const el = live ? live.elapsed : dur + after, head = clamp01(el / run) * L, out = clamp01((el - 1.5) / 0.6);
+      g.setDrawRange(0, Math.floor((head / L) * Q) * 6); pit.opacity = 0.9 * (1 - out);
+      for (let i = 0; i < N; i++) {
+        const x = ((i + 0.5) / N) * L, side = i % 2 ? 1 : -1, z = side * W * (0.2 + 0.26 * hash(i)), a = el - (x / L) * run, k = clamp01(a / 0.16), size = (0.35 + 0.5 * hash(i + 4)) * Math.min(1, W / 6);
+        // 솟을 때 튀어 올랐다가 기울어 박히고, 끝에 가라앉는다
+        const hop = a > 0 && a < 0.45 ? Math.sin((a / 0.45) * Math.PI) * (0.5 + hash(i + 8)) : 0;
+        p.set(x, at(x, z) + hop + size * 0.35 * k - out * size * 1.6, z);
+        m4.compose(p, q.setFromEuler(eu.set(side * (0.5 + hash(i + 2)) * k, hash(i + 3) * 6, hop * 0.6)), sc.set(size * 0.8, size * 1.5, size).multiplyScalar(Math.max(0.001, a <= 0 ? 0 : k))); rocks.setMatrixAt(i, m4);
+      }
+      rocks.instanceMatrix.needsUpdate = true;
+      const dive = clamp01((el - run) / 0.28);
+      fins.forEach((m, i) => {
+        const x = head + dive * 2 - i * 0.85, tall = [1.5, 2.5, 3.1, 2.8, 2.2, 1.6, 1][i];
+        m.visible = x > 0 && dive < 1; m.scale.set(0.42, tall, 0.26);
+        m.position.set(x, at(Math.min(x, L), 0) - 0.3 - dive * tall * 1.3 + Math.sin(t * 22 + i) * 0.12, Math.sin(x * 0.9) * W * 0.06); m.rotation.z = 0.55;
+      });
+      dust.forEach((d, i) => {
+        const x = ((i + 0.5) / 16) * L, a = clamp01((el - (x / L) * run) / 0.9), z = (hash(i) - 0.5) * W * 0.6;
+        d.position.set(x, at(x, z) + 0.5 + a * 2.2, z); d.scale.setScalar(1 + a * 2.6); op(d, a <= 0 || a >= 1 ? 0 : 0.42 * (1 - a));
+      });
+    },
+  };
+}
+
 export function lookBeam(e: ActiveEffectState, ground: Ground, look: SkillLook | undefined): Show | null {
   switch (look) {
     case 'flame': return flameBeam(e, ground);
@@ -910,19 +957,26 @@ function electricZone(root: THREE.Group, R: number, col: THREE.Color): ZoneParts
 }
 
 function mineZone(root: THREE.Group, R: number): ZoneParts {
-  const mat = metalMat(0x4a4640);
-  const mines: THREE.Mesh[] = [], lights: THREE.Sprite[] = [];
-  for (let i = 0; i < 11; i++) {
-    const a = hash(i) * Math.PI * 2, r = R * (0.15 + 0.8 * Math.sqrt(hash(i + 3)));
-    const m = new THREE.Mesh(G().mine, mat); m.position.set(Math.cos(a) * r, 0.1, Math.sin(a) * r); m.scale.setScalar(1.3); root.add(m); mines.push(m);
-    const l = new THREE.Sprite(spriteMat(new THREE.Color(0xff3a2a))); l.position.set(m.position.x, 0.45, m.position.z); root.add(l); lights.push(l);
+  // 5.116 땅의 높낮이를 따라 얹는다 (평평하다고 보고 놓아 대부분 묻혀 있었다). 넓은 몸통 위에 눌리는 뚜껑과 붉은 등
+  const mat = metalMat(0x59624a), capMat = metalMat(0x23262a), lie = root.userData.lie as Lie | undefined;
+  const mines: THREE.Group[] = [], lights: THREE.Sprite[] = [], seat: number[] = [], N = 13;
+  for (let i = 0; i < N; i++) {
+    const a = i * 2.39996 + hash(i) * 0.6, r = R * 0.9 * Math.sqrt((i + 0.5) / N), x = Math.cos(a) * r, z = Math.sin(a) * r, y = lie?.(x, z) ?? 0;
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = hash(i + 2) * 6;
+    const body = new THREE.Mesh(G().mine, mat); body.scale.set(1.7, 1.5, 1.7); body.position.y = 0.14; body.castShadow = true;
+    const cap = new THREE.Mesh(G().mine, capMat); cap.scale.set(0.85, 1, 0.85); cap.position.y = 0.36; g.add(body, cap);
+    for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(G().box, capMat), w = (k / 4) * Math.PI * 2; f.scale.set(0.5, 0.12, 0.2); f.position.set(Math.cos(w) * 1, 0.1, Math.sin(w) * 1); f.rotation.y = -w; g.add(f); }
+    root.add(g); mines.push(g); seat.push(y);
+    const l = new THREE.Sprite(spriteMat(new THREE.Color(0xff3a2a))); l.position.set(x, y + 0.6, z); root.add(l); lights.push(l);
   }
   return {
     tick(el, fade, t) {
-      const sink = clamp01(el / 0.35);
-      mines.forEach((m) => { m.scale.set(1.3, 1.3 * sink, 1.3); });
-      mat.opacity = fade < 0.25 ? fade * 4 : 1;
-      lights.forEach((l, i) => { l.scale.setScalar(0.9); op(l, Math.sin(t * 6 + i * 1.7) > 0.3 ? 0.9 * fade : 0.1 * fade); });
+      mines.forEach((m, i) => {
+        // 하나씩 떨어져 박힌다
+        const k = clamp01((el - hash(i) * 0.35) / 0.28); m.visible = k > 0; m.position.y = seat[i] + (1 - k * k) * 5;
+      });
+      mat.opacity = capMat.opacity = fade < 0.25 ? fade * 4 : 1;
+      lights.forEach((l, i) => { l.scale.setScalar(0.9); op(l, el < 0.7 ? 0 : Math.sin(t * 6 + i * 1.7) > 0.3 ? 0.9 * fade : 0.1 * fade); });
     },
   };
 }
@@ -1180,6 +1234,36 @@ export function coalZone(e: ActiveEffectState, ground: Ground): Show {
   }, 0.1);
 }
 
+/** 5.116 포자 구름(에반·셀린·베스파):  가운데에서 튀어 나간 포자 주머니가 부풀었다 터지며 누런 구름을 뿜고, 구름이 땅에 낮게 깔려 천천히 돈다 */
+export function sporeCloudZone(e: ActiveEffectState, ground: Ground): Show {
+  return zoneFrame(e, ground, (root, R) => {
+    const lie = root.userData.lie as Lie | undefined, N = 36, C = 60, col = colorOf(e).lerp(new THREE.Color(0x5e564a), 0.4), shade = (k: number) => col.clone().multiplyScalar(k);
+    const podMat = new THREE.MeshStandardMaterial({ color: shade(0.5).lerp(new THREE.Color(0x3a3a30), 0.35), roughness: 0.85, emissive: shade(0.8), emissiveIntensity: 0.08 }), lipMat = new THREE.MeshStandardMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.15), roughness: 0.6, emissive: col.clone(), emissiveIntensity: 0.5 });
+    const pods = new THREE.InstancedMesh(S().ball, podMat, N), lips = new THREE.InstancedMesh(S().ball, lipMat, N); pods.castShadow = true;
+    for (const m of [pods, lips]) { m.frustumCulled = false; root.add(m); }
+    const cloud = sprites(C, shade(0.95), root, true), dark = sprites(14, shade(0.5), root, true), motes = sprites(22, col.clone().lerp(new THREE.Color(0xffffff), 0.4), root);
+    const at = Array.from({ length: N }, (_, i): [number, number, number] => { const g = Math.floor(i / 4), b = i % 4, a = g * 2.39996 + hash(g) * 0.8, r = R * 0.8 * Math.sqrt((g + 0.4) / (N / 4)), w = b * 2.1 + g, d = b ? 0.75 : 0, x = Math.cos(a) * r + Math.cos(w) * d, z = Math.sin(a) * r + Math.sin(w) * d; return [x, lie?.(x, z) ?? 0, z]; });
+    const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+    return {
+      tick(el, fade, t) {
+        const live = clamp01(fade * 3), grow = easeOut(clamp01(el / 0.7));
+        for (let i = 0; i < N; i++) {
+          const [x, y, z] = at[i], k = clamp01((el - hash(i + 2) * 0.1) / 0.3), beat = (t * (0.45 + 0.25 * hash(i)) + hash(i + 6)) % 1, swell = beat < 0.75 ? 0.75 + beat * 0.5 : 1.13 - (beat - 0.75) * 1.5, w = (i % 4 ? 0.28 + 0.2 * hash(i + 4) : 0.72) * (0.35 + 0.65 * k) * live;
+          p.set(x * k, y + Math.sin(k * Math.PI) * 2.4 + w * 0.5, z * k); m4.compose(p, q, sc.set(w * swell, w * swell * 0.95, w * swell).addScalar(0.001)); pods.setMatrixAt(i, m4);
+          p.y += w * swell * 0.82; m4.compose(p, q, sc.set(w * 0.42 * (beat > 0.75 ? 1.5 : 1), w * 0.2, w * 0.42 * (beat > 0.75 ? 1.5 : 1)).addScalar(0.001)); lips.setMatrixAt(i, m4);
+        }
+        pods.instanceMatrix.needsUpdate = lips.instanceMatrix.needsUpdate = true;
+        cloud.forEach((s, i) => {
+          const a = i * 2.39996 + t * (0.1 + 0.1 * hash(i)), r = R * 0.84 * Math.sqrt((i + 0.5) / C) * grow, x = Math.cos(a) * r, z = Math.sin(a) * r;
+          s.position.set(x, (lie?.(x, z) ?? 0) + 0.7 + 0.7 * hash(i + 4) + 0.2 * Math.sin(t + i), z); s.scale.setScalar(R * (0.3 + 0.14 * hash(i + 6)) * (0.5 + 0.5 * grow)); op(s, 0.4 * grow * live);
+        });
+        dark.forEach((s, i) => { const a = i * 2.39996 - t * 0.14, r = R * 0.7 * Math.sqrt(hash(i + 1)) * grow; s.position.set(Math.cos(a) * r, 0.6 + 0.4 * hash(i), Math.sin(a) * r); s.scale.setScalar(R * 0.3); op(s, 0.2 * grow * live); });
+        motes.forEach((s, i) => { const u = (t * (0.35 + hash(i) * 0.25) + hash(i + 3)) % 1, [x, y, z] = at[i % N]; s.position.set(x + Math.sin(u * 5 + i) * 0.4, y + 0.7 + u * 3, z); s.scale.setScalar(0.26); op(s, Math.sin(u * Math.PI) * 0.85 * live * grow); });
+      },
+    };
+  }, 0.1);
+}
+
 /** 5.115 로코의 기적: 가운데에서 바깥으로 차례차례 흰 증기가 세차게 뿜어 오르고, 소리 고리 셋이 퍼진다 */
 function whistlePulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
   const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z);
@@ -1276,6 +1360,46 @@ function tentaclePulse(e: ActiveEffectState, ground: Ground, radius: number): Sh
   };
 }
 
+/** 5.116 실라의 거미줄: 펼쳐진 그물이 위에서 내려앉아 땅의 굴곡을 따라 들러붙고, 묶는 시간이 끝나면 가운데부터 삭아 사라진다 */
+function webPulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, lie = lieOf(ground, X, Z), hold = (e.effect as { seconds?: number }).seconds ?? 2, end = 0.35 + hold + 0.5;
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.05, Z);
+  const SP = 14, RG = 8, xs: number[] = [], zs: number[] = [], ups: number[] = [], idx: number[] = [];
+  const thread = (a: [number, number], b: [number, number], w: number, sag: number, seg: number) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = (-dz / l) * w, nz = (dx / l) * w, c = Math.hypot((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) || 1;
+    for (let i = 0; i <= seg; i++) {
+      // 가로줄은 가운데 쪽으로 처지고, 단면은 지붕꼴이라 빛을 받아 도드라진다
+      const q = i / seg, s = Math.sin(q * Math.PI) * sag, x = a[0] + dx * q - ((a[0] + b[0]) / 2 / c) * s, z = a[1] + dz * q - ((a[1] + b[1]) / 2 / c) * s, n = xs.length;
+      xs.push(x - nx, x, x + nx); zs.push(z - nz, z, z + nz); ups.push(0.02, 0.02 + w * 1.5, 0.02);
+      if (i < seg) for (const k of [0, 1]) idx.push(n + k, n + k + 1, n + k + 3, n + k + 3, n + k + 1, n + k + 4);
+    }
+  };
+  const ang = Array.from({ length: SP }, (_, i) => ((i + (hash(i) - 0.5) * 0.35) / SP) * Math.PI * 2);
+  const dot = (i: number, r: number): [number, number] => [Math.cos(ang[i % SP]) * r, Math.sin(ang[i % SP]) * r];
+  for (let i = 0; i < SP; i++) thread([0, 0], dot(i, R * (0.96 + 0.06 * hash(i + 3))), 0.11, 0, 12);
+  for (let j = 1; j <= RG; j++) for (let i = 0; i < SP; i++) thread(dot(i, R * 0.92 * ((j - 0.1 + i / SP / 3) / RG) ** 1.1), dot(i + 1, R * 0.92 * ((j - 0.1 + ((i + 1) % SP) / SP / 3) / RG) ** 1.1), 0.065, R * 0.022, 5);
+  const N = xs.length, pos = new Float32Array(N * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
+  const land = xs.map((x, i) => lie(x, zs[i]) + ups[i]), set = (drop: number, open: number) => { for (let i = 0; i < N; i++) { const r = Math.hypot(xs[i], zs[i]) / R; pos[i * 3] = xs[i] * open; pos[i * 3 + 1] = land[i] + drop * (1 - 0.35 * r * r); pos[i * 3 + 2] = zs[i] * open; } g.attributes.position.needsUpdate = true; };
+  set(0, 1); g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf6f2ff, emissive: new THREE.Color(0xb9a8e8), emissiveIntensity: 0.35, roughness: 0.3, side: THREE.DoubleSide, transparent: true });
+  const web = new THREE.Mesh(g, mat); web.userData.ownGeo = true; web.castShadow = true; web.frustumCulled = false; root.add(web);
+  // 그물에 붙어 반짝이는 이슬
+  const dew = sprites(16, new THREE.Color(0xd9ccff), root);
+  let age = 0, last = -1, laid = false;
+  return {
+    root, tail: end + 0.1,
+    tick(live, after, t) {
+      void live; void after;
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      const k = clamp01(age / 0.32), off = clamp01((age - end + 0.5) / 0.5);
+      if (!laid) { set(7 * (1 - k * k), 0.35 + 0.65 * easeOut(k)); laid = k >= 1; }
+      mat.opacity = Math.min(1, k * 3) * (1 - off);
+      dew.forEach((d, i) => { const n = Math.floor(hash(i) * (N - 3)); d.position.set(xs[n], land[n] + 0.1, zs[n]); d.scale.setScalar(0.5); op(d, laid ? Math.max(0, Math.sin(t * 4 + i * 2)) * 0.8 * (1 - off) : 0); });
+    },
+  };
+}
+
 export function lookZone(e: ActiveEffectState, ground: Ground, look: SkillLook | undefined): Show | null {
   switch (look) {
     case 'tech': return e.sourceSkillId === 'mrg_minefield' ? zoneFrame(e, ground, (r, R) => mineZone(r, R), 0.08) : zoneFrame(e, ground, electricZone);
@@ -1294,6 +1418,7 @@ export function lookZone(e: ActiveEffectState, ground: Ground, look: SkillLook |
 export function lookPulse(e: ActiveEffectState, ground: Ground, radius: number, look: SkillLook | undefined): Show {
   if (!look) return pulseShow(e, ground, radius);
   if (/^urs_(drag|coil|deputyCoil)$/.test(e.sourceSkillId ?? '')) return tentaclePulse(e, ground, radius);
+  if (e.effect.kind === 'web') return webPulse(e, ground, radius);
   if (e.sourceSkillId === 'lc_whistle') return whistlePulse(e, ground, radius);
   const R = radius * K, col = colorOf(e), X = e.pos.x * K, Z = e.pos.y * K, kind = e.effect.kind, good = kind === 'buff' || kind === 'heal' || kind === 'ward' || kind === 'equalize' || kind === 'forgeShare' || kind === 'layerSwap' || kind === 'refuge';
   const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z); root.userData.lie = lieOf(ground, X, Z);
