@@ -407,6 +407,143 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M18 32V16M34 26V10M18 16l16-6" />
     <path d="M38 34a10 10 0 0 1-18 6" {...DASH} />
   </>),
+  // 5.110 누비: 씨앗 소포 · 순풍 · 재채기 가루
+  nb_pod: (<>
+    <path d="M12 22h24v18H12Z" {...F} />
+    <path d="M12 22h24v18H12ZM12 29h24M24 22v18M24 22V12M24 12c-4-6-10-4-10 0M24 12c4-6 10-4 10 0" />
+  </>),
+  nb_wind: (<>
+    <path d="M6 18h24c8 0 8-10 1-10-4 0-5 4-3 6" />
+    <path d="M6 26h32c7 0 6 10 0 10-3 0-4-3-3-5M6 34h16c5 0 5 7 0 7" />
+  </>),
+  nb_sneeze: (<>
+    <circle cx="24" cy="24" r="6" {...F} />
+    <path d="M24 6v8M24 34v8M6 24h8M34 24h8M11 11l6 6M31 31l6 6M37 11l-6 6M17 31l-6 6" />
+  </>),
+  // 5.109 이바르: 고드름 · 하얀 밤 · 뜨거운 찻주전자
+  iv_icicle: (<>
+    <path d="M10 8h28l-5 6-4 26-5-18-4 10-4-18Z" {...F} />
+    <path d="M10 8h28l-5 6-4 26-5-18-4 10-4-18Z" />
+  </>),
+  iv_white: (<>
+    <path d="M8 26c0-8 8-12 14-8 4-6 16-3 16 5 5 2 4 9-1 9H14c-4 0-6-3-6-6Z" {...F} />
+    <path d="M8 26c0-8 8-12 14-8 4-6 16-3 16 5 5 2 4 9-1 9H14c-4 0-6-3-6-6ZM10 40h12M28 40h10" />
+  </>),
+  iv_kettle: (<>
+    <path d="M12 22h20c4 4 4 14 0 18H14c-4-4-5-12-2-18Z" {...F} />
+    <path d="M12 22h20c4 4 4 14 0 18H14c-4-4-5-12-2-18ZM34 28l8-6M14 22c0-8 16-8 16 0M19 10c0-3 3-3 3-6M27 10c0-3 3-3 3-6" />
+  </>),
+  // 5.108 비아토르: 지팡이 내리치기 · 샘물 · 앞장서는 빛
+  wa_staff: (<>
+    <circle cx="24" cy="12" r="8" {...F} />
+    <path d="M24 20v22M20 38l4 5 4-5M8 42l6-4M40 42l-6-4" /><circle cx="24" cy="12" r="8" /><circle cx="24" cy="12" r="2.5" />
+  </>),
+  wa_spring: (<>
+    <ellipse cx="24" cy="36" rx="18" ry="7" {...F} />
+    <ellipse cx="24" cy="36" rx="18" ry="7" /><path d="M24 34V12M24 14c-6 0-9 5-9 11M24 14c6 0 9 5 9 11" />
+  </>),
+  wa_light: (<>
+    <path d="M16 18h16v16H16Z" {...F} />
+    <path d="M16 18h16v16H16ZM14 18l10-8 10 8M24 10V6M20 38h8M8 20l-4-2M8 32l-4 2M40 20l4-2M40 32l4 2" />
+  </>),
+  // 5.107 하겐: 구령(확성기) · 집중 사격(한 점에 모이는 총알) · 응급 처치(구급낭)
+  hg_order: (<>
+    <path d="M8 20h8l16-10v28L16 28H8Z" {...F} />
+    <path d="M8 20h8l16-10v28L16 28H8ZM14 28l3 11h5l-3-10M37 18c3 3 3 9 0 12M41 13c6 6 6 16 0 22" />
+  </>),
+  hg_volley: (<>
+    <circle cx="24" cy="24" r="5" {...F} />
+    <path d="M24 5v10M24 33v10M5 24h10M33 24h10M10 10l7 7M31 31l7 7M38 10l-7 7M17 31l-7 7" /><circle cx="24" cy="24" r="5" />
+  </>),
+  hg_kit: (<>
+    <path d="M7 16h34v24H7Z" {...F} />
+    <path d="M7 16h34v24H7ZM17 16v-6h14v6M24 21v14M17 28h14" />
+  </>),
+  // 5.106 나디르: 짓누르기(내려오는 추) · 한데 모으기(안으로 모이는 화살) · 가벼운 몸(떠오르는 사람 꼴)
+  nd_press: (<>
+    <path d="M14 14h20l4 10-14 14L10 24Z" {...F} />
+    <path d="M14 14h20l4 10-14 14L10 24ZM24 4v10M10 43h28M24 38v5" />
+  </>),
+  nd_gather: (<>
+    <circle cx="24" cy="24" r="6" {...F} />
+    <path d="M24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM6 6l9 9M15 8v7H8M42 6l-9 9M33 8v7h7M6 42l9-9M8 33h7v7M42 42l-9-9M40 33h-7v7" />
+  </>),
+  nd_float: (<>
+    <path d="M24 10l10 14H14Z" {...F} />
+    <path d="M24 10l10 14H14ZM24 24v12M12 36v6M24 40v4M36 36v6M12 28v3M36 28v3" />
+  </>),
+  // 5.105 메리디아: 한낮(내리쬐는 해) · 태엽 감기(도는 화살과 바늘) · 차양(해를 가린 천막)
+  md_flare: (<>
+    <circle cx="24" cy="24" r="9" {...F} />
+    <path d="M24 15a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM24 5v5M24 38v5M5 24h5M38 24h5M11 11l3 3M34 34l3 3M37 11l-3 3M14 34l-3 3" />
+  </>),
+  md_wind: (<>
+    <circle cx="24" cy="24" r="14" {...F} />
+    <path d="M38 24a14 14 0 1 1-5-10.700M33 5v9h-9M24 24V14M24 24l7 5" />
+  </>),
+  md_awning: (<>
+    <path d="M6 26 24 14l18 12Z" {...F} />
+    <path d="M6 26 24 14l18 12ZM10 26v14M38 26v14M17 26v5M24 26v5M31 26v5M24 4v4M13 8l2 3M35 8l-2 3" />
+  </>),
+  // 5.104 레테: 속삭임(초승달과 숨결) · 꿈 찢기(갈라진 달) · 단잠(이불 덮은 침대와 달)
+  lt_whisper: (<>
+    <path d="M27 8a13 13 0 1 0 12 18A11 11 0 0 1 27 8Z" {...F} />
+    <path d="M27 8a13 13 0 1 0 12 18A11 11 0 0 1 27 8ZM8 36h14M12 41h16M26 36h8" />
+  </>),
+  lt_tear: (<>
+    <circle cx="24" cy="24" r="15" {...F} />
+    <path d="M22 9a15 15 0 0 0-3 29l4-8-5-6 6-5-4-4ZM28 9a15 15 0 0 1 0 30l3-9-5-6 5-6-4-4Z" />
+  </>),
+  lt_rest: (<>
+    <path d="M7 38V27h34v11M7 32h34" {...F} />
+    <path d="M7 40V24M41 40V29H7M7 34h34M12 28c0-4 8-4 8 0M34 7a7 7 0 1 0 6 10 6 6 0 0 1-6-10Z" />
+  </>),
+  // 5.103 벨켄: 화산탄(산과 튀는 돌) · 압력 돋우기(화구 위로 솟는 화살) · 더운 김(화구 위 물결 김)
+  vn_bombs: (<>
+    <path d="M8 40L19 22h10l11 18Z" {...F} />
+    <path d="M8 40L19 22h10l11 18ZM21 18l-4-7M27 18l5-8M24 17V7" />
+    <circle cx="15" cy="8" r="2.6" {...SOLID} /><circle cx="34" cy="7" r="2.6" {...SOLID} />
+  </>),
+  vn_stoke: (<>
+    <path d="M10 40h28M15 40l4-8h10l4 8" {...F} />
+    <path d="M10 40h28M15 40l4-8h10l4 8M24 28V9M17 16l7-7 7 7" />
+  </>),
+  vn_steam: (<>
+    <path d="M10 40h28M15 40l4-7h10l4 7" {...F} />
+    <path d="M10 40h28M15 40l4-7h10l4 7M17 28c-4-5 4-7 0-13M24 28c-4-6 4-9 0-17M31 28c-4-5 4-7 0-13" />
+  </>),
+  // 5.102 라엘: 별똥별(꼬리 달린 별) · 별빛 내리기(별 아래 빛줄기) · 별자리 옮기기(별 셋과 화살표)
+  rl_fall: (<>
+    <path d="M18 24l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" {...F} />
+    <path d="M18 24l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1ZM24 24L38 8M29 28L41 15" />
+  </>),
+  rl_shower: (<>
+    <path d="M24 6l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" {...SOLID} />
+    <path d="M12 26v12M20 31v11M28 31v11M36 26v12" />
+  </>),
+  rl_move: (<>
+    <path d="M10 34L20 12L30 34Z" {...F} />
+    <path d="M10 34L20 12L30 34Z" {...DASH} />
+    <circle cx="10" cy="34" r="3" {...SOLID} /><circle cx="20" cy="12" r="3" {...SOLID} /><circle cx="30" cy="34" r="3" {...SOLID} />
+    <path d="M32 20h9M37 15l5 5-5 5" />
+  </>),
+  // 5.101 리코: 밑장 빼기(밑에서 미끄러져 나오는 패) · 주사위 폭탄(심지 달린 주사위) · 판돈 걸기(과녁에 놓인 동전)
+  rk_slip: (<>
+    <path d="M12 10h16v22h-16Z" {...F} />
+    <path d="M12 10h16v22h-16ZM15 13h10" />
+    <path d="M22 34l4 6 14-9-10-17" {...SOLID} />
+  </>),
+  rk_dice: (<>
+    <path d="M24 14l13 7v14l-13 7-13-7V21Z" {...F} />
+    <path d="M24 14l13 7v14l-13 7-13-7V21ZM11 21l13 7 13-7M24 28v14" />
+    <path d="M24 14c0-5 4-7 8-6" {...SOLID} />
+  </>),
+  rk_wager: (<>
+    <circle cx="24" cy="24" r="8" {...F} />
+    <circle cx="24" cy="24" r="8" />
+    <path d="M24 20v8" {...SOLID} />
+    <circle cx="24" cy="24" r="16" {...DASH} />
+  </>),
   // 5.24 로코: 석탄 투척(불붙은 석탄 덩이와 불꽃) · 기적 소리(기적 고동과 퍼지는 소리 고리) · 비상 제동(제동 손잡이와 멈춤 막대)
   lc_coal: (<>
     <path d="M14 30l6-6 8 2 5 6-3 8H17Z" {...F} />
@@ -994,7 +1131,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', mta_deputyBrace: 'mech_marta', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
+  nb_deputyPod: 'nb_pod', iv_deputyKettle: 'iv_kettle', wa_deputySpring: 'wa_spring', hg_deputyOrder: 'hg_order', nd_deputyPress: 'nd_press', md_deputyFlare: 'md_flare', lt_deputyWhisper: 'lt_whisper', vn_deputyBombs: 'vn_bombs', rl_deputyFall: 'rl_fall', rk_deputyDice: 'rk_dice', ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

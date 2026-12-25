@@ -21,7 +21,9 @@ import type { UltVfx, VfxCtx } from './types';
 import { S } from '../terrain3d';
 import { Beams, Sprites, canvasTex, softDot, smooth, hash, disposeTex } from './kitB';
 import { Clock, Sparks } from './sparks';
-import { thinRing } from './fKit';
+import { thinRing, puffTex } from './fKit';
+import { Pool } from './skillProps';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const GOLD = new THREE.Color(0xffc85a);
 const GOLD_HOT = new THREE.Color(2.0, 1.5, 0.6);
@@ -29,8 +31,31 @@ const MOLTEN = new THREE.Color(0xff7a2a);
 const MOLTEN_HOT = new THREE.Color(2.2, 1.0, 0.35);
 const WHITE_HOT = new THREE.Color(2.2, 2.0, 1.6);
 const STEAM = new THREE.Color(0xdfe8f0);
+const BAR_HOT = new THREE.Color(3.4, 0.85, 0.16), BAR_COLD = new THREE.Color(0.42, 0.45, 0.52);
+const SOOT = new THREE.Color(0x4a3f3a), HAM = 4.6;
 const SHOW = 0.8;
 const MAX = 220;
+
+/** 별똥 망치: 모난 쇠머리(달궈진 때림면)에 굵은 자루. 때림면이 아래(y=0), 높이 약 2 */
+function hammerGeo(): THREE.BufferGeometry {
+  const paint = (q: THREE.BufferGeometry, hot: (y: number) => number): THREE.BufferGeometry => {
+    const o = q.index ? q.toNonIndexed() : q, p = o.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color(), cold = new THREE.Color(0x2b2624), red = new THREE.Color(3.2, 0.75, 0.12), white = new THREE.Color(5, 3, 1.1);
+    for (let i = 0; i < p.count; i++) { const h = hot(p.getY(i)); c.copy(cold).lerp(red, Math.min(1, h * 1.6)).lerp(white, Math.max(0, h * 2 - 1)); a.set([c.r, c.g, c.b], i * 3); }
+    o.deleteAttribute('uv'); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); return o;
+  };
+  const face = (y: number): number => Math.max(0, 1 - y / 0.55), none = (): number => 0;
+  const g = mergeGeometries([
+    paint(new THREE.CylinderGeometry(0.46, 0.56, 0.26, 8, 2).translate(0, 0.13, 0), face), paint(new THREE.CylinderGeometry(0.4, 0.4, 0.5, 8, 3).translate(0, 0.5, 0), face), paint(new THREE.CylinderGeometry(0.52, 0.44, 0.24, 8).translate(0, 0.86, 0), none),
+    paint(new THREE.TorusGeometry(0.42, 0.05, 5, 8).rotateX(Math.PI / 2).translate(0, 0.62, 0), () => 0.35), paint(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 7).rotateZ(Math.PI / 2).translate(0.85, 0.55, 0), none), paint(new THREE.SphereGeometry(0.17, 8, 6).translate(1.62, 0.55, 0), none),
+  ], false)!;
+  g.computeVertexNormals(); return g;
+}
+
+/** 담금질하는 칼날: 끝이 위로 뾰족하고 가운데 등이 선 검신. 높이 1 */
+function barGeo(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.2, 0.24, 0.8, 4).translate(0, 0.4, 0), tip = new THREE.ConeGeometry(0.2, 0.2, 4).translate(0, 0.9, 0);
+  return mergeGeometries([g.toNonIndexed(), tip.toNonIndexed()], false)!.scale(1, 1, 0.32);
+}
 
 export function makeFornaxUlt(): UltVfx {
   const group = new THREE.Group();
@@ -59,7 +84,12 @@ export function makeFornaxUlt(): UltVfx {
   const stars = new Sprites(MAX, starTex, false, true, 9);
   const beams = new Beams(96, band, true, 8);
   const sparks = new Sparks(600, dot, true);
-  group.add(rings.mesh, beams.mesh, glows.mesh, stars.mesh, sparks.mesh);
+  // 5.111 밝은 땅에서도 보이는 실물: 망치, 튀는 쇳조각, 담금질 김
+  const hammers = new Pool(hammerGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, flatShading: true }), 6);
+  const chips = new Pool(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x2f2522, roughness: 0.9, emissive: 0xff8a30, emissiveIntensity: 0.22, flatShading: true }), 96);
+  const bars = new Pool(barGeo(), new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.35, flatShading: true }), 40), heat = new THREE.Color();
+  const steamTex = puffTex(3), steam = new Sprites(220, steamTex, false, false, 7);
+  group.add(bars.mesh, hammers.mesh, chips.mesh, steam.mesh, rings.mesh, beams.mesh, glows.mesh, stars.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -80,7 +110,7 @@ export function makeFornaxUlt(): UltVfx {
         return;
       }
       group.visible = true;
-      rings.begin(ctx.camera); glows.begin(ctx.camera); stars.begin(ctx.camera); beams.begin(ctx.camera);
+      bars.begin(); hammers.begin(); chips.begin(); steam.begin(ctx.camera); rings.begin(ctx.camera); glows.begin(ctx.camera); stars.begin(ctx.camera); beams.begin(ctx.camera);
       right.setFromMatrixColumn(ctx.camera.matrixWorld, 0).setY(0);
       if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
       right.normalize();
@@ -128,6 +158,9 @@ export function makeFornaxUlt(): UltVfx {
             rings.add(x, g + 0.12, z, R * 2 * (0.3 + grow), MOLTEN, 1.4 * k, 0);
             rings.add(x, g + 0.14, z, R * 2 * (0.15 + grow * 0.6), GOLD, 1.0 * k, 0);
             if (age < 0.25) glows.add(x, g + 1, z, R * 1.6, WHITE_HOT, 1.3 * (1 - age / 0.25));
+            hammers.put(x, g - 0.8 - smooth(Math.max(0, (age - 0.55) / 0.25)) * 8, z, HAM, HAM, HAM, 0.12, 0.5, 0.1);
+            for (let j = 0; j < 22; j++) { const a = (j + hash(j, 7)) / 22 * Math.PI * 2, o = R * (0.35 + 0.5 * hash(j, 3)) * (0.25 + 0.75 * Math.min(1, age / 0.6)), s = (0.25 + 0.55 * hash(j, 11) ** 2) * Math.min(1, (SHOW - age) / 0.2); chips.put(x + Math.cos(a) * o, g + Math.max(0.05, (6 + 6 * hash(j, 5)) * age - 17 * age * age), z + Math.sin(a) * o, s * 1.3, s * 0.8, s, age * 9 + j, age * 6, j); }
+            for (let j = 0; j < 12; j++) { const a = j * 0.52 + 0.3, o = R * (0.2 + 0.7 * smooth(age / SHOW)); steam.add(x + Math.cos(a) * o, g + 0.6 + age * 1.5, z + Math.sin(a) * o, 3 + 4 * grow, SOOT, 0.4 * k); }
             if (!burst.has(key)) {
               burst.add(key); vfx.kick = Math.max(vfx.kick, 0.08);
               const cnt = 24 * (ctx.heavy ? 1 : 0.5);
@@ -180,13 +213,22 @@ export function makeFornaxUlt(): UltVfx {
           const R = eff.radius * S;
           rings.add(x, g + 0.1, z, R * 2, STEAM, 0.45 + 0.15 * Math.sin(t * 4), 0);
           rings.add(x, g + 0.12, z, R * 2 * (0.6 + 0.4 * ((t * 0.5) % 1)), STEAM, 0.35 * (1 - ((t * 0.5) % 1)), 0);
-          glows.add(x, g + 0.6, z, R * 1.4, STEAM, 0.12);
+          // 벌겋게 단 칼날이 줄지어 꽂혀 식어 가고, 저마다 김을 뿜는다
+          const n = Math.max(9, Math.min(18, Math.round(R * 0.9))), cool = Math.min(1, e.elapsed / Math.max(1, eff.duration * 0.8)), sink = smooth(Math.min(1, Math.max(0, (e.elapsed - eff.duration + 0.6) / 0.6)));
+          heat.copy(BAR_HOT).lerp(BAR_COLD, smooth(cool));
+          for (let j = 0; j < n; j++) {
+            const a = j * 2.39996, o = R * 0.88 * Math.sqrt((j + 0.6) / n), px = x + Math.cos(a) * o, pz = z + Math.sin(a) * o, py = ctx.ground(px, pz), drop = Math.min(1, Math.max(0, (e.elapsed - j * 0.02) / 0.25)), hh = 3.4 + hash(j, 6);
+            bars.put(px, py - 0.5 + (1 - drop * drop) * 9 - sink * hh, pz, 1.5, hh, 1.5, 0.12 * (hash(j, 8) - 0.5), a, 0.2 * (hash(j, 9) - 0.5), heat);
+            if (drop >= 1) for (let i = 0; i < 6; i++) { const q = (t * 0.55 + hash(j, 2) + i / 6) % 1; steam.add(px + (hash(j, i) - 0.5) * (0.6 + q * 1.6) + q * 0.8, py + 0.5 + q * 4.2, pz + (hash(i, j) - 0.5) * (0.6 + q * 1.6), 1.1 + 2.6 * q, STEAM, 0.55 * Math.sin(Math.min(1, q * 1.3 + 0.1) * Math.PI) * (1 - 0.5 * cool)); }
+          }
         } else if (eff.kind === 'starHammer') {
           const R = eff.radius * S, p = Math.min(1, e.elapsed / Math.max(0.05, eff.delay));
           rings.add(x, g + 0.1, z, R * 2 * (1.1 - 0.3 * p), MOLTEN, 0.5 + 0.5 * p, 0);
           const hy = g + 26 * (1 - p * p);
-          glows.add(x, hy, z, 2.6, WHITE_HOT, 1.4);
-          glows.add(x, hy, z, 4.5, MOLTEN, 0.7);
+          // 빙글 돌며 내려오다 때림면을 아래로 하고 꽂힌다
+          hammers.put(x, hy - 0.35, z, HAM, HAM, HAM, 0.12, 0.5 + (1 - p) * 9, 0.1 + (1 - p) * 0.9);
+          glows.add(x, hy + 0.6, z, 4.5, MOLTEN, 0.5);
+          for (let j = 1; j < 7; j++) steam.add(x + (hash(j, 2) - 0.5), hy + 3.5 + j * 1.7, z + (hash(j, 4) - 0.5), 2.4 + j * 0.4, SOOT, 0.42 * (1 - j / 7));
           beams.add(x, hy, z, x, hy + 8, z, 1.4, MOLTEN, 0.9);
         }
       }
@@ -232,12 +274,12 @@ export function makeFornaxUlt(): UltVfx {
         }
       }
 
-      rings.end(); glows.end(); stars.end(); beams.end();
+      bars.end(); hammers.end(); chips.end(); steam.end(); rings.end(); glows.end(); stars.end(); beams.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, glows, stars]) sp.dispose();
-      beams.dispose(); sparks.dispose();
+      beams.dispose(); sparks.dispose(); bars.dispose(); hammers.dispose(); chips.dispose(); steam.dispose(); disposeTex(steamTex);
       disposeTex(ring, dot, band, starTex);
     },
   };

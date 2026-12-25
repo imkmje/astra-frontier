@@ -39,7 +39,8 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'droneStorm': return { ...e, reach: e.reach * k };
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
-    case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
+    case 'diceThrow': return { ...e, radius: e.radius * k, spread: e.spread * k };
+    case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'layerSwap': case 'overlap': case 'refuge': return { ...e, radius: e.radius * k };
     case 'snowDrift': case 'snowBurst': case 'snowLaunch': return { ...e, radius: e.radius * k };
     case 'shedArea': return { ...e, radius: e.radius * k };
@@ -84,6 +85,10 @@ export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechani
     // 5.36 씨앗 심기: 싹·나무 회복 둘레와 덤불 가시 둘레
     if (m.type === 'garden') { o.healRadius = m.healRadius * k; o.thornRadius = m.thornRadius * k; }
     // 5.32 박자: 포르티시모 음파가 닿는 둘레
+    if (m.type === 'hand') o.bombRadius = m.bombRadius * k;
+    if (m.type === 'vents' || m.type === 'lullaby' || m.type === 'gravity') o.radius = m.radius * k;
+    if (m.type === 'sundial') o.reach = m.reach * k;
+    if (m.type === 'stars') o.fallRadius = m.fallRadius * k;
     if (m.type === 'tempo') o.fortissimo = { ...m.fortissimo, radius: m.fortissimo.radius * k };
     // 4.71 궤도 함선: 세 지원의 반경은 한 겹 안에 있다
     if (m.type === 'orbitalShip') {

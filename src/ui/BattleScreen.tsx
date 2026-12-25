@@ -57,6 +57,14 @@ import { snowCharges } from '../engine/avalanche';
 import { gdReach } from '../engine/gridaDoc';
 import { liveHusks, shedCharges } from '../engine/shed';
 import { mirrorCharges } from '../engine/mirror';
+import { ventCharges, ventsOf } from '../engine/vents';
+import { songCharges } from '../engine/dreams';
+import { dialCharges, dialOf } from '../engine/sundial';
+import { gravCharges, heldOf } from '../engine/weight';
+import { medalCount } from '../engine/medal';
+import { wayCharges } from '../engine/pilgrim';
+import { auroraCharges } from '../engine/aurora';
+import { maxStars, starCharges, starsOf } from '../engine/stars';
 import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
@@ -589,6 +597,15 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : mech?.type === 'railway' ? (s.mechanic.railFrom ? '선로가 너무 짧습니다. 시작점에서 조금 더 먼 곳을 고르세요' : `선로의 첫 점은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅이어야 합니다`)
             : mech?.type === 'shed' ? (shedCharges(s) < 1 ? '모아 둔 탈피가 없습니다. 탈피 칸이 차면 다시 쓰세요' : `빛 원(${Math.round(mech.radius)}) 안에 체력 절반 아래인 내 병력이 없습니다. 다친 병력이 모인 곳을 누르세요`)
+            : mech?.type === 'sporeFlock' ? '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요'
+            : mech?.type === 'aurora' ? (auroraCharges(s) < 1 ? '아직 오로라가 모이지 않았습니다' : '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요')
+            : mech?.type === 'pilgrimage' ? (wayCharges(s) < 1 ? '아직 이정표가 없습니다' : '걸어갈 무리가 없습니다. 내 병력에게서 조금 떨어진 땅을 누르세요')
+            : mech?.type === 'medals' ? (medalCount(s) < 1 ? '아직 훈장이 없습니다' : '진급할 수 있는 내 병사를 누르세요 (상사는 더 오르지 않습니다)')
+            : mech?.type === 'gravity' ? (heldOf(s) ? `띄운 자리에서 ${mech.reach} 안에만 던질 수 있습니다` : gravCharges(s) < 1 ? '아직 힘을 모으는 중입니다' : `내 병력 곁(빛 원 안, ${mech.maxDistance})의 적이 있는 자리를 누르세요`)
+            : mech?.type === 'sundial' ? (dialCharges(s) < 1 ? '아직 모인 볕이 없습니다' : `해시계는 내 병력 곁(빛 원 안, ${mech.maxDistance})에만 세울 수 있습니다`)
+            : mech?.type === 'lullaby' ? (songCharges(s) < 1 ? '아직 부를 자장가가 없습니다' : `자장가는 내 병력 곁(빛 원 안, ${mech.maxDistance})에만 부를 수 있습니다`)
+            : mech?.type === 'vents' ? (ventCharges(s) < 1 ? '화구를 틀 힘이 없습니다. 4분의 1 넘게 찬 화구를 누르면 터집니다' : `화구는 내 병력 곁(빛 원 안, ${mech.maxDistance})에만 틀 수 있습니다. 갓 튼 화구는 4분의 1이 차야 터집니다`)
+            : mech?.type === 'stars' ? (starCharges(s) < 1 ? '모아 둔 별이 없습니다. 별 칸이 차면 다시 띄우세요' : `별은 내 병력 곁(빛 원 안, ${mech.maxDistance})에만 띄울 수 있습니다`)
             : mech?.type === 'mirror' ? (mirrorCharges(s) < 1 ? '모아 둔 거울판이 없습니다. 거울판 칸이 차면 다시 세우세요' : `거울판은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅에만 세울 수 있습니다`)
             : mech?.type === 'garden' ? (seedCharges(s) < 1 ? '모아 둔 씨앗이 없습니다. 씨앗 칸이 차면 다시 심으세요' : '씨앗은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 심을 수 있습니다')
             : mech?.type === 'avalanche' ? (snowCharges(s) < 1 ? '모아 둔 눈덩이가 없습니다. 눈덩이 칸이 차면 다시 굴리세요' : '눈덩이를 굴릴 내 병력이 없습니다. 병력을 먼저 내보내세요')
@@ -744,6 +761,15 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
                 : mech.type === 'forge' ? (fxDoctrine(s) === 'army' ? `내 병력 가운데 아무나 누르면 군 전체가 한 단계 벼려집니다 (별 조각 ${Math.floor(shardsOf(s))})` : `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). ${fxDoctrine(s) === 'last' ? '바로 벼려집니다' : '2초 동안 벼려집니다'}`)
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
+                : mech.type === 'sporeFlock' ? '홀씨 떼를 보낼 곳을 누르세요. 적 위에서 꽃가루를 모으고, 아군에게 부르면 나눠 줍니다'
+                : mech.type === 'aurora' ? `내 병력과 적 사이를 누르세요. 장막이 저절로 적 쪽을 가로막고 섭니다 (오로라 ${auroraCharges(s)}개)`
+                : mech.type === 'pilgrimage' ? `걸어갈 곳을 누르세요. 가장 가까운 무리가 싸우지 않고 그곳까지 걸어갑니다 (이정표 ${wayCharges(s)}개)`
+                : mech.type === 'medals' ? `진급시킬 내 병사를 누르세요. 다친 병사는 체력도 되찾습니다 (훈장 ${medalCount(s)}개)`
+                : mech.type === 'gravity' ? (heldOf(s) ? '떨어뜨릴 곳을 누르세요. 다른 적 무리 위라면 양쪽이 함께 다칩니다' : `띄울 적 무리를 누르세요. 많이 띄울수록 무겁게 떨어집니다 (남은 횟수 ${gravCharges(s)})`)
+                : mech.type === 'sundial' ? (dialOf(s) ? `해시계 안을 누르면 볕이 그쪽에 멈추고, 밖을 누르면 해시계를 옮깁니다 (남은 볕 ${dialCharges(s)})` : `해시계를 세울 땅을 누르세요. 볕이 시곗바늘처럼 돌며 적을 태웁니다 (남은 볕 ${dialCharges(s)})`)
+                : mech.type === 'lullaby' ? `적이 모인 땅을 누르세요. 자장가 안에 1초 머문 적이 잠듭니다 (남은 자장가 ${songCharges(s)})`
+                : mech.type === 'vents' ? `빈 땅을 누르면 화구가 트이고(남은 힘 ${ventCharges(s)}), 튼 화구를 누르면 터집니다${ventsOf(s).length ? ` (압력 ${ventsOf(s).map((v) => `${Math.floor(v.p * 100)}%`).join(', ')})` : ''}`
+                : mech.type === 'stars' ? `별을 띄울 곳을 누르세요 (내 병력 곁, 남은 별 ${starCharges(s)}, 뜬 별 ${starsOf(s).length}/${maxStars(s, mech, 'player')}). 싸움터를 세 별로 감싸면 별자리가 이어집니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
                 : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`
                 : mech.type === 'avalanche' ? `눈덩이를 굴릴 쪽을 누르세요 (남은 눈덩이 ${snowCharges(s)}${s.mechanic.snowSplit ? ', 경보: 셋으로 갈라짐' : ''}). 그쪽에 가장 가까운 내 병력 앞에서 ${Math.round(gdReach(s, 'player', mech.reach))}까지 굴러가며 커집니다. 적이 몰린 길로 굴리세요`

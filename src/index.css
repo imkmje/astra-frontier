@@ -888,6 +888,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 4.86.1 상자 걷어내기: 테두리 대신 얇은 색줄 · 그림 단추는 그림만 · 글자 단추는 밑줄 탭 */
 .dos-tabs { gap: 8px; row-gap: 4px; }
 .dos-break { display: none; }
+.dossier-over .apex-badge { text-shadow: none; }
+@media (max-width: 1300px) { .dos-break { display: block; flex-basis: 100%; height: 0; } }
 .dos-name-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .dos-name-row .lv { margin-top: 0; }
 .dos-ic { width: 48px; height: 48px; padding: 0; border-radius: 10px; background: transparent; box-shadow: none; opacity: .78; transition: opacity .2s, box-shadow .2s, transform .2s; }

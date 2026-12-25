@@ -5,6 +5,11 @@
 import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
 import { ballsOf } from './avalanche';
+import { canSlip } from './cards';
+import { ventsOf } from './vents';
+import { sleepers } from './dreams';
+import { dialOf } from './sundial';
+import { starsOf } from './stars';
 import { mstate } from './mechanics';
 import { platesOf } from './mirror';
 import { matchesFilter } from './stats';
@@ -25,6 +30,16 @@ function idleWhy(s: BattleState, e: Effect): string | null {
       return s.units.some((u) => u.controller === 'player' && u.hp > 0 && u.nerveLinks) ? null : '신경 실로 이어진 병력이 없습니다';
     case 'cocoonWrap':
       return s.units.some((u) => u.controller === 'player' && u.hp > 0 && !unitById.get(u.defId)?.tags.includes('structure')) ? null : '감쌀 병력이 없습니다';
+    case 'windDial':
+      return dialOf(s) ? null : '세워 둔 해시계가 없습니다';
+    case 'tearDreams':
+      return sleepers(s).length ? null : '잠든 적이 없습니다';
+    case 'ventStoke': case 'warmSteam':
+      return ventsOf(s).length ? null : '튼 화구가 없습니다';
+    case 'starShower': case 'starMove':
+      return starsOf(s).length ? null : '떠 있는 별이 없습니다';
+    case 'cardSlip':
+      return canSlip(s) ? null : '이미 여섯 패를 모두 쥐었습니다';
     case 'mechCharge':
       return mstate(s, 'player').charge < 1 ? null : '고유 장치가 이미 다 찼습니다';
     case 'buff': {

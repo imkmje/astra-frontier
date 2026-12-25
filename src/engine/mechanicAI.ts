@@ -32,6 +32,16 @@ import { verdictCandidates } from './verdict';
 import { auDocOf } from './aureaDoc';
 import { ACC_PART, accomplices, cnDocOf } from './canonDoc';
 import { exmDocOf, savePlan } from './exmachinaDoc';
+import { layHand, shouldLay } from './cards';
+import { planVents } from './vents';
+import { planLullaby } from './dreams';
+import { planDial } from './sundial';
+import { planGravity } from './weight';
+import { planMedal } from './medal';
+import { planPilgrimage } from './pilgrim';
+import { planAurora } from './aurora';
+import { planFlock } from './flock';
+import { starSpot, useStar } from './stars';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
 import { shiftWanted, useShift } from './janu';
 import { planAvalanche } from './avalanche';
@@ -427,6 +437,26 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (st.charge < 1 || !shiftWanted(s, who)) return false;
       return useShift(s, ctx, who).ok;
     }
+    // (5.103) 화구 트기: 다 찬 화구에 적이 걸리면 터뜨리고, 적이 몰려오는 길목에 새로 튼다
+    case 'vents': return planVents(s, ctx, who);
+    // (5.110) 홀씨 떼: 가득 차면 다친 아군에게, 아니면 적 무리 위로
+    case 'sporeFlock': return planFlock(s, ctx, who);
+    // (5.109) 오로라: 싸우는 무리와 적 사이에 드리운다
+    case 'aurora': return planAurora(s, ctx, who);
+    // (5.108) 순례길: 싸움이 없는 무리를 적 앞까지 데려간다
+    case 'pilgrimage': return planPilgrimage(s, ctx, who);
+    // (5.107) 훈장 수여: 다친 병사나 값나가는 병사를 진급시킨다
+    case 'medals': return planMedal(s, who);
+    // (5.106) 들어 올리기: 뭉친 적을 띄워 다른 무리 위에 떨어뜨린다
+    case 'gravity': return planGravity(s, ctx, who);
+    // (5.105) 해시계: 싸움터에 세우고, 적이 많은 쪽으로 볕을 멈춘다
+    case 'sundial': return planDial(s, ctx, who);
+    // (5.104) 자장가: 맞붙은 깬 적이 셋 넘게 모인 자리에
+    case 'lullaby': return planLullaby(s, ctx, who);
+    // (5.102) 별자리 잇기: 싸움터를 감싸는 삼각형의 빈 꼭짓점부터. 이미 감싸고 있으면 아낀다
+    case 'stars': { const p = starSpot(s, ctx, who); return !!p && useStar(s, ctx, p, who).ok; }
+    // (5.101) 패 돌리기: 맞붙은 채 석 장이 모이면(다음 장이 반반) 편다. 크게 다쳤고 심장·방패가 있으면 더 일찍
+    case 'hand': return shouldLay(s, who) && layHand(s, ctx, who).ok;
     case 'forge': {
       // (5.33) 별의 용광로: 조각이 모이는 대로, 살아 있는 병력 가운데 단계가 가장 높은 것을 벼린다(없으면 모루 수호자, 그다음 가장 비싼 병력).
       // 한 병력을 계속 키우므로 그 병력의 다음 단계 값이 모일 때까지 기다린다
