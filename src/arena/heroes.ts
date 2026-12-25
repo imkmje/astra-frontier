@@ -319,7 +319,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   vespa: {
     key: 'vespa', unitId: 'ves_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '베스파', role: '기생 군락의 여왕', cls: 'hunter', color: '#ff6fb5',
     blurb: '붙어서 빨아먹으며 버팁니다. 포식 광란으로 우리 편에게도 흡혈을 나눠 주고, 적 병사를 빼앗아 제 편으로 삼습니다. 「기생 흡수」: 준 피해의 12%만큼 체력을 되찾습니다. 유충이 준 피해는 치지 않습니다.',
-    melee: false, hp: 865, hpUp: 90, atk: 58, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
+    melee: false, hp: 885, hpUp: 92, atk: 59, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
       { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적을 계속 다치게 합니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 50 },
       { id: 'feast', use: 'buff', icon: 'ves_feast', name: '포식 광란', desc: '5초 동안 자신과 곁의 우리 영웅이 준 피해의 12%를 더 되찾고, 공격이 15% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -385,7 +385,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   seraph: {
     key: 'seraph', unitId: 'srp_hero', born: { style: 'bullet', speed: 760, trail: 10 }, name: '세라프', role: '공중 강습 사령관', cls: 'hunter', color: '#ffd166',
     blurb: '비행 날개로 땅을 스치며 드론과 함께 덮칩니다. 가볍고 빠르지만 맞으면 약합니다. 「제공권」: 4초 동안 맞지 않으면 12% 빨라지고, 다음 평타의 피해가 40% 늘어납니다. 센 평타는 쓰고 나서 4초 뒤에 다시 찹니다.',
-    melee: false, hp: 1010, hpUp: 106, atk: 73, atkUp: 7, armor: 26, armorUp: 3.3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 990, hpUp: 104, atk: 72, atkUp: 7, armor: 26, armorUp: 3.3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '잠시 뒤 전투기 한 대가 고른 방향으로 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 118 },
       { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 0.5초마다 한 발씩 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 19, hits: 12 },
@@ -462,7 +462,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
     blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 다칩니다.',
-    melee: true, hp: 1315, hpUp: 142, atk: 83, atkUp: 7.5, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1340, hpUp: 145, atk: 85, atkUp: 7.5, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 다치게 하고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 40, hits: 5 },
       { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
@@ -473,7 +473,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   logan: {
     key: 'logan', unitId: 'lgn_hero', born: { style: 'tracer', speed: 0 }, name: '로건', role: '수호 결전 사령관', cls: 'bulwark', color: '#8ea8ff',
     blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 1.5초 동안 제자리에 서 있으면 자신과 반경 200 안의 우리 영웅이 받는 피해가 10% 줄어듭니다. 로건이 움직이면 풀립니다.',
-    melee: true, hp: 1690, hpUp: 182, atk: 90, atkUp: 8.4, armor: 43, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1740, hpUp: 187, atk: 93, atkUp: 8.4, armor: 43, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'ironrain', icon: 'lgn_ironBarrage', name: '철갑탄 포격', desc: '어깨 대포로 고른 자리에 무거운 철갑탄 세 발을 차례로 떨어뜨립니다.', aim: 'point', range: 320, size: 85, cd: 8, dmg: 79, hits: 3 },
       { id: 'guardwall', use: 'buff', icon: 'lgn_guardWall', name: '수호 방벽 전개', desc: '제자리에 5초 동안 둥근 방벽을 세웁니다. 방벽은 적 영웅과 병사가 밖에서 쏜 평타를 막고, 안에 있는 우리 영웅은 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 150, size: 150, cd: 14, dmg: 0 },
@@ -561,7 +561,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   grit: {
     key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
     blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 1.5%를 되찾고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
-    melee: true, hp: 1735, hpUp: 186, atk: 94, atkUp: 8.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1770, hpUp: 190, atk: 96, atkUp: 8.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 48, hits: 5 },
       { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 88, hits: 2 },
