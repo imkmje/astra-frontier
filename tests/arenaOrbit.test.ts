@@ -8,7 +8,7 @@ import { RULE_KEYS } from '../src/arena/modes';
 import { BURSTING, CHOIR, DOUBLE, ECHO, GUNS, SALVO, SHOCK, SHROUD, SUPPLY, WATCH, canSwap, doubleOf, echoOf, mended, resound } from '../src/arena/orbit';
 import { orbitWord } from '../src/arena/orbitfx';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, bodyOf, canCast, cast, cdOf, dist, give, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { TROOP_CUT, addUnit, bodyOf, canCast, cast, cdOf, dist, give, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { BURST_AT, CHOIR_AT, HUSH_AT, SPLIT_AT } from '../src/arena/hero/rien';
 import { FIRE_AT, HAIL_AT, MARK_AT, SEND_AT, SHELL_AT, THUMP_AT } from '../src/arena/hero/aster';
 import { createArena, stepArena } from '../src/arena/sim';
@@ -36,7 +36,7 @@ const kill = (a: ArenaState, h: HeroSt, t: Parameters<typeof hurt>[1]) => hurt(a
 describe('아스테르', () => {
   it('궤도 관측: 네 번째로 맞힌 평타마다 0.3초 뒤 포탄이 떨어져 반경 70 안을 공격력의 60%로 때린다', () => {
     const { a, h, u, s } = duo('aster'), t = troop(a, s.x + 120, s.y), by = troop(a, s.x + 120, s.y + 60), out = troop(a, s.x + 120, s.y + 100); let one = 0; run(a, 0.2);
-    for (let k = 0; k < 3; k++) { shoot(a, u, t); run(a, 0.5); one = one || FULL - t.hp; } expect(by.hp).toBe(FULL); shoot(a, u, t); const l = hits(a, t, 0.8); expect(l.length).toBe(2); expect(l[1].at - l[0].at).toBeCloseTo(WATCH.late, 1); /* 사격 역할은 다치지 않은 동안 평타만 10% 더 세다 */ expect(l[1].dmg / (one / (1 + CLASS_RULE.marksman.dmg))).toBeCloseTo(WATCH.atk, 2); expect(by.hp).toBeLessThan(FULL); expect(out.hp).toBe(FULL);
+    for (let k = 0; k < 3; k++) { shoot(a, u, t); run(a, 0.5); one = one || FULL - t.hp; } expect(by.hp).toBe(FULL); shoot(a, u, t); const l = hits(a, t, 0.8); expect(l.length).toBe(2); expect(l[1].at - l[0].at).toBeCloseTo(WATCH.late, 1); /* 사격 역할은 다치지 않은 동안 평타만 10% 더 세고, 병사에게는 스킬이 더 아프다 */ expect(l[1].dmg / TROOP_CUT.art / (one / (1 + CLASS_RULE.marksman.dmg))).toBeCloseTo(WATCH.atk, 2); expect(by.hp).toBeLessThan(FULL); expect(out.hp).toBe(FULL);
     const b = by.hp; for (let k = 0; k < 3; k++) { shoot(a, u, t); run(a, 0.6); } expect(by.hp).toBe(b); shoot(a, u, t); run(a, 0.6); expect(by.hp).toBeLessThan(b);
   });
   it('함포 일제사: 0.8초부터 0.18초마다 다섯 발. 한가운데에서는 다 맞고, 가장자리 밖은 멀쩡하다', () => {

@@ -23,7 +23,7 @@ import { tapeStep } from './tape';
 import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
-import {
+import { PURSE,
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
   heal,
@@ -38,9 +38,9 @@ const SIDES: Side[] = ['player', 'enemy'];
 
 /** 병사: 모습은 원작 병력, 수치는 양쪽이 똑같다 */
 export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, string>; hp: number; atk: number; cd: number; range: number; speed: number; body: number; armor: number; xp: number; gold: number; splash: number }> = {
-  melee: { def: { player: 'lgn_bulwarkGuard', enemy: 'ug_shield' }, hp: 440, atk: 15, cd: 1, range: 46, speed: 84, body: 12, armor: 10, xp: 24, gold: 22, splash: 0 },
-  ranged: { def: { player: 'v07_shockRifleman', enemy: 'ug_guard' }, hp: 290, atk: 21, cd: 1.1, range: 165, speed: 84, body: 10, armor: 0, xp: 20, gold: 18, splash: 0 },
-  siege: { def: { player: 'icl_siegeWalker', enemy: 'ug_lancer' }, hp: 900, atk: 42, cd: 1.9, range: 215, speed: 78, body: 17, armor: 22, xp: 46, gold: 48, splash: 40 },
+  melee: { def: { player: 'lgn_bulwarkGuard', enemy: 'ug_shield' }, hp: 440, atk: 15, cd: 1, range: 46, speed: 84, body: 12, armor: 10, xp: 24, gold: 34, splash: 0 },
+  ranged: { def: { player: 'v07_shockRifleman', enemy: 'ug_guard' }, hp: 290, atk: 21, cd: 1.1, range: 165, speed: 84, body: 10, armor: 0, xp: 20, gold: 28, splash: 0 },
+  siege: { def: { player: 'icl_siegeWalker', enemy: 'ug_lancer' }, hp: 900, atk: 42, cd: 1.9, range: 215, speed: 78, body: 17, armor: 22, xp: 46, gold: 72, splash: 40 },
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
@@ -107,7 +107,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
 
 function spawnWave(a: ArenaState): void {
   a.wave++;
-  const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
+  const grown = 1 + 0.055 * (a.wave - 1), grow = grown + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다. 뒤에 더 붙는 몫은 영웅의 피해가 따라가지 않는다
   const n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
   const list: Array<'melee' | 'ranged' | 'siege'> = [...(n > 2 ? ['melee', 'melee', 'ranged'] as const : two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
@@ -118,7 +118,7 @@ function spawnWave(a: ArenaState): void {
     MAP.roads.forEach((off, road) => list.forEach((k, i) => {
       const t = TROOPS[k], col = k === 'melee' ? 0 : k === 'ranged' ? 1 : 2, row = k === 'siege' ? 0 : two ? (i % 2) - 0.5 : (i % 3) - 1;
       const lane = row * 46;
-      const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane, road };
+      const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane, road, grown };
       addUnit(a, t.def[side], side, side === 'player' ? 'allyAI' : 'enemyAI', { x: CORE_POS[side].x + dirOf(side) * (150 - col * 46), y: CORE_POS[side].y + Math.sign(off) * 70 + lane }, info,
         { hp: t.hp * grow * edge * might * horde, atk: t.atk * grow * edge * might * horde, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
     }));
@@ -349,7 +349,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     for (const h of inTurn(a, a.heroes)) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);
-      give(a, h, 0, 1.6 * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
+      give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
       if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;

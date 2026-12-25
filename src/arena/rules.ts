@@ -46,6 +46,8 @@ export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'w
 export interface UnitInfo {
   /** 리엔이 쌓은 메아리 (orbit.ts) */
   echo?: EchoMark;
+  /** 병사: 나온 때에 따라 단단해진 배수 (영웅의 피해가 이만큼 따라간다) */
+  grown?: number;
   /** 핏빛 맹세: 이때까지 덜 회복한다 · 생명 수정이 다음에 고칠 때 */ woundUntil?: number; crossAt?: number;
   kind: Kind;
   /** 영웅 번호 (영웅·망령) */
@@ -262,6 +264,8 @@ export const LEVELS: Record<Level, { name: string; note: string; think: number; 
 export const FALLEN_KEEP = 20;
 /** 경험치를 나눠 갖는 거리 */
 export const XP_RANGE = 640;
+/** 처음 가진 골드 · 가만히 있어도 1초에 들어오는 골드. 처음 골드로는 어느 재료 아이템이든 하나 살 수 있어야 한다 */
+export const PURSE = { start: 400, sec: 2.6 };
 export const xpNeed = (level: number): number => 80 + 44 * level;
 /** 귀환에 걸리는 시간 */
 export const RECALL = 5;
@@ -397,6 +401,9 @@ export const forgeOf = (h: HeroSt): number => (h.nova ? FORGE.nova : h.forge);
 let clock = 0;
 export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1) * (h.edge?.hp ?? 1));
 export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
+/** 영웅이 병사에게 주는 피해의 배수. 병사는 시간이 갈수록 단단해지므로 영웅의 손맛도 따라 세진다. 병사끼리, 병사와 건물 사이의 셈은 그대로다 */
+export const TROOP_CUT = { base: 1.25, grow: 0.9, art: 1.15 };
+export const troopCut = (i: UnitInfo, basic: boolean): number => TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
 export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
 export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power) * rush(h) * soulPower(h);
 export const skillOpen = (h: HeroSt, i: number): boolean => h.level >= UNLOCK[i];
@@ -473,7 +480,7 @@ function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = 
 }
 
 /** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +50%) */
-export const siegeTime = (t: number): number => 1 + 0.5 * Math.max(0, t / 60 - 3);
+export const siegeTime = (t: number): number => 1 + 1.2 * Math.max(0, t / 60 - 3);
 
 /** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
 export const FLOOD = { at: RULES.std.flood, sec: 50 };
@@ -549,6 +556,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
   if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
+  if (src && isTroop(i.kind) && !from.burn) dmg *= troopCut(i, !!from.basic);
   if (i.sentry && !from.burn) dmg *= 1 - SENTRY.taken; // 야전 축성
   if (!from.burn && hummed(a, i)) dmg *= 1 - HIVE.taken; // 군체 의식
   if (!from.burn && scanned(a, t)) dmg *= 1 + ANALYSIS.taken; // 표적 분석
@@ -1175,7 +1183,7 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
-  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
+  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },

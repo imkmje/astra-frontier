@@ -8,7 +8,7 @@ import { HEROES, HERO_KEYS } from '../src/arena/heroes';
 import { cocoonOf, openSpot } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, heroAtk, hurt, kindOf, preyOf, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, heroAtk, hurt, kindOf, preyOf, strike, troopCut, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 아우레아·보레아·이그나 (0.30.0) */
@@ -72,7 +72,7 @@ describe('화상과 이그나', () => {
   });
   it('평타가 한 겹을 쌓고, 다섯 겹인 적을 치면 터져 둘레까지 다친다', () => {
     const { a, h, u, v, s } = duo('igna'), by = troop(a, s.x + 140, s.y, 'enemy', 9000), out = troop(a, s.x + 260, s.y, 'enemy', 9000), stay = (by.stats.moveSpeed = out.stats.moveSpeed = 0), hit = () => { u.cooldown = 0; u.stats.attackRange = 82; strike(a, u, v); run(a, 0.22); u.stats.attackRange = 1; }; void stay; hit(); expect(burnOf(a, v)).toBe(1); expect(by.hp).toBe(9000);
-    burnBy(a, h, v, 4); const hp = by.hp; hit(); expect(burnOf(a, v)).toBe(0); expect(hp - by.hp).toBeCloseTo(heroAtk(h) * BURN.burst.atk, 0); expect(out.hp).toBe(9000);
+    burnBy(a, h, v, 4); const hp = by.hp; hit(); expect(burnOf(a, v)).toBe(0); expect(hp - by.hp).toBeCloseTo(heroAtk(h) * BURN.burst.atk * troopCut(a.info.get(by.uid)!, false), 0); expect(out.hp).toBe(9000);
   });
   it('불길 뿜기: 1초에 다섯 번, 화상 세 겹. 뿜는 동안 걷고, 뒤의 적은 맞지 않는다', () => {
     const { a, h, u, v, s, big } = duo('igna'); big(v); const back = troop(a, s.x - 60, s.y, 'enemy', 9e5); cast(a, h, 0, v.pos); expect(breathing(h)).toBe(true); h.move = { x: 0.3, y: 0 }; const x = u.pos.x; let best = 0, was = v.hp, n = 0; for (let k = 0; k < 33; k++) { stepArena(a); if (v.hp < was - 0.5) n++; was = v.hp; best = Math.max(best, burnOf(a, v)); } expect(n).toBeGreaterThanOrEqual(BELLOWS.n); expect(best).toBe(BELLOWS.burn); expect(u.pos.x).toBeGreaterThan(x + 10); expect(back.hp).toBe(9e5); expect(breathing(h)).toBe(false);
@@ -115,7 +115,7 @@ describe('아우레아', () => {
     const { a, h, u, v, s } = duo('aurea'); v.pos = { x: s.x + 900, y: s.y }; run(a, 0.2); h.elem = newElem(); a.popups = []; expect(heavier(a, h, u, 320)).toBeNull(); expect(cast(a, h, 2, u.pos)).toBe(false); expect(h.cds[2]).toBeLessThanOrEqual(0); expect(a.popups.length).toBe(1); h.elem.panR = 0.9; expect(cast(a, h, 2, u.pos)).toBe(false); expect(h.elem.panR).toBe(0.9); h.elem.panL = 0.4; expect(cast(a, h, 2, u.pos)).toBe(true); run(a, 0.5); expect(cocoonOf(a, u)).toBeTruthy(); expect(h.elem.panR).toBeGreaterThan(0.85);
   });
   it('최후의 저울: 4초 동안 받은 피해를 담았다가 1.2배로 나눠 돌려준다. 병사는 바탕만, 상한이 있다', () => {
-    const { a, h, u, v, foe, s, big } = duo('aurea'); big(v); const m = troop(a, s.x + 60, s.y + 60, 'enemy', 9e5); expect(LASTSCALE.sec).toBe(SCALE_HOLD); cast(a, h, 3, u.pos); h.move = { x: 0, y: 1 }; const y = u.pos.y; run(a, 0.5); expect(u.pos.y).toBeGreaterThan(y + 20); h.move = { x: 0, y: 0 }; const hp = u.hp, got = hurt(a, u, 200, from(foe)); expect(u.hp).toBeCloseTo(hp - got, 3); run(a, 3.4); expect(v.hp).toBe(9e5); run(a, 0.2); const base = 9e5 - m.hp; expect(base).toBeGreaterThan(0); const thin = () => hurt(a, v, 100, from(a.heroes[1])) / 100, back = 9e5 - v.hp; expect(back / thin()).toBeCloseTo(base + got * LASTSCALE.back, 0);
+    const { a, h, u, v, foe, s, big } = duo('aurea'); big(v); const m = troop(a, s.x + 60, s.y + 60, 'enemy', 9e5); expect(LASTSCALE.sec).toBe(SCALE_HOLD); cast(a, h, 3, u.pos); h.move = { x: 0, y: 1 }; const y = u.pos.y; run(a, 0.5); expect(u.pos.y).toBeGreaterThan(y + 20); h.move = { x: 0, y: 0 }; const hp = u.hp, got = hurt(a, u, 200, from(foe)); expect(u.hp).toBeCloseTo(hp - got, 3); run(a, 3.4); expect(v.hp).toBe(9e5); run(a, 0.2); const base = (9e5 - m.hp) / troopCut(a.info.get(m.uid)!, false); expect(base).toBeGreaterThan(0); const thin = () => hurt(a, v, 100, from(a.heroes[1])) / 100, back = 9e5 - v.hp; expect(back / thin()).toBeCloseTo(base + got * LASTSCALE.back, 0);
     const v0 = v.hp; h.cds[3] = 0; cast(a, h, 3, u.pos); h.elem.scale!.sum = 1e6; run(a, 4.05); const took = v0 - v.hp; expect(took / thin()).toBeCloseTo(base + LASTSCALE.cap + LASTSCALE.up * 9, 0); h.cds[3] = 0; cast(a, h, 3, u.pos); run(a, 1); hurt(a, u, 1e7, from(foe)); const v1 = v.hp; run(a, 4); expect(v.hp).toBe(v1);
   });
 });
