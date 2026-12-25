@@ -32,6 +32,11 @@ import { bigMagnet, magnaHome, scrapChunk } from './magna';
 import { geyser, marenHome, whirlpool } from './maren';
 import { asterHome, repairDrone, shaft, warship } from './aster';
 import { chime, double, rienHome } from './rien';
+import { kayaHome } from './kaya';
+import { MASK_LOOK, maskShape, muyoungHome } from './muyoung';
+import { newLive, paint } from './paint';
+import { needles, pine } from './pine';
+import { sigurHome } from './sigur';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -707,10 +712,37 @@ export const HOMES: Record<string, Home> = {
       const N = 4, P = Array.from({ length: N }, () => { const d = double(0xb9a6ff, 0.5); g.add(d.root); return d; }), C = Array.from({ length: 2 }, () => { const c = chime(0xa27bff, 0.62); c.root.position.y = Y; g.add(c.root); return c; }), pool = mesh(g, pond(0.8, 0.1), fading(light(0x9a78ff, 0.4, 1.5)), [0, Y, 0]); g.addEventListener('removed', () => { for (const d of [...P, ...C]) d.dispose(); });
       return (t) => { size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.9, t))); P.forEach((d, i) => { const a = i / N * PI * 2 + PI / 4 + 0.25 * t, R = 0.72 - 0.66 * S(3.7, 4.6, t); d.root.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); d.root.rotation.y = a + PI; d.update(t + i * 2.3, S(1.0 + i * 0.4, 1.7 + i * 0.4, t), S(4.3, 4.85, t), 0, 0, 0, S(2.6 + i * 0.1, 3.3 + i * 0.1, t)); }); C.forEach((c, i) => c.update(t, ((t - 0.8 - i * 0.7) % 1.4) / 1.4 * (t > 0.8 + i * 0.7 && t - ((t - 0.8 - i * 0.7) % 1.4) < 3.55 ? 1 : 0))); }; },
   },
+  /* 카야 */
+  ky_hero: {
+    turn: -1.57,
+    act: kayaHome,
+    body: (t) => ({ melt: S(4.4, 4.85, t), spin: 0 }),
+    build: (g) => { // 모래바람이 돌며 수배 전단 여덟 장이 둘레에 떠오른다. 한 장씩 살펴보다가 바람이 세지고, 전단과 함께 흩어진다
+      const N = 8, paper = solid(0xd9bd8c, 0.95, 0, { side: THREE.DoubleSide }), ink = solid(0x3a2616, 0.95, 0, { side: THREE.DoubleSide }), stamp = solid(0xa82c1c, 0.9, 0, { side: THREE.DoubleSide }), sheet = leaf(0.2, 0.28), box = leaf(0.13, 0.12, 0.004), bar = leaf(0.15, 0.022, 0.004), thin = leaf(0.12, 0.01, 0.004), head = new THREE.CircleGeometry(0.032, 18).translate(0, 0.055, 0.007), bust = new THREE.CircleGeometry(0.05, 18, 0, PI).translate(0, -0.018, 0.007), seal = new THREE.RingGeometry(0.018, 0.026, 20).translate(0.055, -0.095, 0.006), skin = solid(0xc7a16d, 0.95);
+      const L = Array.from({ length: N }, () => { const o = kid(g); mesh(o, sheet, paper); mesh(o, box, ink, [0, 0.03, 0]); mesh(o, head, skin); mesh(o, bust, skin); mesh(o, bar, ink, [0, 0.112, 0]); mesh(o, bar, ink, [0, -0.062, 0]); mesh(o, thin, ink, [-0.01, -0.09, 0]); mesh(o, thin, ink, [-0.01, -0.108, 0]); mesh(o, seal, stamp); return o; });
+      return (t, B) => { const gust = S(3.4, 4.6, t); L.forEach((o, i) => { const on = S(0.4 + i * 0.16, 1.2 + i * 0.16, t) * (1 - S(4.45, 4.85, t)), a = i / N * PI * 2 + t * 0.35 + gust * gust * 5, R = 0.62 + 0.22 * (1 - on) + 0.12 * Math.sin(t * 1.3 + i) + 0.1 * gust; o.position.set(Math.sin(a) * R, 0.12 + (0.32 + 0.3 * (i % 3) * 0.6) * on + 0.03 * Math.sin(t * 2.3 + i * 2) + 0.7 * gust * gust, Math.cos(a) * R); o.rotation.set(0.12 * Math.sin(t * 2 + i) + gust * 2 * (i % 2 ? 1 : -1), a + PI * 0 + 0.3 * Math.sin(t * 1.7 + i), 0.16 * Math.sin(t * 1.9 + i * 3)); size(o, on * 1.3); }); if (t > 0.3 && t < 4.8 && B.tick(5 + 9 * gust)) { const a = rnd(t * 61) * PI * 2; B.puff('smoke', [Math.sin(a) * 0.55, 0.05 + 0.4 * gust * rnd(t * 17), Math.cos(a) * 0.55], 0.45 + 0.4 * gust); } }; },
+  },
+  /* 무영 */
+  mu_hero: {
+    turn: -1.57,
+    act: muyoungHome,
+    body: (t) => ({ melt: S(2.7, 3.5, t) }),
+    build: (g) => { // 두 손을 얼굴에 모으고 탈을 벗으면 몸이 먼저 스러진다. 허공에 남은 세 탈이 한 바퀴 돌며 고개를 까딱이다가 하나씩 뒤집혀 사라진다
+      const live = newLive(), wood = paint(MASK_LOOK, live), M = [0, 1, 2].map((i) => { const q = maskShape(i).clone(); q.computeBoundingBox(); const b = q.boundingBox!, c = b.getCenter(new THREE.Vector3()), h = b.max.y - b.min.y; q.translate(-c.x, -c.y, -c.z).scale(1 / h, 1 / h, 1 / h); return mesh(g, q, wood); }), C = [0xe8412f, 0x6c55d8, 0xffe6b8].map((c) => mesh(g, new THREE.RingGeometry(0.42, 0.5, 40), light(c, 0.7, 1.6))), pool = mesh(g, pond(0.75, 0.1), fading(light(0xff6a4a, 0.4, 1.4)), [0, Y, 0]);
+      return (t, B) => { live.uTime.value = t; size(pool, S(0.4, 1.4, t) * (1 - S(4.5, 4.95, t))); M.forEach((o, i) => { const on = i ? S(2.9 + i * 0.12, 3.25 + i * 0.12, t) : S(2.45, 2.75, t), out = S(4.1 + i * 0.22, 4.4 + i * 0.22, t), a = S(2.9, 4.4, t) * PI * 2 + i * PI * 2 / 3, R = 0.42 * S(2.9, 3.5, t), k = on * (1 - out); o.position.set(Math.sin(a) * R, 0.9 - 0.06 * S(2.9, 3.4, t) + 0.03 * Math.sin(t * 5 + i * 2) + 0.16 * out, Math.cos(a) * R + 0.09 * (1 - S(2.9, 3.4, t))); o.rotation.set(0, out * PI * 3 + 0.3 * Math.sin(t * 2 + i), 0.24 * Math.sin(t * 6 + i * 2)); size(o, k * (0.17 + 0.19 * S(2.9, 3.4, t))); C[i].position.copy(o.position); C[i].position.z -= 0.02; const f = S(0, 1, (t - 4.1 - i * 0.22) / 0.3); size(C[i], f > 0 && f < 1 ? 0.2 + 0.5 * f : 0); (C[i].material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - f); if (B.hit(4.35 + i * 0.22)) B.puff('spark', [o.position.x, o.position.y, o.position.z], 0.9); }); if (B.hit(2.8)) for (let i = 0; i < 5; i++) B.puff('smoke', [(rnd(i) - 0.5) * 0.3, 0.1 + 0.16 * i, 0], 0.5); }; },
+  },
+  /* 시구르 */
+  sg_hero: {
+    turn: -1.57,
+    act: sigurHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t), frost: 0.6 * S(3.2, 4.4, t) }),
+    build: (g) => { // 도끼를 짚고 서면 둘레에 언 나무 다섯 그루가 자라 작은 숲이 된다. 눈발이 짙어지고, 숲이 그를 가린 채 눈가루로 흩어진다
+      const wood = needles(), Q = [pine(3, 10, 0.026, 0.23, 0.14), pine(8, 9, 0.028, 0.25, 0.12)], T = Array.from({ length: 5 }, (_, i) => { const o = mesh(g, Q[i % 2], wood), a = i / 5 * PI * 2 + PI; o.position.set(Math.sin(a) * 0.74, 0, Math.cos(a) * 0.62); o.rotation.y = i * 2.1; return o; }), snow = mesh(g, pond(1.05, 0.35), fading(veil(0xe6f3fa, 0.85)), [0, Y, 0]);
+      return (t, B) => { size(snow, S(0.2, 1.4, t) * (1 - S(4.6, 5, t))); T.forEach((o, i) => { const on = S(0.5 + i * 0.22, 1.5 + i * 0.22, t), out = S(4.2, 4.85, t), h = (i === 0 ? 1.5 : 0.75 + 0.25 * rnd(i)) * on * (1 + 0.06 * Math.sin(Math.min(1, on) * PI)); size(o, h * (1 - out), h * (1 - 0.5 * out), h * (1 - out)); if (B.hit(0.6 + i * 0.22)) B.puff('smoke', [o.position.x, 0.05, o.position.z], 0.6); }); if (t > 0.6 && t < 4.9 && B.tick(4 + 8 * S(3.2, 4.4, t))) { const a = rnd(t * 43) * PI * 2, r = 0.7 * rnd(t * 19); B.puff('smoke', [Math.sin(a) * r, 0.1 + 0.8 * rnd(t * 71), Math.cos(a) * r], 0.4); } }; },
+  },
 };
-
-// 임시: 제 귀환 연출이 들어오기 전까지 빌려 쓴다
-for (const [id, from] of [['ky_hero', 'tr_hero'], ['mu_hero', 'grd_hero'], ['sg_hero', 'vlo_knight']]) HOMES[id] = HOMES[from];
+/** 전단에 쓰는 종이 한 장 (z 만큼 앞으로 띄운다) */
+function leaf(w: number, h: number, z = 0): THREE.BufferGeometry { return new THREE.PlaneGeometry(w, h).translate(0, 0, z); }
 
 /** 귀환하는 영웅 둘레의 물건들. 끊기면 재빨리 오므라들고, 마치면 뒷모습이 잠깐 더 남는다 */
 export class HomeFx {

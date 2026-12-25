@@ -10,7 +10,9 @@ import { bust, face } from './pics';
 import './ultcut.css';
 
 /** 가로로 넓은 초상(public/portraits/wide)이 있는 영웅. 없으면 세로 초상을 쓴다 */
-const WIDE = new Set(['lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan', 'marta', 'volkova', 'arche', 'veil', 'echo', 'evan', 'grit', 'linnea', 'maren', 'magna', 'aster', 'rien']);
+const WIDE = new Set(['lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan', 'marta', 'volkova', 'arche', 'veil', 'echo', 'evan', 'grit', 'linnea', 'maren', 'magna', 'aster', 'rien', 'kaya', 'muyoung', 'sigur']);
+/** 가로 초상에서 얼굴이 위쪽에 있는 영웅. 정수리가 띠에 잘리지 않게 그림을 조금 내린다 */
+const HIGH = new Set(['kaya', 'muyoung', 'sigur']);
 const wide = (k: string) => `./portraits/wide/${k}.webp`;
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 const TAG = { mine: '궁극기', us: '우리 편 궁극기', them: '적 궁극기' } as const;
@@ -30,7 +32,7 @@ export function UltCut({ view }: { view: ArenaView }) {
       <i className="ulc-dim" /><i className="ulc-flash" />
       <div className="ulc-band">
         <i className="ulc-bg" /><i className="ulc-lines" />
-        <div className="ulc-face"><img src={w ? wide(h.def.key) : bust(h.def.key)} alt="" draggable={false} /></div>
+        <div className="ulc-face"><img src={w ? wide(h.def.key) : bust(h.def.key)} style={HIGH.has(h.def.key) ? { top: '-3%' } : undefined} alt="" draggable={false} /></div>
         <i className="ulc-edge top" /><i className="ulc-edge bot" />
         <p className="ulc-text"><small>{h.def.name}<em>{TAG.mine}</em></small><b>{c.text}</b><u /></p>
       </div>

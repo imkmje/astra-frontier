@@ -71,7 +71,7 @@ export class Actor {
   get height(): number { return 1.83; }
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */
   private attack(u: UnitState, now: number, t: number): { act: Act; at: number } | null {
-    const h = this.want.hit, A = h !== undefined && this.M.attacks[h] ? [this.M.attacks[h]] : this.M.attacks; if (!A.length) return null;
+    const h = this.want.hit, /** 지금 쓰는 평타만 (도끼를 던진 시구르는 주먹) */ W = this.doll.root.userData.swings as number[] | undefined, A = W ? W.map((i) => this.M.attacks[i]) : h !== undefined && this.M.attacks[h] ? [this.M.attacks[h]] : this.M.attacks; if (!A.length) return null;
     if (u.recoil > this.rec + 0.2) { if (this.atkAt < t - 0.05) this.atkN++; this.atkAt = t; this.fight = t; } this.rec = u.recoil; void now;
     const cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown;
     if (this.atkAt > 0 && since < end && !(left < next.hit! * 0.85 && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: cur.hit! + since };
@@ -100,10 +100,10 @@ export class Actor {
     const calm = M.calm && t - this.fight > 3.5 ? M.calm : M.idle, idle = this.clip(calm), run = this.clip(M.run);
     sample(R, idle, t * slow, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go, this.calmUp); }
     // 2) 위에 얹는 동작
-    let act: Act | null = null, at = 0, key = `loco${calm}`; const cast = o.cast ?? u?.cast;
+    let act: Act | null = null, at = 0, key = `loco${calm}`; const cast = o.cast ?? u?.cast, /** 같은 스킬이라도 때에 따라 다른 동작 (도끼 던지기와 되부르기) */ as = this.doll.root.userData.castAs as Record<string, string> | undefined; let same = '';
     if (dead >= 0) { act = M.death ?? DEATH; at = dead; key = 'dead'; }
     else if (o.home) { act = o.home.act; at = o.home.at; key = 'home'; this.fight = t; }
-    else if (cast && M.casts[cast.id] && now - cast.at >= 0 && now - cast.at < end(M.casts[cast.id])) { act = M.casts[cast.id]; at = now - cast.at; key = `${cast.id}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
+    else if (cast && now - cast.at >= 0 && M.casts[same = as?.[cast.id] ?? cast.id] && now - cast.at < end(M.casts[same])) { act = M.casts[same]; at = now - cast.at; key = `${same}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
     else if (u && !o.stun) { const a = this.attack(u, now, t); if (a) { act = a.act; at = a.at; key = `a${M.attacks.indexOf(a.act)}`; } }
     let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, firm = 0, slash = false, reach: P3 = [0, 0, 0];
     if (act) {

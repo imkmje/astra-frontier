@@ -7,5 +7,5 @@ export const FACE_X: Record<HeroKey, number> = {
   nox: 0.51, ruen: 0.71, vespa: 0.56, kecht: 0.72, janu: 0.73, ironclad: 0.62, miro: 0.73, silla: 0.48, seraph: 0.61, odra: 0.54,
   oyeon: 0.45, helia: 0.7, selin: 0.56, aurea: 0.72, borea: 0.58, igna: 0.67, logan: 0.59, morgan: 0.57, veil: 0.73, marta: 0.77,
   volkova: 0.7, arche: 0.57, echo: 0.65, evan: 0.63, grit: 0.68, linnea: 0.62, maren: 0.63, magna: 0.67, aster: 0.61, rien: 0.63,
-  kaya: 0.5, muyoung: 0.5, sigur: 0.5,
+  kaya: 0.47, muyoung: 0.49, sigur: 0.52,
 };
