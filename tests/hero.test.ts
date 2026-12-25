@@ -100,3 +100,18 @@ describe('영웅형 사령관 (4.28)', () => {
     expect(st.xp).toBeCloseTo(4.33, 2);
   });
 });
+
+describe('용광로 분사 (5.118)', () => {
+  it('누른 자리가 아니라 거신 몸에서 그쪽으로 나가고, 걷는 거신을 따라간다', () => {
+    const { s, ctx } = battle(20);
+    const h = heroUnit(s)!, slot = s.skills.findIndex((k) => k.skillId === 'brn_furnace');
+    s.resources.ether = 500;
+    expect(castSkill(s, ctx, slot, { x: h.pos.x + 60, y: h.pos.y + 60 }, 0).ok).toBe(true);
+    const e = s.effects.find((x) => x.sourceSkillId === 'brn_furnace')!;
+    expect(e.pos).toEqual({ x: h.pos.x, y: h.pos.y });
+    expect(e.dir).toBeCloseTo(Math.PI / 4, 3);
+    h.pos.x += 80; const x = h.pos.x;
+    step(s, ctx);
+    expect(Math.abs(e.pos.x - x)).toBeLessThan(10);
+  });
+});
