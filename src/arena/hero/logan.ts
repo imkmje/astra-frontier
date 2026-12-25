@@ -19,12 +19,12 @@ import type { Mats } from './velo';
 
 /** 몸·방패·대포가 함께 쓰는 재질 */
 const LOOK = {
-  plate: { color: 0x858b92, kind: 'steel', metal: 0.5, rough: 0.48, freq: 38, bump: 2.1 },
-  worn: { color: 0x666c74, kind: 'steel', metal: 0.52, rough: 0.5, freq: 46, bump: 2 },
-  dark: { color: 0x282c32, kind: 'steel', metal: 0.6, rough: 0.52, freq: 56, bump: 1.4 },
-  pin: { color: 0xa9b0b6, kind: 'steel', metal: 0.8, rough: 0.36, freq: 40, bump: 0.5 },
+  plate: { color: 0x6f6b62, kind: 'steel', metal: 0.5, rough: 0.48, freq: 38, bump: 2.1 },
+  worn: { color: 0x57534b, kind: 'steel', metal: 0.52, rough: 0.5, freq: 46, bump: 2 },
+  dark: { color: 0x2a2822, kind: 'steel', metal: 0.6, rough: 0.52, freq: 56, bump: 1.4 },
+  pin: { color: 0x979184, kind: 'steel', metal: 0.8, rough: 0.36, freq: 40, bump: 0.5 },
   cyan: { color: 0x3fd4f2, kind: 'glow', glow: 3.6 },
-  hide: { color: 0x3a3e44, kind: 'hide', rough: 0.72, freq: 260, bump: 0.5 },
+  hide: { color: 0x3b3831, kind: 'hide', rough: 0.72, freq: 260, bump: 0.5 },
 } satisfies Record<string, Look>;
 type Key = keyof typeof LOOK;
 
@@ -40,7 +40,7 @@ const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.064 + (z
 /* ───────────── 몸 ───────────── */
 export function logan(f: Forge, m: Mats): void {
   const plate = m(LOOK.plate), worn = m(LOOK.worn), dark = m(LOOK.dark), pin = m(LOOK.pin), cyan = m(LOOK.cyan), hide = m(LOOK.hide);
-  const pad = m({ color: 0x3b4047, kind: 'cloth', rough: 0.86, freq: 190, bump: 1.6 }), rib = m({ color: 0x1b1d21, kind: 'cloth', rough: 0.85, freq: 150, bump: 1.2 });
+  const pad = m({ color: 0x3d3a33, kind: 'cloth', rough: 0.86, freq: 190, bump: 1.6 }), rib = m({ color: 0x1f1d19, kind: 'cloth', rough: 0.85, freq: 150, bump: 1.2 });
   const skin = m({ color: 0xb98a6d, kind: 'stone', rough: 0.6, freq: 190, bump: 0.4 }), hair = m({ color: 0xc4c0b8, kind: 'steel', metal: 0, rough: 0.72, freq: 160, bump: 0.8 }), lock = m({ color: 0x97928a, kind: 'steel', metal: 0, rough: 0.76, freq: 160, bump: 0.8 }), fuzz = m({ color: 0x8f8b85, kind: 'stone', rough: 0.9, freq: 460, bump: 1.2 }), scar = m({ color: 0x8e3a2a, kind: 'stone', rough: 0.6, freq: 90, bump: 0.4 }), eyeW = m({ color: 0xd2cdc4, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x5b4028, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0b0a0a, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
   const plain = f.plate; f.plate = (o) => plain.call(f, { ...o, bev: Math.min(o.bev ?? 1, 0.0028) });
   f.suit(pad, pad, 0.004, (b) => b !== 'Head');

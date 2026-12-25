@@ -704,7 +704,7 @@ export const HOMES: Record<string, Home> = {
     act: rienHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
     build: (g) => { // 부르는 소리에 메아리 분신 넷이 둘레에서 하나씩 대답하며 나타나고, 물결이 겹치다가 넷이 가운데로 모여 함께 흩어진다
-      const N = 4, P = Array.from({ length: N }, () => { const d = double(0xb9a6ff, 0.5); g.add(d.root); return d; }), C = Array.from({ length: 2 }, () => { const c = chime(0xffa04a, 0.62); c.root.position.y = Y; g.add(c.root); return c; }), pool = mesh(g, pond(0.8, 0.1), fading(light(0x9a78ff, 0.4, 1.5)), [0, Y, 0]); g.addEventListener('removed', () => { for (const d of [...P, ...C]) d.dispose(); });
+      const N = 4, P = Array.from({ length: N }, () => { const d = double(0xb9a6ff, 0.5); g.add(d.root); return d; }), C = Array.from({ length: 2 }, () => { const c = chime(0xa27bff, 0.62); c.root.position.y = Y; g.add(c.root); return c; }), pool = mesh(g, pond(0.8, 0.1), fading(light(0x9a78ff, 0.4, 1.5)), [0, Y, 0]); g.addEventListener('removed', () => { for (const d of [...P, ...C]) d.dispose(); });
       return (t) => { size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.9, t))); P.forEach((d, i) => { const a = i / N * PI * 2 + PI / 4 + 0.25 * t, R = 0.72 - 0.66 * S(3.7, 4.6, t); d.root.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); d.root.rotation.y = a + PI; d.update(t + i * 2.3, S(1.0 + i * 0.4, 1.7 + i * 0.4, t), S(4.3, 4.85, t), 0, 0, 0, S(2.6 + i * 0.1, 3.3 + i * 0.1, t)); }); C.forEach((c, i) => c.update(t, ((t - 0.8 - i * 0.7) % 1.4) / 1.4 * (t > 0.8 + i * 0.7 && t - ((t - 0.8 - i * 0.7) % 1.4) < 3.55 ? 1 : 0))); }; },
   },
 };

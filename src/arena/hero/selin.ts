@@ -22,8 +22,8 @@ const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, 
 const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material }> }).items;
 
 /** 풍뎅이 껍질: 보라 · 푸른빛 · 초록. 겉에 얇은 막이 있어 보는 쪽에 따라 빛깔이 돈다 */
-const CHITIN: Look[] = [0x7f68bb, 0x5a78a6, 0x508c8a].map((color) => ({ color, kind: 'steel', rough: 0.38, metal: 0.5, freq: 60, bump: 1, coat: 0.8 }));
-const HORN: Look = { color: 0x605072, kind: 'hide', rough: 0.45, freq: 60, bump: 1, coat: 0.6 }, VEIN = 0xa45dff, DIM = 0x8f52e8;
+const CHITIN: Look[] = [0x5f4c98, 0x43587f, 0x3a6466].map((color) => ({ color, kind: 'steel', rough: 0.38, metal: 0.5, freq: 60, bump: 1, coat: 0.8 }));
+const HORN: Look = { color: 0x463a58, kind: 'hide', rough: 0.45, freq: 60, bump: 1, coat: 0.6 }, VEIN = 0xa45dff, DIM = 0x8f52e8;
 
 /* ───────────── 모양 ───────────── */
 /** 껍질 한 장: 뿌리(원점)에서 +y 로 자라 끝이 뾰족하다. 겉은 +z 로 볼록하고 가운데에 등이 선다 */
@@ -48,7 +48,7 @@ function sternFace(): typeof GRIDA_FACE {
 
 /* ───────────── 몸 ───────────── */
 export function selin(f: Forge, m: Mats): void {
-  const under = m({ color: 0x655d70, kind: 'hide', rough: 0.68, freq: 150, bump: 1.1 }), plate = m({ color: 0x8b8494, kind: 'steel', metal: 0.2, rough: 0.6, freq: 44, bump: 1.1 }), dull = m({ color: 0x726a7c, kind: 'steel', metal: 0.2, rough: 0.62, freq: 60, bump: 1.2 }), edge = m({ color: 0xb4aabf, kind: 'steel', metal: 0.5, rough: 0.42, freq: 70, bump: 1 }), root = m({ color: 0x6b5c68, kind: 'hide', rough: 0.55, freq: 90, bump: 1.4 }), horn = m(HORN), shell = CHITIN.map((c) => m(c));
+  const under = m({ color: 0x38353f, kind: 'hide', rough: 0.68, freq: 150, bump: 1.1 }), plate = m({ color: 0x5b5863, kind: 'steel', metal: 0.2, rough: 0.6, freq: 44, bump: 1.1 }), dull = m({ color: 0x484550, kind: 'steel', metal: 0.2, rough: 0.62, freq: 60, bump: 1.2 }), edge = m({ color: 0x8f889b, kind: 'steel', metal: 0.5, rough: 0.42, freq: 70, bump: 1 }), root = m({ color: 0x4a414b, kind: 'hide', rough: 0.55, freq: 90, bump: 1.4 }), horn = m(HORN), shell = CHITIN.map((c) => m(c));
   const glow = m({ color: 0x8d50ff, kind: 'glow', glow: 2 }), vein = m({ color: VEIN, kind: 'glow', glow: 1.7, pulse: 0.3 }), dim = m({ color: DIM, kind: 'glow', glow: 1.5, pulse: 0.3 });
   const skin = m({ color: 0xcf9f84, kind: 'stone', rough: 0.55, freq: 34, bump: 0.12 }), hair = m({ color: 0x2c1f19, kind: 'steel', metal: 0, rough: 0.55, freq: 110, bump: 1.1 }), lock = m({ color: 0x412e23, kind: 'steel', metal: 0, rough: 0.5, freq: 110, bump: 1.1 }), white = m({ color: 0xe0dcd6, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x76825a, kind: 'steel', metal: 0, rough: 0.2, freq: 60, bump: 0.2, coat: 1 }), pupil = m({ color: 0x100c0b, kind: 'steel', metal: 0, rough: 0.4, freq: 20, bump: 0 });
   f.suit(under, under, 0, (b) => b !== 'Head'); const K = new Kit(f), g = f.fig, kk = K.k, W = K.body.mean / 0.133, B = K.body, n = g.at('neck_01'), H = g.at('Head'), F = (p: P2[]): P2[] => p.map(([a, b]) => [a * W, b * kk]);

@@ -21,7 +21,7 @@ const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; 
 /** 1 m 를 판의 길이로 (키 1.83 m 영웅에 맞춘다) */
 const M = 5.75;
 const EMBER = 0xff9a4a, HOT = 0xfff3d6, LAMP = 0xffc27a, FOE = 0xff6a4a, SOOT = 0x15100d, ASH = 0x453d38, DUST = 0xb9aea0;
-const VIOLET = 0xb18cff, PALE = 0xf0e8ff, NIGHT = 0x1a0b45, ROSE = 0xff9ad0, FOE_WAVE = 0xff6f7e;
+const VIOLET = 0xb18cff, PALE = 0xf0e8ff, NIGHT = 0x1a0b45, MAUVE = 0x9c6cff, FOE_WAVE = 0xff6f7e;
 /** 포탄이 보이기 시작해 떨어지기까지 · 전함의 키와 크기 */
 const FALL = 0.42, SHIP = { y: 5.4 * M, back: 1.6 * M, k: 1.08 };
 
@@ -39,7 +39,7 @@ void main(){ float r=length(q),a=atan(q.y,q.x); float wob=(tb(q*3.+uS+uT*.2)-.5)
  vec2 o1=vec2(.05*sin(uT*1.3),.04*cos(uT*1.1)); float r1=length(q-o1)+wob*.06,r2=length(q+o1)+wob*.04;
  float A=ring(r1,5.,.75,.16),B=ring(r2,5.4,.62,.10),C=ring(R,13.,1.5,.22)*.35; float seg=.45+.55*smoothstep(.35,.6,ns(vec2(a*3.+uT*.5,r*5.+uS)));
  float run=exp(-pow((R-uR)*13.,2.)),trail=exp(-max(0.,uR-R)*7.)*step(R,uR); float lit=(A*.75+B*.6+C)*seg*(.55+.9*uP)+run*1.5*step(.001,uR)+trail*uP*.25;
- float rim=smoothstep(.93,.985,k)*smoothstep(1.,.99,k); vec3 deep=mix(vec3(.035,.012,.10),vec3(.12,.045,.26),tb(q*4.+uS-uT*.1)); vec3 pale=mix(uC,vec3(1.),.55); vec3 warm=mix(uC,vec3(1.,.55,.75),.5+.5*sin(a+uT*.7));
+ float rim=smoothstep(.93,.985,k)*smoothstep(1.,.99,k); vec3 deep=mix(vec3(.035,.012,.10),vec3(.12,.045,.26),tb(q*4.+uS-uT*.1)); vec3 pale=mix(uC,vec3(1.),.55); vec3 warm=mix(uC,vec3(.62,.36,1.),.5+.5*sin(a+uT*.7));
  vec3 c=deep+warm*(A*.55+C)*seg*(.6+.8*uP)+pale*(B*.5*seg+run*1.3+rim*.75)+warm*trail*uP*.28; float al=(uB*smoothstep(1.,.78,k)*(.7+.3*tb(q*5.))+min(1.,lit)*.75+rim*.7); gl_FragColor=vec4(c,clamp(al,0.,1.)*uA);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -206,7 +206,7 @@ export class OrbitFx {
 
   /** 땅에서 퍼지는 소리 고리 셋. 짙은 그늘 고리를 밑에 깔아 눈밭에서도 읽힌다 */
   private chant(x: number, y: number, z: number, R: number, t: number, sec: number, c: number, k = 1): void {
-    for (let i = 0; i < 3; i++) { const v = C01((t - i * 0.1) / sec); if (v <= 0 || v >= 1) continue; const r = R * (0.12 + 0.9 * (1 - (1 - v) ** 2.2)), f = (1 - v) ** 1.1 * (1 - i * 0.25) * k; this.G.peal.put(x, y + 0.6 + i * 0.3, z, r * 1.13, r * 1.13, f, -PI / 2, 0, i + t, i % 2 ? ROSE : c); this.flat(this.G.ringlet, x, y + 0.5, z, r, mixHex(0, i ? c : PALE, f)); }
+    for (let i = 0; i < 3; i++) { const v = C01((t - i * 0.1) / sec); if (v <= 0 || v >= 1) continue; const r = R * (0.12 + 0.9 * (1 - (1 - v) ** 2.2)), f = (1 - v) ** 1.1 * (1 - i * 0.25) * k; this.G.peal.put(x, y + 0.6 + i * 0.3, z, r * 1.13, r * 1.13, f, -PI / 2, 0, i + t, i % 2 ? MAUVE : c); this.flat(this.G.ringlet, x, y + 0.5, z, r, mixHex(0, i ? c : PALE, f)); }
   }
   /** 소리에 찢긴 조각과 보랏빛 안개 */
   private shiver(x: number, y: number, z: number, k: number, t: number, seed: number, c: number, n = 10): void {
@@ -220,7 +220,7 @@ export class OrbitFx {
     return { live: true, draw: (now, real) => {
       const t = now - p.at, w = C01((now - p.born) / 0.4), off = p.gone && p.gone < p.at, k = off ? 1 - S(0, 0.25, now - p.gone) : 1 - S(0.35, 1.0, t); m.uniforms.uT.value = t < 0 ? -real * 3 : real * 3; m.uniforms.uA.value = k * S(0, 0.15, now - p.born); m.uniforms.uG.value = 1; m.uniforms.uP.value = t < 0 ? w : 1 - S(0, 0.5, t); m.uniforms.uR.value = t < 0 ? 1 - w * 0.95 : 0.05 + 1.1 * (1 - (1 - C01(t / 0.45)) ** 2); m.uniforms.uB.value = 0.72; d.on(0, 0.7 * k * S(0, 0.2, now - p.born), 1.12); d.on(1, 1, 1); d.on(2, 0.9 * k, 1); if (off) return;
       if (t < 0) { for (let i = 0; i < 16; i++) { const a = i * TAU / 16 + w, o = R * (1 - w * (0.7 + 0.3 * rnd(i))), h = y + 1.5 + 4 * w * rnd(i + 2); this.seg(x + Math.cos(a) * (o + 5), h, z + Math.sin(a) * (o + 5), x + Math.cos(a) * o, h, z + Math.sin(a) * o, 0.8 * w, i % 3 ? c : PALE); } for (let i = 0; i < 2; i++) G.peal.put(x, y + 6, z, R * 0.6 * (1.1 - w) + 1 + i * 2, R * 0.6 * (1.1 - w) + 1 + i * 2, 0.8 * w, LEAN, 0, real * 2 + i, c); this.orb(x, y + 6, z + 1, 5 * w, c); return; }
-      const n = 1 + 0.18 * p.main; this.chant(x, y, z, R * 1.05, t, 0.55, c); for (let i = 0; i < 4; i++) { const v = C01((t - i * 0.07) / 0.45); if (v > 0 && v < 1) { const r = R * (0.15 + 0.72 * (1 - (1 - v) ** 2)) * n * (1 - i * 0.1); G.peal.put(x, y + 6, z + i * 0.1, r, r, (1 - v) ** 1.2, LEAN, 0, i * 1.3, i % 2 ? ROSE : c); } }
+      const n = 1 + 0.18 * p.main; this.chant(x, y, z, R * 1.05, t, 0.55, c); for (let i = 0; i < 4; i++) { const v = C01((t - i * 0.07) / 0.45); if (v > 0 && v < 1) { const r = R * (0.15 + 0.72 * (1 - (1 - v) ** 2)) * n * (1 - i * 0.1); G.peal.put(x, y + 6, z + i * 0.1, r, r, (1 - v) ** 1.2, LEAN, 0, i * 1.3, i % 2 ? MAUVE : c); } }
       if (t < 0.16) { const f = 1 - t / 0.16; this.orb(x, y + 5, z + 1, R * 0.75 * f + 3, 0xffffff); G.glow.put(x, y + 5, z + 0.8, R * 1.6, R, 1, LEAN, 0, 0, mixHex(0, c, f)); for (let i = 0; i < 5; i++) G.spark.put(x, y + 5, z + 1.2, R * 2.4 * f, 1.4, 1, LEAN, 0, i * PI / 5 + 0.2, PALE); }
       this.shiver(x, y + 5, z, R / 11 * n, t, p.id % 11, c, 22); for (let i = 0; i < 12; i++) { const a = i * TAU / 12, v = C01(t / 0.9), o = R * (0.3 + 0.75 * (1 - (1 - v) ** 2)); this.puff(x + Math.cos(a) * o, y + 1.6 + 2 * v, z + Math.sin(a) * o, 3.4 + 3.4 * v, 0.7 * (1 - v), i % 2 ? 0x24104f : 0x7450c8, a, G.low); } for (const h of p.hits) this.shiver(h.x * U, this.y(h.x, h.y) + 6, h.y * U, 0.75, now - h.at - 0.05, h.x, c, 9);
     }, dispose: () => d.dispose() };
@@ -230,7 +230,7 @@ export class OrbitFx {
     const G = this.G, U = this.st.unit, c = this.hue(p.side, VIOLET, FOE_WAVE), R = p.r * U, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), m = resonance(c, p.id % 17), d = this.decal(p.pos, p.r, [[G.murk, veil(NIGHT)], [G.pond, m], [G.rim, light(c, 0, 2.6)]]);
     return { live: true, draw: (now, real) => {
       const t = now - p.at, e = now - (p.gone || p.until), k = S(-0.35, 0.15, t) * (1 - S(0, 0.5, e)), run = t < 0 || e > 0 ? 0 : fr(t / SHROUD.every), full = Math.floor(t / SHROUD.every) % 2 === 0, beat = t < 0 || e > 0 ? 0 : (1 - run) ** 1.5 * (full ? 1 : 0.5); m.uniforms.uT.value = real; m.uniforms.uA.value = k; m.uniforms.uG.value = 0.15 + 0.85 * S(-0.35, 0.3, t); m.uniforms.uP.value = beat; m.uniforms.uR.value = run * 1.1; m.uniforms.uB.value = 0.66; d.on(0, 0.62 * k, 1.1); d.on(1, 1, 1); d.on(2, 0.75 * k, 1); if (k < 0.02) return;
-      for (let i = 0; i < 4; i++) { const v = fr(real * 0.5 + i / 4), r = R * (0.98 - 0.16 * v); G.peal.put(x, y + 1 + 7.5 * v, z, r, r, 0.5 * k * Math.sin(PI * v), -PI / 2, 0, i + real * 0.3, i % 2 ? ROSE : c); } if (t > 0 && e < 0 && full) this.chant(x, y, z, R, run * SHROUD.every, 0.5, c, 0.7 * k);
+      for (let i = 0; i < 4; i++) { const v = fr(real * 0.5 + i / 4), r = R * (0.98 - 0.16 * v); G.peal.put(x, y + 1 + 7.5 * v, z, r, r, 0.5 * k * Math.sin(PI * v), -PI / 2, 0, i + real * 0.3, i % 2 ? MAUVE : c); } if (t > 0 && e < 0 && full) this.chant(x, y, z, R, run * SHROUD.every, 0.5, c, 0.7 * k);
       for (let i = 0; i < 16; i++) { const v = fr(real * 0.35 + rnd(i)), a = i * 2.4 + real * 0.25, o = R * (0.3 + 0.66 * rnd(i + 3)); this.puff(x + Math.cos(a) * o, y + 1.2 + 3.5 * v, z + Math.sin(a) * o, 3.4 + 3 * v, 0.5 * k * Math.sin(PI * v), i % 3 ? 0x24104f : 0x8464d4, a, G.low); } for (const h of p.hits) this.shiver(h.x * U, this.y(h.x, h.y) + 5, h.y * U, 0.5, now - h.at, h.x, c, 6);
     }, dispose: () => d.dispose() };
   }
@@ -241,7 +241,7 @@ export class OrbitFx {
       const t = now - p.at, e = now - (p.gone || p.until), h = this.a.heroes[p.hero], k = S(-0.05, 0.3, t) * (1 - S(0, 0.6, e)), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), next = h.orbit.peals.find((s) => s.twin); if (next) { hit = next.at; const v = unitOf(this.a, next.target); if (v) yaw = Math.atan2(v.pos.y - p.pos.y, v.pos.x - p.pos.x); } const s = now < hit ? 0.45 * (1 - (hit - now) / DOUBLE.lag) : C01(0.45 + (now - hit) / 0.6);
       const turn = Math.atan2(Math.sin(PI / 2 - yaw - g.root.rotation.y), Math.cos(PI / 2 - yaw - g.root.rotation.y)); g.root.rotation.y += turn * (t < 0.1 ? 1 : Math.min(1, dt * 14)); g.root.position.set(x, y, z); g.update(real, 0.92 * S(0, 0.35, t), S(0, 0.6, e), 0, 0, s, 0);
       d.move(p.pos); m.uniforms.uT.value = real; m.uniforms.uA.value = 0.8 * k; m.uniforms.uG.value = 1; m.uniforms.uP.value = 0.25; m.uniforms.uB.value = 0.6; d.on(0, 0.6 * k, 1); d.on(1, 1, 0.75); if (far) { far.move(p.pos); far.on(0, 0.3 * k * (h.me ? 1 : 0), 1); }
-      if (t > -0.1 && t < 0.7) { this.chant(x, y, z, 15, t + 0.1, 0.55, c); const u = bodyOf(this.a, h); if (u && t < 0.4 && t > 0) for (let i = 0; i < 5; i++) G.peal.put(x, y + 2 + i * 2.2, z + 0.3, 4 + 9 * t, 4 + 9 * t, (1 - t / 0.4) * 0.8, LEAN, 0, i, i % 2 ? ROSE : c); }
+      if (t > -0.1 && t < 0.7) { this.chant(x, y, z, 15, t + 0.1, 0.55, c); const u = bodyOf(this.a, h); if (u && t < 0.4 && t > 0) for (let i = 0; i < 5; i++) G.peal.put(x, y + 2 + i * 2.2, z + 0.3, 4 + 9 * t, 4 + 9 * t, (1 - t / 0.4) * 0.8, LEAN, 0, i, i % 2 ? MAUVE : c); }
       if (e > 0 && e < 0.6) this.shiver(x, y + 6, z, 0.9, e, p.id, c, 10); const left = p.until - now; if (!p.gone && left > 0 && left < 2) this.flat(G.ringlet, x, y + 0.5, z, 8 * left / 2 + 1, mixHex(0, c, 0.6)); if (k > 0.1) for (let i = 0; i < 4; i++) { const v = fr(real * 0.5 + i / 4), a = i * 2.4 + real; this.puff(x + Math.cos(a) * 3.4, y + 1 + 3 * v, z + Math.sin(a) * 3, 2 + 2 * v, 0.4 * k * Math.sin(PI * v), 0x4a2c9a, a, G.low); }
     }, dispose: () => { g.dispose(); d.dispose(); far?.dispose(); } };
   }
@@ -258,17 +258,17 @@ export class OrbitFx {
     const G = this.G, U = this.st.unit, c = this.hue(p.side, VIOLET, FOE_WAVE), R = p.r * U, m = resonance(c, p.id % 17), d = this.decal(p.pos, p.r, [[G.murk, veil(NIGHT)], [G.pond, m], [G.rim, light(c, 0, 3)]]), L = Array.from({ length: CHOIR.n }, () => double(c, M * 1.06)); for (const g of L) this.root.add(g.root);
     return { live: true, draw: (now, real) => {
       const t = now - p.at, e = now - (p.gone || p.until), k = S(-0.45, 0.1, t) * (1 - S(0, 0.6, e)), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), n = Math.floor(t / CHOIR.every), run = t < 0 || n > 5 || p.gone ? 1 : fr(t / CHOIR.every), beat = (1 - run) ** 1.6; d.move(p.pos); m.uniforms.uT.value = real; m.uniforms.uA.value = 0.74 * k; m.uniforms.uG.value = 0.1 + 0.9 * S(-0.45, 0.2, t); m.uniforms.uP.value = beat; m.uniforms.uR.value = run < 1 ? 1.15 * (1 - (1 - C01(run / 0.55)) ** 1.6) : 0; m.uniforms.uB.value = 0.5; d.on(0, 0.55 * k, 1.1); d.on(1, 1, 1); d.on(2, 0.9 * k, 1);
-      L.forEach((g, i) => { const w = i * TAU / CHOIR.n - PI / 2 + PI / 5 + real * 0.12, o = CHOIR.ring * U * S(-0.1, 0.35, t), X = x + Math.cos(w) * o, Z = z + Math.sin(w) * o; g.root.position.set(X, this.y(X / U, Z / U) + 0.8 * Math.sin(real * 2 + i), Z); g.root.rotation.y = PI / 2 - w; g.update(real + i * 1.7, 0.62 * S(-0.05 + i * 0.04, 0.35 + i * 0.04, t), S(0, 0.7, e), 0, 0, 0, 0.55 + 0.45 * beat); if (run < 0.35 && t > 0) { const v = run / 0.35; G.peal.put(X, this.y(X / U, Z / U) + 7, Z, 3 + 7 * v, 3 + 7 * v, 0.8 * (1 - v), LEAN, 0, i, i % 2 ? ROSE : c); } });
+      L.forEach((g, i) => { const w = i * TAU / CHOIR.n - PI / 2 + PI / 5 + real * 0.12, o = CHOIR.ring * U * S(-0.1, 0.35, t), X = x + Math.cos(w) * o, Z = z + Math.sin(w) * o; g.root.position.set(X, this.y(X / U, Z / U) + 0.8 * Math.sin(real * 2 + i), Z); g.root.rotation.y = PI / 2 - w; g.update(real + i * 1.7, 0.62 * S(-0.05 + i * 0.04, 0.35 + i * 0.04, t), S(0, 0.7, e), 0, 0, 0, 0.55 + 0.45 * beat); if (run < 0.35 && t > 0) { const v = run / 0.35; G.peal.put(X, this.y(X / U, Z / U) + 7, Z, 3 + 7 * v, 3 + 7 * v, 0.8 * (1 - v), LEAN, 0, i, i % 2 ? MAUVE : c); } });
       if (run < 1) { this.chant(x, y, z, R, run, 0.7, c, 0.55); if (run < 0.14) { const f = 1 - run / 0.14; G.glow.put(x, y + 4, z, R * 0.8, R * 0.5, 1, LEAN, 0, 0, mixHex(0, c, 0.7 * f)); } for (let i = 0; i < 24; i++) { const a = i * TAU / 24 + n, v = C01(run / 0.5), o = R * (0.2 + 0.8 * (1 - (1 - v) ** 2)); if (v < 1) this.seg(x + Math.cos(a) * (o - 6 * (1 - v)), y + 1.6, z + Math.sin(a) * (o - 6 * (1 - v)), x + Math.cos(a) * o, y + 1.6, z + Math.sin(a) * o, 1.1 * (1 - v), i % 3 ? c : PALE); } }
       // 처음 일어날 때 하늘로 솟는 큰 고리들
-      if (t > -0.05 && t < 1.1) for (let i = 0; i < 6; i++) { const v = C01((t - i * 0.09) / 0.7); if (v > 0 && v < 1) G.peal.put(x, y + 2 + 30 * v, z, R * (0.55 - 0.05 * i) * (0.4 + 0.6 * v), R * (0.55 - 0.05 * i) * (0.4 + 0.6 * v), 0.85 * (1 - v), -PI / 2, 0, i, i % 2 ? ROSE : c); }
+      if (t > -0.05 && t < 1.1) for (let i = 0; i < 6; i++) { const v = C01((t - i * 0.09) / 0.7); if (v > 0 && v < 1) G.peal.put(x, y + 2 + 30 * v, z, R * (0.55 - 0.05 * i) * (0.4 + 0.6 * v), R * (0.55 - 0.05 * i) * (0.4 + 0.6 * v), 0.85 * (1 - v), -PI / 2, 0, i, i % 2 ? MAUVE : c); }
       if (k > 0.02) for (let i = 0; i < 18; i++) { const v = fr(real * 0.3 + rnd(i)), a = i * 2.4 - real * 0.2, o = R * (0.55 + 0.45 * rnd(i + 3)); this.puff(x + Math.cos(a) * o, y + 1.4 + 4 * v, z + Math.sin(a) * o, 4 + 4 * v, 0.42 * k * Math.sin(PI * v), i % 3 ? 0x24104f : 0x7a58d0, a, G.low); } for (const h of p.hits) this.shiver(h.x * U, this.y(h.x, h.y) + 6, h.y * U, 0.7, now - h.at, h.x, c, 9);
     }, dispose: () => { d.dispose(); for (const g of L) g.dispose(); } };
   }
   /** 한 번 더 울린 타격: 때린 쪽에서 소리 한 줄기가 건너와 몸에서 겹고리로 터진다 */
   private pealAt(p: Orbit): Show {
     const U = this.st.unit, c = this.hue(p.side, VIOLET, FOE_WAVE), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y) + 6.5, ax = p.from.x * U, az = p.from.y * U, ay = this.y(p.from.x, p.from.y) + 7, k = p.n === 2 ? 1.15 : 0.8;
-    return { live: true, draw: (now) => { const t = now - p.born; if (t > 0.6) return; if (t < 0.2) { const f = 1 - t / 0.2; this.seg(ax, ay, az, x, y, z, 2.2 * f * k, NIGHT, this.G.ink); this.seg(ax, ay, az, x, y, z, 0.9 * f * k, c); } for (let i = 0; i < 3; i++) { const v = C01((t - i * 0.06) / 0.34); if (v > 0 && v < 1) this.G.peal.put(x, y, z + 0.6 + i * 0.1, (2 + 7 * v) * k, (2 + 7 * v) * k, (1 - v) * 0.95, LEAN, 0, i, i % 2 ? ROSE : c); } this.shiver(x, y, z, 0.6 * k, t, p.id, c, 8); }, dispose: () => { /* 따로 지은 것이 없다 */ } };
+    return { live: true, draw: (now) => { const t = now - p.born; if (t > 0.6) return; if (t < 0.2) { const f = 1 - t / 0.2; this.seg(ax, ay, az, x, y, z, 2.2 * f * k, NIGHT, this.G.ink); this.seg(ax, ay, az, x, y, z, 0.9 * f * k, c); } for (let i = 0; i < 3; i++) { const v = C01((t - i * 0.06) / 0.34); if (v > 0 && v < 1) this.G.peal.put(x, y, z + 0.6 + i * 0.1, (2 + 7 * v) * k, (2 + 7 * v) * k, (1 - v) * 0.95, LEAN, 0, i, i % 2 ? MAUVE : c); } this.shiver(x, y, z, 0.6 * k, t, p.id, c, 8); }, dispose: () => { /* 따로 지은 것이 없다 */ } };
   }
   /** 몸에 남은 메아리: 겹마다 고리 하나가 다리 둘레를 떨며 돈다. 세 겹이면 밝게 두근거린다 */
   private marked(a: ArenaState, u: UnitState, now: number, real: number): void {

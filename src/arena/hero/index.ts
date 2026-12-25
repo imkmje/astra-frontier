@@ -222,7 +222,7 @@ export const DESIGNS: Record<string, Design> = {
   aast_hero: { frame: {}, build: aster, moves: asterMoves, tall: 11,
     shape: asterShape, hands: { r: 0.016, l: 'rest' }, stand: { calm: 'idle' } },
   // 리엔: 몸의 절반이 메아리가 된 반투명한 몸. 가볍고 가늘다
-  arie_hero: { frame: { sex: 'f' }, build: rien, moves: rienMoves, tall: 9.4,
+  arie_hero: { frame: {}, build: rien, moves: rienMoves, tall: 9.4,
     shape: rienShape, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
