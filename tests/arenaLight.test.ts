@@ -7,6 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { HERO_KEYS } from '../src/arena/heroes';
 import { PhaseFx } from '../src/arena/phasefx';
 import { bust, face } from '../src/arena/pics';
+import { ARENA_MISSION, MAPS } from '../src/arena/map';
+import { buildTerrainMesh, Heightfield } from '../src/render3d/terrain3d';
+import type { Biome } from '../src/engine/types';
+import { BIOMES } from '../src/render3d/biomes';
+import { ShadowKinds } from '../src/render3d/shadowKinds';
+import { battleAssetUrls } from '../src/render3d/prefetch';
 import { missionOf } from '../src/data/missionBook';
 import { missionById, missions } from '../src/data/registry';
 
@@ -27,6 +33,15 @@ describe('작은 초상', () => {
     for (const k of HERO_KEYS) expect(sizeOf(file(face(k))), k).toEqual([240, 300]);
     expect(HERO_KEYS.reduce((n, k) => n + statSync(file(face(k))).size, 0)).toBeLessThan(700_000);
   });
+});
+
+describe('땅 사진', () => {
+  const own = Object.values(MAPS).map((m) => m.mission.map.terrain.biome!);
+  it('아레나의 네 전장은 반으로 줄인 사진을 쓰고, 파일이 모두 있다', () => {
+    for (const b of own) { expect(BIOMES[b].half, b).toBe(true); BIOMES[b].tex!.forEach((t, i) => { for (const k of i < 2 ? ['diff', 'nor'] : ['diff']) expect(existsSync(`public/assets3d/tex/half/${t}_${k}.jpg`), `${b} ${t}_${k}. python3 scripts/arena/ground.py 를 돌린다`).toBe(true); }); }
+  });
+  it('미리 받는 주소도 줄인 사진을 가리킨다 (두 벌 받지 않는다)', () => { for (const m of Object.values(MAPS)) { const urls = battleAssetUrls(m.mission).filter((u) => u.includes('/tex/')); expect(urls.length).toBe(6); expect(urls.every((u) => u.includes('/tex/half/'))).toBe(true); } });
+  it('본편 지형은 원래 사진 그대로다', () => { for (const [b, d] of Object.entries(BIOMES)) if (!own.includes(b as never)) expect(d.half, b).toBeUndefined(); });
 });
 
 /** 그 파일에서 가져오기를 따라가며 닿는 파일들. 형만 가져오는 줄은 뺀다. later: 나중에 받는 것(import())까지 */
@@ -60,5 +75,33 @@ describe('싸움 중 멈칫', () => {
     const world = new THREE.Scene(), fx = new PhaseFx({ world, unit: 0.05, heightAt: () => 0 } as never), m = world.children[0] as THREE.InstancedMesh;
     expect(m.isInstancedMesh).toBe(true); expect(m.instanceColor).not.toBeNull(); expect(m.visible).toBe(false);
     fx.dispose(); expect(world.children.length).toBe(0);
+  });
+});
+
+describe('땅 셰이더', () => {
+  it('지형마다 셰이더 글에 채우지 못한 자리가 남지 않고, 줄인 사진은 한 단계 앞을 읽는다', () => {
+    const map = { ...ARENA_MISSION.map, width: 400, height: 300, points: [] };
+    for (const biome of Object.keys(BIOMES) as Biome[]) {
+      const b = BIOMES[biome], hf = new Heightfield({ ...ARENA_MISSION, map: { ...map, terrain: { ...map.terrain, blockers: [], biome } } }, !!b.dress);
+      for (const w of [512, 1024]) { const pic = () => { const t = new THREE.Texture(); t.image = { width: w } as never; return t; };
+      const mat = buildTerrainMesh(hf, { diff: [pic(), pic(), pic(), pic()], nor: [pic(), pic()], mean: [0.2, 0.2, 0.2, 0.2] }, { decalTex: { value: null }, decalRect: { value: new THREE.Vector4() }, decalOn: { value: 0 }, decalLinear: { value: 1 } }, b).material as THREE.MeshStandardMaterial;
+      const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; mat.onBeforeCompile(sh as never, null as never);
+      expect(sh.fragmentShader.includes('${') || sh.vertexShader.includes('${'), biome).toBe(false);
+      if (b.dress?.detile) expect(sh.fragmentShader.match(/tuv, [56]\.5\)/g), biome).toEqual(w === 512 ? ['tuv, 5.5)', 'tuv, 5.5)'] : ['tuv, 6.5)', 'tuv, 6.5)']); }
+    }
+  });
+});
+
+describe('그림자용 셰이더', () => {
+  const sun = new THREE.DirectionalLight(), box = new THREE.BoxGeometry(), mesh = (side: THREE.Side) => { const m = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ side })); m.castShadow = true; return m; };
+  it('그림자를 드리우는 갈래마다 대역이 서고, 안 보이는 물건도 센다', () => {
+    const k = new ShadowKinds(sun), g = new THREE.Group(), many = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial(), 2), off = mesh(THREE.DoubleSide), none = new THREE.SkinnedMesh(box, new THREE.MeshStandardMaterial());
+    many.castShadow = true; off.visible = false; g.add(mesh(THREE.FrontSide), mesh(THREE.FrontSide), many, off, none); k.note(g);
+    const all = k.cast(); expect(all.length).toBe(4); expect(all.filter((m) => m.isInstancedMesh).length).toBe(2); expect(all.some((m) => m.isSkinnedMesh)).toBe(false);
+  });
+  it('대역은 화면에는 그려지지 않고 그림자를 그릴 때만 불리며, 끝나면 장면에서 사라진다', () => {
+    const k = new ShadowKinds(sun), g = new THREE.Group(), world = new THREE.Scene(); g.add(mesh(THREE.FrontSide)); k.note(g); let seen = 0;
+    k.draw(world, () => { const m = world.children[0].children[0] as THREE.Mesh; seen++; expect(m.intersectsFrustum(new THREE.Frustum())).toBe(false); expect(m.intersectsFrustum(sun.shadow.getFrustum())).toBe(true); const d = new THREE.MeshDepthMaterial(), v = d.version; m.onBeforeShadow(null as never, m, null as never, null as never, m.geometry, d, null as never); expect(d.version).toBe(v + 1); });
+    expect(seen).toBe(1); expect(world.children.length).toBe(0);
   });
 });

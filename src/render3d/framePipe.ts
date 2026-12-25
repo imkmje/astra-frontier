@@ -156,6 +156,13 @@ export class FramePipe {
   /** 예열 중: 전장의 모든 물체를 그리되 화면 한 점만 칠한다. 셰이더 준비와 그림 올리기는 그대로 끝나고 칠하는 시간만 준다 */
   dab(on: boolean): void { this.target.scissorTest = on; if (on) this.target.scissor.set(this.target.width >> 1, this.target.height >> 1, 1, 1); else this.target.scissor.set(0, 0, this.target.width, this.target.height); }
 
+  /** 맞닿은 그늘을 켠 마무리와 끈 마무리를 둘 다 준비한다. 버거워서 그늘을 끄는 바로 그때 새로 만들지 않게 (한 장면 이상 그린 뒤에 부른다) */
+  spare(): void {
+    if (!this.shade) return; const f = this.final, r = this.renderer, was = r.getRenderTarget(); this.quad.material = f; r.setRenderTarget(null);
+    for (let i = 0; i < 2; i++) { if (f.defines.SHADE) delete f.defines.SHADE; else f.defines.SHADE = 1; f.needsUpdate = true; this.quad.render(r); }
+    r.setRenderTarget(was);
+  }
+
   render(time: number): void {
     const r = this.renderer, f = this.final, u = f.uniforms, shade = !!this.shade?.enabled;
     r.setRenderTarget(this.target); r.render(this.scene, this.camera);

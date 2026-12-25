@@ -50,8 +50,8 @@ export class Pins {
 
 /** 가짜 판을 돌리며 새 재질이 나올 때마다 셰이더를 만든다. acts 는 넘겨준 무대(가짜 장면)에 그리는 새 묶음이어야 한다 */
 export async function rehearse(b3: Battle3D, a: ArenaState, troupe: (stage: Battle3D) => Act[], alive: () => boolean): Promise<Pins> {
-  const pins = new Pins(), group = new THREE.Group(), set = { value: group }, olds = b3.tryout(group), stage = Object.create(b3, { world: set, scene: set, puff: { value: () => {} } }) as Battle3D, acts = troupe(stage), f = stageArena(a), t0 = performance.now(), wait: Array<Promise<unknown>> = []; let whole = true;
-  const look = () => { const list = pins.fresh(group); if (!list.length) return; wait.push(b3.ready(group)); for (const m of list) { const key = b3.shaderOf(m); if (key) pins.hold(m, key); } };
+  const pins = new Pins(), group = new THREE.Group(), set = { value: group }, olds = b3.tryout(group), stage = Object.create(b3, { world: set, scene: set, puff: { value: () => {} } }) as Battle3D, acts = troupe(stage), f = stageArena(a), t0 = performance.now(), wait: Array<Promise<unknown>> = [], dark = b3.shadowKinds(); let whole = true;
+  const look = () => { dark?.note(group); const list = pins.fresh(group); if (!list.length) return; wait.push(b3.ready(group)); for (const m of list) { const key = b3.shaderOf(m); if (key) pins.hold(m, key); } };
   // 케흐트의 허물은 규칙이 세우므로 가짜 판의 그림 묶음에 없다. 하나를 따로 세워 본다
   if (a.heroes.some((h) => h.def.key === 'kecht')) { const k = new Husk(true); group.add(k.root); acts.push({ show: (_a, real) => k.update(real), dispose: () => k.dispose() }); }
   // 루엔의 식물은 자라야 다음 모습이 나오므로 세 단계를 한꺼번에 세운다. 모양과 재질은 진짜 판이 이어 쓰니 버리지 않는다
@@ -71,6 +71,7 @@ export async function rehearse(b3: Battle3D, a: ArenaState, troupe: (stage: Batt
   } catch (e) { console.warn('[아레나] 예행연습을 다 못 했다', e); whole = false; }
   // 원작 궁극기 연출은 이번 영웅들이 쓰는 것만 장면에 올린다. 끝까지 해 보지 못했으면 무엇이 쓰일지 모르므로 모두 올린다
   if (alive()) { b3.unshelve(whole ? olds.used : undefined); if (!whole) await b3.ready(b3.world).catch(() => { /* 첫 장면에서 준비된다 */ }); }
+  if (dark && alive()) try { b3.castKinds(dark); } catch { /* 처음 그릴 때 준비된다 */ }
   for (const x of acts) x.dispose(); olds.dispose();
   return pins;
 }

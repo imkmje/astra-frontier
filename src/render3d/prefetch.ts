@@ -13,11 +13,11 @@ const MODELS = ['namaqualand_boulder_02', 'rock_09', 'dead_tree_trunk'];
 /** 그 작전에 필요한 3D 자원 주소 (battle3d.create 가 실제로 부르는 것과 같아야 한다 — 시험으로 확인) */
 export function battleAssetUrls(m: MissionDef): string[] {
   const bio = BIOMES[m.map.terrain.biome ?? 'dust'];
-  const tex = bio.tex ?? GROUND;
+  const tex = bio.tex ?? GROUND, dir = bio.half ? 'tex/half/' : 'tex/';
   return [
     `${BASE}hdri/${bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`,
-    ...tex.map((n) => `${BASE}tex/${n}_diff.jpg`),
-    ...tex.slice(0, 2).map((n) => `${BASE}tex/${n}_nor.jpg`),
+    ...tex.map((n) => `${BASE}${dir}${n}_diff.jpg`),
+    ...tex.slice(0, 2).map((n) => `${BASE}${dir}${n}_nor.jpg`),
     // 5.43 꾸민 지형은 바위를 직접 깎아 만들어 바위 모델을 받지 않는다
     ...(bio.dress ? [] : MODELS).flatMap((n) => [`${BASE}models/${n}/${n}.gltf`, `${BASE}models/${n}/${n}.bin`,
       ...['diff', 'nor_gl', 'arm'].map((k) => `${BASE}models/${n}/textures/${n}_${k}_1k.jpg`)]),

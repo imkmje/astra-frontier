@@ -54,6 +54,7 @@ import { CELL } from './puffs';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
+import { ShadowKinds } from './shadowKinds';
 import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
 import { leanSetup, upload } from './lean';
@@ -359,7 +360,7 @@ export class Battle3D {
     const W = hf.w + 140, D = hf.d + 140;
     const [hdr, tex] = await Promise.all([
       new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
-      loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
+      loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex, b.bio.half),
       loadTurrets(BASE), loadHumans(BASE), old || !b.L.towers ? Battle3D.loadOld() : null,
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
@@ -402,6 +403,13 @@ export class Battle3D {
   ready(o: THREE.Object3D): Promise<unknown> {
     const r = this.renderer, was = r.getRenderTarget(); r.setRenderTarget(this.pipe.target);
     try { return r.compileAsync(o, this.camera, this.scene); } finally { r.setRenderTarget(was); }
+  }
+  /** 그림자를 드리우는 물건의 갈래를 모으는 것. 그림자를 끈 화질에는 없다 */
+  shadowKinds(): ShadowKinds | null { return this.Q.shadow > 0 ? new ShadowKinds(this.sun) : null; }
+  /** 모은 갈래의 그림자 셰이더를 만든다. 진짜 장면에서 한 번 그려야 등불 수까지 같은 셰이더가 나온다 */
+  castKinds(k: ShadowKinds): void {
+    const r = this.renderer, was = r.getRenderTarget(); k.note(this.scene); r.setRenderTarget(this.pipe.target); r.shadowMap.needsUpdate = true;
+    try { k.draw(this.scene, () => r.render(this.scene, this.camera)); } finally { r.setRenderTarget(was); }
   }
   /** 이 재질이 쓰는 셰이더의 이름표 (ready 뒤에). 아레나가 셰이더를 붙들어 둘 때 쓴다 */
   shaderOf(m: THREE.Material): string | undefined { return (this.renderer as unknown as { properties: { get(m: THREE.Material): { currentProgram?: { cacheKey: string } } } }).properties.get(m).currentProgram?.cacheKey; }
@@ -451,7 +459,7 @@ export class Battle3D {
   }
 
   /** 병력의 따로 그리는 자세까지 셰이더를 준비한다 (prewarm 뒤에. 아레나가 쓴다) */
-  loosen(): Promise<unknown> { this.units.loosen(); return this.ready(this.world); }
+  loosen(): Promise<unknown> { this.units.loosen(); this.pipe.spare(); return this.ready(this.world); }
   /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 연기를 낸다 (아레나가 쓴다) */
   settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); }
 
@@ -1155,11 +1163,11 @@ export class Battle3D {
   /** 똑같은 연출 묶음을 새로 만들어 가짜 판에 돌려 본다: 그릴 것이 생긴 묶음만 group 에 오르고 used 에 번호가 적힌다 */
   tryout(group: THREE.Object3D): { used: Set<number>; show(state: BattleState, realTime: number): void; dispose(): void } {
     const all = NO_VFX ? [] : [...makeUltVfx(), new PileVfx(EGG_HATCH)], common = new SkillVfx(), used = new Set<number>(), ctx = { ground: this.ground, camera: this.camera, realTime: 0, heavy: this.L.heavyFx, topOf: (u: UnitState) => this.topOf(u) };
-    const base = [new WaterVfx(), new FireVfx(), new GenesisVfx(), new MechVfx()]; for (const v of base) group.add(v.group); // 묶음에 들지 않고 늘 장면에 있는 원작 연출 (render 가 부르는 것과 같은 때에 부른다)
+    const base = [new WaterVfx(), new FireVfx(), new GenesisVfx(), new MechVfx(), new DiveVfx()]; for (const v of base) group.add(v.group); // 묶음에 들지 않고 늘 장면에 있는 원작 연출 (render 가 부르는 것과 같은 때에 부른다)
     group.add(common.group); // 스킬들이 함께 쓰는 연출. 늘 장면에 있지만 재질은 쓸 때마다 새로 만들므로 여기서 미리 본다
     return {
       used,
-      show: (state, realTime) => { ctx.realTime = realTime; common.update(state, this.ground, () => null); const [water, fire, genesis, mech] = base as [WaterVfx, FireVfx, GenesisVfx, MechVfx]; if (state.ultRuns?.length || water.busy()) water.update(state, this.ground); if (state.ultRuns?.length || fire.busy()) fire.update(state, this.ground); if (state.ultRuns?.length || genesis.busy()) genesis.update(state, this.ground, 0, this.L.heavyFx); if (mech.busy() || MechVfx.wants(state)) mech.update(state, this.ground); all.forEach((v, i) => { if (v instanceof PileVfx) v.update(state, this.ground); else v.update(state, ctx); if (!used.has(i) && drawn(v.group)) { used.add(i); group.add(v.group); } }); },
+      show: (state, realTime) => { ctx.realTime = realTime; common.update(state, this.ground, () => null); const [water, fire, genesis, mech, dive] = base as [WaterVfx, FireVfx, GenesisVfx, MechVfx, DiveVfx]; if (state.ultRuns?.length || water.busy()) water.update(state, this.ground); if (state.ultRuns?.length || fire.busy()) fire.update(state, this.ground); if (state.ultRuns?.length || genesis.busy()) genesis.update(state, this.ground, 0, this.L.heavyFx); if (mech.busy() || MechVfx.wants(state)) mech.update(state, this.ground); if (state.ultRuns?.length || dive.group.children.length) dive.update(state, this.ground, () => null); all.forEach((v, i) => { if (v instanceof PileVfx) v.update(state, this.ground); else v.update(state, ctx); if (!used.has(i) && drawn(v.group)) { used.add(i); group.add(v.group); } }); },
       dispose: () => { for (const v of [common, ...base]) v.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.dispose(); }); for (const v of all) { if (!(v instanceof PileVfx)) v.dispose(); v.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) x.dispose(); }); } },
     };
   }

@@ -207,9 +207,9 @@ export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; 
 /** 기본 재질 넷: 흙·바위·모래·그을음 (앞의 둘만 요철 지도를 쓴다) */
 export const DEFAULT_GROUND: readonly [string, string, string, string] = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
 
-export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number, names: readonly string[] = DEFAULT_GROUND): Promise<TerrainTextures> {
+export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number, names: readonly string[] = DEFAULT_GROUND, half = false): Promise<TerrainTextures> {
   const loader = new THREE.TextureLoader();
-  const ld = (f: string, srgb: boolean) => loader.loadAsync(`${base}tex/${f}`).then((t) => {
+  const ld = (f: string, srgb: boolean) => loader.loadAsync(`${base}tex/${half ? 'half/' : ''}${f}`).then((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeatW, repeatD);
     t.anisotropy = 2; // 5.76 바닥은 한 점에 열 번 넘게 사진을 읽는다. 내려다보는 각도에서는 2배로도 충분히 또렷하다
@@ -285,6 +285,8 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   /** 땅이 스스로 빛나는 지형인가 (용암·불씨). 아니면 그 계산을 통째로 뺀다 */
   const glow = !!look.glow && look.glow.some((v) => v > 0);
   const rich = hf.rich, detile = rich && !!look.dress?.detile;
+  /** 사진을 뭉뚱그려 읽는 단계. 반으로 줄인 사진은 한 단계 앞이 같은 그림이다 */
+  const half = (tex.diff[0].image as { width?: number } | undefined)?.width === 512, coarse = half ? '5.5' : '6.5';
   const mat = new THREE.MeshStandardMaterial({
     map: tex.diff[0], normalMap: tex.nor[0],
     normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0,
@@ -323,7 +325,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
         if (tileMix > 0.002) cb = texture2D(tD0, tuv2).rgb;
         c0 = mix(c0, cb, tileMix);
         ${detile ? `// 사진 한 장 안의 큰 얼룩을 눌러, 되풀이될 때 바둑판으로 보이지 않게 한다
-        if (tileMix < 0.998) c0 *= mix(1.0, texMean.x / max(0.01, dot(textureLod(tD0, tuv, 6.5).rgb, LUM)), (1.0 - tileMix));` : ''}
+        if (tileMix < 0.998) c0 *= mix(1.0, texMean.x / max(0.01, dot(textureLod(tD0, tuv, ${coarse}).rgb, LUM)), (1.0 - tileMix));` : ''}
       }
       if (vSplat.y > cut) c1 = texture2D(tD1, tuv).rgb;
       if (vSplat.z > cut) {
@@ -333,7 +335,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
       if (${glow && rich ? 'true' : 'vSplat.w > cut'}) {
         c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
-        ${detile ? 'c3 *= texMean.w / max(0.01, dot(textureLod(tD3, tuv, 6.5).rgb, LUM));' : ''}
+        ${detile ? `c3 *= texMean.w / max(0.01, dot(textureLod(tD3, tuv, ${coarse}).rgb, LUM));` : ''}
       }
       ${rich && look.dress?.soft ? `c0 = mix(c0, c0 * texMean.x / max(0.01, dot(c0, LUM)), ${look.dress.soft.toFixed(2)}); c3 = mix(c3, c3 * texMean.w / max(0.01, dot(c3, LUM)), ${look.dress.soft.toFixed(2)});` : ''}
       vec4 hgt = clamp(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)) * 1.6 - 0.2, 0.0, 1.0);
@@ -415,7 +417,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
     `);
   };
-  mat.customProgramCacheKey = () => (glow ? 'glow' : '') + (rich ? `groundRich${scars ? 'S' : ''}${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : scars ? 'groundS' : 'ground');
+  mat.customProgramCacheKey = () => (half ? 'half' : '') + (glow ? 'glow' : '') + (rich ? `groundRich${scars ? 'S' : ''}${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : scars ? 'groundS' : 'ground');
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.renderOrder = 2; // 5.85 병력·소품을 먼저 그린다 → 그 뒤에 가려질 땅은 칠하지 않는다
