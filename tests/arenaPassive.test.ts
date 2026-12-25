@@ -3,8 +3,8 @@ import { HERO_KEYS, HEROES } from '../src/arena/heroes';
 import { passiveIcon, passiveOf } from '../src/arena/passive';
 import { paintedName } from '../src/ui/SkillIcon';
 
-/** 아직 그림이 없어 얼굴로 대신하는 영웅. 그림을 넣으면 여기서도 지워야 시험이 통과한다. 다 채우면 빈 목록이 된다 */
-const UNPAINTED: string[] = ['kaya', 'muyoung', 'sigur'];
+/** 그림이 없어 얼굴로 대신하는 영웅. 지금은 없다 */
+const UNPAINTED: string[] = [];
 
 describe('고유 패시브의 이름·설명·그림', () => {
   it('53명 모두 이름 붙은 패시브가 있고, 소개 글에는 패시브 문장이 남지 않는다', () => {
