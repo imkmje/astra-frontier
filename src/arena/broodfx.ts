@@ -90,8 +90,9 @@ export class BroodFx {
     return { root, floor, grains, mats, c, r };
   }
 
-  dispose(): void {
-    for (const k of this.husks.values()) k.m.dispose(); this.husks.clear(); disposeHusks();
+  /** shared: 허물의 모양은 남긴다 (예행연습이 끝난 뒤 진짜 판이 이어 쓴다) */
+  dispose(shared = false): void {
+    for (const k of this.husks.values()) k.m.dispose(); this.husks.clear(); if (!shared) disposeHusks();
     for (const p of this.puffs.values()) { p.root.removeFromParent(); for (const m of p.mats) m.dispose(); for (const g of p.grains) g.geometry.dispose(); } this.puffs.clear();
     for (const m of this.marks.values()) m.removeFromParent(); this.marks.clear();
     this.disc?.dispose(); this.tex?.dispose(); this.markMat?.dispose(); this.disc = null; this.tex = null; this.markMat = null;

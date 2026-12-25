@@ -60,7 +60,12 @@ export class PhaseFx {
   private marks = new Map<string, Mark>(); private geo: { glow: THREE.BufferGeometry; rim: THREE.BufferGeometry; thin: THREE.BufferGeometry; fold: THREE.BufferGeometry } | null = null;
   /** 영웅마다 무기 끝 (포구가 있으면 포구, 없으면 두 손) · 이번 장면에 그릴 탄 · 날아가는 탄이 떠난 자리 */
   private guns = new Map<number, THREE.Object3D[]>(); private shots: ProjectileState[] = []; private left = new Map<number, THREE.Vector3>(); private shells: THREE.InstancedMesh | null = null; private a: ArenaState | null = null;
-  constructor(private st: FinaleStage) {}
+  constructor(private st: FinaleStage) { this.shells = this.load(); }
+  /** 탄의 꼴. 첫 탄이 나갈 때 셰이더를 만드느라 멈칫하지 않도록 처음부터 세워 둔다 (빛깔 칸까지 있어야 같은 셰이더가 된다) */
+  private load(): THREE.InstancedMesh {
+    const g = new THREE.ConeGeometry(0.5, 1, 6, 1).translate(0, 0.5, 0).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, fog: false }), SHELLS);
+    m.setColorAt(0, TINT); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 7; this.st.world.add(m); return m;
+  }
 
   /** 몸이 서거나 바뀔 때 무기 끝을 찾아 둔다 */
   seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
@@ -82,8 +87,7 @@ export class PhaseFx {
   private fire(a: ArenaState): void {
     const list = this.shots, U = this.st.unit; for (const id of this.left.keys()) if (!list.some((p) => p.id === id)) this.left.delete(id);
     if (!list.length) { if (this.shells) this.shells.visible = false; return; }
-    if (!this.shells) { const g = new THREE.ConeGeometry(0.5, 1, 6, 1).translate(0, 0.5, 0).rotateX(-Math.PI / 2); this.shells = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, fog: false }), SHELLS); this.shells.frustumCulled = false; this.shells.renderOrder = 7; this.st.world.add(this.shells); }
-    const S = this.shells, D = DUMMY; let n = 0; S.visible = true;
+    const S = this.shells ??= this.load(), D = DUMMY; let n = 0; S.visible = true;
     for (const p of list) {
       if (n + 2 > SHELLS) break; const foe = p.targetUid === null ? undefined : unitOf(a, p.targetUid), end = foe?.pos ?? p.target, tall = foe && heroOf(a, foe) ? 6.5 : 3.4;
       let from = this.left.get(p.id); if (!from) { from = this.tipOf(p.ownerUid, new THREE.Vector3())!; this.left.set(p.id, from); }

@@ -10,7 +10,7 @@
  * - 궁극기 「대탈피」: 내 병력 모두 허물을 벗고 40% 회복, 전선에 허물 10개, 10초 동안 독 가루 피해 2배.
  * 허물은 부서질 수 있는 시설 유닛(kt_husk, controller 'defense')이다. 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { addShake, emit, sound } from './fx';
 import { keyedBuff } from './fear';

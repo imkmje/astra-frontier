@@ -4,7 +4,7 @@
  * 사람이 할 법한 단순한 판단만 한다. 공성 모드는 allyAI.autoSiege 가 따로 맡는다.
  */
 import type { BattleCtx } from './combat';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import {
   setShipPick, overdriveOf, suitHero, useOverdrive, duelOf, duelPick, useDuel, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';

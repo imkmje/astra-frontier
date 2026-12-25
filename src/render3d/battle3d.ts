@@ -34,7 +34,7 @@ import type { UltVfx } from './ultfx/types';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from '../engine/areaScale';
-import { commanderById } from '../data/registry';
+import { commanderById } from '../data/roster';
 import { defenseListOf } from '../engine/defenses';
 import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
@@ -58,7 +58,7 @@ import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
 import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
-import { commanders, unitById } from '../data/registry';
+import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
 import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
@@ -450,6 +450,8 @@ export class Battle3D {
     return n;
   }
 
+  /** 병력의 따로 그리는 자세까지 셰이더를 준비한다 (prewarm 뒤에. 아레나가 쓴다) */
+  loosen(): Promise<unknown> { this.units.loosen(); return this.ready(this.world); }
   /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 연기를 낸다 (아레나가 쓴다) */
   settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); }
 
@@ -1153,11 +1155,12 @@ export class Battle3D {
   /** 똑같은 연출 묶음을 새로 만들어 가짜 판에 돌려 본다: 그릴 것이 생긴 묶음만 group 에 오르고 used 에 번호가 적힌다 */
   tryout(group: THREE.Object3D): { used: Set<number>; show(state: BattleState, realTime: number): void; dispose(): void } {
     const all = NO_VFX ? [] : [...makeUltVfx(), new PileVfx(EGG_HATCH)], common = new SkillVfx(), used = new Set<number>(), ctx = { ground: this.ground, camera: this.camera, realTime: 0, heavy: this.L.heavyFx, topOf: (u: UnitState) => this.topOf(u) };
+    const base = [new WaterVfx(), new FireVfx(), new GenesisVfx(), new MechVfx()]; for (const v of base) group.add(v.group); // 묶음에 들지 않고 늘 장면에 있는 원작 연출 (render 가 부르는 것과 같은 때에 부른다)
     group.add(common.group); // 스킬들이 함께 쓰는 연출. 늘 장면에 있지만 재질은 쓸 때마다 새로 만들므로 여기서 미리 본다
     return {
       used,
-      show: (state, realTime) => { ctx.realTime = realTime; common.update(state, this.ground, () => null); all.forEach((v, i) => { if (v instanceof PileVfx) v.update(state, this.ground); else v.update(state, ctx); if (!used.has(i) && drawn(v.group)) { used.add(i); group.add(v.group); } }); },
-      dispose: () => { common.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.dispose(); }); for (const v of all) { if (!(v instanceof PileVfx)) v.dispose(); v.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) x.dispose(); }); } },
+      show: (state, realTime) => { ctx.realTime = realTime; common.update(state, this.ground, () => null); const [water, fire, genesis, mech] = base as [WaterVfx, FireVfx, GenesisVfx, MechVfx]; if (state.ultRuns?.length || water.busy()) water.update(state, this.ground); if (state.ultRuns?.length || fire.busy()) fire.update(state, this.ground); if (state.ultRuns?.length || genesis.busy()) genesis.update(state, this.ground, 0, this.L.heavyFx); if (mech.busy() || MechVfx.wants(state)) mech.update(state, this.ground); all.forEach((v, i) => { if (v instanceof PileVfx) v.update(state, this.ground); else v.update(state, ctx); if (!used.has(i) && drawn(v.group)) { used.add(i); group.add(v.group); } }); },
+      dispose: () => { for (const v of [common, ...base]) v.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.dispose(); }); for (const v of all) { if (!(v instanceof PileVfx)) v.dispose(); v.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) x.dispose(); }); } },
     };
   }
   private diveBusy = false;

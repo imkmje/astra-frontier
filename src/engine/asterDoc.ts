@@ -10,7 +10,7 @@
  * - 함선 증원 (ast_docFleet): 동력이 가득 차면 다 써서 싸우는 병력 곁에 방패 기체·관측기·박격포를 REINF_LIFE 초 동안 내려보낸다.
  *   그 대신 싸울 때 더 차는 동력이 FLEET_COMBAT 배 (updateShip 에서).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2 } from './combat';
 import { startEffect } from './effects';
 import { addShake, emit, sound } from './fx';

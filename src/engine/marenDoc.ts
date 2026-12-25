@@ -6,7 +6,7 @@
  * - 물길 (mar_docDeep): 마렌의 병력이 달려간 자리(WET_CELL 칸)에 물길이 WET_LIFE 초 남는다. 물길 위의 마렌 병력은 빨라지고,
  *   물길에 들어선 적은 느려진다. 그 대신 물보라 샘 충전이 느리다(수정자 mechCharge).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { keyedBuff } from './fear';
 import type { BattleState, MechanicOwner, UnitState } from './types';

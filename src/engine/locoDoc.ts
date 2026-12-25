@@ -9,7 +9,7 @@
  * - 수송 열차 (lc_docExpress): 선로가 깔려 있으면 새로 뽑은 병력이 기지가 아니라 선로의 먼 끝(기지에서 먼 쪽)에서 내린다.
  *   내린 병력은 FERRY_SEC 초 받는 피해 -FERRY_GUARD. 기지 둘레 FERRY_HOME_R 에 적이 FERRY_FOES 기 넘게 오면 기지에서 내린다. 증기 정비는 그대로 남는다(수정자).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

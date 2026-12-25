@@ -42,6 +42,7 @@ import { PastReview, ReviewView } from './ReviewView';
 import { readArenaLogs, syncArena } from './record';
 import { Keeper, dropRun, findRun, openRun } from './resume';
 import { ResumeCard } from './ResumeCard';
+import { bust, face } from './pics';
 import { GATES, ZONE_R } from './gate';
 import { quitRun } from './gatekeep';
 import { daySeed, enter, loadRun, mineIs, newRun, planNow, saveRun, startOf, today, type GateRun } from './gates';
@@ -53,7 +54,6 @@ const fetchField = (early = false) => { if (early) void Promise.all([import('./h
 const FIELD_FILES = ['humans/ual.bin', ...['brick', 'iron', 'marble', 'road'].flatMap((k) => [`arena/${k}_d.webp`, `arena/${k}_n.webp`])];
 /** 원작의 보행 기계·비행 기체 모델은 아레나에 서지 않으므로 받지 않는다 (Battle3D.create 의 old 와 짝) */
 const OLD_MODELS = /\/(mechs|ships)\//;
-const face = (k: string) => `./portraits/${k}.webp`;
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -290,7 +290,7 @@ function Podium({ hero, mastery }: { mastery: Mastery; hero: HeroKey }) {
   const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null);
   return (
     <div className="ar-podium" style={vars({ '--hero': h.color, '--x': `${-100 * FACE_X[hero]}%` })}>
-      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => setUp(hero)} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = face(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
+      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { setUp(hero); new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = bust(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
       <div className="ar-title"><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
     </div>
   );
@@ -384,7 +384,7 @@ function Cover({ gate, map, rule, hero, team, practice, pc }: { gate?: GateRun; 
   const side = (foe: boolean) => <li className={foe ? 'them' : 'us'}><b>{foe ? '적군' : '아군'}</b>{team.filter((t) => t.foe === foe).map((t) => <span key={t.k} className={t.me ? 'me' : ''}><img src={face(t.k)} alt="" draggable={false} /><strong>{HEROES[t.k].name}{t.me ? ' (나)' : ''}</strong><small><Mark k={HEROES[t.k].cls} size={15} />{CLASSES[HEROES[t.k].cls].name}</small></span>)}</li>;
   return (
     <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}>
-      <img src={face(hero)} alt="" />
+      <img src={bust(hero)} alt="" />
       <section>
         <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : gate ? <>{gate.n}관문. {GATES[planNow(gate).kind].goal}<small>{GATES[planNow(gate).kind].note}</small></> : goalOf(map, rule)}</p>
         {team.length > 0 && <ul className="ar-sides">{side(false)}{side(true)}</ul>}

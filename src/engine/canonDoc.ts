@@ -8,7 +8,7 @@
  * - 즉결 심판 (cn_docEvidence): 판결을 손으로 기입하지 않는다(충전이 모이지 않음). 증거가 AUTO_STACKS 겹 쌓인 적에게
  *   AUTO_GAP 초마다 하나씩 저절로 판결이 기입된다 (한 번에 AUTO_MAX 개, AUTO_SEC 초, 잃는 체력 AUTO_PCT · 보스 AUTO_BOSS, 증거 몫 없음).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit } from './fx';

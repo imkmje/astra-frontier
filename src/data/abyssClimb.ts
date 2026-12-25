@@ -11,7 +11,7 @@
  */
 import type { AbyssSave, Difficulty, Id, MissionDef, SaveData, StatModifier } from '../engine/types';
 export type { AbyssSave };
-import { unitById } from './registry';
+import { unitById } from './roster';
 import { expeditionPool } from './expedition';
 import { combineRules, mutators, type Mutator } from './weekly';
 

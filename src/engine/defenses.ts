@@ -6,7 +6,7 @@
  * - 비용은 놓는 순간 낸다. buildTime 뒤에 완성되어 controller 'defense' 유닛이 된다 (선택·이동 대상이 아님).
  * - 동시에 DEFENSE_LIMIT 개까지 (짓는 중 포함).
  */
-import { defenses, unitById } from '../data/registry';
+import { defenses, unitById } from '../data/roster';
 import { defenseIdsFor } from '../data/defenses';
 import type { UnitDef } from './types';
 import type { BattleCtx } from './combat';

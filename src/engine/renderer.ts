@@ -20,7 +20,7 @@ import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
   PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
 } from './types';
-import { commanderById, skillById, unitById } from '../data/registry';
+import { commanderById, skillById, unitById } from '../data/roster';
 import { lookOf } from '../data/skillLooks';
 import { resolveGlobal } from './stats';
 import { BANISH_FX_TIME } from './rift';

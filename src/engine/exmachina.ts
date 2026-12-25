@@ -5,7 +5,7 @@
  *  - 제네시스: 영웅이 떠올라(skyFrom/skyUntil) 후광을 펼치고, 정해진 간격마다 전장 곳곳의 적에게 빛기둥을 내린다.
  *          끝나면 모든 아군 체력을 채우고, 이미 쓴 '부활의 빛'을 되살린다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { damageArea, knockBack, type BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { heroUnit } from './hero';

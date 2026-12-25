@@ -10,7 +10,7 @@
  * 상태는 지금 목표의 id(obId)와 함께 저장한다. 목표가 바뀌면 새로 시작한다.
  * 판정은 매 틱 updateGoals → objectives.objectiveDone(goalDone) 순서로 한다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { josa } from './josa';

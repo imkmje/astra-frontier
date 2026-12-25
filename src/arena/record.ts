@@ -1,5 +1,5 @@
 /** 한 판의 전적을 본편 세이브에 적고, 기기 연동을 켜 두었으면 다른 기기와 맞춘다 */
-import { researchNodes } from '../data/registry';
+import { researchNodes } from '../data/roster';
 import type { ArenaLog, SaveData } from '../engine/types';
 import { ARENA_REVIEW_MAX, withArenaLogs } from '../store/arenaRecords';
 import { loadSyncConfig, saveSyncConfig, syncOnce } from '../store/cloudSync';

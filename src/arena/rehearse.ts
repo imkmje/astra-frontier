@@ -5,9 +5,12 @@
  */
 import * as THREE from 'three';
 import type { Battle3D } from '../render3d/battle3d';
+import { BroodFx } from './broodfx';
+import { bush, sprout, sway, tree } from './hero/garden';
 import { Husk } from './hero/husk';
 import { openSpot } from './links';
 import { MAP, MAP_W, laneY } from './map';
+import { Props } from './props';
 import { bodyOf, cast, type ArenaState } from './rules';
 import { createArena, stepArena, STEP } from './sim';
 
@@ -51,6 +54,11 @@ export async function rehearse(b3: Battle3D, a: ArenaState, troupe: (stage: Batt
   const look = () => { const list = pins.fresh(group); if (!list.length) return; wait.push(b3.ready(group)); for (const m of list) { const key = b3.shaderOf(m); if (key) pins.hold(m, key); } };
   // 케흐트의 허물은 규칙이 세우므로 가짜 판의 그림 묶음에 없다. 하나를 따로 세워 본다
   if (a.heroes.some((h) => h.def.key === 'kecht')) { const k = new Husk(true); group.add(k.root); acts.push({ show: (_a, real) => k.update(real), dispose: () => k.dispose() }); }
+  // 루엔의 식물은 자라야 다음 모습이 나오므로 세 단계를 한꺼번에 세운다. 모양과 재질은 진짜 판이 이어 쓰니 버리지 않는다
+  for (const h of a.heroes) if (h.def.key === 'ruen') { const g = [sprout, bush, tree].map((grown) => grown(h.side === 'player')); group.add(...g); acts.push({ show: (_a, real) => sway(real), dispose: () => { for (const p of g) p.removeFromParent(); } }); }
+  // 포자 구름·독 가루·빼앗긴 병사, 그리고 촉수·강하 포드·시계
+  const brood = new BroodFx(stage, f), props = new Props(stage);
+  acts.push({ show: (x, real) => brood.update(x, real), dispose: () => brood.dispose(true) }, { show: (x, real) => props.update(x.props, x.b.time, real), dispose: () => props.dispose() });
   try {
     for (const slot of [3, 0, 1, 2]) for (const side of ['player', 'enemy'] as const) {
       if (!alive() || performance.now() - t0 > PATIENCE) { whole = false; break; }

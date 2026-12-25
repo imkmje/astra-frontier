@@ -8,7 +8,7 @@
  * 걸음 동작마다 다시 구우므로(보행기) 무작위 없이 늘 같은 자리에 붙인다.
  */
 import * as THREE from 'three';
-import { commanders } from '../data/registry';
+import { commanders } from '../data/roster';
 
 export type KitId = 'phase' | 'stellar' | 'echo' | 'scrap' | 'frost';
 

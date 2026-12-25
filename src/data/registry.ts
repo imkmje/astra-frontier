@@ -3,63 +3,25 @@
  *
  * - commanders/*.ts, missions/*.ts, enemies/*.ts 를 Vite 의 import.meta.glob 으로 자동 수집한다.
  *   새 사령관 = commanders/ 에 `export default` 하는 파일 하나 추가. 이 파일은 수정하지 않는다.
+ *   사령관·병력은 roster.ts 가 모으고, 여기서는 작전을 더해 한꺼번에 내보낸다.
  * - 로드 직후 validateRegistry() 가 ID 중복·끊긴 참조·레벨 표 불일치를 검사한다.
  *   엔진은 검증을 통과한 레지스트리만 읽는다.
  */
-import type {
-  BattleUpgradeDef, CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier, Origin,
-} from '../engine/types';
-import { commonBattleUpgrades, researchNodes, progression } from './upgrades';
-import { defenses } from './defenses';
+import type { Effect, Id, MissionDef, StatModifier } from '../engine/types';
+import { fillMissionBook } from './missionBook';
+import {
+  battleUpgrades, commanderById, commanders, defaults, defenses, deputyOnly, enemyUnits, index, progression, researchNodes, skillById, unitById, type Module,
+} from './roster';
 import { summons } from './summons';
 
-type Module<T> = { default: T };
+export {
+  battleUpgrades, commanderById, commanders, defenses, deputyById, deputyOnly, deputyOptions, enemyUnits, progression, researchNodes, skillById, unitById, type DeputyOption,
+} from './roster';
 
-import { extendedLevels } from './levelsBeyond';
-
-const commanderModules = import.meta.glob<Module<CommanderDef>>('./commanders/*.ts', { eager: true });
 const missionModules = import.meta.glob<Module<MissionDef>>('./missions/*.ts', { eager: true });
-const enemyModules = import.meta.glob<Module<UnitDef[]>>('./enemies/*.ts', { eager: true });
-/** 부관 전용 인물(선택). deputies/ 폴더가 비어 있어도 된다 */
-const deputyModules = import.meta.glob<Module<DeputyDef>>('./deputies/*.ts', { eager: true });
-
-const defaults = <T>(mods: Record<string, Module<T>>): T[] =>
-  Object.keys(mods).sort().map((k) => mods[k].default);
-
-export const commanders: CommanderDef[] = defaults(commanderModules).sort((a, b) => a.order - b.order)
-  .map((c) => ({ ...c, levels: extendedLevels(c) }));
 export const missions: MissionDef[] = defaults(missionModules).sort((a, b) => a.order - b.order);
-export const enemyUnits: UnitDef[] = defaults(enemyModules).flat();
-export const deputyOnly: DeputyDef[] = defaults(deputyModules);
-/** 전투 업그레이드 = 공용 + 각 사령관 파일에 적힌 전용 (commanderId 자동 기입) */
-export const battleUpgrades: BattleUpgradeDef[] = [
-  ...commonBattleUpgrades,
-  ...commanders.flatMap((c) => (c.battleUpgrades ?? []).map((u) => ({ ...u, commanderId: c.id }))),
-];
-export { researchNodes, progression, defenses };
-
-/* ───────────── 색인 (id → 정의) ───────────── */
-
-const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id, x] as const));
-
-// 4.85 영웅 유닛에 'hero' 꼬리표 (지휘 궤도 연구가 영웅만 골라 키운다)
-for (const c of commanders) if (c.hero && !c.hero.unit.tags.includes('hero')) c.hero.unit.tags.push('hero');
-export const unitById = index([...commanders.flatMap((c) => [...c.units, ...(c.hero ? [c.hero.unit] : []), ...(c.twinUnits ?? [])]), ...enemyUnits, ...defenses, ...summons]);
-export const skillById = index([
-  ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),
-  ...deputyOnly.map((d) => d.skill),
-]);
-export const commanderById = index(commanders);
 export const missionById = index(missions);
-
-/** 부관 후보 = 모든 사령관의 deputy 프로필 + 부관 전용 인물 */
-/** origin: 사령관 겸 부관이면 그 사령관의 기원, 전속 부관(하나·룩·벡스)은 비어 있다 */
-export interface DeputyOption { id: Id; name: string; title: string; themeColor: string; passive: PassiveDef; skill: SkillDef; origin?: Origin }
-export const deputyOptions: DeputyOption[] = [
-  ...commanders.map((c) => ({ id: c.id, name: c.name, title: c.title, themeColor: c.themeColor, ...c.deputy, origin: c.origin ?? ('강철' as Origin) })),
-  ...deputyOnly,
-];
-export const deputyById = index(deputyOptions);
+fillMissionBook(missionById);
 
 /* ───────────── 검증 ───────────── */
 

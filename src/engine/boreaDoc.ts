@@ -8,7 +8,7 @@
  * - 눈보라 행군 (bor_docAvalanche): 눈보라가 내 병력 무리를 따라 움직이며 맞붙은 적 무리를 덮고(초당 MARCH_SPEED) MARCH_DUR 배 오래 간다.
  *   그 대신 반지름이 작고(수정자 mechArea) 끝날 때 얼어붙음이 없다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { keyedBuff } from './fear';
 import type { BattleState, MechanicOwner, UnitState } from './types';

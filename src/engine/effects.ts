@@ -3,7 +3,7 @@
  * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
  */
 import { addMail, mailOn } from './linneaDoc';
-import { skillById, unitById } from '../data/registry';
+import { skillById, unitById } from '../data/roster';
 import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2, knockBack } from './combat';
 import { addShake, emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';

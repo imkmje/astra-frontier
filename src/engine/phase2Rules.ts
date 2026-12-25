@@ -6,7 +6,7 @@
  *   예고 원은 궤도 포격처럼 지연이 있는 damageArea 효과 둘(우리 쪽을 치는 것 · 연합 쪽을 치는 것)로 만든다.
  * - 지원군(MissionDef.reinforcements): 정한 때 우리 편 병력이 나타나 목표 지점으로 싸우며 나아간다 (오텔의 연합 부대).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';

@@ -9,7 +9,7 @@
  *   그 가운데 가장 강했던(최대 체력이 큰) 적의 모습으로 큰 망령 하나가 체력 가득·공격력 +BIG_ATK·체력 +BIG_HP 로 일어나
  *   BIG_LIFE 초 싸운다. 동시에 BIG_MAX 기까지.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea } from './combat';
 import { emit, sound } from './fx';
 import { ECHO_COLOR, PERMANENT, mstate } from './mechanics';

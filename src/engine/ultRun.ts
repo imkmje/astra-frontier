@@ -2,7 +2,7 @@
  * 4.51 여러 틱에 걸쳐 도는 궁극기 — 모함 통과(세라프) · 비행 포격(레녹스) · 거신 폭주(브란).
  * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { applyBurn, BURN_COLOR, damageArea, damagePoint, damageUnit, dist2, drainHeal, type BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { inUltOf, ULT_BOSS_MUL as BOSS_MUL } from './ultPower';

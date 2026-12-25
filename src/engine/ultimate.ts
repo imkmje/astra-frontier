@@ -8,7 +8,7 @@
  * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
  */
 import { sortieOnUlt } from './sortieFx';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import { dropDive, holdDive, rayInside, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
 import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';

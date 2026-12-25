@@ -13,7 +13,7 @@
  * - 궁극기 「대눈사태」: 아군 뒤쪽에서 눈 벽이 쓸고 나간다. 끝나면 눈사태 충전이 가득 찬다.
  * 눈덩이는 모두 결정론: 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, applyChill, damageUnit, dist2 } from './combat';
 import { addShake, emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';

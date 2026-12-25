@@ -15,7 +15,7 @@ import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState, UnitState } from '../../engine/types';
 import { SCALES_LIGHT } from '../../engine/aurea';
-import { unitById } from '../../data/registry';
+import { unitById } from '../../data/roster';
 import { K, S, clamp01, easeOut, glowMat } from '../skillVfx';
 import { CParts, cTex, hash, matsOf, onTop, op } from './cKit';
 import type { UltVfx, VfxCtx } from './types';

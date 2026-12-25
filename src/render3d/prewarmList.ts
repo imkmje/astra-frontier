@@ -1,5 +1,5 @@
 /** 5.3.1 3D 예열에 쓸 병종 목록 (3D 라이브러리를 부르지 않는 가벼운 모듈 — 시험에서 바로 부른다) */
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import type { BattleState, Controller, MissionDef, Side } from '../engine/types';
 /** 5.3.1 이번 판에 나올 수 있는 병종: 사령관(주력·부관·AI 아군)과 작전 데이터 안의 병종 id 를 모두 찾는다 */
 export function prewarmList(state: BattleState, mission: MissionDef): { id: string; side: Side; ctl: Controller }[] {

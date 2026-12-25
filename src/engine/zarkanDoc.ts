@@ -11,7 +11,7 @@
  *   PUPIL_EVERY 번째마다 어퍼컷(피해 × PUPIL_MUL, PUPIL_STUN 초 기절). 그 대신 자르칸 공격력 -10% (데이터 쪽 수정자).
  * 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, knockBack, taunt } from './combat';
 import { emit, sound } from './fx';
 import { keyedBuff } from './fear';

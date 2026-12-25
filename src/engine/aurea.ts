@@ -9,7 +9,7 @@
  * - 저울추 수호기: 곁의 다친 아군이 많을수록 받는 피해가 준다 (0.5초마다 다시 센다).
  * - 빛의 서기: 쏠 때마다 곁의 가장 다친 아군 하나를 조금 고친다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { damageUnit, dist2, type BattleCtx } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

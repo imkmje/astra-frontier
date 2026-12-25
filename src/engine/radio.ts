@@ -2,7 +2,7 @@
  * 무전 자막 (0.12.0): 전투 중 중요한 일을 짧은 말로 알려 준다.
  * 엔진이 상태에 적어 두고(되감기·이어 하기에도 그대로), 화면은 최근 몇 초 것만 보여 준다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import type { BattleState, MapPointDef, RadioLine, WaveDef } from './types';
 

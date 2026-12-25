@@ -7,7 +7,7 @@
  * - 탄막 사격 (ic_docBastion): 공성 모드로 선 포대의 포탄이 떨어진 자리에 BAR_SEC 초 동안 포연 지대(반지름 BAR_R)가 남아
  *   적을 BAR_SLOW 느리게 하고 0.5초마다 BAR_DMG 피해. 그 대신 공성 모드의 공격력 보너스가 없다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2 } from './combat';
 import { startEffect } from './effects';
 import { keyedBuff } from './fear';

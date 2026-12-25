@@ -2,7 +2,7 @@
 import { rand } from './rng';
 import { landDelay } from '../data/attackMotion';
 import { FLAME, feelOf, isClose, isThrown, materialOf, shotOf, toneOf, weaponOf, deathBodyOf } from '../data/combatSound';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleState, HitMaterial, ParticleKind, SoundKind, UnitDef, UnitState, Vec2 } from './types';
 
 const MAX_PARTICLES = 700;

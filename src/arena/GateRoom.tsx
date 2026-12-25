@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { josa } from '../engine/josa';
 import { sfx } from '../audio/sfx';
 import { SkillIcon } from '../ui/SkillIcon';
+import { bust, face } from './pics';
 import { BOONS, type BoonId } from './boons';
 import { Sure } from './DrillPanel';
 import { GATES, LAST_FALLS, type GatePlan } from './gate';
@@ -16,7 +17,6 @@ import { Roads } from './Roads';
 import { LEVELS, bodyOf, type ArenaState } from './rules';
 import './gate.css';
 
-const face = (k: string) => `./portraits/${k}.webp`;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const long = (t: number) => { const m = Math.floor(t / 60); return `${m ? `${m}분 ` : ''}${Math.round(t % 60)}초`; };
 export const dayWord = (day: string): string => { const [, m, d] = day.split('-').map(Number); return `${m}월 ${d}일`; };
@@ -35,7 +35,7 @@ function Track({ r }: { r: GateRun }) {
   );
 }
 const Faces = ({ title, list, foe, me }: { title: string; list: HeroKey[]; foe?: boolean; me?: HeroKey }) => (
-  <div className={foe ? 'gt-team them' : 'gt-team us'}><h4>{title}</h4>{list.map((k) => <span key={k}><img src={face(k)} alt="" draggable={false} /><b>{HEROES[k].name}{k === me ? ' (나)' : ''}</b></span>)}</div>
+  <div className={foe ? 'gt-team them' : 'gt-team us'}><h4>{title}</h4>{list.map((k) => <span key={k}><img src={bust(k)} alt="" draggable={false} /><b>{HEROES[k].name}{k === me ? ' (나)' : ''}</b></span>)}</div>
 );
 /** 다음 관문 알림 */
 function Next({ r, p, n, small }: { r: GateRun; p: GatePlan; n: number; small?: boolean }) {
@@ -102,7 +102,7 @@ function End({ r }: { r: GateRun }) {
   return (
     <div className="gt-body">
       <div className="gt-main gt-fin">
-        <img src={face(r.hero)} alt="" draggable={false} className={win ? '' : 'off'} />
+        <img src={bust(r.hero)} alt="" draggable={false} className={win ? '' : 'off'} />
         <h2 className={win ? 'win' : 'lose'}>{win ? '관문 다섯을 모두 깼습니다' : `${r.n}관문에서 멈췄습니다`}</h2>
         <p className="gt-lead">{win ? `${josa(HEROES[r.hero].name, '이/가')} ${r.falls ? '한 번 지고도 끝까지 갔습니다.' : '한 번도 지지 않고 끝까지 갔습니다.'}` : `「${GATES[planNow(r).kind].goal}」에서 두 번째로 졌습니다.`}{rec && was.runs > 0 ? ' 가장 좋은 기록입니다.' : ''}</p>
         <dl className="gt-sum"><div><dt>깬 관문</dt><dd>{n} / {r.plans.length}</dd></div><div><dt>걸린 시간</dt><dd>{clock(r.sum.t)}</dd></div><div><dt>처치 / 쓰러짐 / 도움</dt><dd>{r.sum.k} / {r.sum.d} / {r.sum.s}</dd></div><div><dt>{r.day ? '이날의 최고' : '최고 기록'}</dt><dd>{bestWord(bestOf(g.logs, r.day))}</dd></div></dl>

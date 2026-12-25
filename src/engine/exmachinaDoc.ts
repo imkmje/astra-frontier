@@ -9,7 +9,7 @@
  * - 수행 드론 (exm_docSanctum): 강림할 때 엑스마키나 곁(ESCORT_R)의 계시 드론이 함께 내려앉아 착지 둘레에 둘러서고,
  *   저마다 둘레(ESCORT_HIT_R) 피해 ESCORT_HIT. (드론 체력 +, 강림 충전이 느려지는 것은 데이터 수정자)
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit } from './fx';

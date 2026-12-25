@@ -3,7 +3,7 @@
  * 공포(fear)·겁먹음(cowUntil)·더 아프게 다치는 때(doomUntil)·쓰러지지 않는 때(vow)는 몸(UnitInfo)에, 이어지는 울림·광선·변이는 영웅(HeroSt.dread)에,
  * 세워 둔 종(a.bells)과 땅에 남는 자리(a.glades: 렌즈·태양·포자)는 판에 적는다. 그림은 dreadfx.ts.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
 import { STEP } from '../engine/simulation';

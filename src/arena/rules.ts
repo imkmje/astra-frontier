@@ -4,7 +4,7 @@
  * BattleState(병력·탄·효과·불티)에 결과를 적는다.
  */
 import { RULES, type RuleKey } from './modes';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { Drill } from './practice';
 import type { BattleCtx } from '../engine/combat';
 import { attackSound, deathFx, emit, explosionFx, heavyMark, hitFx, hitSound, sound } from '../engine/fx';

@@ -10,7 +10,7 @@
  *   - 전역 버프: 교전 중인 아군이 5기 이상일 때
  *   - 자원 지급: 준비되면 바로
  */
-import { skillById, unitById } from '../data/registry';
+import { skillById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { autoMechanic } from './mechanicAI';
 import { castSkill, canCast, commandProduce, heroBoundSlot, unitCostOf } from './simulation';

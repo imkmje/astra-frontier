@@ -11,7 +11,7 @@
  */
 import { emit } from './fx';
 import { keyedBuff } from './fear';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState } from './types';
 
 export type SkaDoc = 'trap' | 'drive' | 'sled';

@@ -12,7 +12,7 @@
  *
  * 상태는 BattleState.fw 하나에 모은다. 위의 것이 하나도 없는 작전은 아무것도 하지 않는다.
  */
-import { commanders, unitById } from '../data/registry';
+import { commanders, unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

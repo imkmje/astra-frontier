@@ -12,7 +12,7 @@
  * - 궁극기 「만화경」: 정해진 시간 동안 내 편 모든 공격이 곁의 다른 적에게 한 번 튄다. 시작할 때 거울판 금을 모두 지운다.
  * 무작위를 쓰지 않는다 (가장 가까운 것부터, 같으면 uid 순).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

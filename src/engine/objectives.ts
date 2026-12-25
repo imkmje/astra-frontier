@@ -8,7 +8,7 @@
  *
  * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
  */
-import { battleUpgrades, commanderById, unitById } from '../data/registry';
+import { battleUpgrades, commanderById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { bossRushInfo, chaseInfo, goalDone, heroRequired } from './goals';

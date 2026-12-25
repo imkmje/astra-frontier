@@ -14,7 +14,7 @@
 import { drapeFlat, flatGeo } from './drape';
 import * as THREE from 'three';
 import type { ActiveEffectState, BattleState } from '../engine/types';
-import { commanderById, skillById } from '../data/registry';
+import { commanderById, skillById } from '../data/roster';
 import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
 import { lookOf } from '../data/skillLooks';

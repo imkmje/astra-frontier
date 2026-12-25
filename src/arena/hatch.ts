@@ -4,7 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.hatch 에, 둥지는 병력(kind 'plant', info.nest)으로, 새끼와 모체는 병력(kind 'larva', info.pup)으로 둔다. 그림은 hatchfx.ts.
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';

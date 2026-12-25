@@ -1,6 +1,6 @@
 /** 세이브를 읽고 맞출 때 필요한 목록 (본편과 외전 아레나가 함께 쓴다) */
 import { DEEP_RESEARCH } from '../data/deepResearch';
-import { commanders, deputyOptions, progression, researchNodes } from '../data/registry';
+import { commanders, deputyOptions, progression, researchNodes } from '../data/roster';
 
 const commanderIds = commanders.map((c) => c.id);
 export const saveCtx = {

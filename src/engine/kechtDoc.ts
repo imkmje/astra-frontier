@@ -10,7 +10,7 @@
  *   동시에 CLONE_MAX 기, 병력 상한에 들지 않음). 분신이 된 허물은 독 없이 사라진다.
  * 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { blockedAt, navOf } from './nav';

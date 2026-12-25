@@ -9,7 +9,7 @@
  * - 스킬: 부분 전환(반지름 안만 바꾼다) · 겹침(숨은 쌍둥이가 맞지 않는 그림자로 함께 싸운다) · 피신(다친 병력이 잠깐 다른 층으로 숨어 회복).
  * - 궁극기 「두 세계의 행군」: 숨은 쌍둥이가 진짜 병력으로 나와 함께 싸운다. 끝나면 그때 체력 그대로 숨은 층으로 돌아간다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

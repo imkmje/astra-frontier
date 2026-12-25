@@ -10,7 +10,7 @@
  *   둥지마다 거느리는 새끼도 QUEEN_CAP 배(3 → 2). 내 생체 병력이 QUEEN_SIZE 배 크고
  *   체력·공격력 +35% (수정자는 데이터 쪽).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';

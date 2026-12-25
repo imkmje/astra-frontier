@@ -6,7 +6,7 @@
  * - 작살 꿰기·땅울림 경보·뼈 산탄 효과 (effects.ts 가 부른다).
  */
 import { plainMech } from './docMastery';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, knockBack } from './combat';
 import { unburrowUnit } from './deep';
 import { dazeUnit } from './rift';

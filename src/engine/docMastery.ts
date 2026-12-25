@@ -2,7 +2,7 @@
  * 교리가 장치 수치를 따로 정할 때도 숙련이 듣게 하는 도우미.
  * 교리의 고정값에 "숙련이 얹힌 장치 ÷ 숙련 없는 원본 장치" 비율(또는 차이)을 얹는다.
  */
-import { commanderById } from '../data/registry';
+import { commanderById } from '../data/roster';
 import type { CommanderMechanic, Id } from './types';
 
 type Of<T extends CommanderMechanic['type']> = Extract<CommanderMechanic, { type: T }>;

@@ -11,7 +11,7 @@
  * - 스킬: 담금질(구역 안 내 병력 받는 피해 -, 끝날 때 불길) · 별똥 망치(쓰러뜨린 적은 조각 곱절) · 불씨 나누기(벼린 병력의 절반 단계를 곁에 나눠 줌).
  * - 궁극기 「초신성 단조」: 20초 동안 내 병력 모두 +3단계. 끝날 때 가장 높은 단계의 병력이 터진다(단계 × 60, 터진 병력은 산다).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { PERMANENT, mechanicOf, mstate } from './mechanics';

@@ -15,7 +15,7 @@
 import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState, Vec2 } from '../../engine/types';
-import { missionById } from '../../data/registry';
+import { missionOf } from '../../data/missionBook';
 import { K, S, clamp01, easeOut, glowMat } from '../skillVfx';
 import { CParts, cTex, hash, matsOf, onTop, op } from './cKit';
 import type { UltVfx, VfxCtx } from './types';
@@ -353,7 +353,7 @@ export class TeresUlt implements UltVfx {
     if (!end) {
       for (const p of s.projectiles) if (p.ownerUid === r.uid && p.def.style === 'rail' && (p.def.color === AIM_COLOR || p.def.color === SHOT_COLOR)) { end = { x: p.pos.x, y: p.pos.y }; break; }
       if (!end) {
-        const map = missionById.get(s.missionId)?.map;
+        const map = missionOf(s.missionId)?.map;
         const cx = Math.cos(r.dir), cy = Math.sin(r.dir);
         let tt = 3000;
         if (map) {

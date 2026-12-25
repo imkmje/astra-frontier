@@ -56,7 +56,7 @@ import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import { LAND_AT } from '../data/attackMotion';
 import { HITCH_HOLD, hitchClock, JOLT_DUR, joltPush } from './heavyHit';
 import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, isGenFrame, KICK_TILT, rideUrlOff, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter, type RideState, LIFE_CRYSTAL, LIFE_GAIT, LIFE_GHOST, LIFE_HIVE, lifePose, lifeStep, lifeUrlOff, newLife, type LifeMode, type LifePose, type LifeState } from './motion';
-import { commanders } from '../data/registry';
+import { commanders } from '../data/roster';
 import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
@@ -1226,6 +1226,8 @@ export class UnitLayer {
       }
     }
   }
+  /** 서 있는 모양과, 묶이지 못해 자세마다 따로 그리는 모양들을 미리 세운다. 그 자세를 처음 취할 때 굽고 셰이더를 만드느라 멈칫하지 않는다 (아레나가 쓴다) */
+  loosen(): void { for (const g of this.anims.values()) if (g && g.next >= g.frames.length) for (const f of g.frames) if (f < 0 || !g.by.has(f)) this.pool(g.kind, g.l.variant, g.l.livery, f, g.l.sig); }
   private queue: string[] = [];
   private animList: Pool[] = [];
   private anims = new Map<string, { kind: ModelKind; l: { variant: Variant; livery: Livery; sig: string }; frames: number[]; next: number; by: Map<number, Pool> } | null>();

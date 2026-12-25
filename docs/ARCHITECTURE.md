@@ -13,7 +13,8 @@ src/data/        순수 데이터 (로직 금지)
   enemies/       적 병종 묶음 (export default UnitDef[])
   deputies/      (선택) 부관 전용 인물 (export default DeputyDef)
   upgrades.ts    전투 업그레이드 · 계정 궤도 연구 · 레벨 경험치 표
-  registry.ts    위 폴더 자동 수집(import.meta.glob) + 참조 검증
+  registry.ts    작전 자동 수집(import.meta.glob) + 참조 검증
+  roster.ts      사령관·병력·스킬 자동 수집 (작전을 쓰지 않는 곳이 가져온다)
 src/engine/      types.ts(계약) · simulation · combat · renderer
 src/store/       saveManager (saveVersion 마이그레이션, 내보내기/불러오기)
 src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/renderer 에 위임

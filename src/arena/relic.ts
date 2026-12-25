@@ -4,7 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.relics 에, 주울 고철은 a.scraps 에, 망령과 거인은 병력(kind 'larva', info.raised)으로 둔다. 그림은 relicfx.ts.
  * 일으켜 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없고, 소환된 것에게서는 넋도 고철도 나오지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';

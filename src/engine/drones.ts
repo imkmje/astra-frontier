@@ -6,7 +6,7 @@
  *   모여 있는 동안 그 쪽 병력의 드론은 쏘지 않고, 구조체가 흩어지거나 부서지면 돌아온다.
  * - 궁극기 「군집 폭풍」: 동안 드론 사격 mul 배, 그리고 드론 떼가 내 병력 곁에 보이는 적들에게 흩어져 날아가 쏜다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate, ownerOf } from './mechanics';

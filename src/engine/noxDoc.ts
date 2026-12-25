@@ -9,7 +9,7 @@
  *   따라다니며, 안의 적은 사거리 감소에 더해 받는 피해 +HUNT_TAKEN. 반지름 HUNT_R 배. 대신 내 병력은 그 어둠에 숨지 못하고
  *   보호막 회복도 빨라지지 않는다 (궁극기 개기 일식은 그대로).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { PERMANENT } from './mechanics';

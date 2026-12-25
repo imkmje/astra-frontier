@@ -7,7 +7,7 @@
  * - 떠도는 촉수 (urs_docCrush): 심연 촉수가 감은 적이 쓰러지거나 풀리면 ROAM_WAIT 초 뒤 땅속으로 들어가
  *   둘레 ROAM_R 안의 다른 큰 적 곁에 다시 솟아 ROAM_BIND 초 감는다 (촉수가 살아 있는 동안 계속).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, dist2, hookPull } from './combat';
 import { bindUnit, grabTarget, TENTACLE_COLOR, DEEP_COLOR } from './deep';
 import { emit, sound } from './fx';

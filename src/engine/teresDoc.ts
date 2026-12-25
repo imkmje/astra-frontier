@@ -9,7 +9,7 @@
  * - 짐승 굴 (tr_docPack): 말뚝마다 울림 사냥짐승 한 마리가 나와 말뚝 곁을 지킨다(쓰러지면 DEN_RESPAWN 초 뒤 다시).
  *   대신 말뚝 둘레의 적이 더 아프게 맞지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2 } from './combat';
 import { addTakenBuff, keyedBuff } from './fear';
 import { emit } from './fx';

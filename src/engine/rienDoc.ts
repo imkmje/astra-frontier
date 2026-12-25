@@ -7,7 +7,7 @@
  * - 마지막 메아리 (rie_docOverture): 리엔 병력(분신·소환물 제외)이 쓰러지면 그 자리에서 분신 하나가 일어나 LAST_LIFE 초 싸운다.
  *   대신 잔향 분신 장치 충전이 LAST_RECHARGE 배 오래 걸린다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { ECHO_COLOR, PERMANENT, mechanicOf } from './mechanics';
 import { spawnUnit } from './spawn';

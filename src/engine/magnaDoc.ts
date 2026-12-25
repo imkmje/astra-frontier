@@ -8,7 +8,7 @@
  * - 거인 조립 (mag_docMagnet): 자석이 포탑·벽 대신 고철 거인(mag_golem)을 GOLEM_BASE + 쇳덩이 무게 GOLEM_PER 마다 하나(최대 GOLEM_MAX)
  *   세운다. 거인은 체력 GOLEM_HP 로 서서 GOLEM_LIFE 초 싸우고 무너진다. 대신 고물 게가 5기 모여도 합쳐지지 않고, 충전이 GOLEM_RECHARGE 배 느리다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit } from './combat';
 import { plainMech } from './docMastery';
 import { emit } from './fx';

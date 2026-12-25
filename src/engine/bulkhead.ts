@@ -10,7 +10,7 @@
  * - 스킬: 업어 나르기(rescue) · 비상등(lure). 궁극기 「열하루째」(eleventh): 곁의 내 편은 체력이 1 아래로 내려가지 않는다.
  * 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, knockBack, taunt } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

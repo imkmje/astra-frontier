@@ -2,7 +2,7 @@
  * 사령관 레벨 보상 · 계정 연구 → 전투 수정자.
  * 주력 사령관과 AI 아군 사령관이 같은 규칙으로 쓴다.
  */
-import { researchNodes } from '../data/registry';
+import { researchNodes } from '../data/roster';
 import { deepModifiers } from '../data/deepResearch';
 import type { CommanderDef, Id, StatModifier } from './types';
 

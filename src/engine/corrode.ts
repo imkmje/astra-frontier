@@ -11,7 +11,7 @@
  *   포자 폭발 — 10겹이 차면 그 적이 터져 둘레에 피해, 잠식은 0. 가득 참 보너스(+15%)는 없다.
  *   숙주화 — 잠식이 가득 찬 채 쓰러진 적(보스·시설 제외)이 잠시 뒤 내 편 감염 병사로 일어난다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { addShake, emit, sound } from './fx';
 import { PERMANENT, mechanicOf, mstate } from './mechanics';

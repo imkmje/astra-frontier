@@ -10,7 +10,7 @@
  *   HUNT_MUL 배로 맞고, 그 곁(HUNT_FOCUS)의 내 병력은 그 적을 노린다. 쓰러지면 곁의 아군 모두 체력 HUNT_HEAL 을 되찾고 사기가 오른다.
  *   대신 벨로는 다른 적에게 덜 맞지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2, taunt } from './combat';
 import { emit, sound } from './fx';
 import { refreshUnitStats } from './stats';

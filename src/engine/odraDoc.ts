@@ -7,7 +7,7 @@
  * - 굴 요새 (odr_docBrood): 입구 곁 병력은 받는 피해 -FORT_GUARD, 초당 FORT_REGEN 아묾. 입구 체력 FORT_HP 배.
  *   입구가 적에게 부서지면 둘레(FALL_R) 땅이 꺼져 적에게 피해 FALL_DMG·기절 FALL_STUN.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

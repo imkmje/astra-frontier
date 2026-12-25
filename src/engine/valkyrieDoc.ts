@@ -9,7 +9,7 @@
  * - 직격 강하 (vk_docSpear): 생산한 드랍포드가 신호기 둘레(STRIKE_SEEK)에서 적이 가장 많이 모인 곳 위로 떨어진다.
  *   착지 때 둘레 STRIKE_R 에 STRIKE_DMG 피해 · STRIKE_STUN 초 묶음(보스는 피해만). 내린 병력은 최대 체력의 STRIKE_SELF 를 잃은 채 시작한다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, knockBack } from './combat';
 import { addShake, emit, sound } from './fx';
 import { randRange } from './rng';

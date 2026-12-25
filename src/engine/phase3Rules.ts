@@ -14,7 +14,7 @@
  * 상태는 BattleState.p3 하나에 모은다. 화면(renderer.drawPhase3)도 이것과 mission.tunnels 만 읽는다.
  * 위의 필드가 하나도 없는 작전은 p3 를 만들지 않는다 (예전 작전은 그대로).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, killUnit } from './combat';
 import { sendUnderground } from './deep';
 import { emit, sound } from './fx';

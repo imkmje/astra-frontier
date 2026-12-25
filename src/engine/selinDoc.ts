@@ -11,7 +11,7 @@
  *   (처음 30% 로는 봉인 도관(어려움) 승률이 기본보다 크게 낮아 45% 로 올렸다 — 봇 대전)
  *   FEAST_SEC 초 동안 이동 속도 +FEAST_SPEED, 공격 속도 +FEAST_HASTE.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { keyedBuff } from './fear';
 import type { BattleState, UnitState } from './types';

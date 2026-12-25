@@ -10,7 +10,7 @@
  *   단계마다 최대 체력 +ARMY_HP · 공격력 +ARMY_DMG. 값은 보통 값의 ARMY_COST 배. 대신 병력 하나를 키울 수 없어 3·6·9단계 특전이 없다.
  *   불씨 나누기는 군 단계의 절반을 나눠 준다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { PERMANENT } from './mechanics';

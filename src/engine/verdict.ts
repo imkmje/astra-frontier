@@ -10,7 +10,7 @@
  * - 궁극기 「판결문 낭독」: 반지름 안 적 모두에게 판결을 기입하고, 내려진 뒤 체력이 적게 남은 적(보스·정예 제외)은 곧바로 쓰러진다.
  * - 인장 수호자: 기입된 적이 곁에 있으면 덜 맞는다. 낭독 사제: 기입된 적이 곁에 있으면 둘레 내 편 공격력 +.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, killUnit } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

@@ -8,7 +8,7 @@
  * - 박수갈채 (tn_docForte): 포르티시모 막대가 시간으로 차지 않는다. 적을 쓰러뜨릴 때마다 CLAP_KILL(중장갑 CLAP_HEAVY, 보스 CLAP_BOSS) 찬다.
  *   다 차면 저절로 울리고 CLAP_BEATS 박 동안 이어진다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { dist2 } from './combat';
 import { emit } from './fx';
 import { dazzleUnit } from './mirror';

@@ -10,7 +10,7 @@
  * - 5.21 궁극기 접힌 저편: 둘레의 적을 다른 차원으로 보냈다가(틈 속에 넣는 것과 같은 riftHeld) 정한 시간 뒤 출구(또는 제자리)로 돌려보낸다.
  *   돌아올 때 최대 체력 일부를 잃고, 그만큼 남지 않은 적은 쓰러진다. 돌려보내기는 장치와 상관없이 매 틱 updateBanished 가 맡는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { dist2, killUnit } from './combat';
 import { addTakenBuff, fearKind } from './fear';

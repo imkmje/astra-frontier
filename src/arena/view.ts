@@ -187,7 +187,7 @@ export class ArenaView {
     // 로코의 기관차와 베스파의 유충은 그 영웅이 나온 판에서만 미리 그린다
     for (const h of this.a.heroes) for (const id of h.def.key === 'loco' ? ['lc_runaway'] : h.def.key === 'vespa' ? ['ves_larva'] : h.def.key === 'odra' ? ['odr_worm'] : h.def.key === 'selin' ? ['sel_brood'] : h.def.key === 'arche' ? ['arh_brood', 'arh_matron'] : h.def.key === 'echo' ? ['ech_ghost'] : h.def.key === 'grit' ? ['grt_titan'] : []) spawnUnit(warm, id, h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', { x: 600, y: 500 });
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { if (alive()) console.warn('[아레나] 예열 실패', e); }
-    b3.settle();
+    b3.settle(); if (alive()) await b3.loosen().catch(() => { /* 첫 장면에서 준비된다 */ });
     if (!alive()) return;
     const lite = gfx === 'saver';
     const pins = await rehearse(b3, this.a, (st) => { // 이 판에서 쓰는 것과 같은 묶음을 새로 만들어 가짜 무대에 세운다

@@ -11,7 +11,7 @@
  *   (숨은 몸 공격력의 TWIN_STRIKE, 숨은 몸의 공격 간격·사거리로). 앞에 선 몸이 받는 피해의 TWIN_SHARE 는 숨은 몸이 나눠 받는다.
  *   대신 숨은 몸은 쉬지 못하고(회복 없음), 층을 바꿔도 파열이 일지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { keyedBuff } from './fear';
 import { emit } from './fx';
 import { blockedAt, navOf } from './nav';

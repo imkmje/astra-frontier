@@ -10,7 +10,7 @@
  * - 드론 사출 (sr_docAce): 말벌 드론을 공장에서 만들 수 없다. 그 대신 강습 건십·하늘정원이 말벌 드론을 내보낸다(LAUNCHERS:
  *   몇 초마다·몇 기·한 기체당 몇 기까지). 드론은 LAUNCH_LIFE 초 동안 싸우고 돌아간다. 하늘정원 비용·생산 시간은 줄어든다 (데이터 쪽 수정자).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { liveTanker } from './airSalvage';

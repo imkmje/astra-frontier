@@ -11,7 +11,7 @@
  *   (밀쳐내기를 70 으로 하면 요람 작전에서 기지로 가는 굴착기를 흩어 놓아 기지가 크게 깎였다 — 봇 대전. 35 로 줄였다)
  *   다시 출격할 때는 기지가 아니라 싸우고 있는 내 병력(기지에서 가장 가까운) 곁으로 곧장 떨어진다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, knockBack } from './combat';
 import { addShake, emit, sound } from './fx';
 import { refreshUnitStats } from './stats';

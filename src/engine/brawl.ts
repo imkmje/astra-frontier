@@ -12,7 +12,7 @@
  * 주먹 처리는 combat.cleave 가 부른다 (brawlSwing → 피해 → brawlLanded).
  * 순환 import 를 피하려고 mechanics.ts 의 mechanicOf·mstate 는 함수 안에서만 쓴다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { heroTier } from './hero';

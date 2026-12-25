@@ -21,7 +21,7 @@ import { clapOnKill } from './tonicaDoc';
 import { ultOnKill } from './ultimate';
 import { RELIC_TURRET } from './relics';
 import { dropSalvage, salvageValue } from './economy';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import { randRange } from './rng';
 import { onSideKill } from './sideOps';
 import { FLAME } from '../data/combatSound';

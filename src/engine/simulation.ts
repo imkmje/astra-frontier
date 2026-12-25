@@ -23,7 +23,7 @@ import { initSortieFx, priciestBuildable, sortieOnSkill, sortieOnWave, updateSor
 export { priciestBuildable } from './sortieFx';
 import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT, MARKED_WAVE_GAP } from '../data/marked';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
-import { commanderById, deputyById, skillById, unitById } from '../data/registry';
+import { commanderById, deputyById, skillById, unitById } from '../data/roster';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
 import { masteryModifiers, type MasteryAlloc } from '../data/mastery';
 import { ascensionModifiers } from '../data/ascension';

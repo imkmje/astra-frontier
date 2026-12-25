@@ -11,7 +11,7 @@
  *   (동시에 CUT_MAX 기까지, 병력 상한에 들지 않음). 굴절 바늘·결 수호체는 에테르 값의 ION_ETHER_SWAP 을 자재로 대신 낸다.
  *   대신 칼날 조각을 공장에서 뽑을 수 없다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { spawnUnit } from './spawn';

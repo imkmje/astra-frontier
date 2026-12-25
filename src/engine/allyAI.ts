@@ -14,7 +14,7 @@
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
 import { bossRushInfo, chaseInfo } from './goals';
-import { skillById, unitById } from '../data/registry';
+import { skillById, unitById } from '../data/roster';
 import { scaleEffect } from './areaScale';
 import { planSkill } from './autoplay';
 import type { BattleCtx } from './combat';

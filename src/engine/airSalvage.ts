@@ -14,7 +14,7 @@ import { emit, sound } from './fx';
 import { mechanicOf, mstate, type MechanicResult } from './mechanics';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleState, CommanderMechanic, MechanicOwner, StatModifier, UnitState, Vec2 } from './types';
 
 export type GrabMech = Extract<CommanderMechanic, { type: 'scrapGrab' }>;

@@ -10,7 +10,7 @@
  *   쓰러뜨리지 못해도 CALL_EVERY 초마다 1기가 온다.
  */
 import { emit, sound } from './fx';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { refreshUnitStats } from './stats';
 import { spawnUnit } from './spawn';
 import type { BattleCtx } from './combat';

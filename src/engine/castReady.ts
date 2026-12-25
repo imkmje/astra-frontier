@@ -2,7 +2,7 @@
  * 5.100 헛쓰지 않게: 지금 써도 아무 일도 없는 스킬은 쓰지 않는다 (에테르와 대기 시간이 그대로 남는다).
  * 스킬의 모든 효과가 헛돌 때만 막는다. 하나라도 할 일이 있으면 쓴다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
 import { ballsOf } from './avalanche';
 import { mstate } from './mechanics';

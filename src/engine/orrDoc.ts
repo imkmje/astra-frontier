@@ -9,7 +9,7 @@
  * - 깨진 시간 (orr_docRewind): 쓰러진 오르 병력이 시간 파편으로 갈라진다(SHATTER). 분열체는 하나 더.
  *   대신 되감기 지대가 쓰러진 병력을 되살리지 못한다(살아 있는 병력만 되감는다).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { keyedBuff } from './fear';
 import { emit } from './fx';
 import { spawnUnit } from './spawn';

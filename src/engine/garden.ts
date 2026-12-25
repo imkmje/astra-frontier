@@ -13,7 +13,7 @@
  * - 궁극기 「한철」: 모든 식물이 곧바로 나무가 되고, 지도 전체에 꽃가루 폭풍.
  * 무작위를 쓰지 않는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, findNearestEnemy } from './combat';
 import { keyedBuff } from './fear';
 import { addShake, emit, sound } from './fx';

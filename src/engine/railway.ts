@@ -8,7 +8,7 @@
  * - 기본 특성 「증기 정비」: steamRepair 스탯이 있는 병력은 선로에서 REPAIR_REACH(+steamReach) 안에 있으면 초당 최대 체력의 그 비율만큼 고쳐진다.
  * - 궁극기 「폭주 기관차」는 ultRun.ts (runawayTrain).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { addShake, emit, sound } from './fx';
 import { keyedBuff } from './fear';

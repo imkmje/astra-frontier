@@ -9,7 +9,7 @@
  */
 import { activePassive } from './doctrine';
 import { mouthAura } from './odraDoc';
-import { commanderById, deputyById, unitById } from '../data/registry';
+import { commanderById, deputyById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { matchesFilter, refreshUnitStats } from './stats';
 import type { AuraDef, BattleState, UnitState } from './types';

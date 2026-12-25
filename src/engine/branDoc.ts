@@ -10,7 +10,7 @@
  *           그 대신 거신 최대 체력 +12% (데이터 쪽 수정자).
  * 기본 패시브(조종석 직결)는 수정자뿐이라 교리를 끼우면 저절로 꺼진다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit } from './combat';
 import { emit, sound } from './fx';
 import { heroState, heroUnit } from './hero';

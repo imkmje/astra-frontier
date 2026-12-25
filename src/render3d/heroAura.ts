@@ -6,7 +6,7 @@
  * 단계 계산은 엔진(heroTier)과 같다. 주력·AI 아군 영웅 둘까지 그린다.
  */
 import * as THREE from 'three';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import { heroTier } from '../engine/hero';
 import { ascensionRings } from '../data/ascension';
 import type { BattleState } from '../engine/types';

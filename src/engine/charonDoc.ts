@@ -11,7 +11,7 @@
  *   그 대신 정말 쓰러지면 넋을 절반이 아니라 모두 잃는다.
  * 넋 쏟기·꺼지지 않는 넋은 망자의 무게의 잔향 파동 +10% 는 그대로 둔다 (데이터 modifiers).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { type HeroOwner, applySouls, heroState, heroUnit } from './hero';

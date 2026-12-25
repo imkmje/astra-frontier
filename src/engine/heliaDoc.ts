@@ -8,7 +8,7 @@
  * - hel_docZenith: 행군하는 빛 — 렌즈를 옮길 수 없는 대신 내 병력 무리(싸우는 병력이 셋 이상이면 그 무리, 아니면 병력 전체)의 가운데를
  *   초당 MARCH_SPEED 로 따라다닌다. 반지름 MARCH_R 배.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit } from './fx';
 import type { BattleState, MechanicOwner, MechanicState, UnitState, Vec2 } from './types';

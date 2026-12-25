@@ -4,7 +4,7 @@
  */
 import type { BattleCtx } from './combat';
 import type { BattleState, Id, SortieBuff, SortieRule, StatModifier, UnitDef, UnitState } from './types';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { keyedBuff } from './fear';
 import { refreshUnitStats } from './stats';
 import { spawnUnit } from './spawn';

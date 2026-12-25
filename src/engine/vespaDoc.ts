@@ -7,7 +7,7 @@
  * - 길들인 숙주 (ves_docHive): 흡수가 없다. 숙주 장악·군락 점령으로 빼앗은 숙주가 시간이 다해도 풀리지 않고 쓰러질 때까지 싸운다.
  *   한 번에 TAME_MAX 기까지 (넘으면 가장 오래된 숙주가 TAME_RELEASE 초 뒤 풀린다). 숙주 장악 충전이 TAME_RECHARGE 배 오래 걸린다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit } from './fx';
 import { takeOver } from './mechanics';

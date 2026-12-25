@@ -9,7 +9,7 @@
  *   MAIL_RATE 배 얼음 갑옷으로 쌓인다 (최대 체력의 MAIL_CAP 까지). 얼음 갑옷은 보호막보다 먼저 피해를 막는다.
  */
 import { emit } from './fx';
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState } from './types';
 
 export type LinDoc = 'fort' | 'march' | 'mail';

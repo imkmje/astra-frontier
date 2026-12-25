@@ -7,7 +7,7 @@
  * - 매복 표식(크쉬르): 구역 안 내 병력을 곧바로 잠복시키고 첫 공격을 더 세게(+ 기절).
  * - 심연 촉수(우르샤): 땅에서 거대 촉수를 솟게 해 큰 적을 묶는다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { randRange } from './rng';

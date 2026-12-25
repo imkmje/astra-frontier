@@ -8,7 +8,7 @@
  *   저마다 가장 가까운 SYNC_NEAR 기와 실로 이어진 번개 그물이 mul 배 피해로 켜진다.
  * 실은 화면에 그리고 번개가 지나는 선이므로, 병력마다 가장 가까운 DRAW_NEAR 가닥만 남긴다 (가닥 수가 병력 수에 비례해 묶인다).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit } from './combat';
 import { addShake, emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';

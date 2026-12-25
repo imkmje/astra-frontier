@@ -9,7 +9,7 @@
  * - 거인 눈덩이 (gd_docGiant): 설산 거인이 GIANT_EVERY 초마다 앞의 적 무리 쪽으로 눈덩이를 직접 굴린다.
  *   그 대신 산악 보병은 작은 눈덩이를 굴리지 않고, 눈사태 충전이 느려진다(수정자 mechCharge).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { keyedBuff } from './fear';
 import type { BattleState, MechanicOwner, Snowball, UnitState } from './types';

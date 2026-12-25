@@ -7,7 +7,7 @@
  * - 야전 수리소 (mg_docBunker): 야전 축조로 다 지은 것이 포대가 아니라 수리소가 된다 (mrg_depot, 쏘지 않음).
  *   수리소 둘레 DEPOT_R 의 아군 병력·시설은 초당 최대 체력의 DEPOT_HEAL 씩 고쳐지고 공격 속도 +DEPOT_HASTE (수리소끼리 겹치지 않음).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea, dist2 } from './combat';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';

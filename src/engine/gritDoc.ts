@@ -8,7 +8,7 @@
  * - 재기동 (grt_docRivet): 쓰러진 그리트 생산 병력이 잔해로 남았다가 RISE_DELAY 초 뒤 그 자리에서 체력 RISE_HP 로 저절로 일어선다.
  *   한 번 일어선 병력은 다시 일어서지 않는다(평범한 잔해). 재조립 충전은 RISE_RECHARGE 배로 느려진다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageArea } from './combat';
 import { emit, sound } from './fx';
 import { spawnUnit } from './spawn';

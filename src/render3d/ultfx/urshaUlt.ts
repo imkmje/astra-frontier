@@ -19,7 +19,7 @@ import { CParts, matsOf, onTop, op } from './cKit';
 import { Beams, GroundDecal, Sprites, bandTex, canvasTex, hash, softDot } from './kitB';
 import { Sparks } from './sparks';
 import type { UltVfx, VfxCtx } from './types';
-import { unitById } from '../../data/registry';
+import { unitById } from '../../data/roster';
 
 const ID = 'ult_ursha';
 const TENT = 'urs_tentacle';

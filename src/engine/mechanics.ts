@@ -73,7 +73,7 @@
 import { masteredMechanic } from '../data/mastery';
 import { plainMech, ratio } from './docMastery';
 import { scaleMechanic } from './areaScale';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/roster';
 import { type BattleCtx, applyBurn, damageArea, damageUnit, dist2, killUnit } from './combat';
 import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';

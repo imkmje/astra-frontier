@@ -5,7 +5,7 @@
  *  - 자동 포탑 제어소: 시설 자체가 포탑이 되어 둘레의 상대를 쏜다 (지점 방어포 규칙)
  *  - 궤도 레이더: 30초마다 상대가 가장 많이 모인 곳에 궤도 포격 4발
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { startEffect } from './effects';
 import { emit } from './fx';
 import { radio } from './radio';

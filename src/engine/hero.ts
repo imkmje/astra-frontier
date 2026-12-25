@@ -5,7 +5,7 @@
  *  - 주력 스킬은 사령관 유닛 곁(castRange)에서만 쓸 수 있다 — simulation.castSkill 이 heroCastCheck 를 부른다.
  * 주력('player')과 AI 아군('allyAI')이 같은 규칙을 쓰고, 상태는 s.heroes 에 따로 둔다.
  */
-import { commanderById, commanders, unitById } from '../data/registry';
+import { commanderById, commanders, unitById } from '../data/roster';
 import { chaDocOf, raiseHost, soulsAfterDeath } from './charonDoc';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';

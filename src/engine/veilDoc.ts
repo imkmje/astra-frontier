@@ -11,7 +11,7 @@
  * - 수호기 관문 (vel_docMirage): 앞 관문을 땅에 세우지 않는다. 위상 수호기 하나가 걸어 다니는 앞 관문이 된다
  *   (장치로 고른 수호기, 없으면 기지에서 가장 먼 수호기). 관문 수호기는 받는 피해 -WARDEN_GUARD. 수호기가 없으면 앞 관문도 없다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';

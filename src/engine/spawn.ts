@@ -1,5 +1,5 @@
 /** 유닛 생성 (생산·소환·웨이브 공용) */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { resolveUnitStats } from './stats';
 import { ultContext } from './ultPower';
 import { queenSize } from './archeDoc';

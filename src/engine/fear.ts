@@ -6,7 +6,7 @@
  * - 시설(이동 속도 0)은 받지 않는다.
  * - 공포가 끝나면 FEAR_SHAKEN 초 동안 「겁먹음」: 받는 피해 +FEAR_SHAKEN_TAKEN (표식과 같은 받는 피해 버프).
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import { emit } from './fx';
 import { refreshUnitStats } from './stats';
 import { blockedAt, navOf } from './nav';

@@ -9,7 +9,7 @@
  *   종소리가 둘레 WALK_AREA 배로 닿고 종마다 WALK_REST 초 쉰다. 종 체력도 WATCH_HP 배.
  *   종 곁(종소리가 닿는 둘레)의 오연 병력은 받는 피해가 WALK_GUARD 준다.
  */
-import { unitById } from '../data/registry';
+import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { FEAR_SHAKEN, FEAR_SHAKEN_TAKEN, SHAKEN_KEY, addTakenBuff, fearKind, keyedBuff } from './fear';
 import { emit } from './fx';

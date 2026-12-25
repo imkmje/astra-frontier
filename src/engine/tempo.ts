@@ -10,7 +10,7 @@
  * - 스킬: 크레셴도(박마다 받는 피해가 쌓이는 구역) · 쉼표(공격 못 함, 보스 절반) · 돌림노래(다음 스킬이 두 마디 뒤 한 번 더).
  * - 궁극기 「레퀴엠」: 모든 박이 강박. 박마다 지도 위 적 모두에게 피해, 쓰러진 적은 음표가 되어 곁의 내 병력에 보호막.
  */
-import { skillById, unitById } from '../data/registry';
+import { skillById, unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';

@@ -6,7 +6,7 @@
  *  · quake 땅(발을 구르거나 땅을 울린다: 하늘에서 떨어지는 것이 없다, 5.90)
  * 화면(3D 연출·바닥 그림)만 쓰고, 규칙은 바꾸지 않는다.
  */
-import { commanders } from './registry';
+import { commanders } from './roster';
 
 export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 'spore' | 'scrap' | 'tech' | 'quake';
 

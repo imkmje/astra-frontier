@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import type { BattleState, UnitState } from '../../engine/types';
-import { skillById } from '../../data/registry';
+import { skillById } from '../../data/roster';
 import type { UltVfx, VfxCtx } from './types';
 import { S } from '../terrain3d';
 import { Sprites, disposeTex, softDot } from './kitB';
