@@ -5,6 +5,7 @@ import { taunted } from './hatch';
 import type { Use } from './heroes';
 import { rooted } from './links';
 import { away } from './phase';
+import { locked, roveNo } from './rove';
 import { bodyOf, dist, guarded, inSky, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
 
 /** 대기 시간이 이만큼(초) 남았을 때 누르면 흘려버리지 않고, 다 차는 순간 나간다 */
@@ -21,6 +22,8 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
   if (taunted(a, u)) return '도발당해 쓸 수 없습니다';
   if (raying(h)) return '광선을 쏘는 동안에는 쓸 수 없습니다';
   if (shelled(h)) return '고치 안에서는 쓸 수 없습니다';
+  if (locked(a, h)) return '쓰고 있는 스킬이 끝나야 쓸 수 있습니다';
+  const wait = roveNo(a, h, h.def.skills[i]); if (wait) return wait;
   if (h.def.skills[i].use === 'dash' && rooted(a, u)) return '발이 묶여 뛰어들 수 없습니다';
   return '';
 }

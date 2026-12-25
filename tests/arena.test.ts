@@ -232,7 +232,9 @@ describe('아레나', () => {
       run(a, 6);
       if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);
       run(a, s.id === 'mutate' ? 10 : 5); // 2단계 대변이는 고치까지 15.4초 이어진다
-      expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
+      expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false);
+      // 무영이 쓴 탈의 힘은 살아 있는 동안 늘 켜져 있다 (0.8초짜리를 0.5초마다 다시 건다). 스킬이 남긴 것이 아니므로 뺀다
+      expect(h.boosts.filter((x) => k !== 'muyoung' || x.id !== 'maskRed' && x.id !== 'maskDark')).toEqual([]);
     }
   }, 60000);
 

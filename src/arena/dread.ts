@@ -18,6 +18,7 @@ import {
   addUnit, blast, bodyOf, boost, d2, dist, guarded, heal, heroOf, hurt, inSky, kindOf, preyOf, refreshHero, seen, slow, startFx, stunned, unitOf,
   type ArenaState, type HeroSt, type HitFrom,
 } from './rules';
+import { roveForm } from './rove';
 
 /** 공포: 풀린 뒤 겁먹은 시간 · 달아나지 않는 괴수가 느려지는 몫 */
 export const FEAR = { cow: 4, beast: 0.4 };
@@ -119,7 +120,7 @@ export const lensed = (a: ArenaState, h: HeroSt): boolean => { if (h.def.key !==
 const LONG = new WeakMap<ArenaSkill, ArenaSkill>();
 /** 지금 쓰면 나갈 스킬. 헬리아가 제 렌즈 안에 서면 사거리가 는다 */
 export function skillNow(a: ArenaState, h: HeroSt, i: number): ArenaSkill {
-  const s = h.def.skills[i]; if (!lensed(a, h)) return s;
+  const s = roveForm(a, h, h.def.skills[i]); if (!lensed(a, h)) return s;
   let l = LONG.get(s); if (!l) LONG.set(s, l = { ...s, range: Math.round(s.range * (1 + LENS.range)) }); return l;
 }
 export const raying = (h: HeroSt): boolean => !!h.dread.ray;

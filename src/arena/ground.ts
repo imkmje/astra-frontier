@@ -6,6 +6,7 @@
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
+import { smoked, smoky } from './rove';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { ease, levelMul, power } from './grade';
 import { addUnit, bodyOf, d2, dist, guarded, heal, hurt, kindOf, living, other, preyOf, seen, slow, startFx, unitOf, type ArenaState, type HeroSt, type UnitInfo } from './rules';
@@ -71,7 +72,8 @@ function syncRails(a: ArenaState): void {
 
 /** 자리들을 한 걸음 돌린다: 끝난 것은 걷고, 따라다니는 것은 옮기고, 곁의 몸에 효과를 건다 */
 export function tickGround(a: ArenaState, dt: number): void {
-  if (!a.fields.length && !a.dim) return;
+  const smoke = a.roves.length > 0 && smoky(a); // 카야의 연막도 어둠처럼 사거리를 줄인다
+  if (!a.fields.length && !a.dim && !smoke) return;
   const b = a.b, n = a.fields.length;
   for (const f of a.fields) if (f.follow !== undefined) { const u = unitOf(a, f.follow); if (u) f.pos = { ...u.pos }; else f.until = 0; }
   a.fields = a.fields.filter((f) => live(a, f));
@@ -86,11 +88,11 @@ export function tickGround(a: ArenaState, dt: number): void {
     if (Math.floor(b.time * 6) !== Math.floor((b.time - dt) * 6)) { const w = b.time * 7.3 + f.id, r = f.r * (0.2 + 0.75 * ((b.time * 3.7) % 1)); emit(b, 'ember', { x: f.pos.x + Math.cos(w) * r, y: f.pos.y + Math.sin(w) * r }, AMBER, { count: 2, speed: 50, life: 1.1, size: 2.6 }); }
   }
   // 어둠 속의 적은 멀리 치지 못한다
-  if (!dark && !a.dim) return;
+  if (!dark && !smoke && !a.dim) return;
   a.dim = false;
   for (const u of b.units) {
     const i = a.info.get(u.uid); if (!i || i.range0 === undefined || u.hp <= 0 || i.kind === 'tower' || i.kind === 'plant' || i.kind === 'decor') continue;
-    const on = dark && darkOn(a, u); if (on) a.dim = true;
+    const on = dark && darkOn(a, u) || smoke && smoked(a, u); if (on) a.dim = true;
     if (!!i.dim !== on) { i.dim = on || undefined; u.stats = { ...u.stats, attackRange: i.range0 * (on ? 1 - DARK.range : 1) }; }
   }
 }

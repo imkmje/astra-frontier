@@ -13,7 +13,7 @@ const KITS: Array<[Gauge, string]> = [
   [{ wide: 5.74, tall: 7.2933, pivot: [0, 6.2, 0], muzzle: [2.3, 0.1, 0] }, 'tn_hero oy_hero'],
   [{ wide: 7.9385, tall: 8.3105, pivot: [0, 7, 0], muzzle: [3.2, 0, 0] }, 'orr_hero jn_hero mr_hero vel_hero'],
   [{ wide: 5.8, tall: 6.247, pivot: [0.3, 3.8, 1.4], muzzle: [3.7, 0.1, 0] }, 'lc_hero ign_hero'],
-  [GEORGE, 'urs_hero v07_hero fnx_hero grd_hero aur_hero amta_hero vlk_hero aech_hero aev_hero agrt_hero alin_hero amar_hero amag_hero aast_hero arie_hero ksh_hero ru_hero ves_hero kt_hero icl_hero sl_hero srp_hero odr_hero sel_hero lgn_hero mrg_hero arc_hero'],
+  [GEORGE, 'urs_hero v07_hero fnx_hero grd_hero aur_hero amta_hero vlk_hero aech_hero aev_hero agrt_hero alin_hero amar_hero amag_hero aast_hero arie_hero ky_hero mu_hero sg_hero ksh_hero ru_hero ves_hero kt_hero icl_hero sl_hero srp_hero odr_hero sel_hero lgn_hero mrg_hero arc_hero'],
   [{ wide: 2.3677, tall: 1.1178 }, 'sel_brood arh_brood arh_matron ech_ghost grt_titan'],
 ];
 export const GAUGES: Record<string, Gauge> = {

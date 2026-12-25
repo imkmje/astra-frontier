@@ -28,6 +28,8 @@ import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
+import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { DARK } from './ground';
 import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, kindOf, planOf, seen, sell, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { GRADE_NOTE, GradeMarks, GradeSetting, GrowTable, Pips, gradeAuto } from './GradeBits';
@@ -123,6 +125,14 @@ const WORDS: Array<[string, string]> = [
   ['분신', `리엔이 남긴 반투명한 몸입니다. 때릴 수 없고 길을 막지도 않습니다. ${DOUBLE.sec}초 동안 리엔의 평타를 따라 하며, 리엔이 한 번 자리를 바꿀 수 있습니다.`],
   ['수리 드론', `아스테르의 함선이 내려보냅니다. 드론 밑의 우리 영웅은 1초마다 최대 체력의 ${pct(SUPPLY.heal)}를 되찾고 받는 피해가 ${pct(SUPPLY.taken)} 줄어듭니다.`],
   ['궤도 관측', `아스테르의 평타가 ${WATCH.every}번 맞을 때마다 함선이 그 자리에 작은 포탄을 하나 떨어뜨립니다.`],
+  ['수배', `카야가 노리는 영웅입니다. 카야가 쓰러뜨리면 ${BOUNTY.kill}골드, 도우면 ${BOUNTY.help}골드를 더 받고, 수배는 다음 적에게 옮겨 갑니다.`],
+  ['연막', `카야가 구르며 남긴 연기 속에 있습니다. 사거리가 ${pct(DARK.range)} 줄어듭니다.`],
+  ['붉은 탈', `무영이 쓴 탈입니다. 반경 ${MASK.r} 안의 우리 영웅은 공격력이 ${pct(MASK.atk)} 오릅니다.`],
+  ['검은 탈', `무영이 쓴 탈입니다. 반경 ${MASK.r} 안의 우리 영웅은 받는 피해가 ${pct(MASK.taken)} 줄어듭니다.`],
+  ['흰 탈', `무영이 쓴 탈입니다. 반경 ${MASK.r} 안의 우리 영웅은 1초마다 최대 체력의 ${pct(MASK.heal)}를 되찾습니다.`],
+  [`신명 1~${VERVE.max}`, `무영이 탈을 바꿀 때마다 쌓입니다. 한 겹마다 공격 속도가 ${pct(VERVE.aspd)}, 걸음이 ${pct(VERVE.speed)} 빨라지고, ${VERVE.sec}초 동안 탈을 바꾸지 않으면 모두 식습니다.`],
+  ['맨주먹', `시구르가 도끼를 던져 손이 비었습니다. 공격력이 ${pct(FIST.atk)} 줄고 걸음이 ${pct(FIST.speed)} 빨라집니다.`],
+  [`나이테 1~${RINGS.max}`, `시구르가 돌아오는 도끼로 적을 벨 때마다 늘어납니다. 한 줄마다 공격력이 ${pct(RINGS.atk)} 오르고 받는 피해가 ${pct(RINGS.taken)} 줄어듭니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
@@ -501,8 +511,11 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
             {i === 2 && gateOpen(a, h) && <strong>돌아가기 {Math.ceil(h.post.gate!.until - a.b.time)}</strong>}
             {i === 2 && canSwap(a, h) && <strong>바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && <strong>새 스킬</strong>}
-            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
+            {i === 0 && cd <= 0 && canRecall(a, h) && <strong>부르기 {Math.ceil(planted(a, h)!.until - a.b.time)}</strong>}
+            {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && <strong>새 스킬</strong>}
+            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
+            {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
         );
