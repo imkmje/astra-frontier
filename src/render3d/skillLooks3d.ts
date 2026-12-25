@@ -812,10 +812,10 @@ export function lookStrike(e: ActiveEffectState, ground: Ground, look: SkillLook
 /* ═══════════════════════ 5.111 기원마다 솟는 실물 ═══════════════════════
  * 고리만 퍼지면 사령관이 달라도 똑같아 보이고, 밝은 땅에서는 빛이 묻힌다.
  * 밑동이 y=0, 높이가 대략 1 인 물건을 기원마다 하나씩 두고 파동·지대가 함께 쓴다. */
-type Prop = SkillLook | 'page';
+type Prop = SkillLook | 'page' | 'shell' | 'blood';
 const riseGeo = new Map<Prop, THREE.BufferGeometry>();
 /** 기원 공통 말고 저만의 물건을 쓰는 스킬 */
-const propOf = (id: string | undefined, look: SkillLook, good: boolean): Prop => (id?.startsWith('cn_') ? 'page' : look === 'tech' && !good ? 'quake' : look); // 포탄·충격은 발신기가 아니라 땅덩이가 튀어 오른다
+const propOf = (id: string | undefined, look: SkillLook, good: boolean): Prop => (id?.startsWith('cn_') ? 'page' : id === 'kt_harden' ? 'shell' : id === 'zrk_boil' ? 'blood' : look === 'tech' && !good ? 'quake' : look); // 포탄·충격은 발신기가 아니라 땅덩이가 튀어 오른다
 function riser(look: Prop): THREE.BufferGeometry {
   let g = riseGeo.get(look); if (g) return g;
   const join = (...a: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(a.map((q) => { const o = q.index ? q.toNonIndexed() : q; o.deleteAttribute('uv'); return o; }), false)!;
@@ -839,6 +839,15 @@ function riser(look: Prop): THREE.BufferGeometry {
       g = join(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 6 }).translate(0, 0.42, -0.05), new THREE.CylinderGeometry(0.035, 0.035, 0.95, 5).rotateZ(0.35).translate(0.24, 0.42, 0.1)); break;
     }
     case 'rift': g = join(new THREE.OctahedronGeometry(0.2, 0).scale(1, 2.3, 0.7).rotateZ(0.12).translate(0, 0.52, 0), new THREE.OctahedronGeometry(0.1, 0).scale(1, 2, 1).translate(0.26, 0.78, 0.05), new THREE.OctahedronGeometry(0.08, 0).scale(1, 2, 1).translate(-0.24, 0.3, 0)); break;
+    case 'shell': { // 층층이 겹친 등딱지: 반쪽으로 선 넓은 껍질. 층마다 아랫단이 바깥으로 삐져나와 마디가 보인다
+      const prof: THREE.Vector2[] = [], T = 5;
+      for (let i = 0; i < T; i++) { const y = (i / T) * 0.62, rr = 0.6 * Math.sqrt(1 - ((i + 0.1) / (T + 0.3)) ** 2); prof.push(new THREE.Vector2(rr + 0.06, y), new THREE.Vector2(rr + 0.045, y + 0.05), new THREE.Vector2(0.6 * Math.sqrt(1 - ((i + 1) / (T + 0.3)) ** 2) + 0.005, y + 0.62 / T)); }
+      prof.push(new THREE.Vector2(0.02, 0.68));
+      const spine = [0, 1, 2, 3].map((i) => new THREE.ConeGeometry(0.06, 0.2, 5).rotateX(0.9 - i * 0.2).translate(0, 0.14 + i * 0.14, 0.62 - i * i * 0.035));
+      g = join(new THREE.LatheGeometry(prof, 18, -Math.PI * 0.42, Math.PI * 0.84), ...spine); break;
+    }
+    case 'blood': // 끓어 솟는 핏방울: 아래가 둥글고 위가 뾰족한 방울 여럿
+      g = join(...[0, 1, 2, 3, 4].map((i) => new THREE.LatheGeometry([[0, 0], [0.1, 0.05], [0.13, 0.14], [0.08, 0.27], [0, 0.44]].map(([x, y]) => new THREE.Vector2(x, y)), 9).scale(1 - i * 0.13, 1 - i * 0.1, 1 - i * 0.13).translate(Math.cos(i * 2.4) * 0.24 * Math.min(1, i), 0.12 + i * 0.2, Math.sin(i * 2.4) * 0.24 * Math.min(1, i)))); break;
     case 'page': { // 봉인된 문서: 위아래로 말린 종이에 글줄과 붉은 봉인
       const paint = (q: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => { const o = q.index ? q.toNonIndexed() : q, c = new THREE.Color(hex), n = o.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); return o; };
       const roll = (y: number): THREE.BufferGeometry => paint(new THREE.CylinderGeometry(0.06, 0.06, 0.66, 9).rotateZ(Math.PI / 2).translate(0, y, 0.02), 0xcdb98a), knob = (x: number, y: number): THREE.BufferGeometry => paint(new THREE.SphereGeometry(0.065, 8, 6).translate(x, y, 0.02), 0xc8962e);
@@ -866,7 +875,8 @@ function riserMat(look: Prop, col: THREE.Color): THREE.MeshStandardMaterial {
   const [base, mix, rough, metal, glow, a] = ({
     ice: [0xbfe6f7, 0.25, 0.18, 0.1, 0.35, 0.92], tech: [0x59636f, 0.12, 0.45, 0.6, 0.22, 1], scrap: [0x80644a, 0.1, 0.7, 0.6, 0.06, 1], rift: [0x16294f, 0.12, 0.2, 0.3, 0.3, 1], echo: [0x3d4458, 0.3, 0.3, 0.75, 0.22, 1],
     spore: [0x3f5a34, 0.45, 0.6, 0.02, 0.18, 1], water: [0x3f9fc4, 0.3, 0.08, 0, 0.2, 0.85], solar: [0xd29a32, 0.2, 0.3, 0.8, 0.35, 1], flame: [0x3a2620, 0.1, 0.9, 0, 0.5, 1], quake: [0x6a5c4e, 0, 1, 0, 0, 1],
-  } as Record<SkillLook, [number, number, number, number, number, number]>)[look];
+    shell: [0xb9ab8c, 0.2, 0.5, 0.05, 0.08, 1], blood: [0x8a1220, 0.15, 0.2, 0, 0.3, 1],
+  } as Record<Exclude<Prop, 'page'>, [number, number, number, number, number, number]>)[look];
   return new THREE.MeshStandardMaterial({ color: new THREE.Color(base).lerp(col, mix), roughness: rough, metalness: metal, emissive: col.clone(), emissiveIntensity: glow, transparent: a < 1, opacity: a, side: THREE.DoubleSide, flatShading: look === 'ice' || look === 'rift' || look === 'quake' || look === 'flame' });
 }
 const _rm = new THREE.Matrix4(), _rp = new THREE.Vector3(), _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rs = new THREE.Vector3();
@@ -1415,16 +1425,45 @@ export function lookZone(e: ActiveEffectState, ground: Ground, look: SkillLook |
 
 /* ═══════════════════════ 강화·치유 ═══════════════════════ */
 /** 5.111 파동이 지나가는 자리마다 기원의 실물이 솟았다가, 이로운 스킬이면 떠오르며 사라지고 해로운 스킬이면 땅으로 가라앉는다 */
+/** 5.117 크쉬르의 미끼 울음: 소리 고리가 바깥에서 가운데로 거푸 조여들고, 흙먼지와 돌이 그 소리를 따라 끌려 들어간다 */
+function lurePulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, col = colorOf(e), lie = lieOf(ground, X, Z), root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z);
+  const rings = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(S().thin, glowMat(col.clone().lerp(WHITE, 0.25))); m.position.y = 0.05; root.add(m); return m; });
+  const N = 44, rocks = new THREE.InstancedMesh(S().rock, new THREE.MeshStandardMaterial({ color: 0x5b4a45, roughness: 0.95, flatShading: true }), N); rocks.castShadow = true; rocks.frustumCulled = false; root.add(rocks);
+  const dust = sprites(34, new THREE.Color(0x8d7f78), root, true), core = sprites(3, col.clone(), root);
+  const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3();
+  let age = 0, last = -1;
+  return {
+    root, tail: 2,
+    tick(live, after, t) {
+      void live; void after;
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      rings.forEach((m, i) => { const k = clamp01((age - i * 0.2) / 0.75); m.scale.setScalar(Math.max(0.01, R * (1 - k * k * 0.94))); op(m, k <= 0 || k >= 1 ? 0 : 0.85 * Math.min(1, k * 5) * (1 - k * 0.4)); });
+      const gone = clamp01((age - 1.25) / 0.5);
+      for (let i = 0; i < N; i++) {
+        const a = i * 2.39996, r0 = R * (0.45 + 0.52 * hash(i)), k = clamp01((age - 0.12 - hash(i + 3) * 0.3) / 0.7), r = r0 * (1 - 0.82 * k * k), x = Math.cos(a) * r, z = Math.sin(a) * r, size = (0.14 + 0.2 * hash(i + 5)) * (1 - gone) * clamp01(age * 6);
+        p.set(x, (lie?.(x, z) ?? 0) + size * 0.5 + Math.abs(Math.sin(k * 9 + i)) * 0.35 * (k > 0 && k < 1 ? 1 : 0), z);
+        m4.compose(p, q.setFromEuler(eu.set(k * 8 + i, a, k * 5)), sc.setScalar(Math.max(0.001, size))); rocks.setMatrixAt(i, m4);
+      }
+      rocks.instanceMatrix.needsUpdate = true;
+      dust.forEach((s, i) => { const a = i * 2.39996 + 0.5, k = clamp01((age - 0.1 - hash(i) * 0.4) / 0.8), r = R * (0.95 - 0.75 * k * k), x = Math.cos(a) * r, z = Math.sin(a) * r; s.position.set(x, (lie?.(x, z) ?? 0) + 0.5 + k * 0.7, z); s.scale.setScalar(1.2 + k * 1.8); op(s, Math.sin(k * Math.PI) * 0.4); });
+      core.forEach((s, i) => { const k = (age * 1.6 + i / 3) % 1; s.position.set(0, 0.9, 0); s.scale.setScalar(1 + k * 3.4); op(s, (1 - k) * 0.55 * clamp01((1.3 - age) * 3)); });
+    },
+  };
+}
+
 export function lookPulse(e: ActiveEffectState, ground: Ground, radius: number, look: SkillLook | undefined): Show {
   if (!look) return pulseShow(e, ground, radius);
   if (/^urs_(drag|coil|deputyCoil)$/.test(e.sourceSkillId ?? '')) return tentaclePulse(e, ground, radius);
   if (e.effect.kind === 'web') return webPulse(e, ground, radius);
+  if (e.sourceSkillId === 'ksh_lure') return lurePulse(e, ground, radius);
   if (e.sourceSkillId === 'lc_whistle') return whistlePulse(e, ground, radius);
   const R = radius * K, col = colorOf(e), X = e.pos.x * K, Z = e.pos.y * K, kind = e.effect.kind, good = kind === 'buff' || kind === 'heal' || kind === 'ward' || kind === 'equalize' || kind === 'forgeShare' || kind === 'layerSwap' || kind === 'refuge';
   const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z); root.userData.lie = lieOf(ground, X, Z);
   const wave = new THREE.Mesh(S().ring, glowMat(col.clone(), S().halo)); root.add(wave);
   const edge = new THREE.Mesh(S().thin, glowMat(col.clone())); edge.position.y = 0.03; root.add(edge);
-  const n = Math.max(12, Math.min(26, Math.round(R * 1.5))), stand = risers(propOf(e.sourceSkillId, look, good || e.effect.kind === 'mark'), col, R, n, root);
+  const n = Math.max(12, Math.min(26, Math.round(R * 1.5))), stand = risers(propOf(e.sourceSkillId, look, good || e.effect.kind === 'mark'), col, R, n, root), fire = look === 'flame' ? flames(R, Math.round(n * 1.3), root, root.userData.lie as Lie) : null;
   const motes = sprites(10, col.clone().lerp(WHITE, 0.3), root, true);
   let age = 0, last = -1;
   return {
@@ -1438,9 +1477,9 @@ export function lookPulse(e: ActiveEffectState, ground: Ground, radius: number, 
       edge.scale.setScalar(R); op(edge, 0.45 * clamp01(age / 0.3) * clamp01((1.7 - age) / 0.6));
       for (let i = 0; i < n; i++) {
         const a = age - stand.at(i) * 0.4, out = clamp01((a - 1) / 0.5);
-        stand.put(i, a <= 0 || out >= 1 ? 0 : popUp(a / 0.3) * (1 - out), t, good ? out * out * 2.4 : 0);
+        stand.put(i, fire || a <= 0 || out >= 1 ? 0 : popUp(a / 0.3) * (1 - out), t, good ? out * out * 2.4 : 0);
       }
-      stand.done();
+      stand.done(); fire?.tick(age, 1.7, t);
       motes.forEach((s, i) => {
         const q = clamp01((age - 0.2 - hash(i) * 0.4) / 1.1), an = hash(i + 3) * Math.PI * 2, r = R * 0.8 * Math.sqrt(hash(i + 5));
         s.position.set(Math.cos(an) * r, 0.3 + q * 3.2, Math.sin(an) * r); s.scale.setScalar(0.5); op(s, Math.sin(q * Math.PI) * 0.7);

@@ -8,10 +8,10 @@ const heroStats = (c: string) => cmd(c).hero!.unit.stats;
 
 describe('5.19.0 약한 사령관 상향', () => {
   it('헬리아(55%): 보병·차량·포대·보행기 모두 강해진다', () => {
-    expect(unit('helia', 'hel_ray')).toMatchObject({ maxHp: 230, attackDamage: 17 });
-    expect(unit('helia', 'hel_skiff')).toMatchObject({ maxHp: 390, attackDamage: 21 });
-    expect(unit('helia', 'hel_corona')).toMatchObject({ maxHp: 460, attackDamage: 57 });
-    expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1310, attackDamage: 36 });
+    expect(unit('helia', 'hel_ray')).toMatchObject({ maxHp: 260, attackDamage: 19 });
+    expect(unit('helia', 'hel_skiff')).toMatchObject({ maxHp: 440, attackDamage: 23 });
+    expect(unit('helia', 'hel_corona')).toMatchObject({ maxHp: 520, attackDamage: 64 });
+    expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1470, attackDamage: 40 });
   });
   it('마렌(57%): 병력 강화 + 물보라 샘 충전 20초·피해 55 + 수룡 기갑 값 270/50', () => {
     expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 600, attackDamage: 23 });

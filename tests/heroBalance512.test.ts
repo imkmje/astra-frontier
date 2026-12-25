@@ -48,9 +48,9 @@ describe('5.12 영웅 단계 완화', () => {
 
 describe('5.12 영웅 세기 조정', () => {
   const st = (id: string) => hero(id).unit.stats;
-  it('브란 거신: 이동 속도 52 · 공격력 57 (5.115) (느리고 약해 작전이 가장 오래 걸렸다)', () => {
+  it('브란 거신: 이동 속도 52 · 공격력 62 (5.117) (느리고 약해 작전이 가장 오래 걸렸다)', () => {
     expect(st('bran').moveSpeed).toBe(52);
-    expect(st('bran').attackDamage).toBe(57);
+    expect(st('bran').attackDamage).toBe(62);
   });
   it('레녹스 강화복: 체력 1990 (5.115) · 부활 36초 (어려움에서 자주 쓰러졌다)', () => {
     expect(st('lennox').maxHp).toBe(1990);

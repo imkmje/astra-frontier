@@ -157,11 +157,36 @@ function roundGeo(): THREE.BufferGeometry {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals();
   return g;
 }
+/** 5.118 쇠를 쏘지 않는 쪽의 낱발. 앞(−y)이 뾰족하다: 얼음 창 / 꼬리 잎이 달린 씨주머니 / 금빛 창 / 어긋난 위상 결정 */
+const natural = new Map<string, THREE.BufferGeometry>();
+function naturalRound(look: 'ice' | 'spore' | 'solar' | 'rift'): THREE.BufferGeometry {
+  const old = natural.get(look); if (old) return old;
+  const lathe = (pts: number[][], n: number): THREE.BufferGeometry => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n).toNonIndexed();
+  const parts: THREE.BufferGeometry[] = [];
+  if (look === 'ice') {
+    parts.push(lathe([[0, -2.6], [0.55, -0.4], [0.42, 1], [0, 1.9]], 6));
+    for (let i = 0; i < 3; i++) { const a = i * 2.1; parts.push(lathe([[0, -1.1], [0.24, 0], [0, 1.1]], 5).rotateZ(-0.28).translate(0.42, 0.5, 0).rotateY(a)); }
+  } else if (look === 'spore') {
+    parts.push(lathe([[0, -1.7], [0.5, -1.15], [0.78, -0.3], [0.66, 0.45], [0.3, 0.95], [0.2, 1.2], [0, 1.25]], 9));
+    for (let i = 0; i < 4; i++) { const f = new THREE.ConeGeometry(0.2, 1.5, 4).scale(1, 1, 0.35).translate(0, 0.75, 0).rotateZ(-0.6).translate(0.18, 0.9, 0).rotateY(i * Math.PI / 2); parts.push(f.toNonIndexed()); }
+  } else if (look === 'solar') {
+    parts.push(lathe([[0, -2.6], [0.5, -1.2], [0.2, -0.9], [0.16, 1.9], [0, 2]], 4)); parts.push(new THREE.TorusGeometry(0.55, 0.12, 5, 14).rotateX(Math.PI / 2).translate(0, -0.6, 0).toNonIndexed());
+  } else {
+    parts.push(lathe([[0, -2.2], [0.6, -0.5], [0.6, 0], [0, 0.1]], 4)); parts.push(lathe([[0, 0.3], [0.55, 0.45], [0.45, 0.9], [0, 1.8]], 4).rotateY(0.6).translate(0.2, 0, 0.1));
+  }
+  const n = parts.reduce((k, g) => k + g.attributes.position.count, 0), pos = new Float32Array(n * 3); let at = 0;
+  for (const g of parts) { pos.set(g.attributes.position.array as Float32Array, at); at += g.attributes.position.array.length; g.dispose(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); natural.set(look, g); return g;
+}
 /** 5.106 포격의 낱발을 빛 공 대신 입체 물건으로: 쇠를 쏘는 쪽은 탄두, 불을 다루는 쪽은 달군 바위. 나머지는 빛 공 그대로 */
 function solidRound(e: ActiveEffectState): THREE.Mesh | null {
   const look = lookOf(e.sourceSkillId ?? e.drawId), sh = S();
   if (e.sourceSkillId && look !== 'tech') return null;
   if (look === 'flame') { const m = new THREE.Mesh(sh.rock, new THREE.MeshStandardMaterial({ color: 0x3a2a24, roughness: 0.95, emissive: 0xff4a10, emissiveIntensity: 0.55, flatShading: true })); m.castShadow = true; return m; }
+  if (look === 'ice' || look === 'spore' || look === 'solar' || look === 'rift') {
+    const col = colorOf(e), [base, rough, metal, glow] = ({ ice: [0xc4e9f8, 0.15, 0.1, 0.3], spore: [0x3e4a24, 0.5, 0.05, 0.1], solar: [0xd8a236, 0.3, 0.8, 0.45], rift: [0x1a2c56, 0.2, 0.4, 0.6] } as const)[look];
+    const m = new THREE.Mesh(naturalRound(look), new THREE.MeshStandardMaterial({ color: new THREE.Color(base).lerp(col, 0.2), emissive: col, emissiveIntensity: glow, roughness: rough, metalness: metal, flatShading: true })); m.castShadow = true; return m;
+  }
   if (look && look !== 'tech' && look !== 'scrap') return null;
   const m = new THREE.Mesh(sh.round, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 })); m.castShadow = true;
   return m;
@@ -169,8 +194,8 @@ function solidRound(e: ActiveEffectState): THREE.Mesh | null {
 
 /** 5.111 착탄에 튀는 흙덩이: 바깥으로 포물선을 그리며 튀었다가 가라앉는다 */
 const CLOD_N = 16, _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cp = new THREE.Vector3(), _cs = new THREE.Vector3();
-function clodBurst(R: number, X: number, Z: number): { mesh: THREE.InstancedMesh; tick(a: number): void } {
-  const mesh = new THREE.InstancedMesh(S().rock, new THREE.MeshStandardMaterial({ color: 0x4b4038, roughness: 1, flatShading: true }), CLOD_N);
+function clodBurst(R: number, X: number, Z: number, color = 0x4b4038): { mesh: THREE.InstancedMesh; tick(a: number): void } {
+  const mesh = new THREE.InstancedMesh(S().rock, new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true }), CLOD_N);
   mesh.visible = false; mesh.castShadow = true; mesh.frustumCulled = false;
   const h = (i: number, k: number): number => { const v = Math.sin(i * 127.1 + k * 311.7 + X * 3.1 + Z * 7.3) * 43758.5453; return v - Math.floor(v); };
   return {
@@ -209,9 +234,10 @@ export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false):
   const pod = !!e.sourceSkillId && skillById.get(e.sourceSkillId)?.effects.some((x) => x.kind === 'spawnUnits');
   const solid = style === 'shell' && !plain && !pod ? solidRound(e) : null;
   // 5.111 입체 포탄의 꼬리는 빛이 아니라 연기로 (밝은 땅에서도 보이게), 떨어진 자리에서는 흙덩이가 튄다
-  const trail = new THREE.Mesh(sh.col, glowMat(solid ? new THREE.Color(0x6a625a) : col, sh.fade));
-  if (solid) (trail.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending;
-  const clods = solid ? clodBurst(R, X, Z) : null;
+  const smoky = !!solid && (solid.geometry === sh.rock || solid.geometry === sh.round);
+  const trail = new THREE.Mesh(sh.col, glowMat(smoky ? new THREE.Color(0x6a625a) : col, sh.fade));
+  if (smoky) (trail.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending;
+  const sprayLook = solid ? lookOf(e.sourceSkillId ?? e.drawId) : undefined, clods = solid ? clodBurst(R, X, Z, sprayLook === 'ice' ? 0xc8e6f2 : sprayLook === 'spore' ? 0x56682f : undefined) : null;
   if (style === 'shell' && !pod) { root.add(shell, trail); }
   if (solid && clods) { solid.visible = false; shell.visible = false; root.add(solid, clods.mesh); }
   // 4.75.1 계열 연출이 떨어지는 것·솟는 것을 따로 그릴 때는 바닥 원·충격파만 남긴다
@@ -239,7 +265,7 @@ export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false):
             if (rock) solid.rotation.set(t * 6, t * 4 + X, 0); else solid.quaternion.setFromUnitVectors(UP, tilt);
           }
           trail.position.copy(shell.position); trail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tilt);
-          const tw = solid ? solid.scale.x * 0.75 : shell.scale.x * 0.7; trail.scale.set(tw, tailLen * Math.min(1, k * 3), tw); mTrail.opacity = 0.7;
+          const tw = solid ? solid.scale.x * 0.75 : shell.scale.x * 0.7; trail.scale.set(tw, tailLen * Math.min(1, k * 3), tw); mTrail.opacity = solid && !smoky ? 0.22 : 0.7;
         } else {
           // 하늘에서 빛이 내려온다: 아래 끝이 높은 곳에서 바닥까지 내려오고, 굵기는 넓게 시작해 좁아진다
           const bottom = (1 - easeOut(k)) * 16, top = 26;
@@ -427,7 +453,7 @@ function waveShow(e: ActiveEffectState, ground: Ground): Show {
       outer.scale.set(r, 1, r * (0.9 + 0.3 * k));
       core.scale.set(r * 1.01, 1, r * (0.9 + 0.3 * k));
       trail.scale.set(r * 0.8, 1, r * 0.8 * (0.9 + 0.3 * k)); trail.position.y = -0.15;
-      blade.scale.set(r, Math.min(2.2, 0.6 + r * 0.06), r * (0.9 + 0.3 * k)); (blade.material as THREE.MeshStandardMaterial).opacity = Math.min(1, fade * 1.8);
+      blade.scale.set(r, Math.min(2.2, 0.6 + r * 0.06), r * (0.9 + 0.3 * k)); (blade.material as THREE.MeshStandardMaterial).opacity = Math.min(1, fade * 1.8); blade.castShadow = fade > 0.45;
       (outer.material as THREE.MeshBasicMaterial).opacity = 0.75 * fade;
       (core.material as THREE.MeshBasicMaterial).opacity = 0.95 * fade;
       (trail.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade;
