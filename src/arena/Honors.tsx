@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { ArenaLog } from '../engine/types';
 import { sfx } from '../audio/sfx';
 import { HEROES, HERO_KEYS } from './heroes';
+import { LastDiaryRow } from './DiaryCopy';
 import { GateLogs } from './GateRoom';
 import { isGateLog } from '../store/arenaRecords';
 import { CHALLENGES, TOP, doneIds, gainOf, masteryOf, type Mastery } from './mastery';
@@ -22,6 +23,7 @@ export function Honors({ logs, table, face, onClose }: { logs: ArenaLog[]; table
     <div className="ar-modal" onClick={onClose}><div className="ar-result ar-honors" role="dialog" aria-label="기록" onClick={(e) => e.stopPropagation()}>
       <div className="ar-tabs" role="tablist">{(Object.keys(TABS) as Array<keyof typeof TABS>).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{TABS[k]}{k === 'deeds' ? ` ${done.size}/${CHALLENGES.length}` : ''}</button>)}</div>
       <div className="ar-scroll">
+        {tab === 'logs' && <LastDiaryRow />}
         {tab === 'logs' && (logs.some((l) => !isGateLog(l)) ? table : <p>아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.</p>)}
         {tab === 'gates' && <GateLogs />}
         {tab === 'mastery' && <><p>판을 마칠 때마다 그 영웅의 숙련도가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p><ul className="ar-ranks">{heroes.map(({ k, m, n }) => <li key={k} className={n ? '' : 'none'}><img src={face(k)} alt="" /><div><strong>{HEROES[k].name}</strong><MasteryBar m={m}>{n ? undefined : '아직 쓰지 않았습니다'}</MasteryBar></div></li>)}</ul></>}

@@ -220,6 +220,8 @@ export class ArenaView {
     this.orbit?.dispose(); this.orbit = null;
     this.skyway?.dispose(); this.skyway = null;
     cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  /** 요즘 초당 장면 수 (잰 것이 없으면 0) */
+  get fps(): number { return this.paused ? 0 : this.b3d?.status.fps ?? 0; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {

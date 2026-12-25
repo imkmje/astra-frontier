@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.hatch 에, 둥지는 병력(kind 'plant', info.nest)으로, 새끼와 모체는 병력(kind 'larva', info.pup)으로 둔다. 그림은 hatchfx.ts.
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
+import { art, by } from './diary';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -41,6 +42,7 @@ export const LINGER = 1.6;
 
 export type HatchKind = 'bash' | 'close' | 'wall' | 'hold' | 'over' | 'scan' | 'swarm' | 'storm' | 'acid' | 'sow' | 'hum' | 'birth' | 'slam';
 export interface Hatch {
+  /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   id: number; kind: HatchKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; dir: number;
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 지금까지 일으킨 횟수 */ n: number; /** 갑자기 치워진 때 */ gone: number;
   /** 막은 탄이나 맞힌 적: 때와 자리 (그림만) */ hits: Array<{ at: number; x: number; y: number }>; /** 분석한 적, 구조체가 겨눈 적 */ mark: number | null; /** 구조체가 바라보는 쪽 · 다음에 쏠 수 있는 때 */ aim: number; next: number;
@@ -98,6 +100,8 @@ export function wallStops(a: ArenaState, p: ProjectileState, to: Vec2): boolean 
 /** 드론이 곁을 떠나 있나 (집결하러 날아가는 때부터 구조체가 풀릴 때까지) */
 export const dronesAway = (a: ArenaState, h: HeroSt): boolean => a.hatch.some((p) => p.hero === h.id && p.kind === 'swarm' && !p.gone && due(a, p.born + GATHER.late) && a.b.time < p.until);
 export const scanned = (a: ArenaState, t: UnitState): boolean => a.b.time < (a.info.get(t.uid)?.scan?.until ?? 0);
+/** extra: 평타에 딸려 나간 탄 (diary.ts) */
+export type Shot = ProjectileState & { extra?: true };
 /** 평타와 함께 드론 두 기가 쏜다 */
 export function pairUp(a: ArenaState, h: HeroSt, t: UnitState, dmg: number): void {
   if (h.def.key !== 'volkova' || dronesAway(a, h)) return; for (let k = 0; k < PAIR.n; k++) h.hatch.volley.push({ at: a.b.time + PAIR.gap * (k + 1), target: t.uid, dmg: dmg * PAIR.dmg, side: k ? 1 : -1 });
@@ -107,7 +111,7 @@ function volleys(a: ArenaState, h: HeroSt, u: UnitState): void {
   for (const s of V) {
     if (!due(a, s.at)) continue; const t = unitOf(a, s.target); if (!t || guarded(a, t) || !seen(a, h.side, t)) continue;
     const w = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), from = { x: u.pos.x + Math.cos(w) * 6 - Math.sin(w) * 34 * s.side, y: u.pos.y + Math.sin(w) * 6 + Math.cos(w) * 34 * s.side };
-    b.projectiles.push({ id: b.nextId++, ownerUid: u.uid, side: h.side, from, pos: { ...from }, target: { ...t.pos }, targetUid: t.uid, targetPointId: null, damage: s.dmg, siegeMultiplier: 1, def: { style: 'tracer', speed: 980, color: h.def.color, trailLength: 7 }, progress: 0, trail: [], impacted: false, fade: 0 });
+    b.projectiles.push({ id: b.nextId++, ownerUid: u.uid, side: h.side, from, pos: { ...from }, target: { ...t.pos }, targetUid: t.uid, targetPointId: null, damage: s.dmg, siegeMultiplier: 1, def: { style: 'tracer', speed: 980, color: h.def.color, trailLength: 7 }, progress: 0, trail: [], impacted: false, fade: 0, extra: true } as Shot);
   }
   h.hatch.volley = V.filter((s) => !due(a, s.at));
 }
@@ -162,7 +166,7 @@ export function slam(a: ArenaState, u: UnitState, dmg: number): void {
 
 /** 이 파일의 스킬이면 쓰고 true. mul 은 레벨과 아이템까지 셈한 스킬의 세기 */
 export function useHatch(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number, mul: number): boolean {
-  const now = a.b.time, put = (kind: HatchKind, pos: Vec2, r: number, late: number, sec: number, dmg = D): Hatch => { const e: Hatch = { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...u.pos }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hits: [], mark: null, aim: dir, next: now + late }; a.hatch.push(e); return e; };
+  const now = a.b.time, put = (kind: HatchKind, pos: Vec2, r: number, late: number, sec: number, dmg = D): Hatch => { const e: Hatch = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...u.pos }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hits: [], mark: null, aim: dir, next: now + late }; a.hatch.push(e); return e; };
   switch (sk.id) {
     case 'doorbash': put('bash', u.pos, sk.range, BASH.late, 0.02); return true;
     case 'closeup': put('close', u.pos, sk.size, CLOSE.late, 0.02, CLOSE.hp * mul); return true;
@@ -197,7 +201,7 @@ export function tickHatch(a: ArenaState): void {
   }
   if (a.winner) for (const h of a.heroes) if (h.def.key === 'arche' && (nestsOf(a, h).length || pupsOf(a, h).length)) clearHatch(a, h);
   if (!a.hatch.length) return;
-  for (const p of a.hatch) {
+  for (const p of by(a.hatch)) {
     if (a.winner && !p.gone && now < p.until) p.gone = now; if (p.gone) continue; const h = a.heroes[p.hero], u = bodyOf(a, h), from: HitFrom = { hero: p.hero, uid: h.uid };
     if (u && (p.kind === 'hold' || p.kind === 'storm' || p.kind === 'hum' || p.kind === 'close' || p.kind === 'bash' && !p.n)) { p.pos.x = u.pos.x; p.pos.y = u.pos.y; }
     if (!due(a, p.at)) continue;

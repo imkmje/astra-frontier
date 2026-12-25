@@ -13,6 +13,7 @@ import type { ArenaLog } from '../engine/types';
 import type { HeroKey } from './heroes';
 import { MAP, type MapId } from './map';
 import type { RuleKey } from './modes';
+import { freshSeen, keepDiary, noteFps } from './diarytext';
 import { endGate } from './gatekeep';
 import { logOf, readArenaLogs, recordArena } from './record';
 import { killsOf, type ArenaState, type Level } from './rules';
@@ -66,16 +67,17 @@ export interface Settled { before: ArenaLog[]; log: ArenaLog; ok: boolean; again
 export class Keeper {
   private readonly mine: string; private at: number; private end: Settled | null = null; private off = false; private readonly slot: Slot;
   /** id: 이어서 하는 판의 번호 */
-  constructor(private a: ArenaState, private id = token()) { this.mine = `${id} ${token()}`; this.at = a.b.time; this.slot = a.gate ? '.gate' : ''; write(OWNER + this.slot, this.mine); }
+  constructor(private a: ArenaState, private id = token()) { this.mine = `${id} ${token()}`; this.at = a.b.time; this.slot = a.gate ? '.gate' : ''; write(OWNER + this.slot, this.mine); freshSeen(); }
 
-  /** 화면이 숫자를 고칠 때마다 부른다 */
-  watch(): void {
+  /** 화면이 숫자를 고칠 때마다 부른다. fps: 요즘 초당 장면 수 (판 기록에 적는다) */
+  watch(fps = 0): void {
+    noteFps(fps);
     if (this.a.winner) this.settle(); else if (this.a.b.time - this.at >= KEEP_EVERY) this.save();
   }
   /** 지금 적는다. 한 걸음을 셈하는 도중이나 그리는 도중에 부르면 안 된다 */
   save(): boolean {
     const a = this.a; if (this.off || a.winner || read(OWNER + this.slot) !== this.mine) return false;
-    this.at = a.b.time;
+    this.at = a.b.time; keepDiary(a);
     try {
       const body = toText(a), h = a.heroes[0];
       const head: RunHead = { v: ARENA_VERSION, id: this.id, len: body.length, sum: sumOf(body), hero: h.def.key, map: MAP.id, rule: a.rule, level: a.level, t: Math.round(a.b.time), score: [killsOf(a, 'player'), killsOf(a, 'enemy')], me: [h.kills, h.deaths, h.assists] };
@@ -85,7 +87,7 @@ export class Keeper {
     } catch (e) { console.warn('[아레나] 판을 적어 두지 못함', e); this.off = true; return false; }
   }
   /** 스스로 그만둔 판: 남기지 않는다 */
-  drop(): void { this.off = true; if (read(OWNER + this.slot) === this.mine) dropRun(this.slot); }
+  drop(): void { if (!this.off && !this.a.winner) keepDiary(this.a); this.off = true; if (read(OWNER + this.slot) === this.mine) dropRun(this.slot); }
   /** 승패가 갈렸다: 전적을 적고 저장을 지운다. 여러 번 불러도 한 번만 적는다 */
   settle(): Settled | null {
     const a = this.a; if (this.end || !a.winner) return this.end;
@@ -93,7 +95,7 @@ export class Keeper {
     if (a.gate) { if (!this.off) { this.off = true; if (endGate(a)) dropRun(this.slot); } return null; }
     const own = read(OWNER), done = doneList(), again = done.includes(this.id) || (own !== null && own !== this.mine && own.startsWith(`${this.id} `));
     const before = readArenaLogs(), log = logOf(a), auto = a.heroes[0].ai; // 컴퓨터가 대신 둔 시험판은 적지 않는다
-    if (!again) { write(DONE, JSON.stringify([this.id, ...done].slice(0, 12))); if (own === this.mine) dropRun(); }
+    if (!again) { keepDiary(a); write(DONE, JSON.stringify([this.id, ...done].slice(0, 12))); if (own === this.mine) dropRun(); }
     const ok = !again && !auto && recordArena(log);
     return this.end = { before, log, ok, again };
   }

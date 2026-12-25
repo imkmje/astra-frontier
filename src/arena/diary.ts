@@ -1,0 +1,106 @@
+/**
+ * 판 기록: 내 영웅이 무엇으로 얼마나 피해를 주고 골드를 어디서 벌었는지 판이 도는 동안 적는다. 글로 옮기는 일은 diarytext.ts.
+ * 규칙에는 영향을 주지 않는다: 상태를 읽기만 하고 제 칸(a.diary)에만 쓰며, 무작위 수도 뽑지 않는다. 칸에는 수와 글자만 둔다 (이어하기).
+ *
+ * 피해의 출처: 스킬은 쓴 뒤에도 한참 남아 때린다 (장판, 드론, 덫, 불러낸 새끼). 그래서 스킬을 쓸 때마다 표를 하나 떼어(openArt)
+ * 그동안 생기는 것에 붙여 두고(art), 그것이 움직이는 차례에 표를 다시 꺼내 든다(by, enter). 피해가 들어가면 들고 있는 표를 본다.
+ */
+import { itemById } from './items';
+import type { ArenaState, HeroSt, HitFrom, Kind, UnitInfo } from './rules';
+
+/** 피해의 출처: 0 평타, 1~4 스킬, 5 나머지(패시브, 아이템, 되돌린 피해) */
+export const SOURCES = 6, REST = 5;
+/** 골드의 출처 */
+export const WAY = { time: 0, troop: 1, near: 2, hero: 3, tower: 4, beast: 5 } as const;
+
+export interface Fall { t: number; lv: number; /** 쓰러뜨린 영웅 (-1 = 영웅이 아님) */ by: number; /** 마지막 10초의 피해: 때린 영웅(-1 = 영웅이 아님), 무엇, 피해 */ hurt: Array<{ who: number; what: string; dmg: number }> }
+export interface Diary {
+  /** 1분마다: 때, 레벨, 번 골드, 가진 골드, 병사, 처치, 쓰러짐, 도움, 그리고 여섯 영웅의 레벨과 재산 */ rows: number[][];
+  /** 출처마다 영웅, 병사, 건물, 괴수에게 준 피해 */ dmg: number[][];
+  /** 출처마다 쓴 횟수 · 하나라도 맞힌 횟수 · 영웅을 맞힌 횟수 */ uses: number[]; hits: number[]; onHero: number[];
+  /** 이미 맞힌 것으로 센 표 · 마지막으로 평타가 맞은 때 (모두, 영웅) */ met: number[]; metHero: number[]; hitAt: number; heroAt: number;
+  /** 뗀 표의 수 · 스킬마다 마지막 표 */ tags: number; last: number[];
+  /** 처음 골드 · 출처마다 번 골드 · 아이템에 쓴 골드 · 팔아 받은 골드 */ start: number; gold: number[]; spent: number; back: number;
+  /** 곁에서 쓰러졌지만 내가 막타를 넣지 못한 적 병사 */ lost: number;
+  bag: Array<{ t: number; id: string; sold: boolean }>;
+  falls: Fall[];
+  /** 마친 귀환 · 본진 샘에 있던 시간 · 쓰러져 있던 시간 (초) */ homes: number; rest: number; down: number;
+}
+
+/** 가진 골드와 아이템 값 */
+const worth = (h: HeroSt): number => Math.round(h.items.reduce((n, id) => n + (itemById.get(id)?.cost ?? 0), h.gold));
+
+export const newDiary = (gold: number): Diary => ({
+  rows: [], dmg: Array.from({ length: SOURCES }, () => [0, 0, 0, 0]), uses: Array<number>(SOURCES).fill(0), hits: Array<number>(SOURCES).fill(0), onHero: Array<number>(SOURCES).fill(0),
+  met: [], metHero: [], hitAt: -1, heroAt: -1, tags: 0, last: [0, 0, 0, 0], start: gold, gold: [0, 0, 0, 0, 0, 0], spent: 0, back: 0, lost: 0, bag: [], falls: [], homes: 0, rest: 0, down: 0,
+});
+
+/* ───────────── 표 ───────────── */
+
+/** 지금 들고 있는 표 (0 = 내 스킬이 아님). 뒤의 세 자리가 스킬 번호 + 1, 앞은 몇 번째로 뗀 표인지 */
+let held = 0;
+export const art = (): number => held;
+export const enter = (n = 0): void => { held = n; };
+/** 하나씩 꺼내며 그것에 붙은 표를 든다. 다 돌면 전에 들던 표로 돌아간다 */
+export function* by<T extends { art?: number }>(l: readonly T[]): Generator<T> {
+  const was = held; try { for (const x of l) { held = x.art ?? 0; yield x; } } finally { held = was; }
+}
+/** 스킬을 썼다. 내 영웅이면 새 표를 든다 */
+export function openArt(a: ArenaState, h: HeroSt, i: number): void {
+  const D = a.diary; if (h.id !== 0 || !D) { held = 0; return; }
+  D.uses[i + 1]++; D.last[i] = held = ++D.tags * 8 + i + 1;
+}
+/** 그 스킬을 마지막으로 쓴 때의 표를 든다: 스킬이 걸려 있는 동안 평타에 딸려 나가는 타격 */
+export function again(a: ArenaState, h: HeroSt, i: number): void { held = h.id === 0 ? a.diary?.last[i] ?? 0 : 0; }
+
+/* ───────────── 적기 ───────────── */
+
+const TARGET: Partial<Record<Kind, number>> = { hero: 0, tower: 2, core: 2, beast: 3 };
+/** 한 번만 센다. 오래 남는 스킬이 겹쳐도 되게 요즘 것 여럿을 기억한다 */
+const once = (l: number[], n: number): boolean => { if (l.includes(n)) return false; l.push(n); if (l.length > 24) l.shift(); return true; };
+
+/** 내 영웅이 준 피해 (hurt 가 부른다). i 는 맞은 것 */
+export function noteHit(a: ArenaState, i: UnitInfo, dmg: number, from: HitFrom): void {
+  const D = a.diary; if (!D || dmg <= 0) return;
+  const by = from.uid === null ? undefined : a.info.get(from.uid), mine = !by || by.kind === 'hero'; // 불러낸 것이 때렸으면 그것에 붙은 표를 본다
+  const tag = from.echo ? 0 : mine ? held : by.art ?? 0, s = mine && from.basic && !from.extra ? 0 : tag ? tag % 8 : REST, k = TARGET[i.kind] ?? 1;
+  D.dmg[s][k] += dmg;
+  if (s === 0) {
+    if (D.hitAt !== a.b.time) { D.hitAt = a.b.time; D.hits[0]++; }
+    if (k === 0 && D.heroAt !== a.b.time) { D.heroAt = a.b.time; D.onHero[0]++; }
+  } else if (s !== REST) {
+    if (once(D.met, tag)) D.hits[s]++;
+    if (k === 0 && once(D.metHero, tag)) D.onHero[s]++;
+  }
+}
+export function noteSwing(a: ArenaState, h: HeroSt): void { if (h.id === 0 && a.diary) a.diary.uses[0]++; }
+export function noteGold(a: ArenaState, h: HeroSt, gold: number, way: number): void {
+  const D = a.diary; if (h.id !== 0 || !D) return;
+  D.gold[way] += gold; if (way === WAY.near) D.lost++;
+}
+export function noteItem(a: ArenaState, h: HeroSt, id: string, gold: number, sold: boolean): void {
+  const D = a.diary; if (h.id !== 0 || !D) return;
+  D.bag.push({ t: Math.round(a.b.time), id, sold }); if (sold) D.back += gold; else D.spent += gold;
+}
+export function noteFall(a: ArenaState, h: HeroSt, killer: HeroSt | null): void {
+  const D = a.diary; if (h.id !== 0 || !D) return;
+  const hurt: Fall['hurt'] = [];
+  for (const w of h.woes) { const who = w.who ?? -1, x = hurt.find((o) => o.who === who && o.what === w.what); if (x) x.dmg += w.dmg; else hurt.push({ who, what: w.what, dmg: w.dmg }); }
+  D.falls.push({ t: Math.round(a.b.time), lv: h.level, by: killer?.id ?? -1, hurt: hurt.map((x) => ({ ...x, dmg: Math.round(x.dmg) })).sort((p, q) => q.dmg - p.dmg) });
+}
+export function noteHome(a: ArenaState, h: HeroSt): void { if (h.id === 0 && a.diary) a.diary.homes++; }
+
+/** 지금의 한 줄 */
+export function rowOf(a: ArenaState, D: Diary): number[] {
+  const h = a.heroes[0];
+  return [Math.round(a.b.time), h.level, Math.round(earned(D)), Math.round(h.gold), h.cs, h.kills, h.deaths, h.assists, ...a.heroes.flatMap((o) => [o.level, worth(o)])];
+}
+/** 처음 골드까지 더한 번 골드 */
+export const earned = (D: Diary): number => D.gold.reduce((n, x) => n + x, D.start);
+
+/** 한 걸음이 끝날 때마다. home: 본진 샘에 서 있나 */
+export function diaryStep(a: ArenaState, dt: number, home: boolean): void {
+  const D = a.diary; held = 0; if (!D || a.winner) return;
+  if (a.heroes[0].uid === null) D.down += dt; else if (home) D.rest += dt;
+  if (a.b.time >= (D.rows.length + 1) * 60) D.rows.push(rowOf(a, D));
+}

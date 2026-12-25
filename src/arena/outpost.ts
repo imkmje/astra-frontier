@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 떨어질 것은 a.posts 에, 체력이 있는 자동 포탑은 병력(kind 'plant', info.sentry)으로 둔다. 그림은 outpostfx.ts.
  * 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
+import { art, by } from './diary';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { emit, sound } from '../engine/fx';
@@ -35,6 +36,7 @@ export const LINGER = 1.6;
 
 export interface Mine { x: number; y: number; /** 터진 때 (0 이면 아직) */ blown: number }
 export interface Post {
+  /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   id: number; kind: 'rain' | 'dome' | 'shell' | 'ring' | 'mines' | 'drop' | 'over' | 'fort' | 'fold' | 'rift' | 'big';
   hero: number; side: Side; pos: Vec2; r: number; dmg: number; /** 던지거나 쏜 자리 */ from: Vec2; dir: number;
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 지금까지 일으킨 횟수 */ n: number; /** 갑자기 치워진 때 */ gone: number;
@@ -152,7 +154,7 @@ function bounce(a: ArenaState, p: Post, from: HitFrom): void {
 /* ───────────── 스킬 ───────────── */
 
 export function useOutpost(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number, mul: number): boolean {
-  const now = a.b.time, put = (kind: Post['kind'], pos: Vec2, r: number, late: number, sec: number, dmg = D): Post => { const e: Post = { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...u.pos }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, mines: [], met: new Map(), gun: 0, hits: [] }; a.posts.push(e); return e; };
+  const now = a.b.time, put = (kind: Post['kind'], pos: Vec2, r: number, late: number, sec: number, dmg = D): Post => { const e: Post = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...u.pos }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, mines: [], met: new Map(), gun: 0, hits: [] }; a.posts.push(e); return e; };
   switch (sk.id) {
     case 'ironrain': put('rain', p, sk.size, RAIN.shots[0] + RAIN.fall, RAIN.shots[2] - RAIN.shots[0] + 0.02); return true;
     case 'guardwall': put('dome', u.pos, sk.size, DOME.late, DOME.sec); return true;
@@ -191,7 +193,7 @@ export function tickOutpost(a: ArenaState): void {
     if (S.gate && !S.jump && due(a, S.gate.until)) { h.cds[2] = Math.max(h.cds[2], S.gate.cd - (now - S.gate.at)); S.gate = null; }
   }
   if (!a.posts.length) return;
-  for (const p of a.posts) {
+  for (const p of by(a.posts)) {
     if (a.winner && !p.gone && now < p.until) p.gone = now; if (p.gone || !due(a, p.at)) continue;
     const h = a.heroes[p.hero], from: HitFrom = { hero: p.hero, uid: h.uid };
     switch (p.kind) {

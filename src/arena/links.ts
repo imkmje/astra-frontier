@@ -4,6 +4,7 @@
  * 굴 입구(a.mouths)·하늘을 지나는 비행기(a.flights)·땅의 거미줄(a.webs)은 판에 적는다.
  * 그림은 linksfx.ts.
  */
+import { art, by, enter } from './diary';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
@@ -44,12 +45,12 @@ export const QUAKE = { late: 0.4, daze: 0.8 };
 export const COLLAPSE = { daze: 1.3 };
 
 /** 실에 흐르는 번개. 매듭과 동기화가 겹치면 센 쪽 한 번만 다친다 */
-export interface Wire { knot: { x: number; y: number; at: number; until: number; dmg: number } | null; sync: { at: number; until: number; dmg: number } | null; next: number; /** 마지막 번개 (그림) */ at: number }
-export interface Drones { at: number; until: number; next: number; n: number; dmg: number; r: number; shot: { at: number; k: number; x: number; y: number } | null }
+export interface Wire { knot: { x: number; y: number; at: number; until: number; dmg: number; art?: number } | null; sync: { at: number; until: number; dmg: number; art?: number } | null; next: number; /** 마지막 번개 (그림) */ at: number }
+export interface Drones { art?: number; at: number; until: number; next: number; n: number; dmg: number; r: number; shot: { at: number; k: number; x: number; y: number } | null }
 /** 하늘이나 땅속으로 옮겨 가는 중. mouth 는 닿는 입구, big 은 큰 입구를 남기나 */
-export interface Trip { kind: 'climb' | 'dig'; at: number; land: number; from: Vec2; to: Vec2; dmg: number; size: number; mouth: number | null; big: boolean }
+export interface Trip { art?: number; kind: 'climb' | 'dig'; at: number; land: number; from: Vec2; to: Vec2; dmg: number; size: number; mouth: number | null; big: boolean }
 export interface Mouth { id: number; hero: number; side: Side; pos: Vec2; r: number; at: number; until: number; big: boolean; /** 적이 밟고 선 시간 */ trod: number }
-export interface Flight { id: number; kind: 'plane' | 'carrier'; hero: number; side: Side; from: Vec2; dir: number; len: number; w: number; dmg: number; at: number; until: number; n: number; hit: number[] }
+export interface Flight { art?: number; id: number; kind: 'plane' | 'carrier'; hero: number; side: Side; from: Vec2; dir: number; len: number; w: number; dmg: number; at: number; until: number; n: number; hit: number[] }
 export interface Web { id: number; side: Side; pos: Vec2; r: number; at: number; until: number }
 /** 실 한 가닥. hot 이면 번개가 흐른다 */
 export interface Thread { hero: number; side: Side; p: Vec2; q: Vec2; hot: boolean; knot: boolean; /** 두 끝의 몸 (매듭 쪽은 없음) */ pu: UnitState; qu: UnitState | null }
@@ -169,7 +170,7 @@ function droneShot(a: ArenaState, h: HeroSt, u: UnitState, D: Drones): void {
 }
 function tickFlights(a: ArenaState): void {
   const b = a.b, now = b.time;
-  for (const f of a.flights) {
+  for (const f of by(a.flights)) {
     const h = a.heroes[f.hero], from: HitFrom = { hero: f.hero, uid: h.uid }, cx = Math.cos(f.dir), cy = Math.sin(f.dir);
     if (f.kind === 'plane') {
       const front = Math.min(1, flightAt(f, now)) * f.len; if (front < 0 || f.n) continue;
@@ -253,7 +254,7 @@ export function breed(a: ArenaState, h: HeroSt, u: UnitState): UnitState[] {
 }
 function dig(a: ArenaState, h: HeroSt, u: UnitState, to: Vec2, sec: number, D: number, size: number, mouth: Mouth | null, big: boolean): void {
   const b = a.b, now = b.time, land = now + sec;
-  h.trip = { kind: 'dig', at: now, land, from: { ...u.pos }, to: { ...to }, dmg: D, size, mouth: mouth?.id ?? null, big }; u.invulnUntil = land + 0.05;
+  h.trip = { art: art(), kind: 'dig', at: now, land, from: { ...u.pos }, to: { ...to }, dmg: D, size, mouth: mouth?.id ?? null, big }; u.invulnUntil = land + 0.05;
   a.props.push({ kind: 'mound', uid: u.uid, pos: { ...u.pos }, at: now + 0.12, until: land - 0.05, size: 1, seed: rand(b), color: h.def.color });
   emit(b, 'debris', u.pos, SOIL, { count: 14, speed: 160, life: 0.7, size: 3.5 }); emit(b, 'smoke', u.pos, '#5c4a3c', { count: 5, speed: 50, life: 0.9, size: 12 });
 }
@@ -268,22 +269,22 @@ export function useLink(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: WEB.late }, p, dir, sk.icon, { dmg: D, root: WEB.root }).plain = true;
       a.webs.push({ id: b.nextId++, side: h.side, pos: { ...p }, r: sk.size, at: now + WEB.late, until: now + WEB.late + WEB.root + 0.4 });
       return true;
-    case 'threads': electrify(a, h).knot = { x: u.pos.x, y: u.pos.y, at: now, until: now + KNOT.sec, dmg: D }; emit(b, 'ring', u.pos, col, { life: 0.5, size: KNOT.near * 2 }); emit(b, 'flash', u.pos, '#fff4d0', { life: 0.2, size: 80 }); return true;
+    case 'threads': electrify(a, h).knot = { x: u.pos.x, y: u.pos.y, at: now, until: now + KNOT.sec, dmg: D, art: art() }; emit(b, 'ring', u.pos, col, { life: 0.5, size: KNOT.near * 2 }); emit(b, 'flash', u.pos, '#fff4d0', { life: 0.2, size: 80 }); return true;
     case 'cocoon': wrap(a, h, u, sk.range, mul); return true;
     case 'sync':
-      electrify(a, h).sync = { at: now, until: now + KNOT.sync, dmg: D };
+      electrify(a, h).sync = { at: now, until: now + KNOT.sync, dmg: D, art: art() };
       for (const o of linked(a, h.side)) { emit(b, 'ring', o.u.pos, col, { life: 0.9, size: 110 }); emit(b, 'ember', o.u.pos, '#fff4d0', { count: 10, speed: 80, life: 0.9, size: 2.8 }); }
       emit(b, 'flash', u.pos, '#fff4d0', { life: 0.3, size: 160 }); return true;
-    case 'strafe': a.flights.push({ id: b.nextId++, kind: 'plane', hero: h.id, side: h.side, from: { ...u.pos }, dir, len: sk.range, w: sk.size, dmg: D, at: now, until: now + STRAFE.late + STRAFE.sweep + 0.5, n: 0, hit: [] }); return true;
-    case 'drones': h.drones = { at: now, until: now + DRONE.sec, next: now + DRONE.every, n: 0, dmg: D, r: sk.size, shot: null }; emit(b, 'ring', u.pos, col, { life: 0.5, size: 80 }); return true;
+    case 'strafe': a.flights.push({ id: b.nextId++, art: art(), kind: 'plane', hero: h.id, side: h.side, from: { ...u.pos }, dir, len: sk.range, w: sk.size, dmg: D, at: now, until: now + STRAFE.late + STRAFE.sweep + 0.5, n: 0, hit: [] }); return true;
+    case 'drones': h.drones = { art: art(), at: now, until: now + DRONE.sec, next: now + DRONE.every, n: 0, dmg: D, r: sk.size, shot: null }; emit(b, 'ring', u.pos, col, { life: 0.5, size: 80 }); return true;
     case 'climb': {
       const to = openSpot(p, u.pos), land = now + CLIMB.air;
-      h.trip = { kind: 'climb', at: now, land, from: { ...u.pos }, to, dmg: D, size: sk.size, mouth: null, big: false };
+      h.trip = { art: art(), kind: 'climb', at: now, land, from: { ...u.pos }, to, dmg: D, size: sk.size, mouth: null, big: false };
       u.invulnUntil = land + 0.05; u.diveFrom = { ...u.pos }; u.diveTo = { ...to }; u.diveAt = now; u.diveLand = land; u.diveH = CLIMB.high;
       emit(b, 'smoke', u.pos, '#d8d2c4', { count: 8, speed: 90, life: 0.7, size: 11 }); emit(b, 'ring', to, col, { life: CLIMB.air, size: sk.size * 2 }); sound(b, 'thrust', u.pos);
       return true;
     }
-    case 'carrier': a.flights.push({ id: b.nextId++, kind: 'carrier', hero: h.id, side: h.side, from: { ...u.pos }, dir, len: sk.range, w: sk.size, dmg: D, at: now, until: now + CARRIER.sec, n: 0, hit: [] }); return true;
+    case 'carrier': a.flights.push({ id: b.nextId++, art: art(), kind: 'carrier', hero: h.id, side: h.side, from: { ...u.pos }, dir, len: sk.range, w: sk.size, dmg: D, at: now, until: now + CARRIER.sec, n: 0, hit: [] }); return true;
     case 'quake':
       startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: QUAKE.late }, p, dir, sk.icon, { dmg: D, stun: QUAKE.daze }).plain = true;
       for (let k = 0; k < 6; k++) { const w = k * 1.047 + dir; emit(b, 'debris', { x: p.x + Math.cos(w) * sk.size * 0.6, y: p.y + Math.sin(w) * sk.size * 0.6 }, SOIL, { count: 4, speed: 120, life: 0.7, size: 3.2 }); }
@@ -325,21 +326,21 @@ export function tickLinks(a: ArenaState): void {
     const k = h.def.key; if (k !== 'silla' && k !== 'seraph' && k !== 'odra') continue;
     const u = bodyOf(a, h); if (!u || u.hp <= 0) continue;
     const t = h.trip;
-    if (t && now >= t.land) arrive(a, h, u, t);
+    if (t && now >= t.land) { enter(t.art); arrive(a, h, u, t); enter(); }
     else if (t?.kind === 'dig') { const q = Math.max(0, Math.min(1, (now - t.at - 0.1) / Math.max(0.1, t.land - t.at - 0.2))), e = q * q * (3 - 2 * q); u.pos = { x: t.from.x + (t.to.x - t.from.x) * e, y: t.from.y + (t.to.y - t.from.y) * e }; }
     const w = h.wire;
     if (w) {
       if (now >= w.next) {
         const live = [w.knot, w.sync].filter((c) => !!c && c.until >= w.next - 1e-6), dmg = Math.max(0, ...live.map((c) => c!.dmg));
         w.next += KNOT.every; w.at = now;
-        if (dmg > 0) shock(a, h, u, dmg, w.knot && live.includes(w.knot) ? w.knot : null);
+        if (dmg > 0) { enter(live.find((c) => c!.dmg === dmg)?.art); shock(a, h, u, dmg, w.knot && live.includes(w.knot) ? w.knot : null); enter(); }
       }
       if (w.knot && now >= w.knot.until && w.next > w.knot.until + 1e-6) w.knot = null;
       if (w.sync && now >= w.sync.until && w.next > w.sync.until + 1e-6) w.sync = null;
       if (!w.knot && !w.sync) h.wire = null;
     }
     const D = h.drones;
-    if (D) { if (now >= D.next) { D.next += DRONE.every; droneShot(a, h, u, D); } if (now >= D.until && D.next > D.until + 1e-6) h.drones = null; }
+    if (D) { if (now >= D.next) { D.next += DRONE.every; enter(D.art); droneShot(a, h, u, D); enter(); } if (now >= D.until && D.next > D.until + 1e-6) h.drones = null; }
     if (k === 'odra' && hugged(a, h, u)) heal(a, u, u.stats.maxHp * DEN.heal * STEP);
   }
   if (a.flights.length) tickFlights(a);

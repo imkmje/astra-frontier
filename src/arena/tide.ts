@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 모두 a.tides 에 둔다. 그림은 tidefx.ts. 때를 정하는 수는 영웅 모형의 몸짓(hero/linnea.ts 따위)에 맞춘 것이다.
  * 편 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
+import { art, by } from './diary';
 import { STEP } from '../engine/simulation';
 import { emit, sound } from '../engine/fx';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
@@ -44,6 +45,7 @@ export const EBB = 1.6;
 
 export type TideKind = 'thaw' | 'jail' | 'sanctum' | 'rampart' | 'jet' | 'wave' | 'spring' | 'whirl' | 'field' | 'lumps' | 'tug' | 'pole' | 'splash';
 export interface Tide {
+  /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   id: number; kind: TideKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; dir: number;
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 지금까지 일으킨 횟수 */ n: number; /** 갑자기 치워진 때 */ gone: number;
   /** 붙잡은 적: uid 와 그때 */ met: Map<number, number>;
@@ -145,7 +147,7 @@ const magnetic = (a: ArenaState, hero: number, at: Vec2): boolean => a.tides.som
 /* ───────────── 스킬 ───────────── */
 
 const make = (a: ArenaState, h: HeroSt, kind: TideKind, pos: Vec2, r: number, dmg: number, dir: number, from: Vec2, late: number, sec: number): Tide => {
-  const now = a.b.time, e: Tide = { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, met: new Map(), hits: [], spots: [] }; a.tides.push(e); return e;
+  const now = a.b.time, e: Tide = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, met: new Map(), hits: [], spots: [] }; a.tides.push(e); return e;
 };
 export function useTide(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number, mul: number): void {
   const now = a.b.time, put = (kind: TideKind, pos: Vec2, r: number, late: number, sec: number) => make(a, h, kind, pos, r, D, dir, u.pos, late, sec);
@@ -181,7 +183,7 @@ export function tickTide(a: ArenaState): void {
     if (h.def.key !== 'linnea') continue; const u = bodyOf(a, h); if (u) allies(a, h.side, u.pos, BREATH.r, (_o, v) => { if (v.hp < v.stats.maxHp) heal(a, v, v.stats.maxHp * BREATH.heal * STEP); });
   }
   if (!a.tides.length) return;
-  for (const p of a.tides) { if (a.winner && !p.gone && now < p.until) p.gone = now; if (!p.gone && due(a, p.at)) step(a, p); }
+  for (const p of by(a.tides)) { if (a.winner && !p.gone && now < p.until) p.gone = now; if (!p.gone && due(a, p.at)) step(a, p); }
   // 다른 스킬에 끌리거나 밀린 뒤에 벽 밖으로 내보낸다
   for (const p of a.tides) if (p.kind === 'rampart' && flowing(a, p)) bar(a, p);
   a.tides = a.tides.filter((p) => now < (p.gone || p.until) + EBB);

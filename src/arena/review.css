@@ -21,3 +21,7 @@
 .ar-result .rv li p, .ar-result .rv-tip { color: var(--ink); font-size: 15px; line-height: 1.45; word-break: keep-all; } .rv li b { margin-right: 4px; font-variant-numeric: tabular-nums; } .rv li small { font-size: 13px; color: var(--ink-dim); }
 .rv-tip + .rv-tip { margin-top: 8px; } .rv-tip b { display: block; font-size: 13px; color: var(--accent); }
 .ar-pick .ar-see { min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--panel-hi); font-size: 14px; font-weight: 600; white-space: nowrap; }
+/* 판 기록 복사 (DiaryCopy.tsx) */
+.ar-last { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; padding: 10px 14px; border-radius: 6px; background: rgba(235, 229, 213, 0.08); font-size: 15px; }
+.ar-last b { margin-right: 6px; } .ar-last small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-dim); } .ar-last .ar-btn { flex: none; white-space: nowrap; }
+.ar-diary textarea { width: 100%; height: min(440px, calc(100vh - 300px)); box-sizing: border-box; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.5; resize: none; user-select: text; -webkit-user-select: text; touch-action: pan-y; }

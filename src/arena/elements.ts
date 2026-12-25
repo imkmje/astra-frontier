@@ -3,6 +3,7 @@
  * 냉기(chill)·얼어붙음(ice)·화상(burn)·드러난 약점(bareUntil)·서리 갑주(rime)는 몸(UnitInfo)에, 접시의 무게와 이어지는 불길·저울은 영웅(HeroSt.elem)에,
  * 땅에 남거나 곧 떨어질 것(눈보라·기름·용광로·불기둥 따위)은 판(a.elems)에 적는다. 그림은 elementsfx.ts.
  */
+import { art, by, enter } from './diary';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -39,13 +40,13 @@ export const STORM = { late: 1.31, sec: 6, every: 0.25, burn: 0.5, speed: 88, ga
 
 export type ElemKind = 'plate' | 'light' | 'verdict' | 'spear' | 'blizzard' | 'iceage' | 'oil' | 'smelter' | 'storm' | 'trail' | 'burst';
 /** 땅에 남거나 곧 떨어질 것. at 부터 until 까지 듣는다. lit: 터지거나 불붙은 때 */
-export interface Elem { id: number; kind: ElemKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; born: number; at: number; until: number; n: number; next: number; lit: number; last: Vec2 }
+export interface Elem { art?: number; id: number; kind: ElemKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; born: number; at: number; until: number; n: number; next: number; lit: number; last: Vec2 }
 /** 영웅에게 딸린 것 */
 export interface HeroElem {
   /** 아우레아: 접시에 쌓인 무게 0~1 · 옮기는 때 · 쏟는 중(쏟는 접시, 그때의 무게) · 하늘 저울(담은 피해) */
-  panL: number; panR: number; shift: number; settle: { at: number; left: boolean; L: number; R: number; dmg: number; foe: number | null; r: number; done: boolean } | null; scale: { at: number; until: number; sum: number; dmg: number; r: number } | null;
+  panL: number; panR: number; shift: number; settle: { art?: number; at: number; left: boolean; L: number; R: number; dmg: number; foe: number | null; r: number; done: boolean } | null; scale: { art?: number; at: number; until: number; sum: number; dmg: number; r: number } | null;
   /** 이그나: 뿜는 불길 */
-  breath: { at: number; n: number; dmg: number; len: number; half: number } | null;
+  breath: { art?: number; at: number; n: number; dmg: number; len: number; half: number } | null;
 }
 export const newElem = (): HeroElem => ({ panL: 0, panR: 0, shift: 0, settle: null, scale: null, breath: null });
 export interface Chill { n: number; until: number; /** 이때까지는 냉기로 얼지 않는다 */ rest: number }
@@ -145,20 +146,20 @@ export function strip(a: ArenaState, u: UnitState): boolean {
 /* ───────────── 스킬 ───────────── */
 
 function make(a: ArenaState, h: HeroSt, kind: ElemKind, pos: Vec2, r: number, dmg: number, late: number, sec: number, from: Vec2, first = 0): Elem {
-  const now = a.b.time; return { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, born: now, at: now + late, until: now + late + sec, n: 0, next: now + late + first, lit: 0, last: { ...pos } };
+  const now = a.b.time; return { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, born: now, at: now + late, until: now + late + sec, n: 0, next: now + late + first, lit: 0, last: { ...pos } };
 }
 export function useElements(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, D: number): boolean {
   const now = a.b.time, E = h.elem, add = (kind: ElemKind, late: number, sec: number, first = 0, at = p): void => { a.elems.push(make(a, h, kind, at, sk.size, D, late, sec, u.pos, first)); };
   switch (sk.id) {
     case 'level': add('plate', LEVELER.late, 0); return true;
     case 'shift': E.shift = now + SHIFT.late; return true;
-    case 'settle': E.settle = { at: now, left: heavier(a, h, u, sk.range) !== false, L: E.panL, R: E.panR, dmg: D, foe: heaviest(a, h, u, sk.range)?.uid ?? null, r: sk.range, done: false }; return true;
-    case 'lastscale': E.scale = { at: now, until: now + LASTSCALE.sec, sum: 0, dmg: D, r: sk.size }; return true;
+    case 'settle': E.settle = { art: art(), at: now, left: heavier(a, h, u, sk.range) !== false, L: E.panL, R: E.panR, dmg: D, foe: heaviest(a, h, u, sk.range)?.uid ?? null, r: sk.range, done: false }; return true;
+    case 'lastscale': E.scale = { art: art(), at: now, until: now + LASTSCALE.sec, sum: 0, dmg: D, r: sk.size }; return true;
     case 'icefall': add('spear', ICEFALL.late, 0); return true;
     case 'blizzard': add('blizzard', BLIZZARD.late, BLIZZARD.sec, BLIZZARD.every); return true;
     case 'iceage': add('iceage', ICEAGE.late, ICEAGE.sec, ICEAGE.every); return true;
     case 'rime': for (const v of mates(a, h, u, sk.range)) { const o = heroOf(a, v)!; boost(a, o, 'rime', RIME.sec, { taken: RIME.taken }); a.info.get(v.uid)!.rime = { at: now, until: now + RIME.sec }; emit(a.b, 'ring', v.pos, h.def.color, { life: 0.5, size: 70 }); } return true;
-    case 'bellows': E.breath = { at: now, n: 0, dmg: D, len: sk.range, half: sk.size * Math.PI / 180 }; return true;
+    case 'bellows': E.breath = { art: art(), at: now, n: 0, dmg: D, len: sk.range, half: sk.size * Math.PI / 180 }; return true;
     case 'oil': add('oil', OIL.late, OIL.sec); return true;
     case 'smelter': a.elems = a.elems.filter((e) => !(e.kind === 'smelter' && e.hero === h.id)); add('smelter', SMELTER.late, SMELTER.sec, SMELTER.every, openSpot(p, u.pos)); return true;
     case 'firestorm': add('storm', STORM.late, STORM.sec, STORM.every); return true;
@@ -193,14 +194,15 @@ export function tickElements(a: ArenaState): void {
   for (const h of a.heroes) {
     const E = h.elem, u = bodyOf(a, h); if (!u) continue;
     if (E.shift && due(E.shift)) { E.shift = 0; const l = mates(a, h, u, h.def.skills[1].range); even(l); [E.panL, E.panR] = [E.panR, E.panL]; for (const v of l) { emit(b, 'ring', v.pos, '#ffe6a8', { life: 0.5, size: 70 }); emit(b, 'ember', v.pos, '#fff2cf', { count: 8, speed: 60, life: 0.8, size: 2.6 }); } }
-    if (E.settle) { if (!E.settle.done && due(E.settle.at + SETTLE.late)) pour(a, h, u, E.settle); if (E.settle && due(E.settle.at + SETTLE.calm)) E.settle = null; }
-    if (E.scale && due(E.scale.until)) { const s = E.scale; E.scale = null; release(a, h, u, s); }
+    if (E.settle) { if (!E.settle.done && due(E.settle.at + SETTLE.late)) { enter(E.settle.art); pour(a, h, u, E.settle); enter(); } if (E.settle && due(E.settle.at + SETTLE.calm)) E.settle = null; }
+    if (E.scale && due(E.scale.until)) { const s = E.scale; E.scale = null; enter(s.art); release(a, h, u, s); enter(); }
     const f = E.breath; if (!f) continue;
     if (helpless(a, u) || guarded(a, u)) { E.breath = null; continue; }
     if (h.ai) { // 컴퓨터는 뿜는 동안 가까운 적 영웅 쪽으로 몸을 돌린다
       let t: UnitState | null = null; for (const o of a.heroes) { const v = o.side !== h.side ? bodyOf(a, o) : null; if (v && !guarded(a, v) && seen(a, h.side, v) && d2(v.pos, u.pos) < (f.len + 90) ** 2 && (!t || d2(v.pos, u.pos) < d2(t.pos, u.pos))) t = v; }
       if (t) { const w = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x) - u.facing, d = Math.atan2(Math.sin(w), Math.cos(w)), m = 6 * STEP; u.facing += Math.max(-m, Math.min(m, d)); u.turretAngle = u.facing; }
     }
+    enter(f.art);
     while (f.n < BELLOWS.n && due(f.at + BELLOWS.every * (f.n + 1))) {
       f.n++;
       for (const t of [...preyOf(a, h.side)]) {
@@ -208,7 +210,7 @@ export function tickElements(a: ArenaState): void {
         if (l > t.radius + u.radius && off > f.half + Math.asin(Math.min(1, t.radius / l))) continue; hurt(a, t, f.dmg, { hero: h.id, uid: u.uid }); if (f.n % 2) burnBy(a, h, t, 1);
       }
     }
-    if (f.n >= BELLOWS.n) E.breath = null;
+    enter(); if (f.n >= BELLOWS.n) E.breath = null;
   }
   for (const u of [...b.units]) {
     const i = a.info.get(u.uid); if (!i || u.hp <= 0) continue; const c = i.chill, f = i.burn;
@@ -219,7 +221,7 @@ export function tickElements(a: ArenaState): void {
   }
   if (!a.elems.length) return;
   const fresh: Elem[] = [];
-  for (const e of [...a.elems]) {
+  for (const e of by([...a.elems])) {
     const h = a.heroes[e.hero], from: HitFrom = { hero: e.hero, uid: h.uid }, inside = (r = e.r): UnitState[] => [...preyOf(a, e.side)].filter((t) => !guarded(a, t) && d2(t.pos, e.pos) <= (r + t.radius) ** 2);
     if (!due(e.at)) continue;
     switch (e.kind) {

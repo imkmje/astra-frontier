@@ -4,6 +4,7 @@
  * 케흐트: 허물(병력 kind 'husk', 미끼), 깨진 허물의 독 가루, 새 살.
  * 구름(포자·독 가루)은 a.clouds 에 두고 view.ts 가 따로 그린다. 허물 모형은 hero/husk.ts.
  */
+import { WAY, art, by } from './diary';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
@@ -13,7 +14,7 @@ import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { XP_RANGE, addUnit, bodyOf, boost, d2, give, guarded, heal, hurt, kindOf, living, other, preyOf, skillMul, stun, type ArenaState, type HeroSt, type UnitInfo } from './rules';
 
 /** 땅에 남는 구름. 포자는 구름마다 따로, 독 가루는 겹쳐도 한 겹만 든다 */
-export interface Cloud { id: number; kind: 'spore' | 'venom'; hero: number; side: Side; pos: Vec2; r: number; at: number; until: number; /** 한 번(0.5초)의 피해 */ dmg: number }
+export interface Cloud { id: number; kind: 'spore' | 'venom'; hero: number; side: Side; pos: Vec2; r: number; at: number; until: number; /** 한 번(0.5초)의 피해 */ dmg: number; /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number }
 /** 한 판에 함께 남을 수 있는 구름 수 (넘치면 가장 오래된 것부터 걷힌다) */
 export const CLOUD_MAX = 14;
 /** 구름이 남는 시간과 피해 간격 */
@@ -32,22 +33,22 @@ const immune = (k?: string): boolean => k === 'tower' || k === 'core' || k === '
 /* ───────────── 구름 ───────────── */
 
 export function addCloud(a: ArenaState, c: Omit<Cloud, 'id' | 'at' | 'until'>, sec: number = CLOUD.sec): Cloud {
-  const n: Cloud = { ...c, pos: { ...c.pos }, id: a.b.nextId++, at: a.b.time, until: a.b.time + sec };
+  const n: Cloud = { art: art(), ...c, pos: { ...c.pos }, id: a.b.nextId++, at: a.b.time, until: a.b.time + sec };
   a.clouds.push(n); while (a.clouds.length > CLOUD_MAX) a.clouds.shift();
   return n;
 }
 /** 구름이 한 번 다치게 한다. 독 가루는 여러 겹에 들어 있어도 가장 센 한 겹만 */
 function cloudTick(a: ArenaState): void {
-  const venom = new Map<number, { t: UnitState; dmg: number; hero: number }>();
-  for (const c of a.clouds) {
+  const venom = new Map<number, { t: UnitState; dmg: number; hero: number; art?: number }>();
+  for (const c of by(a.clouds)) {
     const h = a.heroes[c.hero], k = c.kind === 'venom' && a.b.time < h.moltUntil ? HUSK.moltMul : 1;
     for (const t of [...preyOf(a, c.side)]) {
       if (immune(kindOf(a, t)) || guarded(a, t) || d2(t.pos, c.pos) > (c.r + t.radius) ** 2) continue;
       if (c.kind === 'spore') { hurt(a, t, c.dmg, { hero: c.hero, uid: h.uid }); continue; }
-      const had = venom.get(t.uid); if (!had || had.dmg < c.dmg * k) venom.set(t.uid, { t, dmg: c.dmg * k, hero: c.hero });
+      const had = venom.get(t.uid); if (!had || had.dmg < c.dmg * k) venom.set(t.uid, { t, dmg: c.dmg * k, hero: c.hero, art: c.art });
     }
   }
-  for (const v of venom.values()) if (v.t.hp > 0) hurt(a, v.t, v.dmg, { hero: v.hero, uid: a.heroes[v.hero].uid });
+  for (const v of by([...venom.values()])) if (v.t.hp > 0) hurt(a, v.t, v.dmg, { hero: v.hero, uid: a.heroes[v.hero].uid });
 }
 
 /* ───────────── 베스파 ───────────── */
@@ -89,8 +90,8 @@ export function seize(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number):
   for (const t of got) {
     const i = a.info.get(t.uid)!, near = mates.filter((o) => { const v = bodyOf(a, o); return v && d2(v.pos, t.pos) < XP_RANGE * XP_RANGE; });
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
-    for (const o of near) give(a, o, share, o === h ? i.gold : i.gold * 0.35);
-    if (!near.includes(h)) give(a, h, 0, i.gold);
+    for (const o of near) give(a, o, share, o === h ? i.gold : i.gold * 0.35, o === h ? WAY.troop : WAY.near);
+    if (!near.includes(h)) give(a, h, 0, i.gold, WAY.troop);
     a.thralls++; h.cs++; i.xp = 0; i.gold = 0; i.thrall = { until: b.time + BROOD.takeSec, hero: h.id };
     t.side = h.side; t.controller = ctlOf(h.side); t.targetUid = null; t.retargetAt = 0; t.slowUntil = 0; a.aggro.delete(t.uid);
     emit(b, 'ring', t.pos, PINK, { life: 0.7, size: 60 }); emit(b, 'ember', t.pos, PINK, { count: 10, speed: 60, life: 1, size: 2.8 });
@@ -132,7 +133,7 @@ function crumble(a: ArenaState, u: UnitState): void {
 export function huskBroke(a: ArenaState, u: UnitState, i: UnitInfo): void {
   const k = i.husk; if (!k || k.end) return;
   k.end = 'smash';
-  addCloud(a, { kind: 'venom', hero: k.owner, side: u.side, pos: u.pos, r: HUSK.r, dmg: k.dmg });
+  addCloud(a, { kind: 'venom', hero: k.owner, side: u.side, pos: u.pos, r: HUSK.r, dmg: k.dmg, art: i.art });
   emit(a.b, 'debris', u.pos, '#a8835a', { count: 12, speed: 170, life: 0.7, size: 3 }); emit(a.b, 'smoke', u.pos, DUST, { count: 8, speed: 60, life: 1.1, size: 10, drag: 1.5 }); sound(a.b, 'deathSmall', u.pos);
 }
 /** 독 껍질: 서 있는 내 허물이 모두 터진다. 허물이 없으면 제자리에서 망토 한 조각이 터진다. 터진 허물 수 */

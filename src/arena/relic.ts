@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.relics 에, 주울 고철은 a.scraps 에, 망령과 거인은 병력(kind 'larva', info.raised)으로 둔다. 그림은 relicfx.ts.
  * 일으켜 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없고, 소환된 것에게서는 넋도 고철도 나오지 않는다.
  */
+import { art, by } from './diary';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
@@ -44,6 +45,7 @@ export const FADE = 1.6;
 
 export type RelicKind = 'wail' | 'call' | 'raise' | 'march' | 'nade' | 'cover' | 'chain' | 'storm' | 'junk' | 'spin' | 'plate' | 'titan' | 'stomp' | 'burst' | 'hop';
 export interface Relic {
+  /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   id: number; kind: RelicKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; dir: number;
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 지금까지 일으킨 횟수나 겹 */ n: number; /** 갑자기 치워진 때 */ gone: number;
   /** 맞힌 적이나 총알이 닿은 자리와 때 (그림만) */ hits: Array<{ at: number; x: number; y: number }>;
@@ -63,7 +65,7 @@ export const working = (a: ArenaState, p: Relic): boolean => !p.gone && due(a, p
 /** 묶이지도 잠식되지도 않는 것 */
 const rock = (a: ArenaState, t: UnitState): boolean => { const k = kindOf(a, t); return k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || k === 'decor'; };
 const make = (a: ArenaState, h: HeroSt, kind: RelicKind, pos: Vec2, r: number, dmg: number, dir: number, from: Vec2, late: number, sec: number): Relic => {
-  const now = a.b.time, e: Relic = { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hits: [], tally: null, spots: [] };
+  const now = a.b.time, e: Relic = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hits: [], tally: null, spots: [] };
   a.relics.push(e); return e;
 };
 const mark = (p: Relic, at: number, q: Vec2): void => { if (p.hits.length > 23) p.hits.shift(); p.hits.push({ at, x: q.x, y: q.y }); };
@@ -210,7 +212,7 @@ export function tickRelic(a: ArenaState): void {
   if (a.winner) for (const h of a.heroes) if (raisedOf(a, h).length || a.scraps.some((s) => s.hero === h.id && !s.taken && now < s.until)) clearRelic(a, h);
   if (a.scraps.length) a.scraps = a.scraps.filter((s) => now < s.until + (s.taken ? 0 : 0.5));
   if (!a.relics.length) return;
-  for (const p of [...a.relics]) {
+  for (const p of by([...a.relics])) {
     if (a.winner && !p.gone && now < p.until) p.gone = now; if (p.gone) continue; const h = a.heroes[p.hero], u = bodyOf(a, h), from: HitFrom = { hero: p.hero, uid: h.uid };
     if (u && (p.kind === 'storm' || p.kind === 'cover' || p.kind === 'spin' || p.kind === 'plate' || p.kind === 'raise' || p.kind === 'chain')) { p.pos.x = u.pos.x; p.pos.y = u.pos.y; }
     if (p.kind === 'cover' && u && now < p.until) u.facing = u.turretAngle = p.dir;

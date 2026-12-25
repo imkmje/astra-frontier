@@ -3,6 +3,7 @@
  * 층·공성 모드·돌아갈 자리는 영웅(HeroSt)에, 다른 차원에 가 있는 때(awayUntil)는 몸(UnitInfo)에, 덫은 판(a.traps)에 적는다.
  * 그림은 phasefx.ts.
  */
+import { art, by, enter } from './diary';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -30,7 +31,7 @@ export const BEYOND = { sec: 2.2, share: 0.18, daze: 0.8, late: 0.45 };
 /** 틈새 걸음: 다시 차는 시간 */
 export const SLIP = 8;
 
-export interface Trap { id: number; hero: number; side: Side; pos: Vec2; r: number; dmg: number; at: number; until: number }
+export interface Trap { id: number; hero: number; side: Side; pos: Vec2; r: number; dmg: number; at: number; until: number; /** diary.ts */ art?: number }
 
 /** 다른 차원에 가 있나: 맞지도 때리지도 않는다 */
 export const away = (a: ArenaState, u: UnitState): boolean => a.b.time < (a.info.get(u.uid)?.awayUntil ?? 0);
@@ -85,7 +86,7 @@ export function repair(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: n
 export function layTrap(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number): Trap {
   const mine = a.traps.filter((t) => t.hero === h.id).sort((p, q) => p.at - q.at);
   if (mine.length >= TRAP.max) a.traps = a.traps.filter((t) => t !== mine[0]);
-  const t: Trap = { id: a.b.nextId++, hero: h.id, side: h.side, pos: { ...at }, r, dmg: D, at: a.b.time, until: a.b.time + TRAP.sec };
+  const t: Trap = { id: a.b.nextId++, art: art(), hero: h.id, side: h.side, pos: { ...at }, r, dmg: D, at: a.b.time, until: a.b.time + TRAP.sec };
   a.traps.push(t); return t;
 }
 /** 덫에 걸린 적 영웅은 미로의 본진 쪽으로 굴러 나온다 */
@@ -124,7 +125,7 @@ export function sendAway(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: numbe
   const out: UnitState[] = [];
   for (const t of [...preyOf(a, h.side)]) {
     const k = kindOf(a, t); if (k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || guarded(a, t) || d2(t.pos, at) > (r + t.radius) ** 2) continue;
-    stun(a, t, BEYOND.sec); const i = a.info.get(t.uid)!; i.awayUntil = a.b.time + BEYOND.sec; i.sent = { hero: h.id, dmg: D }; out.push(t);
+    stun(a, t, BEYOND.sec); const i = a.info.get(t.uid)!; i.awayUntil = a.b.time + BEYOND.sec; i.sent = { hero: h.id, dmg: D, art: art() }; out.push(t);
   }
   return out;
 }
@@ -141,7 +142,7 @@ export function tickPhase(a: ArenaState): void {
     if (h.fold && now >= h.fold.until) { h.cds[2] = Math.max(h.cds[2], h.fold.cd - FOLD.sec); h.fold = null; }
   }
   if (a.traps.length) {
-    for (const t of a.traps) {
+    for (const t of by(a.traps)) {
       if (now < t.at + TRAP.arm) continue;
       for (const o of a.heroes) { const u = o.side !== t.side ? bodyOf(a, o) : null; if (u && u.hp > 0 && !guarded(a, u) && d2(u.pos, t.pos) < (t.r + u.radius) ** 2) { snap(a, t, u); break; } }
     }
@@ -153,6 +154,6 @@ export function tickPhase(a: ArenaState): void {
     i.sent = undefined; i.awayUntil = undefined; if (u.hp <= 0) continue;
     const h = a.heroes[s.hero], share = i.kind === 'hero' ? u.stats.maxHp * BEYOND.share * (100 + i.armor) / 100 : 0;
     emit(a.b, 'ring', u.pos, h.def.color, { life: 0.45, size: 70 });
-    hurt(a, u, s.dmg + share, { hero: h.id, uid: h.uid }); if (u.hp > 0) { u.slowUntil = 0; stun(a, u, BEYOND.daze); }
+    enter(s.art); hurt(a, u, s.dmg + share, { hero: h.id, uid: h.uid }); enter(); if (u.hp > 0) { u.slowUntil = 0; stun(a, u, BEYOND.daze); }
   }
 }

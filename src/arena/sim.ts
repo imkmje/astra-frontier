@@ -20,6 +20,7 @@ import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { lureFor } from './brood';
 import { tapeStep } from './tape';
+import { diaryStep, enter, newDiary } from './diary';
 import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
@@ -100,6 +101,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   if (MAP.skyway) a.skyway = newSkyway(!!a.drill);
   if (a.drill) drillStep(a);
   if (setup.gate) { openGate(a, setup.gate); look(a); return a; }
+  if (!a.drill) a.diary = newDiary(a.heroes[0].gold);
   look(a);
   say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
@@ -363,7 +365,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   for (const u of inTurn(a, b.units)) {
     if (u.hp <= 0) continue;
     const i = a.info.get(u.uid);
-    if (!i) continue;
+    if (!i) continue; enter(i.art);
     u.cooldown = Math.max(0, u.cooldown - dt); u.hitFlash = Math.max(0, u.hitFlash - dt);
     u.muzzleFlash = Math.max(0, u.muzzleFlash - dt); u.recoil = Math.max(0, u.recoil - dt * 4);
     if (u.expireAt !== undefined && b.time >= u.expireAt) { u.hp = 0; continue; }
@@ -376,6 +378,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'decor' || i.kind === 'husk') continue;
     else troopStep(a, u, i, dt);
   }
+  enter();
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
   skywayStep(a, dt);
@@ -387,6 +390,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   a.calls = a.calls.filter((c) => b.time - c.at < 2.6);
   a.feed = a.feed.filter((f) => b.time - f.at < 6);
   tapeStep(a, dt);
+  diaryStep(a, dt, a.heroes[0].uid !== null && atFountain(a, a.heroes[0]));
 }
 
 export const towersLeft = (a: ArenaState, side: Side): number => a.b.units.filter((u) => u.side === side && u.hp > 0 && kindOf(a, u) === 'tower').length;

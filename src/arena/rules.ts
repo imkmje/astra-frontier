@@ -26,7 +26,7 @@ import { AIR, airReady, clearLinks, root, rooted, soak, tickLinks, tunnelAim, us
 import { FRENZY, GRIEF, MUTATE, brood, clearDread, cowed, doomed, feared, feed, fear, helpless, mutated, newDread, PEAL, raying, shelled, skillNow, tickDread, useDread, vowed, FLESH, type Bell, type Dread, type Fear, type Glade } from './dread';
 import { LEVELER, bared, basicHit, clearElements, newElem, refusal, rimeBite, tickElements, useElements, weigh, type Burn, type Chill, type Elem, type HeroElem } from './elements';
 import { SENTRY, clearOutpost, coverMul, evades, missed, newPost, shotStopped, tickOutpost, useOutpost, type HeroPost, type Post } from './outpost';
-import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHatch, pairUp, scanned, slam, taunted, tickHatch, upheld, useHatch, wallStops, type Hatch, type HeroHatch, type Nest } from './hatch';
+import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHatch, pairUp, scanned, slam, taunted, tickHatch, upheld, useHatch, wallStops, type Hatch, type HeroHatch, type Nest, type Shot } from './hatch';
 import { BLIGHT, chipped, clearRelic, newRelic, plateArmor, relicFell, ripe, soulPower, stomp, tainted, tickRelic, useRelic, type HeroRelic, type Relic, type Scrap } from './relic';
 import { clearTide, newTide, rampStops, splashed, surge, tickTide, tideFell, tideMul, TIDES, useTide, type HeroTide, type Tide } from './tide';
 import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrbit, type EchoMark, type HeroOrbit, type Orbit } from './orbit';
@@ -35,6 +35,7 @@ import { GIANT, gateGiant, type GateSt } from './gate';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
+import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, openArt, type Diary } from './diary';
 import type { March, SkywaySt } from './skyway';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
@@ -44,6 +45,7 @@ export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'w
 
 /** 병력 하나에 딸린 아레나 정보 (uid 로 찾는다) */
 export interface UnitInfo {
+  /** 불러낸 것: 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   /** 리엔이 쌓은 메아리 (orbit.ts) */
   echo?: EchoMark;
   /** 병사: 나온 때에 따라 단단해진 배수 (영웅의 피해가 이만큼 따라간다) */
@@ -72,7 +74,7 @@ export interface UnitInfo {
   /** 마지막으로 스킬에 맞은 때 · 세기(0~1) · 스킬 임자의 빛깔 (그림만) */
   struck?: { at: number; k: number; color: string };
   /** 오르가 멈춘 시간: 그동안 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 */
-  still?: { until: number; bank: number; from: HitFrom };
+  still?: { until: number; bank: number; from: HitFrom; art?: number };
   /** 제 사거리와, 적의 어둠에 들어 줄어든 채인가 (ground.ts) */
   range0?: number; dim?: true;
   /** 루엔의 식물: 임자 · 단계(0 싹 1 덤불 2 나무) · 다음 단계로 가는 때 · 다음 효과 때 · 다음 열매 때 · 열매 피해 · 심을 때의 레벨 */
@@ -80,7 +82,7 @@ export interface UnitInfo {
   /** 케흐트의 허물: 임자 · 바스러지는 때 · 깨질 때 독 가루 한 번의 피해 · 대탈피의 허물(상한 밖) · 끝난 모습(깨짐, 바스러짐) */
   husk?: { owner: number; until: number; dmg: number; extra?: true; end?: 'smash' | 'fade' };
   /** 다른 차원에 가 있는 끝 때 · 미로가 보냈다면 돌아올 때 받을 피해 (phase.ts) */
-  awayUntil?: number; sent?: { hero: number; dmg: number };
+  awayUntil?: number; sent?: { hero: number; dmg: number; art?: number };
   /** 실라: 두른 고치가 더 받아 낼 피해 · 거미줄에 묶인 끝 때 (links.ts) */
   cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true; /** 아우레아가 나눠 준 보호막 */ gilt?: true; /** 마르타가 씌운 보호막 */ rally?: true; /** 그리트가 덧댄 고철 판 */ plate?: true }; rootUntil?: number;
   /** 공포에 질려 달아나는 중 · 겁먹은 끝 때 · 더 아프게 다치는 끝 때 · 쓰러지지 않는 때 (dread.ts) */
@@ -179,7 +181,7 @@ export interface HeroSt {
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }
 /** 효과(원작 모양)에 딸린 아레나 정보 */
-interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; /** 공포에 질리게 하는 시간 */ fear?: number; /** 한가운데(반지름의 k)에서 맞으면 mul 배 */ core?: { k: number; mul: number }; /** 때린 뒤에 할 일의 이름. 판을 적어 둘 수 있게 함수를 담지 않는다 (snapshot.ts) */ land?: 'brood'; hit: Set<number>; next: number }
+interface FxInfo { art?: number; hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; /** 공포에 질리게 하는 시간 */ fear?: number; /** 한가운데(반지름의 k)에서 맞으면 mul 배 */ core?: { k: number; mul: number }; /** 때린 뒤에 할 일의 이름. 판을 적어 둘 수 있게 함수를 담지 않는다 (snapshot.ts) */ land?: 'brood'; hit: Set<number>; next: number }
 /** 솟는 촉수 · 떨어지는 강하 포드 · 궤도 광선. at 에 시작해 until 에 사라진다 */
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number; /** 야누의 다른 몸이 한 번 더 때린다 (닿는 거리를 따지지 않는다) */ twin?: true }
@@ -251,6 +253,8 @@ export interface ArenaState {
   order?: Order;
   /** 돌아보기에 쓰는 기록 (tape.ts). 판의 흐름에는 쓰지 않는다 */
   tape?: Tape;
+  /** 내 영웅의 판 기록 (diary.ts). 판의 흐름에는 쓰지 않는다 */
+  diary?: Diary;
 }
 
 /** 난이도: 적 컴퓨터에게만 듣는다. think 생각 간격 · wait 스킬 뒤 쉬는 시간 배수 · dodge 바닥 예고를 피할 확률(0~10) · miss 조준 어긋남(px) · dmg 내 영웅이 받는 피해 */
@@ -421,8 +425,8 @@ export function refreshHero(a: ArenaState, h: HeroSt): void {
   if (h.me && a.b.heroes?.player) a.b.heroes.player.rank = h.level >= 9 ? 5 : h.level >= 6 ? 3 : h.level >= 3 ? 1 : 0;
 }
 
-export function give(a: ArenaState, h: HeroSt, xp: number, gold: number): void {
-  const R = RULES[a.rule]; h.gold += gold * R.gold;
+export function give(a: ArenaState, h: HeroSt, xp: number, gold: number, way: number = WAY.time): void {
+  const R = RULES[a.rule]; h.gold += gold * R.gold; if (gold) noteGold(a, h, gold * R.gold, way);
   if (h.level >= MAX_LEVEL) return;
   h.xp += xp * R.xp;
   while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) {
@@ -445,14 +449,14 @@ export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
   if (h.gold < cost || h.items.length - uses.length >= SLOTS || (item.from && h.items.includes(item.id))) return false;
   h.gold -= cost;
   for (const id of uses) h.items.splice(h.items.indexOf(id), 1);
-  h.items.push(item.id);
+  h.items.push(item.id); noteItem(a, h, item.id, cost, false);
   regear(a, h);
   return true;
 }
 export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
   const it = itemById.get(h.items[slot] ?? '');
   if (!it || !canShop(a, h)) return false;
-  h.items.splice(slot, 1); h.gold += Math.round(it.cost * SELL);
+  h.items.splice(slot, 1); h.gold += Math.round(it.cost * SELL); noteItem(a, h, it.id, Math.round(it.cost * SELL), true);
   regear(a, h);
   return true;
 }
@@ -521,13 +525,13 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (!u || helpless(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
   if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
   if (now < h.recallAt) return;
-  h.recallAt = 0; if (h.me) cue(a, 'recallDone', undefined, true);
+  h.recallAt = 0; noteHome(a, h); if (h.me) cue(a, 'recallDone', undefined, true);
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 70 });
   const c = CORE_POS[h.side]; u.pos = { x: c.x + (h.side === 'player' ? 1 : -1) * 120, y: c.y + (h.id % 3 - 1) * 70 };
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 천칭이 쏟은 피해 (오른쪽 접시에 다시 쌓이지 않는다) */ poured?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true; /** 화상에 타는 피해 */ sear?: true }
+export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 천칭이 쏟은 피해 (오른쪽 접시에 다시 쌓이지 않는다) */ poured?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true; /** 화상에 타는 피해 */ sear?: true; /** 평타에 딸려 나간 타격 (diary.ts) */ extra?: true }
 
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
@@ -587,7 +591,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
   if (a.gate && who && dmg >= t.hp && boonSave(a, who, t)) return 0;
   const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
-  t.hp -= dmg;
+  t.hp -= dmg; if (from.hero === 0) noteHit(a, i, dmg, from);
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
   const byArt = !!src && !from.basic && !from.echo && dmg >= 1;
@@ -658,13 +662,13 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     const near = foes.filter((h) => { const u = bodyOf(a, h); return u && d2(u.pos, t.pos) < XP_RANGE * XP_RANGE; });
     // 여럿이 나누면 한 사람 몫은 줄지만 합은 조금 는다
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
-    for (const h of near) give(a, h, share, src === h ? i.gold : i.gold * 0.35);
+    for (const h of near) give(a, h, share, src === h ? i.gold : i.gold * 0.35, src === h ? WAY.troop : WAY.near);
     if (src && src.side !== t.side) { temper(a, src, 1, t.pos); src.cs++; if (src.me) { pop(a, t.pos, `+${Math.round(i.gold * RULES[a.rule].gold)}`, 'gold'); cue(a, 'gold', undefined, true); } }
     return;
   }
   if (i.kind === 'tower') {
     explosionFx(b, t.pos, 130, '#ffb35a');
-    for (const h of foes) give(a, h, 60, 130);
+    for (const h of foes) give(a, h, 60, 130, WAY.tower);
     say(a, `${t.side === 'enemy' ? '적' : '아군'} ${towerName(i.tier ?? 0, i.road)}이 무너졌습니다`, other(t.side));
     sound(b, t.side === 'enemy' ? 'captureWin' : 'captureLose');
     return;
@@ -688,7 +692,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
   const killer = src ?? (recent.length ? a.heroes[recent[0][0]] : null);
-  v.hurtBy.clear();
+  v.hurtBy.clear(); noteFall(a, v, killer);
   const worth = Math.max(100, 190 + 22 * (v.level - (killer?.level ?? v.level)));
   if (v.me) cue(a, 'myDeath', undefined, true);
   if (killer) {
@@ -697,9 +701,9 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     const first = !a.firstBlood; a.firstBlood = true;
     if (killer.me) { const D = a.deeds; D.chain = b.time - D.lastKill <= 10 ? D.chain + 1 : 1; D.lastKill = b.time; if (first) D.got.add('first'); if (D.chain >= 2) D.got.add('double'); if (D.chain >= 3) D.got.add('triple'); }
     if (!v.me) cue(a, killer.me ? (first ? 'first' : 'kill') : v.side === 'enemy' ? 'allyKill' : 'allyDown', undefined, killer.me);
-    give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
+    give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0), WAY.hero);
     if (killer.me) pop(a, t.pos, `+${Math.round((worth + (first ? 80 : 0)) * RULES[a.rule].gold)}`, 'gold', true);
-    for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1)); }
+    for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1), WAY.hero); }
     killer.streak = b.time - killer.streakAt < 10 ? killer.streak + 1 : 1; killer.streakAt = b.time;
     if (a.gate && (killer.id === 0 || recent.some(([id]) => id === 0)) && v.side === 'enemy') boonKill(a);
     const wiped = a.heroes.every((q) => q.side === killer.side || q.uid === null);
@@ -746,7 +750,7 @@ export function accuse(a: ArenaState, h: HeroSt, t: UnitState, n: number): void 
 }
 /** 오르: 멈췄던 시간이 풀린다 */
 function thaw(a: ArenaState): void {
-  for (const u of [...a.b.units]) { const i = a.info.get(u.uid), s = i?.still; if (!i || !s || a.b.time < s.until) continue; i.still = undefined; u.stasisUntil = undefined; if (u.hp > 0 && s.bank > 0) { hurt(a, u, s.bank * 1.2, { ...s.from, pure: true }); emit(a.b, 'flash', u.pos, '#bffcf2', { life: 0.25, size: 70 }); emit(a.b, 'spark', u.pos, '#5fe0d0', { count: 12, speed: 220, life: 0.45, size: 2.8 }); } }
+  for (const u of [...a.b.units]) { const i = a.info.get(u.uid), s = i?.still; if (!i || !s || a.b.time < s.until) continue; i.still = undefined; u.stasisUntil = undefined; if (u.hp > 0 && s.bank > 0) { enter(s.art); hurt(a, u, s.bank * 1.2, { ...s.from, pure: true }); enter(); emit(a.b, 'flash', u.pos, '#bffcf2', { life: 0.25, size: 70 }); emit(a.b, 'spark', u.pos, '#5fe0d0', { count: 12, speed: 220, life: 0.45, size: 2.8 }); } }
 }
 /** 괴수를 잡았다: 잡은 영웅이 보상을, 거수는 온 편이 */
 function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): void {
@@ -756,9 +760,9 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   const team = a.heroes.filter((h) => h.side === src.side);
   if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
   if (kind === 'giant' && a.gate) gateGiant(a, src.side);
-  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
-    give(a, src, i.xp, i.gold);
+    give(a, src, i.xp, i.gold, WAY.beast);
     // 곁에서 거든 우리 편도 경험치를 조금 얻는다
     for (const h of team) { const u = h !== src && bodyOf(a, h); if (u && d2(u.pos, t.pos) < 400 ** 2) give(a, h, i.xp * 0.4, 0); }
   }
@@ -813,7 +817,7 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const dir = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x);
   u.facing = u.turretAngle = dir;
   u.cooldown = u.stats.attackCooldown;
-  u.recoil = 1; u.targetUid = t.uid;
+  u.recoil = 1; u.targetUid = t.uid; if (i.kind === 'hero') noteSwing(a, a.heroes[i.hero!]);
   i.shownUntil = b.time + 1.5;
   let dmg = u.stats.attackDamage;
   const me = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
@@ -872,7 +876,7 @@ export function updateSwings(a: ArenaState): void {
     const def = unitById.get(u.defId), i = a.info.get(u.uid), pj = def?.projectile;
     if (!def || !i || !pj) return false;
     const src: HitFrom = { hero: i.hero, uid: u.uid, basic: true };
-    if (w.twin) { if (t && !guarded(a, t)) { hurt(a, t, w.dmg, src); emit(b, 'spark', t.pos, '#ff6ad5', { count: 6, speed: 150, life: 0.3, size: 2.4 }); emit(b, 'flash', t.pos, '#ff6ad5', { life: 0.12, size: 34 }); } return false; }
+    if (w.twin) { if (t && !guarded(a, t)) { again(a, a.heroes[i.hero!], 3); hurt(a, t, w.dmg, { ...src, extra: true }); enter(); emit(b, 'spark', t.pos, '#ff6ad5', { count: 6, speed: 150, life: 0.3, size: 2.4 }); emit(b, 'flash', t.pos, '#ff6ad5', { life: 0.12, size: 34 }); } return false; }
     if (i.pup?.kind === 'matron') { slam(a, u, w.dmg); return false; } // 모체의 낫은 앞을 통째로 찍는다
     if (i.raised?.kind === 'giant') { stomp(a, u, w.dmg); return false; } // 고철 거인의 쇠망치
     const tip = { x: u.pos.x + Math.cos(u.facing) * u.stats.attackRange * 0.8, y: u.pos.y + Math.sin(u.facing) * u.stats.attackRange * 0.8 };
@@ -923,7 +927,7 @@ export function updateShots(a: ArenaState, dt: number): void {
       keep.push(p); continue;
     }
     p.pos = { ...p.target }; p.progress = 1; p.impacted = true;
-    const i = a.info.get(p.ownerUid), src: HitFrom = { hero: i?.hero ?? null, uid: p.ownerUid, basic: true };
+    const i = a.info.get(p.ownerUid), src: HitFrom = { hero: i?.hero ?? null, uid: p.ownerUid, basic: true, extra: (p as Shot).extra };
     const splash = i?.splash ?? 0;
     if (t) { hurt(a, t, p.damage, src); if (missed(a, t, p.ownerUid)) { if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); } continue; } chill(a, i, t); hitSound(b, undefined, p.def.style, unitById.get(t.defId) ?? 'metal', t.pos, p.damage); }
     if (t && i?.kind === 'hero' && i.hero !== null) rung(a, a.heroes[i.hero], t, p.damage); // 궤도 관측과 메아리
@@ -942,7 +946,7 @@ export function startFx(a: ArenaState, h: HeroSt, u: UnitState, effect: Effect, 
     ...(more.follow ? { fromUid: u.uid } : {}), ...(more.ult ? { ult: true as const, owner: 'player' as const } : {}),
   };
   a.b.effects.push(e);
-  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, pull: more.pull, mend: more.mend, proof: more.proof, share: more.share, root: more.root, fear: more.fear, core: more.core, land: more.land, hit: new Set(), next: 0 });
+  a.fx.set(e.id, { art: art(), hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, pull: more.pull, mend: more.mend, proof: more.proof, share: more.share, root: more.root, fear: more.fear, core: more.core, land: more.land, hit: new Set(), next: 0 });
   return e;
 }
 
@@ -1009,7 +1013,8 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
   if (s.use !== 'dash') { const n = foes.filter((f) => far(f) < s.range + 350).sort((p, q) => far(p) - far(q))[0]; if (n) return { x: n.x, y: n.y }; }
   return ahead;
 }
-export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
+export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean { const was = art(), ok = castNow(a, h, i, at); enter(was); return ok; }
+function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const u = bodyOf(a, h);
   if (!u || !canCast(a, h, i)) return false;
   const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
@@ -1021,7 +1026,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const dir = Math.atan2(dy, dx), far = Math.min(len, sk.range);
   const p = { x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far };
   if (sk.aim !== 'self') u.facing = u.turretAngle = dir;
-  h.cds[i] = cdOf(a, h, i);
+  h.cds[i] = cdOf(a, h, i); openArt(a, h, i);
   if (h.def.key === 'lennox') h.spareUntil = b.time + OWN.spare.sec;
   if (h.def.key === 'orr') for (let k = 0; k < 4; k++) if (k !== i) h.cds[k] = Math.max(0, h.cds[k] - OWN.spareTime); // 남는 시간
   if (h.items.includes('capacitor') && b.time >= h.sparkAt) { h.sparkUntil = b.time + GIFT.spark.sec; h.sparkAt = b.time + GIFT.spark.wait; }
@@ -1107,7 +1112,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   for (const e of [...b.effects]) {
     const x = a.fx.get(e.id), k = e.effect;
     if (!x) { e.done = true; continue; }
-    e.elapsed += dt;
+    e.elapsed += dt; enter(x.art);
     const h = a.heroes[x.hero], from: HitFrom = { hero: x.hero, uid: x.uid };
     const mark = (u: UnitState) => {
       if (x.pull) drag(a, u, e.pos);
@@ -1153,6 +1158,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       if (e.elapsed >= k.duration) e.done = true;
     } else e.done = true;
   }
+  enter();
   if (b.effects.some((e) => e.done)) { for (const e of b.effects) if (e.done) a.fx.delete(e.id); b.effects = b.effects.filter((e) => !e.done); }
 }
 
@@ -1164,7 +1170,7 @@ export function addUnit(a: ArenaState, defId: string, side: Side, ctl: Controlle
   if (!u) throw new Error(`아레나 병력 없음: ${defId}`);
   u.stats = { ...u.stats, maxHp: s.hp, maxShield: undefined, shieldRegen: undefined, attackDamage: s.atk, attackCooldown: s.cd, attackRange: s.range, moveSpeed: s.speed };
   u.hp = s.hp; u.shield = 0; u.radius = s.body; u.veiledUntil = undefined;
-  info.range0 = s.range; a.info.set(u.uid, info);
+  info.range0 = s.range; if (art()) info.art = art(); a.info.set(u.uid, info);
   return u;
 }
 

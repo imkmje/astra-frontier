@@ -41,6 +41,8 @@ import { useTwoHands } from './touch';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
+import { DiaryCopy } from './DiaryCopy';
+import { diaryText } from './diarytext';
 import { PastReview, ReviewView } from './ReviewView';
 import { readArenaLogs, syncArena } from './record';
 import { Keeper, dropRun, findRun, openRun } from './resume';
@@ -300,7 +302,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
       const v = new ArenaView(field, cv.current);
       if (q.has('debug')) Object.assign(window, { __arena: v });
       v.onLost = () => { setStage('fail'); setTimeout(() => keep.current?.save()); }; // 그리던 손을 다 놓은 뒤에 적는다
-      const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } keep.current?.watch(); redraw(); });
+      const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } keep.current?.watch(v.fps); redraw(); });
       const ro = new ResizeObserver(() => v.resize());
       ro.observe(cv.current);
       const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); keep.current?.save(); } }, gone = () => { keep.current?.save(); };
@@ -744,7 +746,7 @@ function Menu({ pc, view, back, onResume, onAgain, onLeave }: { pc: boolean; vie
 
 function Result({ a, keeper, onAgain, onLeave }: { a: ArenaState; keeper: Keeper | null; onAgain: () => void; onLeave: () => void }) {
   const win = a.winner === 'player';
-  const [saved, setSaved] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
+  const [saved, setSaved] = useState(''), [told, tell] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
   const done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
   useEffect(() => {
     if (done.current || a.heroes[0].ai || a.drill) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
@@ -764,7 +766,7 @@ function Result({ a, keeper, onAgain, onLeave }: { a: ArenaState; keeper: Keeper
       {won && <Gain before={won.before} log={won.log} />}
       {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}
-      <div className="ar-row"><span className="ar-saved" role="status">{saved}</span><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
+      <div className="ar-row"><span className="ar-saved" role="status">{told || saved}</span>{a.diary && <DiaryCopy text={() => diaryText(a)} say={tell} />}<button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>
   );
 }

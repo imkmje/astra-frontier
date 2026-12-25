@@ -5,6 +5,7 @@
  * 하늘에서 떨어질 것과 땅에 남는 것은 a.orbits 에, 뒤늦게 울릴 타격과 분신의 사정은 영웅(h.orbit)에, 쌓인 메아리는 맞은 몸(info.echo)에 적는다. 그림은 orbitfx.ts.
  * 분신은 병력이 아니라 그림자다. 맞지도 막지도 않고, 골드와 경험치도 없다.
  */
+import { again, art, by, enter } from './diary';
 import { sound } from '../engine/fx';
 import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -33,6 +34,7 @@ export const FADE = 1.8;
 
 export type OrbitKind = 'watch' | 'salvo' | 'shock' | 'supply' | 'guns' | 'burst' | 'shroud' | 'double' | 'choir' | 'peal' | 'swap';
 export interface Orbit {
+  /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
   id: number; kind: OrbitKind; hero: number; side: Side; pos: Vec2; r: number; dmg: number; from: Vec2; dir: number;
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 지금까지 일으킨 횟수나 겹 */ n: number; /** 갑자기 치워진 때 */ gone: number;
   /** 포탄이 떨어질 자리 (정해진 차례대로) */ spots: Vec2[];
@@ -55,7 +57,7 @@ export const onStage = (a: ArenaState, p: Orbit): boolean => !p.gone && due(a, p
 /** 메아리가 쌓이지 않는 것 */
 const rock = (a: ArenaState, t: UnitState): boolean => { const k = kindOf(a, t); return k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || k === 'decor'; };
 const make = (a: ArenaState, h: HeroSt, kind: OrbitKind, pos: Vec2, r: number, dmg: number, dir: number, from: Vec2, late: number, sec: number): Orbit => {
-  const now = a.b.time, e: Orbit = { id: a.b.nextId++, kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, spots: [], hits: [], tally: new Map(), main: 0 };
+  const now = a.b.time, e: Orbit = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, r, dmg, from: { ...from }, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, spots: [], hits: [], tally: new Map(), main: 0 };
   a.orbits.push(e); return e;
 };
 const mark = (a: ArenaState, p: Orbit, q: Vec2): void => { if (p.hits.length > 23) p.hits.shift(); p.hits.push({ at: a.b.time, x: q.x, y: q.y }); };
@@ -115,7 +117,8 @@ function ringPeals(a: ArenaState, h: HeroSt, u: UnitState): void {
     const t = unitOf(a, s.target); if (!t || t.hp <= 0 || guarded(a, t) || inSky(a, t)) continue; const d = s.twin ? doubleOf(a, h) : null;
     if (s.twin && (!d || dist(d.pos, t.pos) > h.def.skills[2].size + t.radius)) continue;
     make(a, h, 'peal', t.pos, 30, 0, 0, d?.pos ?? u.pos, 0, 0.5).n = s.twin ? 1 : 2; if (d) d.dir = Math.atan2(t.pos.y - d.pos.y, t.pos.x - d.pos.x);
-    hurt(a, t, s.dmg, { hero: h.id, uid: h.uid, basic: true }); if (s.twin) resound(a, h, t); sound(a.b, 'shotShard', t.pos);
+    if (s.twin) again(a, h, 2);
+    hurt(a, t, s.dmg, { hero: h.id, uid: h.uid, basic: true, extra: true }); enter(); if (s.twin) resound(a, h, t); sound(a.b, 'shotShard', t.pos);
   }
 }
 
@@ -160,7 +163,7 @@ export function tickOrbit(a: ArenaState): void {
     if (a.winner) h.orbit.peals = []; else if (u) ringPeals(a, h, u);
   }
   if (!a.orbits.length) return;
-  for (const p of [...a.orbits]) {
+  for (const p of by([...a.orbits])) {
     if (a.winner && !p.gone && now < p.until) p.gone = now; if (p.gone) continue; const h = a.heroes[p.hero], u = bodyOf(a, h), from: HitFrom = { hero: p.hero, uid: h.uid };
     if (u && (p.kind === 'choir' || p.kind === 'double' && now < p.at)) { p.pos.x = u.pos.x; p.pos.y = u.pos.y; if (p.kind === 'double') p.dir = u.facing; }
     if (p.kind === 'guns') while (p.spots.length < GUNS.n && due(a, p.at + p.spots.length * GUNS.sec / GUNS.n - GUNS.lead)) p.spots.push(gunSpot(a, p, p.spots.length));
