@@ -54,7 +54,7 @@ export const STEPS: Step[] = [
   { id: 'skyway', title: '별다리 놓기', spot: 'map', when: (a) => !!a.skyway && a.skyway.phase === 'awake' && !a.skyway.laid[0] && !!me(a), sec: 12,
     text: () => `전장 한가운데 장치가 깨어났습니다. 적 영웅 없이 둘레에 ${SKYWAY.hold}초 서 있으면, 적의 포탑 뒤로 가는 다리가 놓이고 병사가 건너갑니다.` },
   { id: 'sign', title: '동료에게 신호 보내기', spot: 'sign', when: (a) => a.b.time > 100 && !!me(a) && !a.drill, done: (a) => !!a.order, sec: 15,
-    text: (pc) => `왼쪽 위 신호를 누르면 동료 둘을 부르거나, 함께 밀거나, 물러나게 할 수 있습니다.${pc ? ' Z, X, C, V로도 보냅니다.' : ''}` },
+    text: (pc) => `${pc ? '왼쪽 위' : '스킬 위쪽'} 신호를 누르면 동료 둘을 부르거나, 함께 밀거나, 물러나게 할 수 있습니다.${pc ? ' Z, X, C, V로도 보냅니다.' : ''}` },
   { id: 'ult', title: '궁극기 쓰기', spot: 'ult', when: (a) => a.heroes[0].level >= UNLOCK[3] && a.heroes[0].cds[3] <= 0, done: (a) => a.heroes[0].cds[3] > 0,
     text: (pc) => `궁극기가 열렸습니다. 여럿이 뒤엉킨 싸움에서 ${pc ? 'R을' : '맨 위 큰 단추를'} 누르세요. 다시 쓰려면 오래 기다려야 합니다.` },
   { id: 'goal', title: '이기는 길', spot: 'map', when: (a) => towersLeft(a, 'enemy') < TOWER_POS.enemy.length, sec: 10,

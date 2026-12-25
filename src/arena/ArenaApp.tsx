@@ -374,6 +374,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
           <Pad key={`p${grip}`} view={view} pc={pc} />
+          {!pc && !shop && !menu && !a.winner && <Errand a={a} onShop={flip} onHome={home} />}
           <div className="ar-notes"><Feed a={a} /><Calls a={a} /></div>
           <Dead h={a.heroes[0]} a={a} pc={pc} />
           <Show>{shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
@@ -597,7 +598,7 @@ function Allies({ a }: { a: ArenaState }) {
   );
 }
 
-/** 우리 편 신호: 초상 옆 단추를 누르면 네 가지가 펼쳐진다 */
+/** 우리 편 신호: 단추(손으로 할 때는 스킬 위, 자판으로 할 때는 초상 옆)를 누르면 네 가지가 펼쳐진다 */
 function Signals({ a, pc }: { a: ArenaState; pc: boolean }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
   useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
@@ -609,18 +610,33 @@ function Signals({ a, pc }: { a: ArenaState; pc: boolean }) {
   );
 }
 
+/** 손으로 할 때 엄지 곁에 두는 단추 하나. 싸움터에서는 귀환, 살 수 있는 곳(쉼터)이나 쓰러져 있을 때는 상점이 된다 */
+function Errand({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHome: () => void }) {
+  const h = a.heroes[0], u = bodyOf(a, h), open = canShop(a, h) && (!u || atFountain(a, h)), rich = canBuy(a, h);
+  if (!open && !u) return null;
+  return (
+    <button className={`ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={open ? 'M5 8h14l-1 12H6L5 8zM9 10V7a3 3 0 016 0v3' : 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6'} /></svg>
+      {h.recallAt ? `${Math.ceil(h.recallAt - a.b.time)}초` : open ? '상점' : '귀환'}
+    </button>
+  );
+}
+
 function Feed({ a }: { a: ArenaState }) {
   return <ul className="ar-feed" aria-live="polite">{a.feed.slice(-3).map((f) => <li key={f.key} className={f.side ?? ''}>{f.text}</li>)}</ul>;
 }
 
 const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, acid: { icon: 'urs_acidBog', word: '공격 강화' }, giant: { icon: 'ksh_rend', word: '거수의 힘' } } as const;
 
+/** 다음에 살 만한 물건을 살 돈과 자리가 있다 */
+const canBuy = (a: ArenaState, h: HeroSt): boolean => { const next = buyNext(a, h); if (!next) return false; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS; };
+
 /** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템·상점·귀환 */
 function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () => void; onHome: () => void }) {
   const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
   const last = useRef(0); if (u) last.current = u.stats.maxHp; // 쓰러져 있는 동안에도 최대 체력은 보인다
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || heroHp(h));
-  const next = buyNext(a, h), rich = !!next && h.gold >= priceOf(h.items, next).cost && h.items.length - priceOf(h.items, next).uses.length < SLOTS, open = canShop(a, h);
+  const rich = canBuy(a, h), open = canShop(a, h);
   const buffs = (Object.keys(BUFF) as Array<keyof typeof BUFF>).filter((k) => h.buffs[k] > now);
   const [hint, hintOn] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
   const shown = hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
@@ -638,7 +654,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
       </div>
       <div className="ar-act">
         <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
-        <button disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>
+        {pc && <button disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>}
       </div>
     </div>
   );

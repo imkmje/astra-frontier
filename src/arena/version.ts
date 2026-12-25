@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.5.1', date: '2026-12-26', title: '엄지가 닿는 곳',
+    changes: [
+      { category: '변경', text: '손으로 할 때 귀환과 신호를 오른손 엄지 곁으로 옮겼습니다. 귀환은 스킬 왼쪽, 신호는 스킬 위쪽에 있습니다.' },
+      { category: '변경', text: '귀환 단추는 쉼터에 있거나 쓰러져 있는 동안 상점 단추로 바뀝니다. 살 물건의 골드가 모이면 노란 테를 두릅니다.' },
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-12-26', title: '떠돌이 셋',
     changes: [
       { category: '변경', text: '스킬 조준을 취소하는 자리를 화면 맨 위에서 오른쪽 스킬 단추들 바로 위로 옮겼습니다. 스킬을 누르던 엄지로 조금만 밀면 취소됩니다.' },
