@@ -47,7 +47,8 @@ async function syncNow(): Promise<'off' | 'ok' | 'error'> {
     const out = await syncOnce(cfg, r.save, { maxLevel: saveCtx.maxLevel, merge: mine, same: sameProgress });
     // 내려받는 사이에 본편(다른 탭)이나 다음 판이 저장한 것이 있으면 그것과 한 번 더 합친다
     const cur = loadSave(saveCtx);
-    writeSave(cur.status === 'new' ? out.save : mine(cur.save, out.save), { keepStamp: true });
+    const put = writeSave(cur.status === 'new' ? out.save : mine(cur.save, out.save), { keepStamp: true });
+    if (!put.ok) { noteSync('합친 전적을 이 기기에 저장하지 못했습니다. 저장 공간을 확인해 주세요.'); return 'error'; }
     if (loadSyncConfig()?.token === cfg.token) saveSyncConfig(out.config); // 그 사이 연결을 끊었으면 되살리지 않는다
     noteSync(null);
     return 'ok';

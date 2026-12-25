@@ -194,8 +194,13 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
   const [snd, setSnd] = useState(false);
   const [aim, setAim] = useState(mouseAim);
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
-  // 다른 기기에서 한 판도 보이게 들어올 때 한 번 맞춘다
-  useEffect(() => { let on = true; void syncArena().then((r) => { if (on && r === 'ok') setLogs(readArenaLogs()); }); return () => { on = false; }; }, []);
+  // 다른 기기에서 한 판도 보이게 들어올 때, 다른 기기나 앱에서 돌아올 때, 인터넷이 다시 이어질 때 맞춘다
+  useEffect(() => {
+    let on = true, last = 0;
+    const go = () => { if (document.hidden || Date.now() - last < 15000) return; last = Date.now(); void syncArena().then((r) => { if (on && r === 'ok') setLogs(readArenaLogs()); }); };
+    go(); document.addEventListener('visibilitychange', go); window.addEventListener('online', go);
+    return () => { on = false; document.removeEventListener('visibilitychange', go); window.removeEventListener('online', go); };
+  }, []);
   const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero);
   return (
     <main className="ar-pick">
