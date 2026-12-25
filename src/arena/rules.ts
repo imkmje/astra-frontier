@@ -408,6 +408,9 @@ export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.leve
 /** 영웅이 병사에게 주는 피해의 배수. 병사는 시간이 갈수록 단단해지므로 영웅의 손맛도 따라 세진다. 병사끼리, 병사와 건물 사이의 셈은 그대로다 */
 export const TROOP_CUT = { base: 1.25, grow: 0.9, art: 1.15 };
 export const troopCut = (i: UnitInfo, basic: boolean): number => TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
+/** 영웅이 영웅에게 주는 피해의 배수. 레벨이 오르면 체력과 방어력이 함께 자라 평타 수가 갈수록 늘던 것을 되돌린다 */
+export const DUEL = { base: 1.08, level: 0.05 };
+export const duelMul = (h: HeroSt): number => DUEL.base + DUEL.level * (h.level - 1);
 export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
 export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power) * rush(h) * soulPower(h);
 export const skillOpen = (h: HeroSt, i: number): boolean => h.level >= UNLOCK[i];
@@ -560,6 +563,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
   if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
+  if (src && who && !from.burn && !from.pure && !from.echo) dmg *= duelMul(src);
   if (src && isTroop(i.kind) && !from.burn) dmg *= troopCut(i, !!from.basic);
   if (i.sentry && !from.burn) dmg *= 1 - SENTRY.taken; // 야전 축성
   if (!from.burn && hummed(a, i)) dmg *= 1 - HIVE.taken; // 군체 의식

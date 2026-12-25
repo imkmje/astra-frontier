@@ -24,7 +24,7 @@ export const CLOSE = { late: 0.3, sec: 4, hp: 180, near: 90, taunt: 1 };
 export const WALL = { late: 0.45, sec: 6, ahead: 48, thick: 16, slow: 0.4, slowFor: 0.4, push: 110 };
 export const HOLD = { late: 0.6, sec: 5, push: 90 };
 /** 흩어진 몸: 평타 한 번에 함께 쏘는 드론 수와 한 발의 세기 */
-export const PAIR = { n: 2, dmg: 0.13, gap: 0.08 };
+export const PAIR = { n: 2, dmg: 0.2, gap: 0.08 };
 export const OVERLOAD = { late: 0.5, slow: 0.35, sec: 1.5 };
 export const SCAN = { late: 0.32, sec: 5, taken: 0.15 };
 /** 집결: 드론이 떠나는 때 · 날아가 뭉치는 시간 · 버티는 시간 */
