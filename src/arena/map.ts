@@ -15,8 +15,8 @@ export const BASE_BREAKS = [0.7, 0.4, 0.15];
 /** 0 온전 · 1 외벽 · 2 탑 · 3 핵 드러남 · 4 함락 */
 export const baseStage = (hp: number, max: number): number => (hp <= 0 ? 4 : BASE_BREAKS.filter((k) => hp / max <= k).length);
 export const TOWER_NAME = ['바깥 포탑', '안쪽 포탑', '본진 포탑'];
-/** 회복 샘: 기지 핵 둘레 */
-export const FOUNTAIN_R = 260;
+/** 쉼터의 크기: 되살아나고, 귀환하고, 체력을 채우고, 물건을 사는 곳. 본진 건물과 떨어져 있다 */
+export const FOUNTAIN_R = 165;
 /** 앞으로 나아가는 방향 (+1 오른쪽) */
 export const dirOf = (side: Side): 1 | -1 => (side === 'player' ? 1 : -1);
 
@@ -250,6 +250,7 @@ export let MAP_H = MAP.h;
 export let LANE_Y = MAP.mid;
 export let ARENA_MISSION: MissionDef = MAP.mission;
 export let CORE_POS: Record<Side, Vec2> = coreOf(MAP);
+export let HAVEN_POS: Record<Side, Vec2> = havenOf(MAP);
 export let TOWER_POS = MAP.towers;
 export let POSTS = MAP.posts;
 /** 옛 별문 (장식): 호라이즌 로드는 한복판 북쪽, 실반 크로스는 숲 한가운데 */
@@ -258,9 +259,11 @@ export let BUSHES = MAP.bushes;
 export let CAMPS = MAP.camps;
 /** 기지 핵 자리 */
 function coreOf(m: ArenaMap): Record<Side, Vec2> { return { player: { x: 250, y: m.mid }, enemy: { x: MAP_W - 250, y: m.mid } }; }
+/** 쉼터 자리: 본진 뒤쪽 위. 본진을 때리는 영웅과 지키는 영웅이 맞붙는 자리에서는 닿지 않는다 */
+function havenOf(m: ArenaMap): Record<Side, Vec2> { return { player: { x: 175, y: m.mid - 335 }, enemy: { x: MAP_W - 175, y: m.mid - 335 } }; }
 export function enterMap(id: MapId): void {
   const m = MAP = MAPS[id];
-  MAP_H = m.h; LANE_Y = m.mid; ARENA_MISSION = m.mission; CORE_POS = coreOf(m); TOWER_POS = m.towers; POSTS = m.posts; RUIN_GATE = m.gate; BUSHES = m.bushes; CAMPS = m.camps;
+  MAP_H = m.h; LANE_Y = m.mid; ARENA_MISSION = m.mission; CORE_POS = coreOf(m); HAVEN_POS = havenOf(m); TOWER_POS = m.towers; POSTS = m.posts; RUIN_GATE = m.gate; BUSHES = m.bushes; CAMPS = m.camps;
 }
 
 export const bushAt = (p: Vec2): number => BUSHES.findIndex((b) => ((p.x - b.x) / b.rx) ** 2 + ((p.y - b.y) / b.ry) ** 2 <= 1);

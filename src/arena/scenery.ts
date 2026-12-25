@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { type MapId, CORE_POS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, TOWER_POS, laneY, roadOf } from './map';
 import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
+import { raiseHavens } from './haven';
 import { solidOf } from '../engine/fieldWorks';
 import type { Vec2 } from '../engine/types';
 import type { Battle3D } from '../render3d/battle3d';
@@ -34,7 +35,7 @@ export class Scenery {
   /** 빙원에서는 기둥 자리에 얼음 기둥을 세운다 */ private pillars: number[][] = [];
 
   constructor(private b3: Battle3D) {
-    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else if (MAP.id === 'horizon') this.canyon();
+    MAP.roads.forEach((_, r) => this.road(r)); raiseHavens(b3, this.root, this.junk); this.lamps(); this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else if (MAP.id === 'horizon') this.canyon();
   }
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private y(x: number, z: number): number { return this.b3.heightAt(x, z); }

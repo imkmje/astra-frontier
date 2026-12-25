@@ -37,7 +37,7 @@ import type { Order } from './signals';
 import type { Tape } from './tape';
 import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, openArt, type Diary } from './diary';
 import type { March, SkywaySt } from './skyway';
-import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
+import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_POS, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
 /** plant 는 루엔의 식물과 모르간의 자동 포탑(적이 부술 수 있는 설치물), decor 는 그림만 있는 것(폭주 기관차: 아무도 치지 못한다) */
@@ -483,8 +483,9 @@ function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = 
   a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill });
 }
 
-/** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +50%) */
-export const siegeTime = (t: number): number => 1 + 1.2 * Math.max(0, t / 60 - 3);
+/** 건물은 처음 from 분 동안 단단하고, 그 뒤 1분마다 받는 피해가 up 만큼씩 늘어난다: 판이 끝없이 늘어지지 않게 */
+export const SIEGE_TIME = { from: 5, up: 1.6 };
+export const siegeTime = (t: number): number => 1 + SIEGE_TIME.up * Math.max(0, t / 60 - SIEGE_TIME.from);
 
 /** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
 export const FLOOD = { at: RULES.std.flood, sec: 50 };
@@ -527,7 +528,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (now < h.recallAt) return;
   h.recallAt = 0; noteHome(a, h); if (h.me) cue(a, 'recallDone', undefined, true);
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 70 });
-  const c = CORE_POS[h.side]; u.pos = { x: c.x + (h.side === 'player' ? 1 : -1) * 120, y: c.y + (h.id % 3 - 1) * 70 };
+  u.pos = berth(h.side, h.id % 3);
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
@@ -985,7 +986,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     return { ...(hurtOne ?? bed ?? u).pos };
   }
   const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e))
-    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
+    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));
   // 두 적의 가운데도 후보로 본다 (둘 다 자리 안에 들어올 때만)
@@ -1174,9 +1175,10 @@ export function addUnit(a: ArenaState, defId: string, side: Side, ctl: Controlle
   return u;
 }
 
+/** 쉼터에서 셋이 나란히 서는 자리 */
+const berth = (side: Side, k: number): Vec2 => { const c = HAVEN_POS[side]; return { x: c.x + (side === 'player' ? 1 : -1) * 35, y: c.y + (k - 1) * 70 }; };
 export function spawnHero(a: ArenaState, h: HeroSt): void {
-  const c = CORE_POS[h.side], k = a.heroes.filter((x) => x.side === h.side).indexOf(h);
-  const pos = { x: c.x + (h.side === 'player' ? 1 : -1) * 110, y: c.y + (k - 1) * 90 };
+  const k = a.heroes.filter((x) => x.side === h.side).indexOf(h), pos = berth(h.side, k);
   const ctl: Controller = h.me ? 'player' : h.side === 'player' ? 'allyAI' : 'enemyAI';
   const u = addUnit(a, h.def.unitId, h.side, ctl, pos, { kind: 'hero', hero: h.id, armor: heroArmor(h), xp: 0, gold: 0, splash: h.def.splash },
     { hp: heroHp(h), atk: heroAtk(h), cd: h.def.atkCd, range: rangeOf(h, a.b.time), speed: h.def.speed, body: h.def.body });
@@ -1187,7 +1189,12 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
   emit(a.b, 'ring', pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
+/** 쉼터에서 쉬기: 1초에 차는 몫. 맞거나 적을 친 뒤 calm 초 동안은 쉼터 밖과 똑같이 찬다 (맞는 족족 되차거나, 안에 서서 쏘기만 하지 못하게). burn: 남의 쉼터에 들어간 영웅이 0.5초마다 잃는 몫 */
+export const REST_HOME = { rate: 0.13, calm: 4, burn: 0.1 };
+export const resting = (a: ArenaState, h: HeroSt): boolean => atFountain(a, h) && a.b.time - Math.max(h.lastHurt, h.lastHit) >= REST_HOME.calm;
+export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, HAVEN_POS[h.side]) < FOUNTAIN_R ** 2; };
+/** 남의 쉼터 안인가 */
+export const trespass = (side: Side, p: Vec2): boolean => d2(p, HAVEN_POS[other(side)]) < FOUNTAIN_R ** 2;
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),

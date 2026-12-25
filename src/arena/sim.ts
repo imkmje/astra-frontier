@@ -15,7 +15,7 @@ import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
-import { pickTarget, think } from './ai';
+import { pickTarget, think, shun } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { lureFor } from './brood';
@@ -25,7 +25,7 @@ import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
 import { PURSE,
-  BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
+  BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
   heal,
   xpNeed,
@@ -45,9 +45,9 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
+const TOWER = { hp: 3400, atk: 165, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
-export const TOWERS = [TOWER, { ...TOWER, hp: 2310, atk: 131 }, { ...TOWER, hp: 2730, atk: 150, range: 275, body: 32 }];
+export const TOWERS = [TOWER, { ...TOWER, hp: 3600, atk: 175 }, { ...TOWER, hp: 4000, atk: 195, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
 /** 본진 수리: 이만큼(초) 맞지 않으면 초마다 최대 체력의 이 비율씩 찬다 */
 export const CORE_MEND = { wait: 8, rate: 0.004 };
@@ -355,9 +355,11 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;
-      const rate = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
+      const rate = resting(a, h) ? REST_HOME.rate : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
       heal(a, u, u.stats.maxHp * rate * dt);
+      if (trespass(h.side, u.pos) && Math.floor(b.time * 2) !== Math.floor((b.time - dt) * 2)) { hurt(a, u, u.stats.maxHp * REST_HOME.burn, { hero: null, uid: null, pure: true }); if (u.hp <= 0) continue; }
       if (h.ai) think(a, h);
+      if (h.ai) shun(h, u);
       if (h.ai) rummage(a, h, u);
       tend(a, h);
     }

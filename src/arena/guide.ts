@@ -29,7 +29,7 @@ const foeTower = (a: ArenaState, r: number): boolean => a.b.units.some((t) => t.
 
 export const STEPS: Step[] = [
   { id: 'buy', title: '첫 아이템 사기', spot: 'shop', when: (a) => atFountain(a, a.heroes[0]) && rich(a) && !a.heroes[0].items.length, done: (a) => a.heroes[0].items.length > 0,
-    text: (pc) => `${pc ? 'P를 누르거나 아래 상점 단추를' : '아래 상점 단추를'} 눌러 보세요. 영웅에게 맞는 아이템을 골라 둡니다. 본진 안에서만 살 수 있습니다.` },
+    text: (pc) => `${pc ? 'P를 누르거나 아래 상점 단추를' : '아래 상점 단추를'} 눌러 보세요. 영웅에게 맞는 아이템을 골라 둡니다. 본진 뒤쪽 쉼터에서만 살 수 있습니다.` },
   { id: 'walk', title: '앞으로 걷기', spot: 'stick', done: (_, g) => g.walked > 420,
     text: (pc) => (pc ? '갈 곳을 오른쪽 클릭하거나 화살표를 누르세요. 적은 오른쪽에 있습니다.' : '화면 왼쪽 아무 데나 누른 채 오른쪽으로 끌어 보세요. 적은 오른쪽에 있습니다.') },
   { id: 'fight', title: '적 병사 쓰러뜨리기', spot: 'attack', when: (a) => { for (const u of living(a, 'enemy')) { const k = kindOf(a, u); if ((k === 'melee' || k === 'ranged') && near(a, u.pos, 520)) return true; } return false; }, done: (a) => a.heroes[0].cs > 0,
@@ -40,10 +40,10 @@ export const STEPS: Step[] = [
     text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다.` },
   { id: 'tower', title: '포탑은 병사와 함께', when: (a) => foeTower(a, 760), sec: 11,
     text: () => '포탑은 같은 영웅을 이어 때릴수록 아파집니다. 우리 병사가 앞에 설 때 치세요. 혼자 치면 피해가 거의 들어가지 않습니다.' },
-  { id: 'home', title: '본진으로 돌아가기', spot: 'home', when: (a) => { const u = me(a); return !!u && !atFountain(a, a.heroes[0]) && a.heroes[0].level >= 2 && (rich(a) || u.hp < u.stats.maxHp * 0.4); }, done: (_, g) => g.recalled,
+  { id: 'home', title: '쉼터로 돌아가기', spot: 'home', when: (a) => { const u = me(a); return !!u && !atFountain(a, a.heroes[0]) && a.heroes[0].level >= 2 && (rich(a) || u.hp < u.stats.maxHp * 0.4); }, done: (_, g) => g.recalled,
     text: (pc) => `체력이 줄었거나 골드가 모이면 ${pc ? 'B로' : '귀환을 눌러'} 돌아갑니다. ${RECALL}초 동안 가만히 서 있어야 하니 적에게서 물러난 뒤에 누르세요.` },
   { id: 'dead', title: '쓰러졌을 때', when: (a) => a.heroes[0].uid === null, sec: 7,
-    text: (pc) => `잠시 뒤 본진에서 다시 나옵니다. 기다리는 동안에도 ${pc ? 'P로 ' : ''}상점을 열 수 있습니다.`, spot: 'shop' },
+    text: (pc) => `잠시 뒤 본진 쉼터에서 다시 나옵니다. 기다리는 동안에도 ${pc ? 'P로 ' : ''}상점을 열 수 있습니다.`, spot: 'shop' },
   { id: 'bush', title: '수풀에 숨기', when: (a) => { const u = me(a); return !!u && bushAt(u.pos) >= 0; }, sec: 8,
     text: () => '수풀 안에 있으면 적에게 보이지 않습니다. 공격하거나 스킬을 쓰면 잠깐 드러납니다.' },
   { id: 'beast', title: '괴수 사냥', when: (a) => CAMPS.some((c, i) => a.camps[i].left > 0 && near(a, c.pos, 430)), sec: 9,

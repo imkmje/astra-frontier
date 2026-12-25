@@ -21,9 +21,9 @@ import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } fr
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
 import { skywayPlan } from './skyway';
-import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
+import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
-  LEVELS, atFountain, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
+  LEVELS, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
   buyNext,
 } from './rules';
@@ -109,7 +109,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   const road = MAP.roads.length > 1 ? br.road : 0, mid = a.gate ? gateMid(a, h, u.pos.x) ?? laneY(road, u.pos.x) : laneY(road, u.pos.x);
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
-  const home = CORE_POS[side];
+  const home = CORE_POS[side], rest = HAVEN_POS[side];
   const go = (to: Vec2, stop = 12) => {
     // 바위가 가로막으면 길을 찾아 돌아간다. 멈출지는 마지막 자리로만 정한다 (꺾이는 점에서 멈추면 바위 곁에 하염없이 선다)
     const nav = navOf(ARENA_MISSION), p = nav && !clearLine(nav, u.pos, to) ? findPath(nav, u.pos, to)?.find((v) => dist(v, u.pos) > 24) ?? to : to;
@@ -123,7 +123,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   const foes: Array<{ h: HeroSt; u: UnitState; d: number }> = [], pals: Array<{ h: HeroSt; u: UnitState; d: number }> = [];
   for (const x of a.heroes) {
     const o = bodyOf(a, x); if (!o || x === h || inSky(a, o) || gone(a, o)) continue;
-    if (x.side !== side && !seen(a, side, o)) continue; // 안 보이는 적은 모른다
+    if (x.side !== side && (!seen(a, side, o) || trespass(side, o.pos) && dist(o.pos, u.pos) > 420)) continue; // 안 보이는 적은 모른다. 쉼터 안으로 멀리 물러난 적은 쫓지 않는다
     (x.side === side ? pals : foes).push({ h: x, u: o, d: dist(o.pos, u.pos) });
   }
   foes.sort((p, q) => p.d - q.d);
@@ -155,17 +155,20 @@ export function think(a: ArenaState, h: HeroSt): void {
   const finish = near.find((f) => f.d < 260 && f.u.hp < 160 + 30 * h.level && hp > 0.2);
   if (br.mode === 'retreat') { if (hp > 0.88 && !br.shop) br.mode = 'lane'; }
   else if (!finish && !(a.gate && dauntless(a, h)) && (hp < 0.24 || (hp < 0.4 && danger > power * 1.2))) br.mode = 'retreat';
-  if (br.mode === 'retreat') {
-    if (atFountain(a, h)) { go({ x: home.x + dir * 70, y: home.y + (h.id % 3 - 1) * 60 }, 20); return; }
+  // 쉼터까지 쫓아온 적 앞에서는 맞는 동안 체력이 차지 않으므로 가만히 서 있지 않고 맞선다
+  const cornered = atFountain(a, h) && !resting(a, h) && near.some((f) => f.d < 340);
+  if (br.mode === 'retreat' && !cornered) {
+    if (atFountain(a, h)) { go({ x: rest.x, y: rest.y + (h.id % 3 - 1) * 55 }, 20); return; }
     const chaser = near[0];
-    if (!chaser && !tower && dist(u.pos, home) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
+    if (!chaser && !tower && dist(u.pos, rest) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
       const esc = h.def.skills.findIndex((s, i) => !(s.id === 'foldway' && h.fold && h.fold.x * dir > u.pos.x * dir) && !(s.id === 'phasegate' && gate && !safer) && (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, h.def.skills[esc].id === 'tunnel' && wayHome(a, h, u) || { x: u.pos.x - dir * 300, y: u.pos.y + (mid - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
-    go({ x: home.x, y: home.y + (u.pos.x * dir > (home.x + dir * 500) * dir ? (h.id % 3 - 1) * 40 : 0) });
+    // 멀리서는 길을 따라 물러나다가 본진 앞에서 쉼터로 꺾는다
+    if (u.pos.x * dir > (home.x + dir * 500) * dir) go({ x: home.x + dir * 420, y: laneY(road, home.x + dir * 420) + (h.id % 3 - 1) * 40 }); else go(rest);
     return;
   }
 
@@ -589,7 +592,9 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   }
 }
 
-/** 손을 대신해 고를 상대: 영웅 → 약한 병사 → 건물 (사람이 공격 단추를 누를 때) */
+/** 사람의 자동 공격이 병사보다 먼저 다가가 볼 영웅의 거리 (사거리 밖으로 이만큼까지) */
+export const CHASE = 220;
+/** 손을 대신해 고를 상대: 곧 쓰러질 영웅 → 다른 영웅 → 약한 병사 → 싸우는 괴수 → 건물 */
 export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number): UnitState | null {
   const f = unitOf(a, h.focus);
   if (f && (h.ai || (h.attack && !guarded(a, f) && seen(a, h.side, f)))) return f;
@@ -598,9 +603,21 @@ export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number
     if (guarded(a, t) || !seen(a, h.side, t)) continue;
     const husk = kindOf(a, t) === 'husk'; if (husk && h.ai) continue; // 영웅은 허물에 속지 않는다 (사람은 다른 상대가 없을 때만 친다)
     const gap = dist(t.pos, u.pos) - t.radius - u.radius - u.stats.attackRange;
-    if (gap > extra) continue;
-    const s = (heroOf(a, t) ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않는다
+    const foe = heroOf(a, t);
+    if (gap > (foe && extra > 0 && !h.ai ? CHASE : extra)) continue;
+    if (!h.ai && !h.attack && kindOf(a, t) === 'beast' && a.info.get(t.uid)?.rage == null) continue; // 단추를 누르지 않았으면 가만있는 괴수를 건드리지 않는다
+    if (foe && !h.ai) { // 사람: 평타 몇 대면 쓰러지나로 고른다. 때리던 상대는 두 대쯤 차이까지만 붙든다
+      const left = t.hp * (100 + (a.info.get(t.uid)?.armor ?? 0)) / 100 / Math.max(1, u.stats.attackDamage), v = Math.min(60, left) * 10 + Math.max(0, gap) * 0.8 - (h.attack && t.uid === u.targetUid ? 20 : 0);
+      if (v < score) { score = v; best = t; } continue;
+    }
+    const s = (foe ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않는다
     if (s < score) { score = s; best = t; }
   }
   return best;
+}
+
+/** 적의 쉼터 가장자리에서는 안으로 들어가는 걸음만 덜어 낸다 */
+export function shun(h: HeroSt, u: UnitState): void {
+  const c = HAVEN_POS[other(h.side)], x = u.pos.x - c.x, y = u.pos.y - c.y, l = Math.hypot(x, y) || 1, into = (h.move.x * x + h.move.y * y) / l;
+  if (l < FOUNTAIN_R + 30 && into < 0) h.move = { x: h.move.x - x / l * into, y: h.move.y - y / l * into };
 }

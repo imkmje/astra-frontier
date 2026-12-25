@@ -13,7 +13,7 @@ import { useHint } from './hint';
 import { passiveOf } from './passive';
 import { PassiveIcon, PassiveRow, PassiveSlot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
-import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
+import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
@@ -113,7 +113,7 @@ const WORDS: Array<[string, string]> = [
   ['수리 드론', `아스테르의 함선이 내려보냅니다. 드론 밑의 우리 영웅은 1초마다 최대 체력의 ${pct(SUPPLY.heal)}를 되찾고 받는 피해가 ${pct(SUPPLY.taken)} 줄어듭니다.`],
   ['궤도 관측', `아스테르의 평타가 ${WATCH.every}번 맞을 때마다 함선이 그 자리에 작은 포탄을 하나 떨어뜨립니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
-  ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
+  ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],
   ['변이', '셀린의 몸이 커지고 공격력이 늘어난 상태입니다. 「생체량」이 10까지 차거나 궁극기를 쓰면 켜집니다.'],
@@ -524,6 +524,7 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     for (const q of BUSHES) { g.fillStyle = 'rgba(120,170,80,0.4)'; g.beginPath(); g.ellipse(x(q.x), y(q.y), x(q.rx), y(q.ry), 0, 0, 7); g.fill(); }
     g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H); skywayMark(g, a, W, H);
     CAMPS.forEach((q, i) => { if (a.camps[i].left <= 0) return; g.fillStyle = '#e6c15a'; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), q.kind === 'giant' ? 4.5 : 2.8, 0, 7); g.fill(); });
+    for (const s of ['player', 'enemy'] as const) { g.beginPath(); g.arc(x(HAVEN_POS[s].x), y(HAVEN_POS[s].y), 4.5, 0, 7); g.lineWidth = 2; g.strokeStyle = s === 'player' ? '#9fe0c0' : '#ff9a7d'; g.stroke(); }
     for (const c2 of [a.cores.player, a.cores.enemy]) { g.fillStyle = c2.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillRect(x(c2.pos.x) - 6, y(c2.pos.y) - 6, 12, 12); }
     for (const u of a.b.units) {
       const k = kindOf(a, u), col = u.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillStyle = col;
@@ -637,7 +638,7 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
   const it: Item | null = mine !== null ? itemById.get(h.items[mine] ?? '') ?? null : itemById.get(pick ?? '') ?? rec ?? ITEMS[0];
   const { cost, uses } = it ? priceOf(h.items, it) : { cost: 0, uses: [] as string[] };
   const dup = !!it?.from && h.items.includes(it.id), fullBag = h.items.length - uses.length >= SLOTS;
-  const why = !open ? '본진으로 돌아가면 살 수 있습니다' : dup ? '이미 가진 완성품입니다' : fullBag ? '가방이 찼습니다' : h.gold < cost ? `${Math.ceil(cost - h.gold)} 골드가 모자랍니다` : '';
+  const why = !open ? '쉼터로 돌아가면 살 수 있습니다' : dup ? '이미 가진 완성품입니다' : fullBag ? '가방이 찼습니다' : h.gold < cost ? `${Math.ceil(cost - h.gold)} 골드가 모자랍니다` : '';
   const take = (x: Item | null) => { if (x && buy(a, h, x)) { sfx.ui('buy'); setPick(null); setMine(null); } };
   const tile = (x: Item) => (
     <button key={x.id} className={`ar-tile${it === x && mine === null ? ' on' : ''}${h.gold >= priceOf(h.items, x).cost ? ' can' : ''}`} onClick={() => { sfx.ui('select'); setMine(null); setPick(x.id); }}>
@@ -647,7 +648,7 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
   const recCost = rec ? priceOf(h.items, rec).cost : 0;
   return (
     <div className="ar-modal ar-shopbg" onClick={onClose}><div className="ar-shop" role="dialog" aria-label="상점" onClick={(e) => e.stopPropagation()}>
-      <header><h2>상점</h2><span className="gold">{Math.floor(h.gold)} 골드</span>{!open && <p className="ar-shop-note" role="note">본진에 있거나 쓰러져 있을 때만 살 수 있습니다. 지금은 구경만 됩니다.</p>}<button className="ar-btn" onClick={onClose}>닫기</button></header>
+      <header><h2>상점</h2><span className="gold">{Math.floor(h.gold)} 골드</span>{!open && <p className="ar-shop-note" role="note">본진 쉼터에 있거나 쓰러져 있을 때만 살 수 있습니다. 지금은 구경만 됩니다.</p>}<button className="ar-btn" onClick={onClose}>닫기</button></header>
       <div className="ar-goods">
         <h3>재료</h3><div>{ITEMS.filter((x) => !x.from).map(tile)}</div>
         <h3>완성품</h3><div>{ITEMS.filter((x) => x.from).map(tile)}</div>
@@ -680,7 +681,7 @@ function Calls({ a }: { a: ArenaState }) {
 function Dead({ h, a, pc }: { h: HeroSt; a: ArenaState; pc: boolean }) {
   if (h.uid !== null || a.winner) return null;
   const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1;
-  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
+  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
     {list.length > 0 && <ul aria-label="쓰러지기 전 10초 동안 받은 피해">{list.map((x) => <li key={x.name}>{x.who === null ? <i /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
 }
 

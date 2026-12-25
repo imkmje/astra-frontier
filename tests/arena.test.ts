@@ -10,7 +10,7 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/
 import { BUILD, ITEMS, itemById, nextBuy, planFor, priceOf } from '../src/arena/items';
 import { CORE, Guide, STEPS } from '../src/arena/guide';
 import { ARENA_CHANGELOG } from '../src/arena/version';
-import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
+import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
 import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, heal, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
@@ -70,6 +70,19 @@ describe('아레나', () => {
     h.attack = true; h.focus = null; expect(pickTarget(a, h, u, 0)?.uid).toBe(p.uid);
     h.focus = q.uid; expect(pickTarget(a, h, u, 0)?.uid).toBe(q.uid);
     h.attack = false; expect(pickTarget(a, h, u, 0)?.uid).toBe(p.uid);
+  });
+  it('사람의 자동 공격은 곧 쓰러질 영웅을 먼저 치고, 때리던 영웅에서 옮겨 간다', () => {
+    const { a, h, u, foes: [p, q] } = duo('teres');
+    p.pos = { x: u.pos.x + 60, y: u.pos.y }; q.pos = { x: u.pos.x + 90, y: u.pos.y + 20 }; run(a, 0.1); h.attack = true; h.focus = null;
+    u.targetUid = p.uid; p.hp = p.stats.maxHp; q.hp = q.stats.maxHp * 0.25; expect(pickTarget(a, h, u, 0)?.uid).toBe(q.uid);
+    u.targetUid = q.uid; p.hp = p.stats.maxHp * 0.1; expect(pickTarget(a, h, u, 0)?.uid).toBe(p.uid);
+  });
+  it('가만히 서 있기만 하면 잠자는 괴수를 치지 않고, 단추를 누르면 친다', () => {
+    const { a, h, u, foes } = duo('teres'); foes.forEach((f) => { f.pos = { x: 3000, y: 900 }; }); a.b.time = 200; run(a, 0.2);
+    const w = a.b.units.find((x) => kindOf(a, x) === 'beast' && x.pos.x < 1900)!; expect(w).toBeTruthy();
+    for (const v of a.b.units) if (v.side === 'enemy' && kindOf(a, v) !== 'beast') v.pos = { x: 3300, y: 500 };
+    u.pos = { x: w.pos.x, y: w.pos.y + 40 }; look(a); h.focus = null;
+    h.attack = false; expect(pickTarget(a, h, u, 0)).toBeNull(); h.attack = true; expect(kindOf(a, pickTarget(a, h, u, 0)!)).toBe('beast');
   });
   it('3대3으로 시작하고, 원작 시작 병력은 섞이지 않는다', () => {
     const a = createArena({ hero: 'lennox', seed: 1 });
@@ -153,7 +166,7 @@ describe('아레나', () => {
     expect(h.gold).toBe(0); expect(u.stats.attackDamage).toBeCloseTo(atk + 12);
     expect(priceOf(h.items, saw)).toEqual({ cost: saw.cost - edge.cost, uses: ['edge'] });
     h.gold = 5000; u.pos = { x: 1200, y: 500 }; expect(buy(a, h, saw)).toBe(false);
-    u.pos = { ...CORE_POS.player, x: CORE_POS.player.x + 100 }; expect(buy(a, h, saw)).toBe(true);
+    u.pos = { ...HAVEN_POS.player, x: HAVEN_POS.player.x + 100 }; expect(buy(a, h, saw)).toBe(true);
     expect(h.items).toEqual(['bloodsaw']); expect(buy(a, h, saw)).toBe(false);
     const max = u.stats.maxHp; expect(sell(a, h, 0)).toBe(true); expect(u.stats.maxHp).toBe(max - 180); expect(h.items).toEqual([]);
     u.pos = { x: 1200, y: 500 }; hurt(a, u, 99999, from(3, null)); expect(buy(a, h, edge)).toBe(true);
@@ -200,7 +213,7 @@ describe('아레나', () => {
     expect(recall(a, h)).toBe(true); run(a, 1); h.move = { x: 1, y: 0 }; stepArena(a); expect(h.recallAt).toBe(0);
     h.move = { x: 0, y: 0 }; recall(a, h); run(a, 1); hurt(a, me, 5, from(3, null)); expect(h.recallAt).toBe(0); expect(recall(a, h)).toBe(false);
     run(a, 1.2); expect(recall(a, h)).toBe(true); run(a, RECALL + 0.2);
-    expect(Math.abs(me.pos.x - CORE_POS.player.x)).toBeLessThan(200);
+    expect(Math.abs(me.pos.y - HAVEN_POS.player.y)).toBeLessThan(200);
   });
 
   it('풀숲과 괴수 자리는 양쪽이 거울처럼 같다', () => {
@@ -297,7 +310,7 @@ describe('아레나', () => {
     hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); expect(bodyOf(a, h)!.hp).toBeGreaterThan(0); flip(a, 'tough'); hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); run(a, 2.5); expect(dist2(bodyOf(a, h)!.pos, DRILL_AT)).toBeLessThan(3000);
     flip(a, 'free'); cast(a, h, 0, DUMMY_AT[0]); run(a, 0.4); expect(h.cds[0]).toBe(0);
     flip(a, 'waves'); run(a, 2); expect(a.wave).toBe(1); flip(a, 'fight'); run(a, 6); expect(foes.some((f) => f.dealt > 0)).toBe(true); flip(a, 'fight'); expect(foes.every((f) => !f.ai)).toBe(true);
-    flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, CORE_POS.player)).toBeLessThan(200 ** 2);
+    flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, HAVEN_POS.player)).toBeLessThan(200 ** 2);
     a.b.time = 1260; run(a, 3); expect(towersLeft(a, 'player')).toBe(3); // 균열이 넘치지 않는다
     hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
   }, 60000);
