@@ -24,8 +24,8 @@ export interface Look {
   bent?: boolean;
 }
 /** 한 영웅의 모든 재질이 나눠 쓰는 값 */
-export interface Live { uTime: { value: number }; uFlash: { value: number }; uRim: { value: THREE.Color }; uRimK: { value: number }; uMelt: { value: number }; uHeat: { value: number }; uFrost: { value: number } }
-export const newLive = (): Live => ({ uTime: { value: 0 }, uFlash: { value: 0 }, uRim: { value: new THREE.Color(0x58b7ff) }, uRimK: { value: 0.16 }, uMelt: { value: 0 }, uHeat: { value: 1 }, uFrost: { value: 0 } });
+export interface Live { uTime: { value: number }; uFlash: { value: number }; uRim: { value: THREE.Color }; uRimK: { value: number }; uMelt: { value: number }; uHeat: { value: number }; uFrost: { value: number }; /** 그림자 지도를 그린 뒤로 몸이 옮겨 간 만큼 (전체 좌표) */ uLag: { value: THREE.Vector3 } }
+export const newLive = (): Live => ({ uTime: { value: 0 }, uFlash: { value: 0 }, uRim: { value: new THREE.Color(0x58b7ff) }, uRimK: { value: 0.16 }, uMelt: { value: 0 }, uHeat: { value: 1 }, uFrost: { value: 0 }, uLag: { value: new THREE.Vector3() } });
 
 export const NOISE = /* glsl */`
 float hh(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
@@ -64,6 +64,16 @@ const SKY = (o: Look): string => { const k = o.sky ?? [1, 1, 1]; return `{ vec3 
  float ed=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6); totalEmissiveRadiance+=sky+mix(vec3(.05,.30,.30),uRim*.42,.6)*ed; }`; };
 const NO_CRACK: NonNullable<Look['crack']> = { freq: 1, w: 1, color: 0, glow: 0 }, NO_CHIP: NonNullable<Look['chip']> = { color: 0, amt: 0, freq: 1 };
 
+/** 그림자 지도는 두 장면에 한 번만 그린다. 그사이 걸어간 몸은 지도를 그린 때의 제 자리에서 그늘을 읽어야, 망토의 그늘이 장면마다 밀렸다 돌아오며 깜빡이지 않는다.
+ *  얇은 천은 안팎이 한 장이라, 해를 등진 쪽으로 적힌 면 방향은 해 쪽으로 돌려 놓고 읽는다 (제 그늘에 얼룩지지 않게) */
+const SHADE_AT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+{ vec3 toSun=-vec3(directionalShadowMatrix[0][0][2],directionalShadowMatrix[0][1][2],directionalShadowMatrix[0][2][2]); if(dot(transformNormalByInverseViewMatrix(transformedNormal,viewMatrix),toSun)<0.) transformedNormal=-transformedNormal; worldPosition.xyz-=uLag; }
+#include <shadowmap_vertex>
+worldPosition.xyz+=uLag;
+#else
+#include <shadowmap_vertex>
+#endif`;
+
 export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
   const col = new THREE.Color(o.color), glow = o.glow ?? 0, solid = SOLID.includes(o.kind), C = o.crack ?? (solid ? NO_CRACK : undefined), H = o.chip ?? (solid ? NO_CHIP : undefined), on = (b: unknown) => (b ? '1.0000' : '0.0000');
   const m = o.coat ? new THREE.MeshPhysicalMaterial({ clearcoat: o.coat, clearcoatRoughness: 0.25 }) : new THREE.MeshStandardMaterial();
@@ -72,7 +82,7 @@ export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
   const f = (x: number) => x.toFixed(4), v3 = (c: number) => { const k = new THREE.Color(c); return `vec3(${f(k.r)},${f(k.g)},${f(k.b)})`; };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, live);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; varying vec3 vBind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=bindPos;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; varying vec3 vBind; uniform vec3 uLag;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=bindPos;').replace('#include <shadowmap_vertex>', SHADE_AT);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vBind; uniform float uTime,uFlash,uRimK,uMelt,uHeat,uFrost; uniform vec3 uRim; float gHgt=0.,gVein=0.; ${NOISE}
 vec3 bumped(vec3 n,float h,float k){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,n),r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-k*g); }`)

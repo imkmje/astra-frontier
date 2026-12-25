@@ -47,7 +47,7 @@ import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
-import { SOON, castBlock } from './castwhy';
+import { SOON, castBlock, overNix } from './castwhy';
 import { partNote } from './shoptalk';
 import { sortWords } from './wordorder';
 import { setUltCut, ultCut } from './ultcut';
@@ -455,7 +455,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   const a = view.a, h = a.heroes[0], u = bodyOf(a, h);
   const [aiming, setAiming] = useState<{ slot: number; id: number; x: number; y: number } | null>(null);
   const [tip, setTip] = useState<number | null>(null);
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState(false), nix = useRef<HTMLDivElement>(null);
   // 손가락 하나가 누르고 있는 스킬. ready 면 떼는 순간 나간다
   const hold = useRef<{ slot: number; id: number; x: number; y: number; ready: boolean; told: boolean; timer: number; t: number } | null>(null);
   useEffect(() => () => { if (hold.current) { clearTimeout(hold.current.timer); view.aim = null; } view.pressAttack(false); }, [view]);
@@ -478,9 +478,9 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     if (l * 85 > 14) { clearTimeout(p.timer); if (p.told) { p.told = false; setTip(null); if (p.ready) setAiming(p); } } else if (p.told) return;
     if (!p.ready) return;
     if (l > 1) { dx /= l; dy /= l; }
-    // 취소 자리: 화면 위쪽 가운데의 취소 칸으로 끌어 놓는다 (스킬을 겨누는 손길이 닿지 않는 먼 자리)
-    const box = document.querySelector('.ar-cancel')?.getBoundingClientRect();
-    const cancel = !!box && e.clientX > box.left - 16 && e.clientX < box.right + 16 && e.clientY > box.top - 16 && e.clientY < box.bottom + 16;
+    // 취소 자리: 스킬 단추들 바로 위. 겨누는 거리(85)를 넘겨 끌었을 때만 듣는다
+    const box = nix.current?.getBoundingClientRect();
+    const cancel = !!box && overNix(box, e.clientX, e.clientY, l * 85);
     view.aim = { slot: p.slot, x: dx, y: dy, cancel }; setBad(cancel);
   };
   const drop = (e: PE<HTMLButtonElement>, keep: boolean) => {
@@ -494,7 +494,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   };
   return (
     <div className="ar-pad">
-      <div className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>여기로 끌면 취소</div>
+      <div ref={nix} className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>취소</div>
       <PassiveSlot h={h.def} pc={pc} />
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
       {h.def.skills.map((s, i) => {
@@ -738,7 +738,7 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '위쪽 취소 칸으로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
 const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;

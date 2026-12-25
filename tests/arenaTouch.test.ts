@@ -1,7 +1,7 @@
 import { sortWords } from '../src/arena/wordorder';
 /** 스킬을 눌렀는데 안 나가는 까닭, 첫판 안내가 한 자리에 머물지 않는 것, 상점의 재료 설명 */
 import { describe, expect, it } from 'vitest';
-import { SURE, castBlock, castVoid, sureCast, tellMe } from '../src/arena/castwhy';
+import { SURE, castBlock, castVoid, overNix, sureCast, tellMe } from '../src/arena/castwhy';
 import { fear } from '../src/arena/dread';
 import { Guide } from '../src/arena/guide';
 import { HERO_KEYS } from '../src/arena/heroes';
@@ -60,4 +60,14 @@ describe('닿는 적이 없는데 누른 스킬', () => {
 it('낱말 풀이는 이 판에 나온 영웅의 낱말부터 보인다', () => {
   const w: Array<[string, string]> = [['도발', '마르타에게 붙들렸습니다.'], ['느려짐', '걷는 속도가 줄었습니다.'], ['판결', '방어력이 오르고 줄어듭니다.'], ['버팀', '로건의 방벽 안에 있습니다.']];
   expect(sortWords(w, ['마르타', '로건', '오르'], ['로건']).map((x) => x[0])).toEqual(['버팀', '느려짐', '판결', '도발']);
+});
+
+it('취소 칸은 스킬을 쥔 엄지에서 가깝고, 오른쪽의 적을 겨누는 손길에는 걸리지 않는다', () => {
+  // arena.css 의 자리: 오른쪽 아래 모서리에서 잰 단추 가운데 (오른쪽에서, 아래에서)
+  const skills = [[199, 61], [187, 151], [105, 195], [199, 249]], W = 1376, H = 1032, box = { left: W - 24 - 92, top: H - 288 - 92, width: 92, height: 92 }, cx = box.left + 46, cy = box.top + 46;
+  for (const [r, b] of skills) {
+    const x = W - r, y = H - b, d = Math.hypot(cx - x, cy - y);
+    expect(d).toBeLessThan(310); expect(overNix(box, cx, cy, d)).toBe(true);
+    for (let g = -60; g <= 60; g += 10) for (const l of [40, 85, 100]) expect(overNix(box, x + Math.cos(g * Math.PI / 180) * l, y + Math.sin(g * Math.PI / 180) * l, l)).toBe(false);
+  }
 });

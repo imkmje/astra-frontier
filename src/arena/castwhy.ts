@@ -47,3 +47,7 @@ export function tellMe(a: ArenaState, text: string): void {
   const u = bodyOf(a, a.heroes[0]); if (!u || !text || a.popups.some((p) => p.text === text && a.b.time - p.at < 0.8)) return;
   a.popups.push({ pos: { ...u.pos }, text, tone: 'note', at: a.b.time, big: true });
 }
+
+/** 손가락이 취소 칸에 있는가. 칸보다 18 넓게 받고, 스킬을 겨누는 거리 안쪽(105 미만)으로 끈 것은 취소로 보지 않는다 */
+export const overNix = (box: { left: number; top: number; width: number; height: number }, x: number, y: number, drag: number): boolean =>
+  drag >= 105 && Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2) <= box.width / 2 + 18;
