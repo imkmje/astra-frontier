@@ -1,0 +1,12 @@
+/* 기기 연동 (SyncBox.tsx) */
+.sy-row { --bar: var(--line-strong); flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding-left: 14px; box-shadow: inset 3px 0 0 var(--bar); } .sy-row.on { --bar: var(--good); } .sy-row.bad { --bar: var(--threat); }
+.sy-row > p, .ar-result .sy-row > p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.45; color: #c9c3b2; word-break: keep-all; } .sy-row p b { margin-right: 6px; color: var(--ink); }
+.sy-row .ar-btn.ar-btn { flex: none; min-height: 48px; padding: 0 16px; border: 0; color: inherit; font-size: 15px; white-space: nowrap; } .sy-row .ar-btn:disabled, .sy .ar-btn:disabled { opacity: 0.5; }
+.ar-set > .sy-row.sy-row { display: flex; grid-column: 1 / -1; margin-top: 6px; } .ar-modal > div > .sy-row { min-height: 48px; }
+.ar-modal.sy { position: fixed; z-index: 40; } .ar-modal.sy > div { width: min(620px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; gap: 12px; }
+.sy h2 { margin: 0; } .sy p { margin: 0; font-size: 15px; line-height: 1.5; color: #c9c3b2; word-break: keep-all; }
+.sy ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: #c9c3b2; word-break: keep-all; }
+.sy form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sy input { min-width: 0; min-height: 50px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+.sy .ar-btn { border: 0; color: inherit; } .sy .ar-btn.main { color: var(--accent-ink); } .sy a.ar-btn { display: grid; place-items: center; text-decoration: none; }
+.sy .sy-bad { color: #ff9f8a; }
