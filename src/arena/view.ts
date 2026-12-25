@@ -144,7 +144,7 @@ export class ArenaView {
     // 몸을 짓는 일(일꾼)과 전장을 세우는 일(화면)을 함께 한다. 뼈대를 못 읽으면 예전 모형으로 그린다
     const cast = this.gather(gfx, alive).catch((e): null => { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); return null; });
     armMotions();
-    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.shelve();
+    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.calmSun = true; b3.shelve();
     const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
     if (!alive()) { b3.dispose(); drop(); return; }
     // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다

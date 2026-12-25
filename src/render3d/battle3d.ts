@@ -228,6 +228,8 @@ export class Battle3D {
   readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
   /** 그리기 프로그램(셰이더) 만들기 실패 횟수 — 기기 한도에 걸리면 그 물체가 통째로 안 보인다 */
   private shaderErrors = 0;
+  /** 해를 그림자 지도의 칸에 맞춰 옮긴다. 화면이 움직일 때 나무와 건물 그림자의 가장자리가 떨리지 않는다 (아레나가 켠다) */
+  calmSun = false;
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
     this.hf = hf; setDrapeGround(hf);
@@ -1072,8 +1074,8 @@ export class Battle3D {
     const half = Math.ceil(W * 0.85 / 10) * 10;
     const sd = this.bio.sun.dir;
     this.fx.setSun(this.tmpA.set(sd[0], sd[1], sd[2]));
-    const far = this.tmpA.set(sd[0], sd[1] + d * 0.1, sd[2]), at = snapSun(this.sun.target.position.set(tx, 0, tz), far, half * 2 / this.sun.shadow.mapSize.x); // 그림자 가장자리가 떨리지 않게
-    this.sun.position.copy(at).add(far);
+    const far = this.tmpA.set(sd[0], sd[1] + d * 0.1, sd[2]), at = this.sun.target.position.set(tx, 0, tz);
+    if (this.calmSun) snapSun(at, far, half * 2 / this.sun.shadow.mapSize.x); this.sun.position.copy(at).add(far);
     if (half !== this.shadowHalf) {
       this.shadowHalf = half;
       Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 400 + half });
