@@ -32,7 +32,7 @@ export const SPORES = { late: 0.6, sec: 6, hop: 140 };
  * 고철: 하나에 되찾는 체력 · 방어력 · 덧댄 채로 있는 시간 · 겹 · 줍는 거리 · 땅에 남는 시간 · 한 사람 몫으로 놓이는 수
  * troop 병사가 이 안에서 쓰러지면 하나 · tower 건물이 이 안에서 무너지면 pile 개 · every 맞을 때 갑옷에서 떨어지는 간격
  */
-export const SCRAP = { heal: 0.02, armor: 3, sec: 8, max: 5, pick: 46, keep: 14, lay: 12, troop: 320, tower: 500, pile: 3, every: 2.5, land: 0.45 };
+export const SCRAP = { heal: 0.015, armor: 3, sec: 8, max: 5, pick: 46, keep: 14, lay: 12, troop: 320, tower: 500, pile: 3, every: 2.5, land: 0.45 };
 /** 고철 포격: 던지기 시작하는 때 · 떨어지기까지 · 다음 덩이까지 · 덩이 하나의 반지름 */
 export const JUNK = { late: 0.45, fly: 0.45, every: 0.16, r: 64 };
 export const SPINNING = { at: [0.42, 0.86], slow: 0.3, slowFor: 1, push: 80 };

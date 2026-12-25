@@ -362,9 +362,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   miro: {
     key: 'miro', unitId: 'mr_hero', born: { style: 'tracer', speed: 900, trail: 10 }, name: '미로', role: '틈 장난꾼', cls: 'controller', color: '#4fd8f0',
     blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
-    melee: false, hp: 1020, hpUp: 108, atk: 66, atkUp: 6.1, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1080, hpUp: 114, atk: 74, atkUp: 6.8, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
+      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 105 },
       { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 어지럽힙니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
       { id: 'foldway', use: 'dash', icon: 'mr_fold', name: '접힌 길', desc: '고른 곳으로 곧바로 건너가며 내린 자리의 적을 다치게 합니다. 3초 안에 다시 누르면 떠난 자리로 돌아옵니다.', aim: 'point', range: 270, size: 80, cd: 15, dmg: 70 },
       { id: 'beyond', use: 'mass', icon: 'ult_miro', name: '접힌 저편', desc: '고른 자리의 적을 2.2초 동안 다른 차원으로 보냅니다. 그동안 아무도 건드리지 못하고, 돌아온 적은 스킬 피해를 받고 0.8초 동안 어지럽습니다. 영웅은 최대 체력의 18%를 더 잃습니다.', aim: 'point', range: 380, size: 180, cd: 78, dmg: 150 },
@@ -373,7 +373,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   silla: {
     key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
     blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
-    melee: false, hp: 1240, hpUp: 132, atk: 70, atkUp: 6.5, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: false, hp: 1300, hpUp: 139, atk: 74, atkUp: 6.8, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
       { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 41, hits: 10 },
@@ -527,7 +527,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   arche: {
     key: 'arche', unitId: 'arc_hero', born: { style: 'tracer', speed: 0 }, name: '아르케', role: '군체 모체', cls: 'vanguard', color: '#b8e05a',
     blurb: '군체의 어미 개체와 신경을 이은 지휘관. 둥지를 심어 자리를 넓힙니다. 「점막」: 둥지 둘레의 점막 위에서 아르케와 우리 영웅은 12% 빨리 걷고, 아르케는 1초마다 최대 체력의 1.2%를 되찾습니다.',
-    melee: true, hp: 1135, hpUp: 122, atk: 71, atkUp: 6.5, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1095, hpUp: 118, atk: 69, atkUp: 6.3, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 다섯 번 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 30% 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 40, hits: 5 },
       { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 심자마자 새끼를 한 마리 낳고, 그 뒤로 4초마다 한 마리씩 더 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다. 적이 둥지를 때려 부술 수 있습니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },
@@ -559,8 +559,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   grit: {
     key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
-    blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 2%를 되찾고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
-    melee: true, hp: 1545, hpUp: 165, atk: 84, atkUp: 7.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 1.5%를 되찾고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
+    melee: true, hp: 1485, hpUp: 158, atk: 81, atkUp: 7.2, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 48, hits: 5 },
       { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 88, hits: 2 },

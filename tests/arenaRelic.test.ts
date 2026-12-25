@@ -86,7 +86,7 @@ describe('에반', () => {
 });
 
 describe('그리트', () => {
-  it('고철 줍기: 병사와 건물, 제 갑옷에서 떨어지고 주우면 체력 2%와 방어력 3, 다섯 겹까지 8초', () => {
+  it('고철 줍기: 병사와 건물, 제 갑옷에서 떨어지고 주우면 체력 1.5%와 방어력 3, 다섯 겹까지 8초', () => {
     const { a, h, u, s, foe } = duo('grit'); u.stats.maxHp = 2000; u.hp = 600; const armor = heroArmor(h), t = troop(a, s.x + 70, s.y + 60, 'enemy', 50); kill(a, a.heroes[1], t); expect(scrapsOf(a, h).length).toBe(1); kill(a, a.heroes[1], troop(a, s.x + SCRAP.troop + 60, s.y, 'enemy', 50)); expect(scrapsOf(a, h).length).toBe(1);
     const c = scrapsOf(a, h)[0]; run(a, SCRAP.land + 0.05); u.pos = { ...c.pos }; const hp = u.hp, max = u.stats.maxHp; stepArena(a); expect(h.relic.plates).toBe(1); expect(u.hp).toBeGreaterThanOrEqual(hp + max * SCRAP.heal * 0.9); expect(heroArmor(h)).toBeCloseTo(armor + SCRAP.armor, 5); expect(relicWord(a, u)).toBe('고철 1');
     for (let i = 0; i < 7; i++) dropScrap(a, h, u.pos, u.pos); run(a, SCRAP.land + 0.1); expect(h.relic.plates).toBe(SCRAP.max); run(a, SCRAP.sec + 0.1); expect(h.relic.plates).toBe(0); expect(heroArmor(h)).toBeCloseTo(armor, 5);
