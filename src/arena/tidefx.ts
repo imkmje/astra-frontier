@@ -32,7 +32,7 @@ float tb(vec2 p){ return ns(p)*.55+ns(p*2.1+7.)*.29+ns(p*4.3+19.)*.16; }
 vec3 brine(float s){ vec3 q=mix(vec3(.004,.045,.13),vec3(.015,.24,.5),smoothstep(0.,.45,s)); q=mix(q,vec3(.12,.62,.92),smoothstep(.4,.72,s)); return mix(q,vec3(.86,.96,1.),smoothstep(.7,1.,s)); }`;
 const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 /** 물보라와 눈안개 한 장: 잡음이 가장자리를 뜯고 위가 밝고 아래가 어둡다. 판의 z 배율이 짙기다 (Crowd 의 sz) */
-function spray(): THREE.MeshBasicMaterial {
+export function spray(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetUnits: -2500 }); // 밑동이 땅에 잘리지 않게 조금 당겨 그린다
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = FLAME_TIME;
@@ -44,16 +44,16 @@ function spray(): THREE.MeshBasicMaterial {
   m.customProgramCacheKey = () => 'tide-spray'; return m;
 }
 /** 모난 얼음 가시 (키 1, 밑 y=0): 밑은 짙은 남빛, 끝은 희다 */
-function spike(): THREE.BufferGeometry {
+export function spike(): THREE.BufferGeometry {
   const ring = (r: number, y: number, n: number, s: number, tx = 0) => Array.from({ length: n }, (_, i) => { const w = i / n * TAU + 0.4 * (rnd(s + i) - 0.5), k = r * (0.8 + 0.4 * rnd(s + i * 3)); return [Math.cos(w) * k + tx, y + 0.09 * (rnd(s + i * 5) - 0.5) * (y > 0.1 ? 1 : 0), Math.sin(w) * k]; }), L = [ring(0.15, -0.04, 6, 1), ring(0.17, 0.3, 6, 1, 0.01), ring(0.12, 0.66, 6, 1, 0.03)], top = [0.05, 1, 0.01], P: number[] = [];
   for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) { const a = L[j][i], b = L[j][(i + 1) % 6], c = L[j + 1][i], d = L[j + 1][(i + 1) % 6]; P.push(...a, ...c, ...b, ...b, ...c, ...d); } for (let i = 0; i < 6; i++) P.push(...L[2][i], ...top, ...L[2][(i + 1) % 6]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return dye(g, (_x, y) => { const k = S(0, 0.95, y); return [mix(0.02, 0.62, k * k), mix(0.16, 0.86, k), mix(0.36, 1.0, k), 1]; });
 }
 /** 얼음의 검푸른 테: 조금 부풀려 뒷면만 그린다 */
-const rind = () => dye(spike().scale(1.25, 1.05, 1.25), () => [1, 1, 1, 1]);
-const chip = () => new THREE.TetrahedronGeometry(1, 0);
+export const rind = () => dye(spike().scale(1.25, 1.05, 1.25), () => [1, 1, 1, 1]);
+export const chip = () => new THREE.TetrahedronGeometry(1, 0);
 /** 얼음의 살: 속에서 비치는 푸른 빛과 거미줄 같은 금, 빛을 스치는 모서리. 눈밭에서도 붉은 땅에서도 푸르게 읽힌다 */
-function glacier(): THREE.MeshStandardMaterial {
+export function glacier(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.05, flatShading: true });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = FLAME_TIME; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 bP; varying float bS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nbP=position; bS=0.;\n#ifdef USE_INSTANCING\nbS=fract(float(gl_InstanceID)*.618034)*31.;\n#endif');
