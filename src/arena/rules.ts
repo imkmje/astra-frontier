@@ -30,6 +30,7 @@ import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHa
 import { BLIGHT, chipped, clearRelic, newRelic, plateArmor, relicFell, ripe, soulPower, stomp, tainted, tickRelic, useRelic, type HeroRelic, type Relic, type Scrap } from './relic';
 import { clearTide, newTide, rampStops, splashed, surge, tickTide, tideFell, tideMul, TIDES, useTide, type HeroTide, type Tide } from './tide';
 import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrbit, type EchoMark, type HeroOrbit, type Orbit } from './orbit';
+import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove, type HeroRove, type Rove } from './rove';
 import { boonCast, boonEnds, boonHit, boonKill, boonMul, boonSave, boonStrike, boonTend, boonThorns } from './boons';
 import { GIANT, gateGiant, type GateSt } from './gate';
 import type { Feat } from './mastery';
@@ -168,6 +169,8 @@ export interface HeroSt {
   tide: HeroTide;
   /** 아스테르가 맞힌 평타 · 리엔의 되울림과 분신 (orbit.ts) */
   orbit: HeroOrbit;
+  /** 카야의 수배 · 무영의 탈과 신명 · 시구르의 도끼와 나이테 (rove.ts) */
+  rove: HeroRove;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
   /** 관문 돌파의 적: 더 단단하고 센 정도 (gate.ts) */
@@ -245,6 +248,8 @@ export interface ArenaState {
   tides: Tide[];
   /** 아스테르·리엔의 스킬이 남긴 것 (orbit.ts) */
   orbits: Orbit[];
+  /** 카야·무영·시구르의 스킬이 남긴 것 (rove.ts) */
+  roves: Rove[];
   level: Level;
   /** 관문 돌파의 관문 (gate.ts). 다른 판에는 없다 */
   gate?: GateSt;
@@ -491,7 +496,7 @@ export function say(a: ArenaState, text: string, side: Side | null): void {
   a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++ });
   if (a.feed.length > 6) a.feed.shift();
 }
-function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string, to?: number): void {
+export function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string, to?: number): void {
   if (a.popups.length > 40) a.popups.shift();
   a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill, to });
 }
@@ -710,11 +715,13 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v); clearOutpost(a, v); clearHatch(a, v); clearRelic(a, v);
   clearTide(a, v);
   clearOrbit(a, v);
+  clearRove(a, v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
   const killer = src ?? (recent.length ? a.heroes[recent[0][0]] : null);
   v.hurtBy.clear(); noteFall(a, v, killer);
+  if (killer) payBounty(a, v, killer.id, recent.map(([id]) => id), t.pos); // 현상금
   const worth = Math.max(100, 190 + 22 * (v.level - (killer?.level ?? v.level)));
   if (v.me) cue(a, 'myDeath', undefined, true);
   if (killer) {
@@ -999,7 +1006,7 @@ export function leap(a: ArenaState, u: UnitState, to: Vec2): Vec2 {
 
 export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h);
-  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u));
+  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !locked(a, h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u));
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
@@ -1052,6 +1059,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (!u || !canCast(a, h, i)) return false;
   const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
   const stay = swapNo(a, h, u, h.def.skills[i]); if (stay) { if (h.me) pop(a, u.pos, stay, 'take'); return false; } // 분신과 자리 바꾸기
+  const wait = roveNo(a, h, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼
   openArt(a, h, i, stepsOf(h, i)); // 여기서부터 이 스킬의 표를 든다 (cast 가 되돌려 놓는다)
   const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * power() * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;
@@ -1075,6 +1083,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   }
   if (TIDES.has(sk.id)) { useTide(a, h, u, sk, p, dir, D, m); return true; }
   if (ORBITS.has(sk.id)) { useOrbit(a, h, u, sk, p, dir, D, m); return true; }
+  if (ROVES.has(sk.id)) { useRove(a, h, u, sk, p, dir, D); return true; }
   switch (sk.id) {
     default: if (!useRelic(a, h, u, sk, p, dir, D, m) && !useHatch(a, h, u, sk, p, dir, D, m) && !useOutpost(a, h, u, sk, p, dir, D, m) && !useElements(a, h, u, sk, p, D) && !useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, gearMul(h))) useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
@@ -1140,6 +1149,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a); tickOutpost(a); tickHatch(a); tickRelic(a);
   tickTide(a);
   tickOrbit(a);
+  tickRove(a, dt);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -1232,5 +1242,6 @@ export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: b
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
+  rove: newRove(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

@@ -4,9 +4,10 @@
  * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에, 로건·모르간·베일의 방벽·포탑·지뢰·관문·접힌 자리 규칙은 outpost.ts 에 있다.
  * 에코·에반·그리트의 넋과 망령·잠식·고철과 거인 규칙은 relic.ts 에 있다.
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
+ * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -621,6 +622,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '0.5초 뒤 고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 19, hits: 8 },
       { id: 'echodouble', use: 'call', icon: 'mech_rien', name: '잔향 분신', desc: '서 있는 자리에 반투명한 분신을 8초 동안 남깁니다. 리엔이 평타로 맞힌 적이 분신에게서 280 안에 있으면 분신이 0.3초 뒤 따라 때려 피해의 40%를 주고 메아리를 한 겹 쌓습니다. 분신이 서 있는 동안 다시 쓰면 한 번 자리를 바꿉니다. 묶여 있거나 분신이 700보다 멀면 바꿀 수 없습니다.', aim: 'self', range: 280, size: 280, cd: 15, dmg: 0 },
       { id: 'thousandechoes', use: 'mass', icon: 'ult_rien', name: '천의 잔상', desc: '0.6초 뒤 분신 다섯이 둘레에서 일어나 6초 동안 리엔을 따라다닙니다. 1초마다 분신들이 한꺼번에 울려 안의 적을 다치게 하고 메아리를 한 겹 쌓습니다. 모두 여섯 번 울립니다.', aim: 'self', range: 260, size: 260, cd: 90, dmg: 46, hits: 6 },
+    ],
+  },
+  kaya: {
+    key: 'kaya', unitId: 'ky_hero', name: '카야', role: '현상금 사냥꾼', cls: 'marksman', color: '#ffc45c',
+    blurb: '떠돌이 유랑단에서 가장 먼 과녁을 맞히던 명사수. 쏘기 전에 얼굴부터 확인합니다. 「현상금」: 적 영웅 한 명에게 수배가 붙습니다. 수배된 영웅을 카야가 쓰러뜨리면 60골드, 쓰러뜨리는 것을 도우면 40골드를 더 받고, 수배는 다음 적 영웅에게 옮겨 갑니다.',
+    melee: false, hp: 1100, hpUp: 118, atk: 113, atkUp: 11, armor: 30, armorUp: 3.5, speed: 123, range: 255, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'lasso', use: 'hold', icon: 'ky_lasso', name: '올가미 던지기', desc: '0.45초 뒤 고른 자리에 올가미가 떨어집니다. 안의 적을 가운데로 끌어모아 0.8초 동안 묶습니다.', aim: 'point', range: 330, size: 95, cd: 13, dmg: 70 },
+      { id: 'smoke', use: 'dash', icon: 'ky_roll', name: '연막 구르기', desc: '고른 쪽으로 구르고 곧바로 평타를 쏠 수 있습니다. 구르기 전에 있던 자리에는 반경 110의 연막이 4초 동안 남아, 안에 든 적은 사거리가 30% 줄어듭니다.', aim: 'dir', range: 180, size: 40, cd: 10, dmg: 0 },
+      { id: 'deadeye', use: 'line', icon: 'mech_kaya', name: '정조준', desc: '0.7초 동안 멈춰 겨눈 뒤 곧게 한 발을 쏩니다. 총알은 병사를 꿰뚫고 처음 맞은 적 영웅에게서 멎습니다. 영웅이 잃은 체력이 많을수록 더 아파 피해가 두 배까지 늘고, 이 한 발로 영웅을 쓰러뜨리면 바로 다시 쓸 수 있습니다. 겨누는 선은 적에게도 보이고, 겨누다가 묶이면 끊깁니다.', aim: 'dir', range: 560, size: 44, cd: 10, dmg: 165 },
+      { id: 'noon', use: 'mass', icon: 'ult_kaya', name: '정오의 여섯 발', desc: '0.8초 뒤부터 둘레의 보이는 적에게 0.25초마다 한 발씩 여섯 발을 쏩니다. 영웅을 먼저, 덜 맞은 영웅부터 고루 노립니다. 같은 영웅에게 이어 쏘는 발은 앞선 발의 75%만큼만 아픕니다. 쏘는 동안 움직일 수 없고, 묶이면 끊깁니다.', aim: 'self', range: 330, size: 330, cd: 80, dmg: 125, hits: 6 },
+    ],
+  },
+  muyoung: {
+    key: 'muyoung', unitId: 'mu_hero', name: '무영', role: '탈춤꾼', cls: 'support', color: '#e8574a',
+    blurb: '장터를 돌던 놀이패의 우두머리였던 넋. 탈 셋을 번갈아 쓰며 능청스럽게 판을 벌입니다. 「신명」: 탈을 바꿀 때마다 신명이 한 겹 쌓여 공격 속도가 6%, 걸음이 3% 빨라집니다. 다섯 겹까지 쌓이고, 10초 동안 탈을 바꾸지 않으면 모두 식습니다.',
+    melee: true, hp: 1470, hpUp: 159, atk: 86, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'mask', use: 'aid', icon: 'mech_muyoung', name: '탈 바꾸기', desc: '붉은 탈, 검은 탈, 흰 탈 차례로 바꿔 씁니다. 쓴 탈은 반경 240 안의 우리 영웅에게 힘을 줍니다. 붉은 탈은 공격력을 12% 올리고, 검은 탈은 받는 피해를 10% 줄이고, 흰 탈은 1초마다 최대 체력의 0.8%를 되돌려 줍니다. 바꾸는 순간 새 탈이 한 번 울려, 붉은 탈은 둘레의 적을 다치게 하고 검은 탈은 0.5초 동안 묶고 흰 탈은 우리 영웅의 체력을 5% 채웁니다.', aim: 'self', range: 170, size: 170, cd: 6, dmg: 82 },
+      { id: 'whirl', use: 'close', icon: 'mu_whirl', name: '맴돌기', desc: '2.5초 동안 돌며 둘레의 적을 다섯 번 칩니다. 도는 동안 걸을 수 있고 걸음이 15% 빨라지며 받는 피해가 20% 줄어듭니다. 평타는 치지 않습니다.', aim: 'self', range: 130, size: 130, cd: 11, dmg: 38, hits: 5 },
+      { id: 'toss', icon: 'mu_toss', name: '탈 던지기', desc: '0.45초 뒤 고른 자리에 지금 쓴 탈의 힘이 떨어집니다. 붉은 탈은 적을 크게 다치게 합니다. 검은 탈은 적을 조금 다치게 하고 0.9초 동안 묶습니다. 흰 탈은 우리 영웅의 체력을 9% 채우고 적을 2초 동안 40% 느리게 합니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 135 },
+      { id: 'revel', use: 'mass', icon: 'ult_muyoung', name: '탈놀이 한마당', desc: '선 자리에 8초 동안 놀이판을 벌입니다. 안의 우리 영웅은 세 탈의 힘을 함께 받습니다. 1.5초마다 큰 탈이 붉은 탈, 검은 탈, 흰 탈 차례로 모두 여섯 번 울려, 적을 다치게 하고 0.6초 묶고 우리 영웅의 체력을 6% 채웁니다.', aim: 'self', range: 260, size: 260, cd: 92, dmg: 140, hits: 2 },
+    ],
+  },
+  sigur: {
+    key: 'sigur', unitId: 'sg_hero', name: '시구르', role: '얼음숲 나무꾼', cls: 'bulwark', color: '#7fc8a9',
+    blurb: '얼어붙은 숲에서 평생 나무를 벤 거구. 도끼는 부르면 돌아옵니다. 「나이테」: 돌아오는 도끼로 병사와 괴수를 베면 한 줄, 영웅을 베면 세 줄씩 나이테가 늘어납니다. 한 줄마다 공격력이 1.5% 오르고 받는 피해가 1% 줄며, 열 줄까지 늘어납니다. 8초 동안 베지 못하면 2초마다 한 줄씩 줄어듭니다.',
+    melee: true, hp: 1680, hpUp: 181, atk: 94, atkUp: 8.6, armor: 41, armorUp: 4.3, speed: 116, range: 80, atkCd: 1.16, lifesteal: 0, splash: 0, body: 13,
+    skills: [
+      { id: 'axe', icon: 'mech_sigur', name: '도끼 던지기', desc: '고른 자리에 도끼를 던져 꽂습니다. 꽂힐 때는 아래 피해의 60%만큼 다치게 하고, 6초 동안 둘레 110 안의 적을 30% 느리게 합니다. 다시 쓰면 도끼가 곧장 돌아오며 길 위의 적을 베고 0.6초 동안 얼립니다. 도끼가 손에 없는 동안은 맨주먹이라 공격력이 30% 줄고 걸음이 15% 빨라집니다. 다시 쓰지 않아도 6초가 지나면 돌아옵니다.', aim: 'point', range: 330, size: 80, cd: 10, dmg: 110, hits: 2 },
+      { id: 'chop', icon: 'sg_chop', name: '장작 패기', desc: '앞을 내려찍습니다. 얼거나 묶인 적은 40% 더 다칩니다. 도끼가 꽂혀 있으면 그 자리에서도 얼음이 솟아 반경 95 안의 적을 피해의 70%만큼 다치게 하고 0.7초 동안 얼립니다.', aim: 'dir', range: 135, size: 55, cone: true, cd: 8, dmg: 130 },
+      { id: 'timber', use: 'hold', icon: 'sg_timber', name: '나무 쓰러뜨리기', desc: '0.6초 뒤 앞으로 언 나무가 쓰러져 깔린 적을 다치게 하고 0.9초 동안 얼립니다. 쓰러진 나무는 5초 동안 남아 그 위의 적을 35% 느리게 합니다.', aim: 'dir', range: 300, size: 70, cd: 14, dmg: 100 },
+      { id: 'greattree', use: 'mass', icon: 'ult_sigur', name: '천년목', desc: '고른 쪽으로 도끼질을 세 번 한 뒤, 1.6초에 거대한 나무가 길고 넓게 쓰러집니다. 깔린 적은 크게 다치고 1.5초 동안 얼어붙습니다. 찍는 동안 나무가 쓰러질 자리가 적에게도 보이고, 시구르는 움직일 수 없습니다.', aim: 'dir', range: 620, size: 140, cd: 92, dmg: 300 },
     ],
   },
 };

@@ -14,6 +14,7 @@ import { BASH, CLOSE, HIVE, HOLD, MOTHER, NEST, OVERLOAD, SCAN } from './hatch';
 import { RAISE, REBUILD, SPINNING, TITAN } from './relic';
 import { FIELD, JAIL, POLE, RAMPART, SANCTUM, THAW, TUG } from './tide';
 import { DOUBLE, GUNS, SHOCK, SUPPLY } from './orbit';
+import { AXE, CHOP, LASSO, REVEL, SMOKE, TIMBER, TOSS, TREE, TURN } from './rove';
 import { BROOD, HUSK } from './brood';
 import { DARK, GARDEN, RAIL, SEASON } from './ground';
 
@@ -57,6 +58,9 @@ export const GROWS: Record<string, Grow[]> = {
   thawbreath: [mend(THAW.heal)], glacierjail: [ice(JAIL.sec)], icesanctum: [last(SANCTUM.sec), { k: 'p', label: '1초마다 회복(최대 체력)', v: SANCTUM.heal }], icecitadel: [mend(RAMPART.heal)],
   magnetfield: [hold(FIELD.hold)], greatmagnet: [hold(TUG.stun)], polarity: [hold(POLE.hold)],
   shockshell: [hold(SHOCK.stun)], shipsupply: [{ k: 'p', label: '1초마다 회복(최대 체력)', v: SUPPLY.heal }], twilightguns: [hold(GUNS.stun)], echodouble: [last(DOUBLE.sec), { k: 'p', label: '분신의 피해(평타)', v: DOUBLE.dmg }],
+  lasso: [hold(LASSO.stun)], smoke: [{ k: 's', label: '연막이 남는 시간', v: SMOKE.sec }],
+  mask: [{ k: 's', label: '검은 탈로 묶는 시간', v: TURN.stun }, { k: 'p', label: '흰 탈의 회복(최대 체력)', v: TURN.heal }], toss: [{ k: 's', label: '검은 탈로 묶는 시간', v: TOSS.stun }, { k: 'p', label: '흰 탈의 회복(최대 체력)', v: TOSS.heal }], revel: [hold(REVEL.stun), mend(REVEL.heal)],
+  axe: [ice(AXE.freeze)], chop: [{ k: 's', label: '솟은 얼음이 얼리는 시간', v: CHOP.freeze }], timber: [ice(TIMBER.freeze), { k: 's', label: '나무가 남는 시간', v: TIMBER.sec }], greattree: [ice(TREE.freeze)],
 };
 
 /** 설명 창의 한 줄: 지금 값과 다음 단계의 값 */

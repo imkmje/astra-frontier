@@ -4,13 +4,19 @@
  */
 import type { Side, Vec2 } from '../engine/types';
 import { inView } from './groundfx';
+import { segD2 } from './ground';
+import { coming, isLine, type Rove } from './rove';
 import type { ArenaState } from './rules';
 
-export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number }
+export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
 interface Laid { kind: string; side: Side; pos: Vec2; r: number; born?: number; at: number; until: number; gone?: number; lit?: number }
 
 /** 머무르면 거듭 다치거나 곧 터지는 것들 (지뢰와 덫은 숨겨진 것이라 넣지 않는다) */
 const HOT = { elems: ['blizzard', 'iceage', 'smelter', 'storm'], tides: ['whirl', 'field'], hatch: ['acid'], relics: ['wail', 'nade', 'storm'], posts: ['rain', 'rift', 'big'], orbits: ['shroud', 'guns'], glades: ['sun', 'mist'] } as const;
+/** 카야·무영·시구르의 것: 떨어지기 전까지만 두르는 것과, 이어지는 동안 내내 두르는 것 */
+const SOON: ReadonlySet<Rove['kind']> = new Set(['lasso', 'toss', 'aim', 'timber', 'tree', 'ice']), LONG: ReadonlySet<Rove['kind']> = new Set(['noon', 'revel']);
+/** 자리의 가장자리까지 남은 거리 (안이면 0 아래) */
+export const gapTo = (z: Zone, p: Vec2): number => (z.to ? Math.sqrt(segD2(p, z.pos, z.to)) - z.wide! : Math.hypot(z.pos.x - p.x, z.pos.y - p.y) - z.r);
 /** in 테가 떠오르는 시간 · out 스러지는 시간 (초) · cap 한꺼번에 두르는 수 */
 export const DANGER = { in: 0.18, out: 0.25, cap: 8 };
 
@@ -23,6 +29,10 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
   };
   for (const key of Object.keys(HOT) as Array<keyof typeof HOT>) for (const p of a[key] as Laid[]) if ((HOT[key] as readonly string[]).includes(p.kind)) add(p);
   for (const c of a.clouds) add(c);
-  if (out.length > DANGER.cap) { const far = (z: Zone) => Math.hypot(z.pos.x - near.x, z.pos.y - near.y) - z.r; out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
+  for (const p of a.roves) {
+    if (p.side !== 'enemy' || p.gone || !(LONG.has(p.kind) || SOON.has(p.kind) && coming(a, p)) || p.kind === 'toss' && p.face === 2) continue;
+    const l = isLine(p.kind), k = Math.min(1, (now - p.born) / DANGER.in, ((LONG.has(p.kind) ? p.until : p.at) - now) / DANGER.out); if (k > 0 && inView(a, l ? p : { ...p, to: undefined })) out.push(l ? { pos: p.pos, r: p.r, k, to: p.to, wide: p.wide } : { pos: p.pos, r: p.r, k });
+  }
+  if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;
 }

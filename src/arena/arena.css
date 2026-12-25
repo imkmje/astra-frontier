@@ -104,6 +104,7 @@
 .ar-pad .ar-skill.hold { box-shadow: 0 0 0 5px #fff; }
 .ar-skill i { position: absolute; inset: 0; border-radius: 50%; }
 .ar-skill b, .ar-skill em { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.ar-skill b.up { inset: 0 0 30px; }
 .ar-skill em { font-style: normal; font-size: 14px; font-weight: 600; }
 /* 취소 칸: 스킬을 겨누어 끄는 손길이 닿지 않게 화면 위쪽 가운데에 둔다 */
 .ar-cancel { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 7; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 240px; min-height: 60px; padding: 0 20px; box-sizing: border-box; border-radius: 6px; background: rgba(14, 16, 19, 0.92); box-shadow: inset 0 0 0 2px rgba(235, 229, 213, 0.5); font-size: 16px; font-weight: 600; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.1s; }

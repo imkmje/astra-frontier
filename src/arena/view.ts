@@ -23,7 +23,7 @@ import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
-import { dangers, type Zone } from './danger';
+import { dangers, gapTo, type Zone } from './danger';
 import { deck, inView, shy, topBar, type Rect } from './shy';
 import { Nudge } from './nudge';
 import { Numbers } from './numbers';
@@ -55,6 +55,7 @@ import { SkywayFx } from './skywayfx';
 import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { OrbitFx, orbitWord } from './orbitfx';
+import { roveWord, smoked } from './rove';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { Letterer, type Lettering } from './lettering';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
@@ -488,6 +489,8 @@ export class ArenaView {
     g.closePath();
     return ok;
   }
+  /** p 에서 q 까지, 반폭 w 의 곧은 띠 */
+  private band(p: Vec2, q: Vec2, w: number): boolean { const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, x = -(q.y - p.y) / l * w, y = (q.x - p.x) / l * w; return this.poly([{ x: p.x + x, y: p.y + y }, { x: q.x + x, y: q.y + y }, { x: q.x - x, y: q.y - y }, { x: p.x - x, y: p.y - y }]); }
   private circle(c: Vec2, r: number): boolean {
     return this.poly(Array.from({ length: 40 }, (_, i) => ({ x: c.x + Math.cos(i / 40 * Math.PI * 2) * r, y: c.y + Math.sin(i / 40 * Math.PI * 2) * r })));
   }
@@ -581,7 +584,7 @@ export class ArenaView {
   private warn(me: UnitState | null): void {
     const g = this.top;
     for (const z of dangers(this.a, me?.pos ?? this.cam, this.hot)) {
-      const close = me ? Math.max(0, Math.min(1, 1 - (dist(me.pos, z.pos) - z.r - me.radius) / 60)) : 0; if (!this.circle(z.pos, z.r)) continue;
+      const close = me ? Math.max(0, Math.min(1, 1 - (gapTo(z, me.pos) - me.radius) / 60)) : 0; if (!(z.to ? this.band(z.pos, z.to, z.wide!) : this.circle(z.pos, z.r))) continue;
       g.globalAlpha = z.k; g.fillStyle = `rgba(255,40,24,${0.05 + 0.09 * close})`; g.fill(); g.strokeStyle = 'rgba(30,4,2,0.55)'; g.lineWidth = 5 + 2 * close; g.stroke(); g.strokeStyle = `rgba(255,72,48,${0.75 + 0.25 * close})`; g.lineWidth = 2.5 + 1.5 * close; g.stroke();
     }
     g.globalAlpha = 1;
@@ -731,9 +734,9 @@ export class ArenaView {
   /** 영웅의 이름 줄과 그 너비의 반 */
   private titleOf(u: UnitState, h: HeroSt, dt: number): { name: string; told: boolean; half: number } {
     const a = this.a; let t = this.title.get(u.uid); if (!t) this.title.set(u.uid, t = { name: '', told: false, half: 0 });
-    const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+    const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? (smoked(a, u) ? '연막' : '어둠') : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
     const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
-    const rang = orbitWord(a, u), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
+    const rang = [orbitWord(a, u), roveWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
     const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name;
     t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(600, 13, told ? '#ffd15c' : '#f3eee0'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
   }
