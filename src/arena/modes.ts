@@ -14,7 +14,7 @@ export const RULES: Record<RuleKey, RuleSet> = {
   std: STD,
   blitz: { ...STD, name: '번개전', note: '빨리 자라고 건물이 빨리 무너져 10분 안팎에 끝납니다', gold: 2, xp: 2, raze: 3, level: 3, purse: 700, horde: 1.7, flood: 480 },
   storm: { ...STD, name: '스킬 폭풍', note: '모든 스킬의 대기 시간이 절반입니다', cd: 0.5, ult: 0.5, level: 3, purse: 300 },
-  duel: { ...STD, name: '결투', note: '영웅 열다섯을 먼저 쓰러뜨린 편이 이깁니다', gold: 1.3, xp: 1.3, back: 0.6, raze: 0.5, level: 3, purse: 500, kills: 15 },
+  duel: { ...STD, name: '결투', note: '적 영웅을 먼저 15번 쓰러뜨린 편이 이깁니다', gold: 1.3, xp: 1.3, back: 0.6, raze: 0.5, level: 3, purse: 500, kills: 15 },
   gate: { ...STD, name: '관문 돌파', note: '짧은 판 다섯을 이어서 깨는 도전입니다', gold: 1.5, back: 0.65, raze: 2.2 },
 };
 export const RULE_KEYS = (Object.keys(RULES) as RuleKey[]).filter((k) => k !== 'gate');

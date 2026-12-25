@@ -52,3 +52,7 @@
 .sb-mid { display: grid; justify-items: center; } .ar-score .sb-mid time { line-height: 20px; } .ar-score .sb-mid small { display: flex; align-items: center; gap: 3px; margin: 0; font-size: 12px; line-height: 14px; }
 .sb-mid svg, .gt-bar .sb-tap svg { transition: transform 0.15s; } .sb-mid.on svg, .sb-tap[aria-expanded='true'] svg { transform: rotate(180deg); }
 .gt-bar .sb-tap svg { position: absolute; right: 8px; top: 14px; color: var(--ink-mid); }
+
+/* 설정 창의 화질 */
+.ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--ink-mid, #c9c3b2); }
+.ar-prefs .ar-sight button { min-height: 44px; border: 0; border-radius: 6px; background: var(--panel-hi); color: inherit; font-size: 15px; font-weight: 600; } .ar-prefs .ar-sight button.on { background: var(--ink); color: var(--bg); }

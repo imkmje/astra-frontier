@@ -39,7 +39,7 @@ const ALL: MapId[] = ['horizon', 'sylvan', 'glacia', 'stellar'];
 export const GATES: Record<GateKind, GateRule> = {
   hunt: { name: '먼저 쓰러뜨리기', goal: '적 영웅을 먼저 네 번 쓰러뜨리기', note: '시간이 다 되면 더 많이 쓰러뜨린 편이 이깁니다. 같으면 집니다.', limit: 300, need: 4, maps: ALL },
   siege: { name: '포탑 무너뜨리기', goal: '시간 안에 적 포탑 둘 무너뜨리기', note: '병사를 앞세워야 포탑이 잘 무너집니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
-  giant: { name: '거수 사냥', goal: '대턱거수 두 마리를 적보다 먼저 잡기', note: '마지막 한 방을 넣은 편이 잡은 것으로 칩니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
+  giant: { name: '거수 사냥', goal: '대턱 거수 두 마리를 적보다 먼저 잡기', note: '마지막 한 방을 넣은 편이 잡은 것으로 칩니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
   hold: { name: '본진 지키기', goal: '3분 20초 동안 본진 지키기', note: '적 병사가 쉬지 않고 몰려옵니다. 본진이 무너지면 집니다.', limit: 200, need: 0, maps: ALL },
   zone: { name: '자리 차지하기', goal: '빛나는 자리를 먼저 90초 차지하기', note: '우리 편만 안에 있어야 시간이 찹니다. 다 되면 더 오래 차지한 편이 이기고, 같으면 집니다.', limit: 330, need: 90, maps: ALL },
   chief: { name: '적장 잡기', goal: '시간 안에 적장을 세 번 쓰러뜨리기', note: '적장은 다른 적보다 단단하고 세지만 물러서지 않습니다. 시간이 다 되면 집니다.', limit: 300, need: 3, maps: ALL },
