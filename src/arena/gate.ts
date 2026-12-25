@@ -61,7 +61,7 @@ export const RAMP: Array<{ level: number; worth: number; purse: number; /** 적 
 ];
 /** 조건마다 적의 세기를 고르는 값 */
 export const TUNE: Record<GateKind, { hp: number; dmg: number }> = {
-  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.08, dmg: 1.05 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 3.1, dmg: 1.47 },
+  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.02, dmg: 1.01 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 2.95, dmg: 1.43 },
 };
 /** 적장이 더 단단하고 센 정도 */
 export const CHIEF = { hp: 1.5, dmg: 1.12 };
