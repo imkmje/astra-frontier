@@ -1,6 +1,6 @@
 /** 스킬을 눌렀는데 안 나가는 까닭, 첫판 안내가 한 자리에 머물지 않는 것, 상점의 재료 설명 */
 import { describe, expect, it } from 'vitest';
-import { castBlock, castVoid, tellMe } from '../src/arena/castwhy';
+import { SURE, castBlock, castVoid, sureCast, tellMe } from '../src/arena/castwhy';
 import { fear } from '../src/arena/dread';
 import { Guide } from '../src/arena/guide';
 import { HERO_KEYS } from '../src/arena/heroes';
@@ -44,5 +44,14 @@ describe('상점의 한 줄', () => {
   it('추천 재료는 만들 완성품을 말한다', () => {
     for (const k of HERO_KEYS) { const own: string[] = []; for (let n = 0; n < 4; n++) { const it = nextBuy(k, own, 0)!; expect(partNote(own, BUILD[k], it, true)).toContain(it.from ? '골드를 뺀' : nextGoal(own, BUILD[k])!.name); if (it.from) break; own.push(it.id); } }
     const saw = itemById.get('bloodsaw')!; expect(partNote([], BUILD.velo, saw, false)).toContain('줄어듭니다'); expect(partNote([saw.from![0]], BUILD.velo, saw, false)).toContain(`${itemById.get(saw.from![0])!.cost} 골드`);
+  });
+});
+
+describe('닿는 적이 없는데 누른 스킬', () => {
+  it('처음에는 아끼고, 같은 스킬을 곧 다시 누르면 나간다', () => {
+    expect(sureCast(null, 3, 10)).toBe(false);
+    expect(sureCast({ i: 3, at: 10 }, 3, 10.4)).toBe(true);
+    expect(sureCast({ i: 3, at: 10 }, 2, 10.4)).toBe(false);
+    expect(sureCast({ i: 3, at: 10 }, 3, 10 + SURE + 0.1)).toBe(false);
   });
 });

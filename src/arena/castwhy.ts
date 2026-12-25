@@ -35,6 +35,10 @@ export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
   return true;
 }
 
+/** 닿는 적이 없다고 알린 뒤 이 시간(초) 안에 같은 스킬을 다시 누르면 그대로 쓴다 */
+export const SURE = 2;
+export const sureCast = (last: { i: number; at: number } | null, i: number, now: number): boolean => !!last && last.i === i && now >= last.at && now - last.at <= SURE;
+
 /** 내 영웅 위에 띄운다. 같은 글이 이미 떠 있으면 다시 띄우지 않는다 */
 export function tellMe(a: ArenaState, text: string): void {
   const u = bodyOf(a, a.heroes[0]); if (!u || !text || a.popups.some((p) => p.text === text && a.b.time - p.at < 0.8)) return;

@@ -49,7 +49,7 @@ import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
 import { SkywayFx } from './skywayfx';
-import { SOON, castBlock, castVoid, tellMe } from './castwhy';
+import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { OrbitFx, orbitWord } from './orbitfx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
@@ -271,8 +271,12 @@ export class ArenaView {
     if (h.cds[i] > 0) { if (h.cds[i] <= SOON) this.later = { m, until: a.b.time + h.cds[i] + 0.1 }; return false; }
     if (this.tell(i)) return false;
     if (!this.loose(m)) { const r = skillNow(a, h, i).range; return cast(a, h, i, { x: u.pos.x + m.x * r, y: u.pos.y + m.y * r }); }
-    const none = castVoid(a, h, i), ok = cast(a, h, i, autoAim(a, h, i)); if (ok && none) tellMe(a, '닿는 적이 없습니다'); return ok;
+    if (castVoid(a, h, i) && !this.sure(i)) { tellMe(a, '닿는 적이 없습니다 (한 번 더 누르면 씁니다)'); return false; }
+    return cast(a, h, i, autoAim(a, h, i));
   }
+  /** 닿는 적이 없는데 톡 누른 스킬: 처음에는 아끼고, SURE 초 안에 같은 단추를 다시 누르면 내보낸다 (끌어 겨눈 것은 바로 나간다) */
+  private twice: { i: number; at: number } | null = null;
+  private sure(i: number): boolean { const t = this.a.b.time, w = this.twice, ok = sureCast(w, i, t); this.twice = ok ? null : { i, at: t }; return ok; }
   /** 몸이 묶여 있어 못 쓰면 까닭을 띄우고 true */
   tell(i: number): boolean { const no = castBlock(this.a, this.a.heroes[0], i); tellMe(this.a, no); return !!no; }
   private catchUp(): void { const l = this.later; if (!l) return; if (this.a.b.time > l.until) this.later = null; else if (this.a.heroes[0].cds[l.m.slot] <= 0) this.fire(l.m); }
