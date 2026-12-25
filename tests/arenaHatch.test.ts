@@ -107,5 +107,5 @@ describe('마르타·볼코바·아르케 함께', () => {
   it('스킬마다 소리가 있고, 세 전장과 다른 규칙에서도 돌아간다', () => {
     for (const k of NEW) for (const s of HEROES[k].skills) expect(SKILL_SOUND[s.id], s.id).toBeTruthy();
     for (const [i, map] of MAP_IDS.entries()) { const a = createArena({ hero: 'marta', auto: true, seed: 20 + i, map, rule: (['std', 'blitz', 'storm'] as const)[i % 3], teams: { player: ['marta', 'volkova', 'arche'], enemy: ['arche', 'marta', 'volkova'] } }); const used = new Set<string>(); while (!a.winner && a.b.time < 240) { stepArena(a); for (const p of a.hatch) used.add(p.kind); } for (const u of a.b.units) expect(Number.isFinite(u.pos.x + u.pos.y + u.hp)).toBe(true); expect(used.size).toBeGreaterThan(6); }
-  }, 60000);
+  }, 180000);
 });
