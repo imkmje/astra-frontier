@@ -1,3 +1,4 @@
+import { sortWords } from '../src/arena/wordorder';
 /** 스킬을 눌렀는데 안 나가는 까닭, 첫판 안내가 한 자리에 머물지 않는 것, 상점의 재료 설명 */
 import { describe, expect, it } from 'vitest';
 import { SURE, castBlock, castVoid, sureCast, tellMe } from '../src/arena/castwhy';
@@ -54,4 +55,9 @@ describe('닿는 적이 없는데 누른 스킬', () => {
     expect(sureCast({ i: 3, at: 10 }, 2, 10.4)).toBe(false);
     expect(sureCast({ i: 3, at: 10 }, 3, 10 + SURE + 0.1)).toBe(false);
   });
+});
+
+it('낱말 풀이는 이 판에 나온 영웅의 낱말부터 보인다', () => {
+  const w: Array<[string, string]> = [['도발', '마르타에게 붙들렸습니다.'], ['느려짐', '걷는 속도가 줄었습니다.'], ['판결', '방어력이 오르고 줄어듭니다.'], ['버팀', '로건의 방벽 안에 있습니다.']];
+  expect(sortWords(w, ['마르타', '로건', '오르'], ['로건']).map((x) => x[0])).toEqual(['버팀', '느려짐', '판결', '도발']);
 });

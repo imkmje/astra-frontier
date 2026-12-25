@@ -47,6 +47,7 @@ import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
 import { SOON, castBlock } from './castwhy';
 import { partNote } from './shoptalk';
+import { sortWords } from './wordorder';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
@@ -758,7 +759,7 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
         </>}
         {tab === 'words' && <>
           <h3>전장의 이름 옆에 뜨는 글자</h3>
-          <dl className="ar-words">{WORDS.map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{t}</dd></div>)}</dl>
+          <dl className="ar-words">{sortWords(WORDS, Object.values(HEROES).map((x) => x.name), view.a.heroes.map((x) => x.def.name)).map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{t}</dd></div>)}</dl>
           <h3>병과마다 지닌 힘</h3>
           <dl className="ar-words">{CLASS_KEYS.map((k) => <div key={k}><dt><Mark k={k} size={15} />{CLASSES[k].trait}<small>{CLASSES[k].name}</small></dt><dd>{CLASSES[k].desc}</dd></div>)}</dl>
           <h3>괴수를 쓰러뜨리면 얻는 힘</h3>
