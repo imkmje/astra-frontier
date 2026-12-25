@@ -17,7 +17,7 @@ export function ScoreBoard({ a, onClose }: { a: ArenaState; onClose: () => void 
     const up = !!bodyOf(a, h), left = Math.max(0, Math.ceil(h.respawnAt - a.b.time));
     return (
       <tr key={h.id} className={`${h.me ? 'me' : ''}${up ? '' : ' down'}`}>
-        <td><div className="sb-who"><span><img src={face(h.def.key)} alt="" draggable={false} /><u aria-label={`레벨 ${h.level}`}>{h.level}</u></span><span>{h.def.name}{h.me ? ' (나)' : ''}{!up && <small>{left}초 뒤 나옴</small>}</span></div></td>
+        <td><div className="sb-who"><span><img src={face(h.def.key)} alt="" draggable={false} /><u aria-label={`레벨 ${h.level}`}>{h.level}</u></span><span>{h.def.name}{h.me ? ' (나)' : ''}{!up && <small>{Number.isFinite(left) ? `${left}초 뒤 나옴` : '돌아오지 않음'}</small>}</span></div></td>
         <td>{h.kills} / {h.deaths} / {h.assists}</td><td>{h.cs}</td>
         <td className={us ? 'gold' : 'hid'}>{us ? Math.floor(h.gold).toLocaleString('en-US') : '숨김'}</td>
         <td><div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => { const it = itemById.get(h.items[k] ?? ''); return <span key={k} title={it?.name}>{it && <SkillIcon id={it.icon} size={32} />}</span>; })}</div></td>

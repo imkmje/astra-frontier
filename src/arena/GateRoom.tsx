@@ -10,7 +10,9 @@ import { lastDiary } from './diarytext';
 import { Sure } from './DrillPanel';
 import { GATES, LAST_FALLS, type GatePlan } from './gate';
 import { gainRun } from './gatekeep';
+import { giantWord, whyOf, whyText } from './gatewhy';
 import { GATE_FALLS, bestOf, choose, cleared, loadRun, planNow, plansOf, daySeed, saveRun, today, type GateBest, type GateRun } from './gates';
+import type { ArenaLog } from '../engine/types';
 import { HEROES, type HeroKey } from './heroes';
 import { Gain } from './Honors';
 import { MAPS } from './map';
@@ -22,7 +24,9 @@ import { LEVELS, bodyOf, type ArenaState } from './rules';
 import './gate.css';
 
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const long = (t: number) => { const m = Math.floor(t / 60); return `${m ? `${m}분 ` : ''}${Math.round(t % 60)}초`; };
+const long = (t: number) => { const n = Math.round(t), m = Math.floor(n / 60), s = n % 60; return [m ? `${m}분` : '', s || !m ? `${s}초` : ''].filter(Boolean).join(' '); };
+/** 진 관문의 까닭 */
+const lostWhy = (r: GateRun, x: GateRun['log'][number]): string => { const p = r.plans[x.n - 1]; return p ? whyText(p.kind, x.why, x.us, x.them) : ''; };
 export const dayWord = (day: string): string => { const [, m, d] = day.split('-').map(Number); return `${m}월 ${d}일`; };
 export const gateTitle = (r: GateRun): string => (r.day ? `${r.day === today() ? '오늘의 관문' : '지난 관문'}, ${dayWord(r.day)}` : '관문 돌파');
 
@@ -82,7 +86,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
               <Next r={r} p={r.plans[r.n]} n={n} small />
             </> : <>
               <h2>{last && !last.w ? `${n}관문에 다시 도전합니다` : `${n}관문`}</h2>
-              <p className="gt-lead">{last && !last.w ? `앞에서 ${long(last.t)} 만에 졌습니다. 가진 아이템과 골드는 관문에 들어가기 전으로 돌아갔습니다.` : r.log.length ? '준비가 되면 들어가세요.' : '관문을 깰 때마다 축복을 하나 고릅니다. 산 아이템과 남은 골드는 다음 관문으로 이어집니다.'}</p>
+              <p className="gt-lead">{last && !last.w ? `앞에서 ${long(last.t)} 만에 졌습니다. ${lostWhy(r, last)} 가진 아이템과 골드는 관문에 들어가기 전으로 돌아갔습니다.` : r.log.length ? '준비가 되면 들어가세요.' : '관문을 깰 때마다 축복을 하나 고릅니다. 산 아이템과 남은 골드는 다음 관문으로 이어집니다.'}</p>
               <Next r={r} p={planNow(r)} n={n} />
             </>}
           </div>
@@ -106,7 +110,7 @@ export function diaryOf(r: GateRun): string | null {
   return ends.some((e) => [g.t, g.t - 1].some((t) => l.head === `${where}, ${e}, ${clock(Math.max(0, t))}`)) ? l.text : null;
 }
 function End({ r }: { r: GateRun }) {
-  const win = r.stage === 'clear', n = cleared(r), [g] = useState(() => gainRun(r)), [note, setNote] = useState(''), [diary] = useState(() => diaryOf(r));
+  const win = r.stage === 'clear', n = cleared(r), last = r.log[r.log.length - 1], [g] = useState(() => gainRun(r)), [note, setNote] = useState(''), [diary] = useState(() => diaryOf(r));
   const was = bestOf(g.before, r.day), rec = n > was.n || win && (was.t === null || r.sum.t < was.t);
   useEffect(() => {
     if (r.auto) return; if (!r.logged) { setNote('전적을 저장하지 못했습니다.'); return; } setNote('전적을 저장했습니다.');
@@ -117,7 +121,7 @@ function End({ r }: { r: GateRun }) {
       <div className="gt-main gt-fin">
         <img src={bust(r.hero)} alt="" draggable={false} className={win ? '' : 'off'} />
         <h2 className={win ? 'win' : 'lose'}>{win ? '관문 다섯을 모두 깼습니다' : `${r.n}관문에서 멈췄습니다`}</h2>
-        <p className="gt-lead">{win ? `${josa(HEROES[r.hero].name, '이/가')} ${r.falls ? '한 번 지고도 끝까지 갔습니다.' : '한 번도 지지 않고 끝까지 갔습니다.'}` : `「${GATES[planNow(r).kind].goal}」에서 두 번째로 졌습니다.`}{rec && was.runs > 0 ? ' 가장 좋은 기록입니다.' : ''}</p>
+        <p className="gt-lead">{win ? `${josa(HEROES[r.hero].name, '이/가')} ${r.falls ? '한 번 지고도 끝까지 갔습니다.' : '한 번도 지지 않고 끝까지 갔습니다.'}` : `「${GATES[planNow(r).kind].goal}」에서 두 번째로 졌습니다. ${last ? lostWhy(r, last) : ''}`}{rec && was.runs > 0 ? ' 가장 좋은 기록입니다.' : ''}</p>
         <dl className="gt-sum"><div><dt>깬 관문</dt><dd>{n} / {r.plans.length}</dd></div><div><dt>걸린 시간</dt><dd>{clock(r.sum.t)}</dd></div><div><dt>처치 / 쓰러짐 / 도움</dt><dd>{r.sum.k} / {r.sum.d} / {r.sum.s}</dd></div><div><dt>{r.day ? '이날의 최고' : '최고 기록'}</dt><dd>{bestWord(bestOf(g.logs, r.day))}</dd></div></dl>
         {r.logged && <Gain before={g.before} log={g.log} />}
         <p className="gt-note" role="status">{note}</p>
@@ -156,8 +160,10 @@ export function GateAbout({ day }: { day: boolean }) {
   );
 }
 /** 기록 창의 관문 갈래 */
-export function GateLogs() {
-  const [logs] = useState(readArenaLogs), l = logs.filter((x) => x.r === 'gate' && x.q), b = bestOf(logs), d = bestOf(logs, today());
+/** 한 번에 보이는 도전 수 */
+const PAGE = 50;
+export function GateLogs({ logs }: { logs: ArenaLog[] }) {
+  const [n, more] = useState(PAGE), l = logs.filter((x) => x.r === 'gate' && x.q), b = bestOf(logs), d = bestOf(logs, today());
   if (!l.length) return <p>아직 치른 관문이 없습니다. 「판 고르기」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
   return (
     <div className="gt-logs">
@@ -165,7 +171,8 @@ export function GateLogs() {
       <h3>다 깬 영웅 {b.heroes.length}</h3>
       {b.heroes.length ? <ul className="gt-heroes">{b.heroes.map((k) => <li key={k}><img src={face(k)} alt="" /><span>{HEROES[k].name}</span></li>)}</ul> : <p>아직 없습니다.</p>}
       <h3>지난 도전</h3>
-      <table><thead><tr><th>영웅</th><th>난이도</th><th>깬 관문</th><th>시간</th><th>축복</th><th>날짜</th></tr></thead><tbody>{l.map((x) => <tr key={x.at + x.c}><td><div className="ar-who"><img src={face(x.c)} alt="" /><span>{HEROES[x.c as HeroKey]?.name ?? x.c}</span></div></td><td>{LEVELS[x.g ?? 'normal'].name}{x.q!.day && <small>오늘의 관문</small>}</td><td className={x.w ? 'win' : ''}>{x.w ? '다 깸' : `${x.q!.n} / 5`}</td><td>{clock(x.t)}</td><td className="gt-icons">{(x.q!.b ?? []).filter((b) => b in BOONS).map((b) => <span key={b} title={BOONS[b as BoonId].name}><SkillIcon id={BOONS[b as BoonId].icon} size={26} /></span>)}</td><td>{new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody></table>
+      <table><thead><tr><th>영웅</th><th>난이도</th><th>깬 관문</th><th>시간</th><th>축복</th><th>날짜</th></tr></thead><tbody>{l.slice(0, n).map((x) => <tr key={x.at + x.c}><td><div className="ar-who"><img src={face(x.c)} alt="" /><span>{HEROES[x.c as HeroKey]?.name ?? x.c}</span></div></td><td>{LEVELS[x.g ?? 'normal'].name}{x.q!.day && <small>오늘의 관문</small>}</td><td className={x.w ? 'win' : ''}>{x.w ? '다 깸' : `${x.q!.n} / 5`}</td><td>{clock(x.t)}</td><td className="gt-icons">{(x.q!.b ?? []).filter((b) => b in BOONS).map((b) => <span key={b} title={BOONS[b as BoonId].name}><SkillIcon id={BOONS[b as BoonId].icon} size={26} /></span>)}</td><td>{new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody></table>
+      {l.length > n && <button className="rc-more" onClick={() => { sfx.ui('select'); more(n + PAGE); }}>지난 도전 더 보기 ({l.length - n}번 남음)</button>}
     </div>
   );
 }
@@ -177,18 +184,20 @@ export function GateBar({ a, tap }: { a: ArenaState; /** 점수판을 여는 자
   const g = a.gate!, G = GATES[g.kind], left = Math.max(0, Math.ceil(g.limit - a.b.time)), us = Math.floor(g.us), them = Math.floor(g.them);
   const core = a.cores.player, chief = g.chief !== undefined ? a.heroes[g.chief] : null;
   const L = g.kind === 'hunt' || g.kind === 'giant' ? <>아군 <b>{us} / {g.need}</b></> : g.kind === 'siege' ? <>포탑 <b>{us} / {g.need}</b></> : g.kind === 'zone' ? <>아군 <b>{us} / {g.need}</b>초</> : g.kind === 'chief' ? <>적장 <b>{us} / {g.need}</b></> : g.kind === 'last' ? <>쓰러진 적 <b>{us} / {g.need}</b></> : <>본진 <b>{Math.ceil(core.hp / core.stats.maxHp * 100)}%</b></>;
-  const R = g.kind === 'hunt' || g.kind === 'giant' ? <><b>{them} / {g.need}</b> 적군</> : g.kind === 'zone' ? <><b>{them} / {g.need}</b>초 적군</> : g.kind === 'last' ? <>쓰러진 아군 <b>{them} / {LAST_FALLS}</b></> : chief ? <span className="gt-chief"><img src={face(chief.def.key)} alt="" />{chief.def.name}{bodyOf(a, chief) ? '' : ' 쓰러짐'}</span> : <small>{g.kind === 'siege' ? '시간이 다 되면 짐' : '무너지면 짐'}</small>;
+  const R = g.kind === 'hunt' || g.kind === 'giant' ? <><b>{them} / {g.need}</b> 적군</> : g.kind === 'zone' ? <><b>{them} / {g.need}</b>초 적군</> : g.kind === 'last' ? <>쓰러진 아군 <b>{them} / {LAST_FALLS}</b></> : chief ? <span className="gt-chief"><img src={face(chief.def.key)} alt="" />{chief.def.name}{bodyOf(a, chief) ? '' : ` ${Math.max(1, Math.ceil(chief.respawnAt - a.b.time))}초 뒤 나옴`}</span> : <small>{g.kind === 'siege' ? '시간이 다 되면 짐' : '무너지면 짐'}</small>;
   return (
     <div className="gt-bar">
       {tap}
       <p><b>{g.n}관문</b>{G.goal}</p>
       <div><span className="us">{L}</span><time className={left <= 15 ? 'last' : left <= 60 ? 'soon' : ''} aria-label={`남은 시간 ${left}초`}><small>남은 시간</small>{clock(left)}</time><span className="them">{R}</span></div>
+      {g.kind === 'giant' && <em>{giantWord(a)}</em>}
       {g.kind === 'zone' && <em className={g.held ?? ''}>{g.held === 'player' ? '우리 편이 차지하는 중' : g.held === 'enemy' ? '적이 차지하는 중' : g.held === 'both' ? '서로 다투는 중' : '자리가 비어 있음'}</em>}
     </div>
   );
 }
 /** 관문이 끝난 순간. 잠깐 보인 뒤 관문 사이 화면으로 넘어간다 */
-export function GateEnd({ win, n, late, onDone }: { win: boolean; n: number; late: boolean; onDone: () => void }) {
+export function GateEnd({ a, late, onDone }: { a: ArenaState; late: boolean; onDone: () => void }) {
+  const g = a.gate!, win = a.winner === 'player', why = whyText(g.kind, whyOf(a), Math.floor(g.us), Math.floor(g.them));
   useEffect(() => { if (late) onDone(); }, [late, onDone]);
-  return <div className={`gt-end ${win ? 'win' : 'lose'}`} role="status"><b>{n}관문 {win ? '돌파' : '실패'}</b></div>;
+  return <div className={`gt-end ${win ? 'win' : 'lose'}`} role="status"><div><b>{g.n}관문 {win ? '돌파' : '실패'}</b>{why && <p>{why}</p>}</div></div>;
 }

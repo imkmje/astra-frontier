@@ -104,7 +104,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   if (setup.gate) { openGate(a, setup.gate); a.diary = newDiary(a.heroes[0].gold); look(a); return a; }
   if (!a.drill) a.diary = newDiary(a.heroes[0].gold);
   look(a);
-  say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
+  say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `적 영웅을 먼저 ${R.kills}번 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
 }
 

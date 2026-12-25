@@ -51,6 +51,7 @@ import { sortWords } from './wordorder';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
+import { GfxSetting } from './GfxSetting';
 import { DiaryCopy } from './DiaryCopy';
 import { diaryText } from './diarytext';
 import { ReviewView } from './ReviewView';
@@ -141,6 +142,8 @@ const HERO_KEY = 'astra-arena.hero';
 const savedHero = (): HeroKey => { try { const v = localStorage.getItem(HERO_KEY); return HERO_KEYS.find((k) => k === v) ?? 'velo'; } catch { return 'velo'; } };
 const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.' };
 const goalOf = (map: MapId, rule: RuleKey): string => (RULES[rule].kills ? `적 영웅을 먼저 ${RULES[rule].kills}번 쓰러뜨리면 이깁니다. 본진을 무너뜨려도 이깁니다.` : GOAL[map]);
+/** 결투에서 처치를 먼저 채워 끝났으면 그 수, 아니면 0 */
+const goalMet = (a: ArenaState): number => { const n = RULES[a.rule].kills; return n && a.winner && killsOf(a, a.winner) >= n ? n : 0; };
 const WAY_KEY = 'astra-arena.way';
 const savedWay = (): Way => { try { const v = localStorage.getItem(WAY_KEY); return v === 'gate' || v === 'today' ? v : 'one'; } catch { return 'one'; } };
 const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return v === 'easy' || v === 'hard' ? v : 'normal'; } catch { return 'normal'; } };
@@ -261,7 +264,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
       <Show>{list && <Records onClose={() => { setList(false); setLogs(readArenaLogs()); }} />}</Show>
       <Show>{snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div className="ar-prefs" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
-          <h2>설정</h2><Volume />
+          <h2>설정</h2><GfxSetting /><Volume />
           <GradeSetting /><CutSwitch /><GuideSwitch played={all.n} />
           {pc && <AimSwitch on={aim} set={setAim} />}
           <SyncRow onDone={() => setLogs(readArenaLogs())} />
@@ -365,8 +368,8 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Dead h={a.heroes[0]} a={a} pc={pc} />
           <Show>{shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
           <Show>{menu && !a.winner && <Menu pc={pc} view={view} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
-          {a.gate && a.winner && view.endedFor >= 0 && <GateEnd win={a.winner === 'player'} n={a.gate.n} late={view.endedFor > 2.2} onDone={onGate} />}
-          {!a.gate && a.winner && view.endedFor >= 0 && <Finale win={a.winner === 'player'} />}
+          {a.gate && a.winner && view.endedFor >= 0 && <GateEnd a={a} late={view.endedFor > 2.2} onDone={onGate} />}
+          {!a.gate && a.winner && view.endedFor >= 0 && <Finale win={a.winner === 'player'} goal={goalMet(a)} />}
           {!a.gate && view.endedFor > 2.2 && <Result a={a} keeper={keep.current} onBook={() => { sfx.ui('open'); setBook(true); }} onAgain={onAgain} onLeave={onLeave} />}
           <Show>{book && <Records onClose={() => setBook(false)} />}</Show>
         </>
@@ -385,7 +388,7 @@ function Cover({ gate, map, rule, hero, team, practice, pc }: { gate?: GateRun; 
     <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}>
       <img src={bust(hero)} alt="" />
       <section>
-        <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : gate ? <>{gate.n}관문. {GATES[planNow(gate).kind].goal}<small>{GATES[planNow(gate).kind].note}</small></> : goalOf(map, rule)}</p>
+        <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : gate ? <>{gate.n}관문. {GATES[planNow(gate).kind].goal}<small>{GATES[planNow(gate).kind].note}</small></> : <>{goalOf(map, rule)}{rule !== 'std' && !RULES[rule].kills && <small>{RULES[rule].name}. {RULES[rule].note}.</small>}</>}</p>
         {team.length > 0 && <ul className="ar-sides">{side(false)}{side(true)}</ul>}
         <ol>{tips.map((t) => <li key={t}>{t}</li>)}</ol>
       </section>
@@ -789,7 +792,7 @@ function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper
   return (
     <div className="ar-modal"><div className="ar-result" role="dialog" aria-label="결과">
       <h2 className={win ? 'win' : 'lose'}>{win ? '승리' : '패배'}</h2>
-      <p>{RULES[a.rule].kills && killsOf(a, a.winner!) >= RULES[a.rule].kills ? `${win ? '우리 편' : '적'}이 먼저 ${RULES[a.rule].kills}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, 걸린 시간 <Count to={Math.floor(a.b.time)} say={clock} /></p>
+      <p>{goalMet(a) ? `${win ? '우리 편' : '적'}이 먼저 ${goalMet(a)}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, 걸린 시간 <Count to={Math.floor(a.b.time)} say={clock} /></p>
       {won && <Gain before={won.before} log={won.log} />}
       {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}

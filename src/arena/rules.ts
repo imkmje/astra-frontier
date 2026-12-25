@@ -792,7 +792,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   const team = a.heroes.filter((h) => h.side === src.side);
   if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
   if (kind === 'giant' && a.gate) gateGiant(a, src.side);
-  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${src.side === 'player' ? B.buff : B.buff.replace('우리 편', '적')}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold, WAY.beast);
     // 곁에서 거든 우리 편도 경험치를 조금 얻는다

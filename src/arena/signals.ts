@@ -13,7 +13,7 @@ export const SIGNALS: Record<SignalKind, { name: string; key: string; note: stri
   gather: { name: '모이자', key: 'Z', note: '동료가 내 곁으로 옵니다', word: '모이는 중', sec: 14 },
   push: { name: '밀자', key: 'X', note: '내가 있는 길로 와서 함께 밉니다', word: '미는 중', sec: 25 },
   back: { name: '물러나자', key: 'C', note: '싸움을 멈추고 우리 포탑 쪽으로 빠집니다', word: '물러나는 중', sec: 7 },
-  giant: { name: '거수 잡자', key: 'V', note: '대턱거수를 함께 사냥합니다', word: '거수 사냥', sec: 35 },
+  giant: { name: '거수 잡자', key: 'V', note: '대턱 거수를 함께 사냥합니다', word: '거수 사냥', sec: 35 },
 };
 export const SIGNAL_KEYS = Object.keys(SIGNALS) as SignalKind[];
 /** 신호를 다시 보내기까지 (초) */
@@ -29,7 +29,7 @@ export function signal(a: ArenaState, kind: SignalKind): boolean {
   if (a.winner || t - (a.order?.at ?? -99) < SIGNAL_CD) return false;
   const u = bodyOf(a, me), mates = a.heroes.filter((h) => h.side === me.side && h !== me && h.ai);
   if (!mates.length) return false;
-  if (kind === 'giant' && giantUp(a) < 0) { a.order = { kind, at: t, until: t, pos: { x: 0, y: 0 }, road: 0, who: [] }; say(a, '거수가 아직 나오지 않았습니다', null); return false; }
+  if (kind === 'giant' && giantUp(a) < 0) { a.order = { kind, at: t, until: t, pos: { x: 0, y: 0 }, road: 0, who: [] }; say(a, a.gate && a.gate.kind !== 'giant' ? '이 관문에는 대턱 거수가 나오지 않습니다' : '거수가 아직 나오지 않았습니다', null); return false; }
   if (!u && (kind === 'gather' || kind === 'push')) { say(a, '쓰러져 있을 때는 물러나자와 거수 신호만 보낼 수 있습니다', null); return false; }
   const able = mates.filter((h) => { const v = bodyOf(a, h); return v && (kind === 'back' || v.hp > v.stats.maxHp * FIT); });
   a.order = { kind, at: t, until: t + S.sec, pos: { ...(u?.pos ?? CAMPS[Math.max(0, giantUp(a))].pos) }, road: u ? roadOf(u.pos) : 0, who: able.map((h) => h.id) };

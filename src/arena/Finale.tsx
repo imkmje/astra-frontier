@@ -6,7 +6,7 @@ import './finale.css';
 /** 흩날리는 조각의 자리와 때 (늘 같은 모양) */
 const MOTES = Array.from({ length: 14 }, (_, i) => ({ x: (i * 37 + 11) % 100, d: (i * 0.37) % 2.6, s: 3 + (i * 5) % 6, t: 3.2 + (i % 5) * 0.55 }));
 
-export function Finale({ win }: { win: boolean }) {
+export function Finale({ win, goal = 0 }: { win: boolean; /** 결투에서 이만큼 먼저 쓰러뜨려 끝났다 */ goal?: number }) {
   const fallen = BASE_NAME[win ? 'enemy' : 'player'];
   return (
     <div className={`fin ${win ? 'win' : 'lose'}`}>
@@ -15,7 +15,7 @@ export function Finale({ win }: { win: boolean }) {
       <div className="fin-mid" role="status">
         <i className="fin-band" /><i className="fin-rays" />
         <b className="fin-word">{win ? '승리' : '패배'}</b>
-        <span className="fin-line">{josa(fallen, '이/가')} 무너졌습니다</span>
+        <span className="fin-line">{goal ? `${win ? '우리 편이' : '적이'} 먼저 ${goal}번 쓰러뜨렸습니다` : `${josa(fallen, '이/가')} 무너졌습니다`}</span>
       </div>
     </div>
   );

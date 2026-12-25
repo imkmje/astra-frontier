@@ -15,6 +15,7 @@ import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { itemById } from './items';
 import { MAPS, MAP_IDS, type MapId } from './map';
 import type { ArenaState, Level } from './rules';
+import { whyOf, type Why } from './gatewhy';
 
 export interface GateRun {
   id: string; seed: number; /** 오늘의 관문이면 그날 (2026-01-31) */ day?: string;
@@ -23,7 +24,7 @@ export interface GateRun {
   /** ready 관문 앞 · play 관문 안 · pick 축복 고르기 · over 두 번 졌다 · clear 다 깼다 */
   stage: 'ready' | 'play' | 'pick' | 'over' | 'clear';
   boons: BoonId[]; offer: BoonId[]; kit: Kit[];
-  /** 지난 관문들의 결과 */ log: Array<{ n: number; w: boolean; t: number; us: number; them: number }>;
+  /** 지난 관문들의 결과 */ log: Array<{ n: number; w: boolean; t: number; us: number; them: number; /** 진 까닭 */ why?: Why }>;
   sum: { t: number; k: number; d: number; s: number; l: number };
   /** 끝난 때와, 전적에 적었나 */ at?: string; logged?: boolean;
   /** 컴퓨터가 대신 둔 시험판: 전적에 적지 않는다 */ auto?: boolean;
@@ -82,9 +83,9 @@ export const enter = (r: GateRun): GateRun => ({ ...r, stage: 'play' });
 export const mineIs = (r: GateRun | null, a: ArenaState): r is GateRun => !!r && !!a.gate && r.stage === 'play' && a.gate.run === r.id && a.gate.n === r.n && a.gate.tries === r.falls;
 /** 관문이 끝났다. win 을 주지 않으면 포기한 것이다 */
 export function after(r: GateRun, a: ArenaState, now = new Date()): GateRun {
-  const g = a.gate!, h = a.heroes[0], w = a.winner === 'player', t = Math.round(a.b.time), l = h.level;
+  const g = a.gate!, h = a.heroes[0], w = a.winner === 'player', t = Math.round(a.b.time), l = h.level, why = whyOf(a);
   const sum = { t: r.sum.t + t, k: r.sum.k + h.kills, d: r.sum.d + h.deaths, s: r.sum.s + h.assists, l: Math.max(r.sum.l, l) };
-  const next: GateRun = { ...r, sum, log: [...r.log, { n: r.n, w, t, us: Math.floor(g.us), them: Math.floor(g.them) }], ...(h.ai ? { auto: true } : {}) };
+  const next: GateRun = { ...r, sum, log: [...r.log, { n: r.n, w, t, us: Math.floor(g.us), them: Math.floor(g.them), ...(why ? { why } : {}) }], ...(h.ai ? { auto: true } : {}) };
   if (!w) return next.falls + 1 >= GATE_FALLS ? { ...next, falls: next.falls + 1, stage: 'over', at: now.toISOString() } : { ...next, falls: next.falls + 1, stage: 'ready' };
   if (r.n >= GATE_COUNT) return { ...next, stage: 'clear', at: now.toISOString() };
   const left = r.plans.slice(r.n).map((p) => p.kind);
