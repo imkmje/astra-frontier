@@ -1,5 +1,5 @@
 /** 관문 돌파의 화면: 관문 사이(축복 고르기, 다음 관문 알림, 지닌 축복), 도전의 끝, 싸우는 동안의 위쪽 띠, 고르기 화면의 카드 */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { josa } from '../engine/josa';
 import { sfx } from '../audio/sfx';
 import { SkillIcon } from '../ui/SkillIcon';
@@ -12,7 +12,9 @@ import { GATE_FALLS, bestOf, choose, cleared, loadRun, planNow, plansOf, daySeed
 import { HEROES, type HeroKey } from './heroes';
 import { Gain } from './Honors';
 import { MAPS } from './map';
+import { Show } from './motion';
 import { readArenaLogs, syncArena } from './record';
+import { LogMark, Records } from './Records';
 import { Roads } from './Roads';
 import { LEVELS, bodyOf, type ArenaState } from './rules';
 import './gate.css';
@@ -57,6 +59,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
   const [r] = useState(loadRun), [pick, setPick] = useState<BoonId | null>(null);
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   useEffect(() => { if (!r) onLeave(); }, [r, onLeave]);
+  const [book, setBook] = useState(false);
   if (!r) return null;
   const over = r.stage === 'over' || r.stage === 'clear', chances = Math.max(0, GATE_FALLS - r.falls), last = r.log[r.log.length - 1], n = r.stage === 'pick' ? r.n + 1 : r.n;
   const go = () => { let next = r; if (r.stage === 'pick') { if (!pick) return; next = choose(r, pick); saveRun(next); } sfx.ui('confirm'); onFight(next); };
@@ -85,8 +88,9 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
         </div>
       )}
       <footer>{over
-        ? <><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
+        ? <><button className="ar-btn rc-btn" onClick={() => { sfx.ui('open'); setBook(true); }}><LogMark size={20} />전적</button><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
         : <><button className="ar-btn" onClick={() => { sfx.ui('back'); onLeave(); }}>나갔다가 나중에 이어하기</button><button className="ar-btn main" disabled={r.stage === 'pick' && !pick} onClick={go}>{r.stage === 'pick' ? (pick ? `이 축복을 받고 ${n}관문으로` : '축복을 먼저 고르세요') : `${n}관문 ${last && !last.w ? '다시 ' : ''}시작`}</button></>}</footer>
+      <Show>{book && <Records onClose={() => setBook(false)} />}</Show>
     </main>
   );
 }
@@ -159,13 +163,14 @@ export function GateLogs() {
 /* ───────────── 싸우는 동안 ───────────── */
 
 /** 위쪽 띠: 이길 조건, 채운 만큼, 남은 시간 */
-export function GateBar({ a }: { a: ArenaState }) {
+export function GateBar({ a, tap }: { a: ArenaState; /** 점수판을 여는 자리 */ tap?: ReactNode }) {
   const g = a.gate!, G = GATES[g.kind], left = Math.max(0, Math.ceil(g.limit - a.b.time)), us = Math.floor(g.us), them = Math.floor(g.them);
   const core = a.cores.player, chief = g.chief !== undefined ? a.heroes[g.chief] : null;
   const L = g.kind === 'hunt' || g.kind === 'giant' ? <>아군 <b>{us} / {g.need}</b></> : g.kind === 'siege' ? <>포탑 <b>{us} / {g.need}</b></> : g.kind === 'zone' ? <>아군 <b>{us} / {g.need}</b>초</> : g.kind === 'chief' ? <>적장 <b>{us} / {g.need}</b></> : g.kind === 'last' ? <>쓰러진 적 <b>{us} / {g.need}</b></> : <>본진 <b>{Math.ceil(core.hp / core.stats.maxHp * 100)}%</b></>;
   const R = g.kind === 'hunt' || g.kind === 'giant' ? <><b>{them} / {g.need}</b> 적군</> : g.kind === 'zone' ? <><b>{them} / {g.need}</b>초 적군</> : g.kind === 'last' ? <>쓰러진 아군 <b>{them} / {LAST_FALLS}</b></> : chief ? <span className="gt-chief"><img src={face(chief.def.key)} alt="" />{chief.def.name}{bodyOf(a, chief) ? '' : ' 쓰러짐'}</span> : <small>{g.kind === 'siege' ? '시간이 다 되면 짐' : '무너지면 짐'}</small>;
   return (
     <div className="gt-bar">
+      {tap}
       <p><b>{g.n}관문</b>{G.goal}</p>
       <div><span className="us">{L}</span><time className={left <= 15 ? 'last' : left <= 60 ? 'soon' : ''} aria-label={`남은 시간 ${left}초`}><small>남은 시간</small>{clock(left)}</time><span className="them">{R}</span></div>
       {g.kind === 'zone' && <em className={g.held ?? ''}>{g.held === 'player' ? '우리 편이 차지하는 중' : g.held === 'enemy' ? '적이 차지하는 중' : g.held === 'both' ? '서로 다투는 중' : '자리가 비어 있음'}</em>}

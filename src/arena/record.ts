@@ -2,13 +2,14 @@
 import { researchNodes } from '../data/roster';
 import type { ArenaLog, SaveData } from '../engine/types';
 import { ARENA_REVIEW_MAX, withArenaLogs } from '../store/arenaRecords';
-import { loadSyncConfig, saveSyncConfig, syncOnce } from '../store/cloudSync';
+import { SyncError, loadSyncConfig, saveSyncConfig, syncOnce } from '../store/cloudSync';
 import { keepDeviceChoices, mergeSaves, sameProgress } from '../store/mergeSave';
 import { saveCtx } from '../store/saveCtx';
 import { loadSave, reconcileSave, writeSave } from '../store/saveManager';
 import { ARENA_MISSION } from './map';
 import { packReview } from './review';
 import type { ArenaState } from './rules';
+import { noteSync } from './syncnote';
 
 export const readArenaLogs = (): ArenaLog[] => { const r = loadSave(saveCtx); return r.save.records.arena ?? []; };
 
@@ -40,7 +41,7 @@ async function syncNow(): Promise<'off' | 'ok' | 'error'> {
   if (!cfg) return 'off';
   try {
     const r = loadSave(saveCtx);
-    if (r.status === 'unavailable' || r.status === 'newerVersion' || r.status === 'corrupt') return 'error';
+    if (r.status === 'unavailable' || r.status === 'newerVersion' || r.status === 'corrupt') { noteSync('이 기기의 저장을 읽지 못했습니다.'); return 'error'; }
     const merge = (x: SaveData, y: SaveData) => reconcileSave(mergeSaves(x, y, researchNodes), saveCtx);
     const mine = (x: SaveData, y: SaveData) => (r.status === 'new' ? merge(x, y) : reconcileSave(keepDeviceChoices(merge(x, y), x), saveCtx));
     const out = await syncOnce(cfg, r.save, { maxLevel: saveCtx.maxLevel, merge: mine, same: sameProgress });
@@ -48,6 +49,7 @@ async function syncNow(): Promise<'off' | 'ok' | 'error'> {
     const cur = loadSave(saveCtx);
     writeSave(cur.status === 'new' ? out.save : mine(cur.save, out.save), { keepStamp: true });
     if (loadSyncConfig()?.token === cfg.token) saveSyncConfig(out.config); // 그 사이 연결을 끊었으면 되살리지 않는다
+    noteSync(null);
     return 'ok';
-  } catch (e) { console.warn('[아레나] 연동 실패', e); return 'error'; }
+  } catch (e) { console.warn('[아레나] 연동 실패', e); noteSync(e instanceof SyncError ? e.message : '알 수 없는 오류로 맞추지 못했습니다.'); return 'error'; }
 }

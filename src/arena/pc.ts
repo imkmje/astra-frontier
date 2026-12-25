@@ -1,6 +1,6 @@
 /**
  * 컴퓨터(키보드·마우스) 조작. 규칙은 건드리지 않고 화면(ArenaView)의 조이스틱·조준·공격 자리에 값을 넣는다.
- * 오른쪽 클릭 그 자리로 가기(적이면 다가가 치기)·화살표 걷기 / 왼쪽 클릭·스페이스 공격 / Q W E R 또는 1~4 스킬 / B 귀환 / P 상점 / Esc 메뉴
+ * 오른쪽 클릭 그 자리로 가기(적이면 다가가 치기)·화살표 걷기 / 왼쪽 클릭·스페이스 공격 / Q W E R 또는 1~4 스킬 / B 귀환 / P 상점 / Tab 점수판 / Esc 메뉴
  */
 import { useEffect, useState } from 'react';
 import type { ArenaView } from './view';
@@ -10,7 +10,7 @@ export const SKILL_KEYS = ['Q', 'W', 'E', 'R'];
 const SLOT: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
 const WALK: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /** 안내에 쓰는 글쇠 목록 */
-export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['우리 편 신호', 'Z 모이자, X 밀자, C 물러나자, V 거수 잡자'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
+export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['우리 편 신호', 'Z 모이자, X 밀자, C 물러나자, V 거수 잡자'], ['상점', 'P'], ['점수판', 'Tab 누르고 있기'], ['잠시 멈춤', 'Esc']];
 
 /** 눌린 걷기 글쇠 → 방향 (길이 1). 마주 보는 두 글쇠는 서로 지운다 */
 /** 스킬을 마우스로 겨눌지: 끄면(기본) Q·W·E·R 이 언제나 알아서 적 영웅부터 노린다 */
@@ -34,9 +34,9 @@ export function usePc(): boolean {
   return pc;
 }
 
-export interface PcActs { shop: () => void; shopOpen: boolean; pause: (on: boolean) => void; menu: boolean; home: () => void }
+export interface PcActs { shop: () => void; shopOpen: boolean; pause: (on: boolean) => void; menu: boolean; home: () => void; /** 점수판 보이기 */ board: (on: boolean) => void }
 export function usePcPlay(view: ArenaView | null, o: PcActs): void {
-  const { shop, shopOpen, pause, menu, home } = o;
+  const { shop, shopOpen, pause, menu, home, board } = o;
   useEffect(() => {
     if (!view) return;
     const down = new Set<string>(); let held = '', right = false, heldAt = 0, swept = 0, hit = false;
@@ -48,6 +48,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Escape') { if (e.repeat || view.a.winner) return; e.preventDefault(); if (held) drop(); else if (shopOpen) shop(); else pause(!menu); return; }
       if (menu || view.a.winner) return;
+      if (e.code === 'Tab' && !shopOpen) { e.preventDefault(); if (!e.repeat) board(true); return; }
       if (WALK[e.code] || e.code in SLOT || e.code === 'Space') e.preventDefault();
       if (e.repeat) return;
       if (WALK[e.code]) { down.add(e.code); walk(); return; }
@@ -61,6 +62,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (view.aimAt(n)) { held = e.code; heldAt = performance.now(); swept = 0; }
     };
     const off = (e: KeyboardEvent) => {
+      if (e.code === 'Tab') { board(false); return; }
       if (e.code === 'Space') { hit = false; view.pressAttack(false); return; }
       // 짧게 톡 누르면 알아서(영웅부터) 노리고, 누른 채 마우스로 겨누면 그 자리로 쏜다
       if (held && e.code === held) { const tap = performance.now() - heldAt < TAP && swept < 12; held = ''; if (tap) { view.aim = null; view.quickCast(SLOT[e.code]); } else view.release(); return; }
@@ -78,7 +80,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
     const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.button === 2) right = false; if (e.button === 0) { hit = false; view.pressAttack(false); } };
     // 손으로 만지면 마우스 자리는 잊는다
     const touch = (e: PointerEvent) => { if (e.pointerType !== 'mouse') { view.mouse = null; view.walkTo = null; view.prey = null; } };
-    const blur = () => { down.clear(); right = false; hit = false; if (held) drop(); view.stick = { x: 0, y: 0 }; view.pressAttack(false); };
+    const blur = () => { board(false); down.clear(); right = false; hit = false; if (held) drop(); view.stick = { x: 0, y: 0 }; view.pressAttack(false); };
     // 상점이나 멈춤 창을 여닫을 때는 글쇠와 마우스로 하던 것만 놓는다. 손가락으로 걷거나 치던 것은 손을 뗄 때까지 이어진다
     const letGo = () => { if (down.size) { down.clear(); view.stick = { x: 0, y: 0 }; } right = false; if (held) drop(); if (hit) { hit = false; view.pressAttack(false); } };
     window.addEventListener('keydown', on); window.addEventListener('keyup', off); window.addEventListener('blur', blur);
@@ -88,5 +90,5 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       window.removeEventListener('keydown', on); window.removeEventListener('keyup', off); window.removeEventListener('blur', blur);
       window.removeEventListener('pointerdown', press); window.removeEventListener('pointerdown', touch); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
     };
-  }, [view, menu, shopOpen, shop, pause, home]);
+  }, [view, menu, shopOpen, shop, pause, home, board]);
 }

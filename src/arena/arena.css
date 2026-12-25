@@ -45,10 +45,10 @@
 .ar-card.on::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--hero); border-radius: 6px; pointer-events: none; }
 .ar-info, .ar-cards { position: relative; z-index: 1; }
 .ar-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
-/* 설명만 안에서 넘겨 본다. 난이도·전적·시작 단추는 늘 아래 제자리에 있다 */
+/* 설명만 안에서 넘겨 본다. 난이도·시작 단추는 늘 아래 제자리에 있다 */
 .ar-info-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0 -6px; padding: 0 6px 22px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 .ar-info-scroll > p { margin: 0; font-size: 16px; line-height: 1.55; }
-.ar-info > .ar-level, .ar-info > .ar-log, .ar-info > .ar-go { flex: none; }
+.ar-info > .ar-level, .ar-info > .ar-go { flex: none; }
 .ar-info ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .ar-pick .ar-info li > div { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: start; width: 100%; padding: 6px; margin: -6px; border-radius: 6px; text-align: left; }
 .ar-info li img { width: 52px !important; height: 52px !important; border-radius: 6px !important; }
@@ -144,7 +144,6 @@
 .ar-mastery em { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(235, 229, 213, 0.14); overflow: hidden; } .ar-mastery em i { display: block; height: 100%; background: var(--tier); }
 .ar-podium .ar-mastery { margin-top: 8px; width: 156px; } .ar-podium .ar-mastery > span { grid-template-columns: 1fr; } .ar-podium .ar-mastery small { display: none; }
 .ar-honors td small { margin-left: 8px; color: var(--ink-dim); }
-.ar-log { white-space: nowrap; } .ar-log small { margin-left: 12px; font-size: 13px; color: var(--ink-dim); }
 .ar-honors { width: min(860px, calc(100vw - 48px)); } .ar-tabs { display: flex; gap: 8px; } .ar-tabs button { min-height: 48px; padding: 0 18px; border-radius: 6px; background: rgba(235, 229, 213, 0.08); font-size: 16px; font-weight: 600; color: var(--ink-mid); } .ar-tabs button.on { background: var(--ink); color: var(--bg); }
 .ar-honors .ar-scroll { height: min(560px, calc(100vh - 230px)); }
 .ar-honors .ar-scroll > p { font-size: 15px; line-height: 1.5; margin-bottom: 12px; }
@@ -176,12 +175,12 @@
 .ar-kda { flex: none; display: flex; align-items: baseline; gap: 3px; color: var(--ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; } .ar-kda small { margin-left: 5px; font-size: 13px; font-weight: 500; color: var(--ink-mid); } .ar-kda small:first-child { margin-left: 0; }
 .ar-bars { width: 304px; flex: none; display: grid; gap: 4px; }
 .ar-bars .hp { position: relative; height: 18px; background: #0b0d0f; border-radius: 3px; overflow: hidden; }
-.ar-bars .hp s { position: absolute; inset: 0 auto 0 0; background: #ffd9a0; transition: width 0.4s ease-in 0.35s; }
+.ar-bars .hp s { position: absolute; inset: 0; background: #ffd9a0; transform-origin: 0 50%; transition: transform 0.35s ease-in 0.35s; }
 .ar-bars .hp.hit { box-shadow: 0 0 0 2px #fff; } .ar-bars .hp.hit i { filter: brightness(1.25); }
-.ar-bars .hp i { position: relative; display: block; height: 100%; background: #4fa75d; transition: width 0.12s linear; }
+.ar-bars .hp i { position: relative; display: block; height: 100%; background: #4fa75d; transform-origin: 0 50%; transition: transform 0.12s linear; }
 .ar-bars .hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ar-bars .xp { height: 5px; background: #0b0d0f; border-radius: 3px; overflow: hidden; }
-.ar-bars .xp i { display: block; height: 100%; background: var(--ether); }
+.ar-bars .xp i { display: block; height: 100%; background: var(--ether); transform-origin: 0 50%; }
 .ar-bag { display: flex; gap: 3px; }
 .ar-bag > span { width: 30px; height: 30px; border-radius: 3px; background: rgba(235, 229, 213, 0.09); overflow: hidden; }
 .ar-bag img { width: 100% !important; height: 100% !important; display: block; border-radius: 3px !important; }
@@ -268,12 +267,8 @@
   .ar-info-scroll > p { font-size: 14px; }
   .ar-info ul { gap: 8px; }
   .ar-info li span, .ar-info .ar-class > span { font-size: 13px; } .ar-info .ar-class small { display: none; }
-  .ar-pick .ar-log { min-height: 44px; }
-  .ar-pick .ar-log:disabled { display: none; }
 }
 
-.ar-pick .ar-log { min-height: 48px; border-radius: 6px; background: var(--panel); font-size: 15px; text-align: left; padding: 0 16px; font-variant-numeric: tabular-nums; }
-.ar-pick .ar-log:disabled { background: none; padding: 0; color: var(--ink-dim); }
 .ar-scroll { max-height: 56vh; overflow-y: auto; touch-action: pan-y; }
 .ar-scroll thead th { position: sticky; top: 0; background: var(--panel); }
 .ar-result td.win { color: var(--good); } .ar-result td.lose { color: var(--threat); }
@@ -353,8 +348,8 @@
 .ar-match .ar-drill .ar-drill-again { margin-top: 4px; font-size: 14px; background: rgba(255, 255, 255, 0.1); border-radius: 6px; }
 
 /* 눌림 모양: 누르는 동안 살짝 줄고 밝아진다 */
-.ar-btn, .ar-act button, .ar-menu, .ar-card, .ar-tile, .ar-drill button, .ar-kinds button, .ar-level button, .ar-start, .ar-train, .ar-log, .ar-ver, .ar-sight button, .ar-bag.big button, .ar-atk { transition: transform 0.08s ease-out, filter 0.08s ease-out; }
-.ar-btn:active:not(:disabled), .ar-act button:active:not(:disabled), .ar-match .ar-menu:active, .ar-pick .ar-card:active, .ar-match .ar-tile:active, .ar-match .ar-drill button:active:not(:disabled), .ar-pick .ar-kinds button:active, .ar-pick .ar-level button:active, .ar-pick .ar-start:active, .ar-pick .ar-train:active, .ar-pick .ar-log:active:not(:disabled), .ar-match .ar-sight button:active, .ar-match .ar-bag.big button:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.3); }
+.ar-btn, .ar-act button, .ar-menu, .ar-card, .ar-tile, .ar-drill button, .ar-kinds button, .ar-level button, .ar-start, .ar-train, .ar-ver, .ar-sight button, .ar-bag.big button, .ar-atk { transition: transform 0.08s ease-out, filter 0.08s ease-out; }
+.ar-btn:active:not(:disabled), .ar-act button:active:not(:disabled), .ar-match .ar-menu:active, .ar-pick .ar-card:active, .ar-match .ar-tile:active, .ar-match .ar-drill button:active:not(:disabled), .ar-pick .ar-kinds button:active, .ar-pick .ar-level button:active, .ar-pick .ar-start:active, .ar-pick .ar-train:active, .ar-match .ar-sight button:active, .ar-match .ar-bag.big button:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.3); }
 .ar-pick .ar-ver:active { color: var(--ink); }
 .ar-pad .ar-atk:active { transform: scale(0.95); }
 @media (prefers-reduced-motion: reduce) { .ar-btn:active, .ar-act button:active, .ar-card:active, .ar-tile:active, .ar-pad .ar-atk:active { transform: none !important; } }
