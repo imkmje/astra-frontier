@@ -96,6 +96,7 @@ describe('내 영웅에게 하는 말', () => {
     const d = calm(); d.tape!.casts[1] = 1; expect(tape.tipsOf(d, d.tape!)).toEqual([{ k: TIP.skill, n: 1, of: 20, i: 1 }]);
     const e = calm(); e.heroes[0].kills = 5; e.heroes[1].kills = 4; e.heroes[0].assists = 3; expect(tape.tipsOf(e, e.tape!)).toEqual([{ k: TIP.team, n: 8, of: 9, i: 0 }]);
     const f = calm(); f.tape!.falls = []; expect(kinds(f)).toEqual([TIP.alive]);
+    const g = calm(); g.diary!.lost = 40; g.heroes[0].cs = 30; expect(kinds(g)).toEqual([]); g.heroes[0].cs = 20; expect(tape.tipsOf(g, g.tape!)).toEqual([{ k: TIP.last, n: 40, of: 60, i: 0 }]); expect(unpackReview(packReview({ ...base, tips: tape.tipsOf(g, g.tape!) }))!.tips[0].k).toBe(TIP.last); expect(advise(tape.tipsOf(g, g.tape!)[0], base).text).toContain('60명 가운데 40명');
   });
 });
 

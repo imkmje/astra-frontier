@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.6.5', date: '2026-12-26', title: '막타 돌아보기',
+    changes: [
+      { category: '신규', text: '「돌아보기」가 막타를 짚어 줍니다. 곁에서 쓰러진 적 병사의 열에 여섯 넘게 막타를 놓쳤으면, 몇 명 가운데 몇 명을 놓쳤는지와 골드가 얼마나 덜 들어오는지 알려 줍니다.' },
+      { category: '변경', text: '관문 전적의 축복 그림을 누르면 그 축복의 이름과 풀이가 나옵니다. 전에는 마우스를 올려야만 이름이 보였습니다.' },
+    ],
+  },
+  {
     version: '1.6.4', date: '2026-12-26', title: '같은 얼굴은 한쪽에만',
     changes: [
       { category: '변경', text: '적이 내 영웅과 같은 영웅을 뽑지 않습니다. 한 판, 연습 판, 관문 돌파 모두 그렇습니다. 같은 얼굴이 양쪽에 서서 헷갈리던 일이 없어집니다.' },

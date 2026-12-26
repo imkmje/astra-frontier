@@ -165,6 +165,8 @@ export function GateAbout({ day }: { day: boolean }) {
 const PAGE = 50;
 export function GateLogs({ logs }: { logs: ArenaLog[] }) {
   const [n, more] = useState(PAGE), l = logs.filter((x) => x.r === 'gate' && x.q), b = bestOf(logs), d = bestOf(logs, today());
+  // 축복 그림을 누르면 그 이름과 풀이를 표 위에 적는다 (손가락으로는 마우스처럼 올려 볼 수 없다)
+  const [told, tell] = useState<BoonId | null>(null);
   if (!l.length) return <p>아직 치른 관문이 없습니다. 「판 고르기」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
   return (
     <div className="gt-logs">
@@ -172,7 +174,8 @@ export function GateLogs({ logs }: { logs: ArenaLog[] }) {
       <h3>다 깬 영웅 {b.heroes.length}</h3>
       {b.heroes.length ? <ul className="gt-heroes">{b.heroes.map((k) => <li key={k}><img src={face(k)} alt="" /><span>{HEROES[k].name}</span></li>)}</ul> : <p>아직 없습니다.</p>}
       <h3>지난 도전</h3>
-      <table><thead><tr><th>영웅</th><th>난이도</th><th>깬 관문</th><th>시간</th><th>축복</th><th>날짜</th></tr></thead><tbody>{l.slice(0, n).map((x) => <tr key={x.at + x.c}><td><div className="ar-who"><img src={face(x.c)} alt="" /><span>{HEROES[x.c as HeroKey]?.name ?? x.c}</span></div></td><td>{LEVELS[x.g ?? 'normal'].name}{x.q!.day && <small>오늘의 관문</small>}</td><td className={x.w ? 'win' : ''}>{x.w ? '다 깸' : `${x.q!.n} / 5`}</td><td>{clock(x.t)}</td><td className="gt-icons">{(x.q!.b ?? []).filter((b) => b in BOONS).map((b) => <span key={b} title={BOONS[b as BoonId].name}><SkillIcon id={BOONS[b as BoonId].icon} size={26} /></span>)}</td><td>{new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody></table>
+      <p className="gt-told">{told ? <><b>{BOONS[told].name}</b> {BOONS[told].desc}</> : '축복 그림을 누르면 무엇인지 나옵니다.'}</p>
+      <table><thead><tr><th>영웅</th><th>난이도</th><th>깬 관문</th><th>시간</th><th>축복</th><th>날짜</th></tr></thead><tbody>{l.slice(0, n).map((x) => <tr key={x.at + x.c}><td><div className="ar-who"><img src={face(x.c)} alt="" /><span>{HEROES[x.c as HeroKey]?.name ?? x.c}</span></div></td><td>{LEVELS[x.g ?? 'normal'].name}{x.q!.day && <small>오늘의 관문</small>}</td><td className={x.w ? 'win' : ''}>{x.w ? '다 깸' : `${x.q!.n} / 5`}</td><td>{clock(x.t)}</td><td className="gt-icons">{(x.q!.b ?? []).filter((b) => b in BOONS).map((b) => <button key={b} title={BOONS[b as BoonId].name} aria-label={BOONS[b as BoonId].name} aria-pressed={told === b} onClick={() => { sfx.ui('select'); tell(told === b ? null : b as BoonId); }}><SkillIcon id={BOONS[b as BoonId].icon} size={26} /></button>)}</td><td>{new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody></table>
       {l.length > n && <button className="rc-more" onClick={() => { sfx.ui('select'); more(n + PAGE); }}>지난 도전 더 보기 ({l.length - n}번 남음)</button>}
     </div>
   );

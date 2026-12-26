@@ -24,7 +24,7 @@ export interface Beat { t: number; to: number; gold: number; was: number; lead: 
 /** 그래프 위의 표시. k 가 kill 이면 여럿이 쓰러진 싸움 */
 export interface Mark { t: number; k: number; s: Who }
 export interface Tip { k: number; n: number; of: number; i: number }
-export const TIP = { tower: 0, alone: 1, gold: 2, skill: 3, team: 4, alive: 5 } as const;
+export const TIP = { tower: 0, alone: 1, gold: 2, skill: 3, team: 4, alive: 5, last: 6 } as const;
 /** 이긴 편에서 본 골드: 줄곧 앞섬 · at 부터 앞섬 · 뒤지다 at 에 뒤집음 · 뒤진 채 이김 · 비슷함 */
 export const TREND = { always: 0, since: 1, comeback: 2, behind: 3, even: 4 } as const;
 export interface Review {
@@ -61,7 +61,7 @@ export function unpackReview(v: string | undefined): Review | null {
       heroes, t: t > 0 ? t : bad(), win: win === 1, line: nums(q[3], 2, 60).map((n) => n * 10),
       marks: list(q[4], 60).map((m) => { const [at, k, s] = nums(m, 3); return { t: at, k: pick(k, 5), s: who(s) }; }),
       beats: list(q[5], 6).map((b) => { const l = list(b, 6), [at, to, gold, was, lead] = nums(l.slice(0, 5), 5); return { t: at, to, gold: gold * 10, was: was * 10, lead: who(lead), deeds: list(l[5], 12).map((d) => { const [k, s, n, x = 0, y = 0, z = 0, loose = 0] = nums(d, 3, 7); return { k: pick(k, 5), s: who(s), n, x: pick(x, 5), y: pick(y, 5), z, loose }; }) }; }),
-      tips: list(q[6], 4).map((p) => { const [k, n, of, i] = nums(p, 4); return { k: pick(k, 5), n, of, i: pick(i, 3) }; }),
+      tips: list(q[6], 4).map((p) => { const [k, n, of, i] = nums(p, 4); return { k: pick(k, 6), n, of, i: pick(i, 3) }; }),
       trend: (([k, at, gold]) => ({ k: pick(k, 4), at, gold: gold * 10 }))(nums(q[7], 3)), towers: nums(q[8], 2) as [number, number], giants: nums(q[9], 2) as [number, number],
     };
   } catch { return null; }
@@ -166,6 +166,7 @@ export function advise(t: Tip, r: Review): { good: boolean; text: string } {
     case TIP.alone: return { good: false, text: `쓰러진 ${part}은 곁에 우리 편 영웅 없이 적 영웅 둘 이상에게 맞던 때였습니다. 작은 지도에서 우리 편 자리를 보고 함께 움직이면 버티기 쉽습니다.` };
     case TIP.gold: return { good: false, text: `판이 끝났을 때 골드 ${num(ten(t.n) * 10)}이 남아 있었습니다. 마지막으로 아이템을 산 지 ${josa(spell(t.of), '이/가')} 지난 때였습니다. 귀환하거나 쓰러져 기다리는 동안 상점을 열 수 있습니다.` };
     case TIP.skill: return { good: false, text: `「${sk.name}」${josa(sk.name, '을/를').slice(sk.name.length)} ${t.n ? `${times(t.n)} 썼습니다` : '한 번도 쓰지 않았습니다'}. 대기 시간으로 셈하면 ${t.of}번쯤 쓸 수 있었습니다.` };
+    case TIP.last: return { good: false, text: `곁에서 쓰러진 적 병사 ${t.of}명 가운데 ${t.n}명은 내가 막타를 넣지 못했습니다. 막타를 넣으면 골드를 다 받지만, 곁에 있기만 하면 35%만 받습니다. 체력 칸에 금빛 테가 뜬 병사는 평타 한 대면 쓰러집니다.` };
     case TIP.team: return { good: true, text: t.n >= t.of ? `우리 편이 적 영웅을 쓰러뜨린 ${few(t.of)}을 모두 함께했습니다.` : `우리 편이 적 영웅을 쓰러뜨린 ${part}을 함께했습니다.` };
     default: return { good: true, text: '한 번도 쓰러지지 않고 판을 마쳤습니다.' };
   }

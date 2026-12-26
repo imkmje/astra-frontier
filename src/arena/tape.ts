@@ -146,6 +146,9 @@ export function tipsOf(a: ArenaState, T: Tape): Tip[] {
   if (alone >= 2 && alone * 2 >= n) tips.push({ k: TIP.alone, n: alone, of: n, i: 0 });
   const idle = Math.round(a.b.time - T.boughtAt);
   if (h.gold >= 1200 && idle >= 150 && buyNext(a, h)) tips.push({ k: TIP.gold, n: Math.floor(h.gold), of: idle, i: 0 });
+  // 막타: 곁에서 쓰러진 병사의 열에 여섯 넘게 놓쳤을 때
+  const lost = a.diary?.lost ?? 0, near = lost + h.cs;
+  if (lost >= 25 && lost >= near * 0.6) tips.push({ k: TIP.last, n: lost, of: near, i: 0 });
   // 켜고 끄는 스킬(대기 1초)은 많이 쓰는 것이 좋은 것이 아니므로 뺀다
   const low = [0, 1, 2, 3].filter((i) => h.def.skills[i].cd >= 4 && T.could[i] >= (i === 3 ? 3 : 10) && T.casts[i] <= T.could[i] * 0.12).sort((p, q) => T.casts[p] / T.could[p] - T.casts[q] / T.could[q])[0];
   if (low !== undefined) tips.push({ k: TIP.skill, n: T.casts[low], of: Math.floor(T.could[low]), i: low });
