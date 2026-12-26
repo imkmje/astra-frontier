@@ -682,7 +682,7 @@ function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
 function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: ArenaView }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
   useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
-  const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 6000); return () => clearTimeout(id); }, [pointing, view]);
+  const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 10000); return () => clearTimeout(id); }, [pointing, view]);
   useEffect(() => () => { view.pointing = false; }, [view]);
   const send = (e: PE<HTMLDivElement>) => {
     view.pointing = false; if (e.button === 2) return;
