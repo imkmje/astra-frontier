@@ -9,14 +9,15 @@ import { CREEPING, creeping, damOf, nestStep, tauntOf } from './hatch';
 import { covering, lordOf, rising, rummage } from './relic';
 import { whirling } from './rove';
 import { createBattle, STEP } from '../engine/simulation';
-import { updateParticles } from '../engine/fx';
+import { emit, sound, updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { autoUpgrade } from './grade';
 import { cue } from './audio';
+import { CRAWL, crawlPos, crawling } from './gatecrawl';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
+import { HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
 import { pickTarget, think, shun } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
@@ -158,7 +159,7 @@ function separate(a: ArenaState): void {
     const { x, y } = u.pos;
     if (!shut(x + dx, y + dy) || shut(x, y)) { u.pos.x = x + dx; u.pos.y = y + dy; } else if (!shut(x + dx, y)) u.pos.x = x + dx; else if (!shut(x, y + dy)) u.pos.y = y + dy;
   };
-  const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk'; }); // 식물·기관차·허물은 밀리지도 막지도 않는다
+  const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk' && !crawling(a, a.info.get(u.uid)!); }); // 식물·기관차·허물은 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
     if (dd >= r * r) continue;
@@ -224,22 +225,32 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
 }
 
 /** 괴수가 나올 때가 되면 자리에 세운다 */
-function camps(a: ArenaState): void {
+function camps(a: ArenaState, dt: number): void {
   a.camps.forEach((c, n) => {
+    const { kind, pos } = CAMPS[n], warn = c.at - CRAWL.warn;
+    if (kind === 'giant' && c.left <= 0 && a.b.time >= warn && a.b.time - dt < warn) { say(a, '옛 별문이 깨어납니다', null); sound(a.b, 'thrust', RUIN_GATE); }
     if (c.left > 0 || a.b.time < c.at) return;
-    const { kind, pos } = CAMPS[n], B = BEASTS[kind], min = a.b.time / 60;
+    const B = BEASTS[kind], min = a.b.time / 60;
     c.left = B.n; const tough = a.gate && kind === 'giant' ? GIANT.hp : 1;
     for (let k = 0; k < B.n; k++) {
       const u = addUnit(a, B.def, 'enemy', 'enemyAI', { x: pos.x + (k - (B.n - 1) / 2) * 56, y: pos.y }, { kind: 'beast', hero: null, armor: B.armor, xp: B.xp, gold: B.gold, splash: 0, camp: n, rage: null },
         { hp: (B.hp + B.hpMin * min) * tough, atk: B.atk * (1 + 0.05 * min), cd: B.cd, range: B.range, speed: 110, body: B.body });
       u.facing = u.turretAngle = Math.PI / 2;
     }
-    if (kind === 'giant') { say(a, `${B.name}가 나타났습니다`, null); cue(a, 'giant'); }
+    if (kind === 'giant') {
+      const u = a.b.units[a.b.units.length - 1]; a.info.get(u.uid)!.crawl = a.b.time; u.pos = crawlPos(pos, 0);
+      say(a, `${B.name}가 별문에서 기어 나옵니다`, null); cue(a, 'giant'); emit(a.b, 'ring', RUIN_GATE, '#ff7ac0', { life: 1, size: 220 }); emit(a.b, 'ember', RUIN_GATE, '#ff7ac0', { count: 26, speed: 150, life: 1.2, size: 3.4 });
+    }
   });
 }
 /** 괴수: 맞기 전에는 가만있고, 자리에서 멀어지면 돌아가 회복한다 */
 function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   u.vel.x = u.vel.y = 0;
+  if (crawling(a, i)) {
+    const sec = a.b.time - i.crawl!; u.pos = crawlPos(CAMPS[i.camp!].pos, sec); u.facing = u.turretAngle = Math.PI / 2;
+    if (Math.floor(sec / 0.55) !== Math.floor((sec - dt) / 0.55)) { emit(a.b, 'debris', { x: u.pos.x, y: u.pos.y + 20 }, '#a8835a', { count: 7, speed: 130, life: 0.6, size: 3 }); a.b.shake = Math.max(a.b.shake, 0.08); }
+    return;
+  }
   if (stunned(a, u) || a.winner) return;
   const home = CAMPS[i.camp!].pos, off = dist(u.pos, home), sp = speedOf(a, u);
   let t = unitOf(a, i.rage ?? null);
@@ -347,7 +358,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   updateParticles(b, dt);
   if (!a.winner) {
     if (b.time >= a.visAt) look(a);
-    camps(a);
+    camps(a, dt);
     if (b.time >= a.nextWave && (!a.drill || a.drill.waves)) { spawnWave(a); a.nextWave += a.gate ? waveGap(a, WAVE_EVERY) : WAVE_EVERY; }
     drillStep(a);
     if (a.gate) { gateStep(a, dt); boonBlasts(a, dt); }

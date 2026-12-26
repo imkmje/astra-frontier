@@ -33,6 +33,7 @@ import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrb
 import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove, type HeroRove, type Rove } from './rove';
 import { boonCast, boonEnds, boonHit, boonKill, boonMul, boonSave, boonStrike, boonTend, boonThorns } from './boons';
 import { GIANT, gateGiant, type GateSt } from './gate';
+import { crawling } from './gatecrawl';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
@@ -99,6 +100,7 @@ export interface UnitInfo {
   taunt?: { by: number; until: number }; scan?: { at: number; until: number; side: Side }; acidUntil?: number; nest?: Nest; pup?: { kind: 'brood' | 'matron'; nest: number };
   /** 에반의 잠식(쌓인 겹 · 마지막으로 맞은 때 · 쌓은 영웅 · 늘어난 때) · 에코의 망령과 그리트의 거인 (relic.ts) */
   blight?: { n: number; at: number; by: number; grew: number; spent?: true }; raised?: { kind: 'ghost' | 'giant'; at: number };
+  /** 별문에서 기어 나오는 거수: 나오기 시작한 때 (gatecrawl.ts) */ crawl?: number;
   /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
   thrall?: { until: number; hero: number };
   /** 괴수: 허물에 이미 한 번 속았다 */
@@ -359,6 +361,7 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
   if (inSky(a, u) || away(a, u)) return true;
   const i = a.info.get(u.uid);
   if (!i) return false;
+  if (crawling(a, i)) return true; // 별문에서 다 나올 때까지
   if (i.kind === 'core') return towersOf(a, u.side).some((t) => a.info.get(t.uid)!.road === undefined); // 본진 포탑이 무너지면 열린다. 다른 길에 남은 포탑은 상관없다
   if (i.kind === 'tower') {
     const ts = towersOf(a, u.side).map((t) => a.info.get(t.uid)!);

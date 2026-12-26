@@ -181,7 +181,7 @@ const GLACIA: ArenaMap = {
   camps: [
     { kind: 'shell', pos: { x: 1470, y: 660 }, side: 'player' }, { kind: 'acid', pos: { x: 1470, y: 1340 }, side: 'player' },
     { kind: 'shell', pos: { x: flip(1470), y: 660 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1470), y: 1340 }, side: 'enemy' },
-    { kind: 'giant', pos: { x: MAP_W / 2, y: 1330 }, side: null },
+    { kind: 'giant', pos: { x: MAP_W / 2, y: 748 }, side: null },
   ],
   mission: mission('arena_glaciaDelta', '글라시아 델타', '얼어붙은 벌판에서 길이 셋으로 갈라지는 넓은 싸움터', 2000, GM, 'floe',
     [...FLOE, ...FLOE.map(gUp), [{ x: 1850, y: 606 }, { x: MAP_W / 2 + 4, y: 606 }, { x: MAP_W / 2 + 4, y: 650 }, { x: 1850, y: 650 }]],
@@ -257,7 +257,7 @@ export let TOWER_POS = MAP.towers;
 export let POSTS = MAP.posts;
 /** 쉼터에서 몸이 부딪히는 둥근 자리: 상점과 샘. 둘 사이로는 영웅이 지나갈 수 있게 틈을 둔다 */
 export let HAVEN_BLOCKS = blocksOf();
-/** 옛 별문 (장식): 호라이즌 로드는 한복판 북쪽, 실반 크로스는 숲 한가운데 */
+/** 옛 별문: 대턱 거수가 여기서 기어 나온다. 거수의 자리는 늘 그 앞이다 */
 export let RUIN_GATE = MAP.gate;
 export let BUSHES = MAP.bushes;
 export let CAMPS = MAP.camps;

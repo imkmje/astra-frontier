@@ -30,7 +30,7 @@ export class Scenery {
   readonly root = new THREE.Group();
   private time = { value: 0 };
   private junk: Array<{ dispose(): void }> = [];
-  private portal!: THREE.ShaderMaterial;
+  private portal!: THREE.ShaderMaterial; private wake = { value: 0 }; private flow = { value: 0 };
   private seed = 23;
   /** 빙원에서는 기둥 자리에 얼음 기둥을 세운다 */ private pillars: number[][] = [];
 
@@ -144,12 +144,12 @@ export class Scenery {
     for (const [x, z, r] of [[7, 6.4, 0.5], [9.8, 5, 1.7], [4.6, 8, 2.4]]) { const b = this.part(box(3, 2.4, 2.3, 0.16), st, x, 0.6, z); b.rotation.set(0.4, r, 0.35); g.add(b); }
     const f = fuse(g, 0.16, 0.3); this.root.add(f); f.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) this.junk.push(m.geometry); });
     this.portal = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: this.time },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: this.flow, w: this.wake },
       vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec2 p; uniform float t; float h(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5); }
+      fragmentShader: `varying vec2 p; uniform float t, w; float h(vec2 c) { return fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5); }
       void main() { float r = length(p) / 9.8, a = atan(p.y, p.x); float sw = sin(a * 3.0 + r * 9.0 - t * 0.9) * 0.5 + 0.5, sw2 = sin(a * 5.0 - r * 14.0 + t * 0.6) * 0.5 + 0.5;
         vec2 c = floor(p * 2.2), q = fract(p * 2.2) - 0.5; float k = h(c), star = step(0.86, k) * smoothstep(0.2, 0.0, length(q)) * (0.5 + 0.5 * sin(t * 2.0 + k * 90.0));
-        vec3 col = mix(vec3(0.01, 0.02, 0.07), vec3(0.1, 0.38, 0.8), sw * sw2 * (0.25 + r * r)) + vec3(0.25, 0.6, 1.0) * pow(r, 7.0) * 0.8 + vec3(0.9, 0.95, 1.2) * star; gl_FragColor = vec4(col, 0.94 * smoothstep(1.0, 0.95, r)); }`,
+        vec3 col = mix(vec3(0.01, 0.02, 0.07), vec3(0.1, 0.38, 0.8), sw * sw2 * (0.25 + r * r)) + vec3(0.25, 0.6, 1.0) * pow(r, 7.0) * 0.8 + vec3(0.9, 0.95, 1.2) * star; float arm = pow(sin(a * 2.0 + r * 7.0 + t * 0.8) * 0.5 + 0.5, 3.0); col += w * (vec3(0.95, 0.16, 0.6) * arm * (0.35 + r) + vec3(1.0, 0.45, 0.8) * (smoothstep(0.75, 1.0, r) * 0.9 + smoothstep(0.35, 0.0, r) * 0.6)); gl_FragColor = vec4(col, 0.94 * smoothstep(1.0, 0.95, r)); }`,
     });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(9.8, 48), this.portal); disc.position.y = R - 1.6; disc.renderOrder = 3; f.add(disc); this.junk.push(disc.geometry, this.portal);
     if (MAP.id !== 'horizon') f.scale.setScalar(0.68); // 숲 한가운데라 크면 윗길을 가린다
@@ -220,7 +220,7 @@ export class Scenery {
         float cr = smoothstep(0.05, 0.0, crack(vXZ * 0.16)) + 0.5 * smoothstep(0.04, 0.0, crack(vXZ * 0.45 + 7.0));
         diffuseColor.rgb = mix(mix(diffuseColor.rgb * 0.7, vec3(0.62, 0.82, 0.86), smoothstep(0.45, 1.0, vRim)), vec3(0.88, 0.96, 1.0), min(1.0, cr * 0.75)); diffuseColor.a = 0.92 * smoothstep(1.0, 0.86, vRim);`);
     };
-    for (const [px, py, rx, ry] of [[MAP_W / 2, 1330, 210, 105], [1290, 1420, 150, 62], [MAP_W - 1290, 1420, 150, 62], [880, 700, 130, 52], [MAP_W - 880, 700, 130, 52], [880, 1300, 130, 52], [MAP_W - 880, 1300, 130, 52]]) {
+    for (const [px, py, rx, ry] of [[MAP_W / 2, 748, 190, 72], [1290, 1420, 150, 62], [MAP_W - 1290, 1420, 150, 62], [880, 700, 130, 52], [MAP_W - 880, 700, 130, 52], [880, 1300, 130, 52], [MAP_W - 880, 1300, 130, 52]]) {
       const pos: number[] = [], rim: number[] = [], idx: number[] = [], R = 7, N = 48, ph = this.rnd() * 9;
       for (let j = 0; j <= R; j++) for (let i = 0; i < N; i++) { const a = i / N * TAU, k = j / R * (1 + 0.1 * Math.sin(a * 3 + ph) + 0.06 * Math.sin(a * 7 + ph * 2)), x = (px + Math.cos(a) * rx * k) * S, z = (py + Math.sin(a) * ry * k) * S; pos.push(x, this.y(x, z) + 0.06, z); rim.push(j / R); if (j < R) { const q = j * N + i, w = j * N + (i + 1) % N; idx.push(q, w, q + N, w, w + N, q + N); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('rim', new THREE.Float32BufferAttribute(rim, 1)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
@@ -259,6 +259,10 @@ export class Scenery {
     im.count = n; im.receiveShadow = true; im.computeBoundingSphere(); this.add(im); this.junk.push(g, m, im);
   }
 
-  update(time: number): void { this.time.value = time; }
+  /** open 0~1: 별문이 깨어난 정도. 거수가 나올 때 별빛이 달아오르고 소용돌이가 빨라진다 */
+  update(time: number, open = 0): void {
+    const dt = Math.min(0.1, Math.max(0, time - this.time.value)); this.time.value = time;
+    this.wake.value += (open - this.wake.value) * (1 - Math.exp(-dt * 3)); this.flow.value += dt * (1 + this.wake.value * 5);
+  }
   dispose(): void { for (const j of this.junk) j.dispose(); }
 }

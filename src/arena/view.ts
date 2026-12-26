@@ -30,6 +30,7 @@ import { Numbers } from './numbers';
 import { SLIM } from './hero/lean';
 import { rehearse, type Act, type Pins } from './rehearse';
 import { Den, beastsReady } from './hero/beasts';
+import { crawlAt, crawling, gateOpen } from './gatecrawl';
 import { closeShop, recallOrders } from './hero/smith';
 import { loadTroops, reelsReady, Troops } from './hero/troops';
 import { ahead, bespeak, Troupe, type Mood } from './hero/troupe';
@@ -136,7 +137,7 @@ export class ArenaView {
   private async gather(gfx: Gfx, alive: () => boolean): Promise<Troupe | null> {
     const fine = fineOf(gfx), ids = this.a.heroes.map((h) => h.def.unitId); bespeak(ids, fine, SLIM[gfx]).catch(() => { /* 아래에서 다시 짓는다 */ });
     const [rig, troops] = await Promise.all([loadRig(), loadTroops(), reelsReady(), beastsReady(fine)]); if (!alive()) return null;
-    const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
+    const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine, (uid) => { const i = this.a.info.get(uid); return i && crawling(this.a, i) ? crawlAt(this.a.b.time - i.crawl!) : 1; }), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
     t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); this.phase?.seat(this.a, u, root); this.rove?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
     await t.ready(ids, alive); return t;
   }
@@ -475,7 +476,7 @@ export class ArenaView {
   private moveWorks(dt: number): void {
     const b3 = this.b3d; if (!b3) return;
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
-    this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real); this.props?.update(this.a.props, this.a.b.time, this.real);
+    this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real, gateOpen(this.a)); this.props?.update(this.a.props, this.a.b.time, this.real);
     this.tend(); this.brood?.update(this.a, this.real); this.phase?.update(this.a, this.real);
     const eye = b3.lens();
     for (const w of this.works) {
