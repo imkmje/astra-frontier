@@ -226,6 +226,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const mechCoach = useMechanicCoach(loop.state, !coach && !result);
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
   const lastSpeed = useRef<GameSpeed>(1);
+  const [slowHint, setSlowHint] = useState(false);
   const [rallyMode, setRallyMode] = useState(false);
   const [attackMoving, setAttackMoving] = useState(false);
   useEffect(() => { if (aimingSlot !== null) setAttackMoving(false); }, [aimingSlot]);
@@ -451,8 +452,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (n) setToast(`${n}기가 싸우지 않고 ${s.rally ? '집결지' : '기지 앞'}로 물러납니다.`);
     rerender();
   };
-  const onDefendBase = () => {
-    const n = commandDefendBase(s, loop.ctx);
+  const onDefendBase = (some = false) => {
+    const n = commandDefendBase(s, loop.ctx, some);
     setToast(n ? `병력 ${n}기가 기지를 지키러 돌아갑니다.` : '돌려보낼 병력이 없습니다.');
     rerender();
   };
@@ -525,6 +526,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'groupBack': onGroup('back'); return;
       case 'retreat': onRetreat(); return;
       case 'defendBase': onDefendBase(); return;
+      case 'defendSome': onDefendBase(true); return;
       case 'rally': onRally(); return;
       case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
@@ -564,6 +566,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {aimingSlot === ULT_SLOT && <div className="ult-charge" aria-hidden style={{ ['--ultc' as string]: ultDefOf(s, 'player')?.fx?.color ?? '#ffd36b' }} />}
       <BattlefieldCanvas
         loop={loop}
+        onSlow={() => setSlowHint(true)}
         aimingSlot={aimingSlot}
         onAimDone={(r) => {
           const wasUlt = aimingSlot === ULT_SLOT;
@@ -871,6 +874,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
         {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
+        {/* 5.129: 다른 안내 상자 뒤에 겹쳐 가려지던 것을 같은 줄에 차례로 세운다 */}
+        {slowHint && !result && (
+          <button className="cbtn cut" style={S.slow} onClick={() => setSlowHint(false)}>
+            이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정의 그래픽 품질에서 「절전」을 고르세요. (눌러서 닫기)
+          </button>
+        )}
         <RadioFeed state={s} />
       </div>
 
@@ -1088,5 +1097,6 @@ const S = {
   skillSide: { position: 'relative', flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
   row2: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
   ultWrap: { flex: 'none', display: 'grid', alignItems: 'end', pointerEvents: 'none' },
+  slow: { pointerEvents: 'auto', maxWidth: '100%', minHeight: 48, padding: '8px 16px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, lineHeight: 1.4, whiteSpace: 'normal' },
   toast: { maxWidth: '100%', textAlign: 'center', padding: '6px 16px', background: 'rgba(12,12,10,0.86)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 15, lineHeight: 1.4, pointerEvents: 'none', whiteSpace: 'normal' },
 } satisfies Record<string, CSSProperties>;

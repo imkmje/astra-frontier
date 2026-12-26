@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.129.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '일부만 방어',
+    changes: [
+      { category: '신규', text: '기지가 공격받을 때 뜨는 경보 창에 [일부만 방어] 단추를 더했습니다. 기지에 가까운 병력부터 막기에 충분한 만큼만 돌아가고, 나머지는 하던 전투를 계속합니다. 키보드에서는 N 키이며 설정에서 바꿀 수 있습니다.' },
+      { category: '변경', text: '본기지가 무너져 졌을 때 나오는 도움말에서 [일부만 방어]도 함께 안내합니다.' },
+      { category: '수정', text: '3D 화면이 느릴 때 나오는 「절전」 안내가 다른 안내 상자 뒤에 겹쳐 가려지던 문제를 고쳤습니다. 이제 다른 안내 아래에 차례로 나옵니다.' },
+    ],
+  },
+  {
     version: '5.128.0',
     date: '2026-12-26',
     kind: 'minor',
