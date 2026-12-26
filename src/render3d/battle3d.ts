@@ -43,6 +43,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
+import { buildPost, postFacing } from './field/posts';
 import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
@@ -688,8 +689,8 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'flag' ? buildFlag() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth', 'flag'].includes(p.relic) ? 0 : p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? (p.post ? buildPost(p.post, Math.round(p.pos.x + p.pos.y)) : buildRelay()) : p.relic === 'flag' ? buildFlag() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.post ? postFacing(p.post, p.pos.x) : p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth', 'flag'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.lamps.add(light); }

@@ -28,9 +28,9 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 240, y: 800 }, radius: 100, label: '굴 어귀 기지', hp: 5200, turret: { damage: 32, cooldown: 0.8, range: 250 } },
       { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1000, y: 800 }, radius: 75, label: '궤도 레이더', captureTime: 12 },
-      { id: 'breakerN', kind: 'relay', pos: { x: 1450, y: 450 }, radius: 85, label: '북쪽 쇄빙 신호기', captureTime: 14,
+      { id: 'breakerN', kind: 'relay', post: 'signal', pos: { x: 1450, y: 450 }, radius: 85, label: '북쪽 쇄빙 신호기', captureTime: 14,
         garrison: [{ unitId: 'en_leech', count: 8 }, { unitId: 'en_siphon', count: 2 }] },
-      { id: 'breakerS', kind: 'relay', pos: { x: 1650, y: 1150 }, radius: 85, label: '남쪽 쇄빙 신호기', captureTime: 16,
+      { id: 'breakerS', kind: 'relay', post: 'signal', pos: { x: 1650, y: 1150 }, radius: 85, label: '남쪽 쇄빙 신호기', captureTime: 16,
         garrison: [{ unitId: 'en_maw', count: 1 }, { unitId: 'en_leech', count: 8 }, { unitId: 'en_siphon', count: 2 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 560, y: 380 }, radius: 60, label: '얼음 밑 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 560, y: 1220 }, radius: 60, label: '언 에테르', captureTime: 6, etherPerSecond: 1.4 },

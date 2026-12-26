@@ -22,7 +22,12 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const flat = (g: THREE.BufferGeometry) => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); o.deleteAttribute('color'); return o; };
 
-class Kit {
+export class Kit {
+  /** 돌·나무처럼 쇠가 아닌 거점은 색과 결을 바꾼다 */
+  tint(s: number, d: number, y: number, metal = 0.05, rough = 0.85): this {
+    [[this.steel, s], [this.dark, d], [this.trim, y]].forEach(([m, c]) => { const q = m as THREE.MeshStandardMaterial; q.color.setHex(c as number); q.metalness = metal; q.roughness = rough; });
+    return this;
+  }
   readonly steel = new THREE.MeshStandardMaterial({ color: 0x929daa, roughness: 0.42, metalness: 0.6, flatShading: true });
   readonly dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.45, flatShading: true });
   readonly trim = new THREE.MeshStandardMaterial({ color: 0xc98f1e, roughness: 0.5, metalness: 0.3, flatShading: true });
@@ -40,7 +45,7 @@ class Kit {
 }
 
 /** 여섯 모 받침: 계단 둘, 모서리 버팀, 둘레 등 */
-function plinth(sides: number, R: number): { s: THREE.BufferGeometry[]; d: THREE.BufferGeometry[]; y: THREE.BufferGeometry[]; l: THREE.BufferGeometry[] } {
+export function plinth(sides: number, R: number): { s: THREE.BufferGeometry[]; d: THREE.BufferGeometry[]; y: THREE.BufferGeometry[]; l: THREE.BufferGeometry[] } {
   const s: THREE.BufferGeometry[] = [], d: THREE.BufferGeometry[] = [], y: THREE.BufferGeometry[] = [], l: THREE.BufferGeometry[] = [];
   d.push(new THREE.CylinderGeometry(R, R * 1.1, 0.16, sides).translate(0, 0.06, 0));
   s.push(new THREE.CylinderGeometry(R * 0.76, R * 0.84, 0.13, sides).translate(0, 0.2, 0));

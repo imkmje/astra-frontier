@@ -33,7 +33,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 고리 전초', hp: 7200, turret: { damage: 44, cooldown: 0.8, range: 270 } },
-      { id: 'camp', kind: 'relay', pos: { x: 1550, y: 900 }, radius: 95, label: '고리 아래 진지', captureTime: 18,
+      { id: 'camp', kind: 'relay', post: 'outpost', pos: { x: 1550, y: 900 }, radius: 95, label: '고리 아래 진지', captureTime: 18,
         garrison: [{ unitId: 'ug_lancer', count: 1 }, { unitId: 'ug_shield', count: 3 }, { unitId: 'ug_guard', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 620, y: 420 }, radius: 60, label: '결정 밑 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 620, y: 1380 }, radius: 60, label: '전초 에테르', captureTime: 6, etherPerSecond: 1.4 },

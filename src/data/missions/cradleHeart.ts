@@ -30,9 +30,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '제7개척 본기지', hp: 6200, turret: { damage: 36, cooldown: 0.8, range: 260 } },
-      { id: 'conduitN', kind: 'relay', pos: { x: 1450, y: 400 }, radius: 85, label: '북쪽 동력 도관', captureTime: 14,
+      { id: 'conduitN', kind: 'relay', post: 'conduit', pos: { x: 1450, y: 400 }, radius: 85, label: '북쪽 동력 도관', captureTime: 14,
         garrison: [{ unitId: 'en_crusher', count: 1 }, { unitId: 'en_hullguard', count: 3 }, { unitId: 'en_rammer', count: 2 }] },
-      { id: 'conduitS', kind: 'relay', pos: { x: 1450, y: 1400 }, radius: 85, label: '남쪽 동력 도관', captureTime: 14,
+      { id: 'conduitS', kind: 'relay', post: 'conduit', pos: { x: 1450, y: 1400 }, radius: 85, label: '남쪽 동력 도관', captureTime: 14,
         garrison: [{ unitId: 'en_hullguard', count: 3 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_mender', count: 1 }] },
       { id: 'shell', kind: 'core', look: 'generator', pos: { x: 2500, y: 900 }, radius: 105, label: '요람 외피 발전기', hp: 9000,
         garrison: [{ unitId: 'en_crusher', count: 2 }, { unitId: 'en_hullguard', count: 4 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_mender', count: 1 }] },

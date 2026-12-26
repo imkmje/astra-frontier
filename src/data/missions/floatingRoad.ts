@@ -49,7 +49,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'en_spear', count: 3 }, { unitId: 'en_shard', count: 6 }] },
       { id: 'ctlE', kind: 'relic', relic: 'bridgeControl', pos: { x: 2280, y: 750 }, radius: 65, label: '둘째 다리 장치', captureTime: 12,
         garrison: [{ unitId: 'en_colossus', count: 2 }, { unitId: 'en_spear', count: 3 }, { unitId: 'en_voice', count: 1 }] },
-      { id: 'lamp', kind: 'relay', pos: { x: 2830, y: 750 }, radius: 95, label: '회랑 등불', captureTime: 16,
+      { id: 'lamp', kind: 'relay', post: 'lantern', pos: { x: 2830, y: 750 }, radius: 95, label: '회랑 등불', captureTime: 16,
         garrison: [{ unitId: 'en_grasp', count: 2 }, { unitId: 'en_voice', count: 3 }, { unitId: 'en_colossus', count: 2 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 440, y: 390 }, radius: 60, label: '문 안쪽 광맥', captureTime: 6, alloyPerSecond: 2.5 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 440, y: 1140 }, radius: 60, label: '고인 빛', captureTime: 6, etherPerSecond: 1.7 },

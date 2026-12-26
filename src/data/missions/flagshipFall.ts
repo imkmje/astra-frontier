@@ -38,7 +38,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'un_deckBattery', count: 2 }, { unitId: 'un_walker', count: 1 }, { unitId: 'un_rifle', count: 6 }, { unitId: 'un_spotter', count: 1 }] },
       { id: 'wall', kind: 'core', look: 'generator', pos: { x: 2300, y: 900 }, radius: 100, label: '기함 방벽', hp: 6500,
         garrison: [{ unitId: 'un_deckBattery', count: 1 }, { unitId: 'ug_lancer', count: 1 }, { unitId: 'ug_shield', count: 3 }, { unitId: 'ug_guard', count: 6 }] },
-      { id: 'deck', kind: 'relay', pos: { x: 2750, y: 900 }, radius: 95, label: '기함 갑판 입구', captureTime: 22,
+      { id: 'deck', kind: 'relay', post: 'gate', pos: { x: 2750, y: 900 }, radius: 95, label: '기함 갑판 입구', captureTime: 22,
         garrison: [{ unitId: 'ug_shield', count: 2 }, { unitId: 'ug_guard', count: 6 }] },
       { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 850, y: 1480 }, radius: 75, label: '버려진 궤도 레이더', captureTime: 12 },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 600, y: 380 }, radius: 60, label: '협곡 어귀 광맥', captureTime: 6, alloyPerSecond: 2 },

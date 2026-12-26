@@ -1368,6 +1368,8 @@ export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'br
 /** 5.138 부숴야 하는 목표물의 생김새: 둥지·알집·뿌리·굴·봉화탑·송신탑·격납고·포대·요새·발전기·개문 기관 */
 export type TargetLook = 'hive' | 'sac' | 'roots' | 'burrow' | 'beacon' | 'mast' | 'hangar' | 'battery' | 'fort' | 'generator' | 'engine';
 
+/** 5.142 차지하는 거점의 생김새 */
+export type PostLook = 'pillar' | 'altar' | 'tunnel' | 'drill' | 'pump' | 'vent' | 'signal' | 'outpost' | 'terminal' | 'conduit' | 'gate' | 'lantern';
 export interface MapPointDef {
   id: Id;
   kind: MapPointKind;
@@ -1392,6 +1394,8 @@ export interface MapPointDef {
   prop?: 'deadSun' | 'gate';
   /** kind 'core' 의 생김새. 없으면 부서진 전함 */
   look?: TargetLook;
+  /** 5.142 kind 'relay' 의 생김새. 없으면 신호탑 */
+  post?: PostLook;
   /** 기지·핵 모형과 빛기둥을 세우지 않는다 (외전 아레나는 본진을 따로 만들어 세운다) */
   bare?: boolean;
   /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */

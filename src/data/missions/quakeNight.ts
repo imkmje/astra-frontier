@@ -33,7 +33,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 300, y: 900 }, radius: 100, label: '잠깬터 마을', hp: 7400, turret: { damage: 44, cooldown: 0.8, range: 270 } },
-      { id: 'shaft', kind: 'relay', pos: { x: 2400, y: 900 }, radius: 90, label: '진원 갱도 입구', captureTime: 18,
+      { id: 'shaft', kind: 'relay', post: 'tunnel', pos: { x: 2400, y: 900 }, radius: 90, label: '진원 갱도 입구', captureTime: 18,
         garrison: [{ unitId: 'cd_digger', count: 1 }, { unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_worm', count: 8 }, { unitId: 'cd_spitter', count: 3 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 640, y: 420 }, radius: 60, label: '마을 뒤 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 640, y: 1400 }, radius: 60, label: '우물가 에테르', captureTime: 6, etherPerSecond: 1.4 },

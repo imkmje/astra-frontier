@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.142.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '이름에 맞는 거점',
+    changes: [
+      { category: '신규', text: '차지하는 거점이 이름에 맞는 모습으로 바뀌었습니다. 봉인 기둥, 제단, 굴 문, 굴착기, 펌프, 열 분출구, 신호기, 초소, 기록 단말, 도관, 관문, 등불의 열두 가지입니다. 전에는 이름이 달라도 모두 같은 신호탑이었습니다.' },
+      { category: '변경', text: '거점을 차지하면 모양마다 다르게 움직입니다. 굴 문은 문짝이 갈라지고, 굴착기는 탑이 솟아 송곳이 돌고, 관문은 차단봉이 올라갑니다.' },
+    ],
+  },
+  {
     version: '5.141.0',
     date: '2026-12-26',
     kind: 'minor',

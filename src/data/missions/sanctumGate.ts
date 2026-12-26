@@ -25,9 +25,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 240, y: 850 }, radius: 100, label: '절벽 아래 지휘소', hp: 5400, turret: { damage: 34, cooldown: 0.8, range: 260 } },
-      { id: 'sealN', kind: 'relay', pos: { x: 1500, y: 420 }, radius: 90, label: '북쪽 봉인석', captureTime: 16,
+      { id: 'sealN', kind: 'relay', post: 'pillar', pos: { x: 1500, y: 420 }, radius: 90, label: '북쪽 봉인석', captureTime: 16,
         garrison: [{ unitId: 'en_colossus', count: 2 }, { unitId: 'en_spear', count: 3 }, { unitId: 'en_shard', count: 6 }] },
-      { id: 'sealS', kind: 'relay', pos: { x: 1500, y: 1280 }, radius: 90, label: '남쪽 봉인석', captureTime: 16,
+      { id: 'sealS', kind: 'relay', post: 'pillar', pos: { x: 1500, y: 1280 }, radius: 90, label: '남쪽 봉인석', captureTime: 16,
         garrison: [{ unitId: 'en_obelisk', count: 2 }, { unitId: 'en_spear', count: 2 }, { unitId: 'en_shard', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 580, y: 420 }, radius: 60, label: '서북 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 580, y: 1280 }, radius: 60, label: '서남 에테르', captureTime: 6, etherPerSecond: 1.5 },

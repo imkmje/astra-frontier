@@ -30,9 +30,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 300, y: 760 }, radius: 100, label: '사막 전진 기지', hp: 5200, turret: { damage: 34, cooldown: 0.8, range: 250 } },
-      { id: 'beaconN', kind: 'relay', pos: { x: 1300, y: 360 }, radius: 85, label: '북쪽 추락 신호기', captureTime: 14,
+      { id: 'beaconN', kind: 'relay', post: 'signal', pos: { x: 1300, y: 360 }, radius: 85, label: '북쪽 추락 신호기', captureTime: 14,
         garrison: [{ unitId: 'en_hullguard', count: 3 }, { unitId: 'en_rammer', count: 2 }, { unitId: 'en_infantry', count: 4 }] },
-      { id: 'beaconS', kind: 'relay', pos: { x: 1300, y: 1240 }, radius: 85, label: '남쪽 추락 신호기', captureTime: 14,
+      { id: 'beaconS', kind: 'relay', post: 'signal', pos: { x: 1300, y: 1240 }, radius: 85, label: '남쪽 추락 신호기', captureTime: 14,
         garrison: [{ unitId: 'en_hullguard', count: 2 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_infantry', count: 4 }] },
       { id: 'mast', kind: 'core', look: 'mast', pos: { x: 2480, y: 800 }, radius: 100, label: '요람 송신탑', hp: 8200,
         garrison: [{ unitId: 'en_crusher', count: 2 }, { unitId: 'en_hullguard', count: 3 }, { unitId: 'en_artillery', count: 2 }] },

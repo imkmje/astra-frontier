@@ -56,7 +56,7 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 구덩이 진지', hp: 14000, turret: { damage: 76, cooldown: 0.8, range: 300 } },
       { id: 'deepCamp', kind: 'waypoint', pos: { x: 560, y: 1500 }, radius: 60, label: '심층족의 굴' },
-      { id: 'rim', kind: 'relay', pos: { x: 1550, y: 900 }, radius: 100, label: '구덩이 가장자리', captureTime: 18,
+      { id: 'rim', kind: 'relay', post: 'outpost', pos: { x: 1550, y: 900 }, radius: 100, label: '구덩이 가장자리', captureTime: 18,
         garrison: [{ unitId: 'cd_rootNode', count: 1 }, { unitId: 'cd_tentacle', count: 1 }, { unitId: 'cd_spitter', count: 3 }, { unitId: 'cd_worm', count: 6 }] },
       { id: 'coreSite', kind: 'waypoint', pos: { x: 2300, y: 900 }, radius: 120, label: '뿌리 군락의 핵' },
       { id: 'deepE', kind: 'waypoint', pos: { x: 2950, y: 1450 }, radius: 100, label: '깊은 굴' },

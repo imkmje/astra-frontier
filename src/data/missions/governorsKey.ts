@@ -33,7 +33,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 활주로 전초', hp: 8500, turret: { damage: 50, cooldown: 0.8, range: 280 } },
-      { id: 'gate', kind: 'relay', pos: { x: 1350, y: 900 }, radius: 95, label: '활주로 관문', captureTime: 16,
+      { id: 'gate', kind: 'relay', post: 'gate', pos: { x: 1350, y: 900 }, radius: 95, label: '활주로 관문', captureTime: 16,
         garrison: [{ unitId: 'un_shield', count: 4 }, { unitId: 'un_rifle', count: 8 }, { unitId: 'un_walker', count: 2 }, { unitId: 'un_howitzer', count: 1 }] },
       { id: 'shipBay', kind: 'waypoint', pos: { x: 2250, y: 900 }, radius: 80, label: '「철벽」 착지점' },
       // 수송선 이륙 경로: 활주로 남쪽을 한 바퀴 돌아 북동쪽으로

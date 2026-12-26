@@ -87,6 +87,11 @@ if (q.get('targets')) {
   const { buildTarget } = await import('../render3d/field/targets');
   items.splice(0, items.length, ...(['hive', 'sac', 'roots', 'burrow', 'beacon', 'mast', 'hangar', 'battery', 'fort', 'generator', 'engine'] as const).map((k, i) => [k, () => { const m = buildTarget(k, i * 31 + 7); m.pose(1.3, 1); m.root.scale.setScalar(6); const g = new THREE.Group(); g.add(m.root); return g; }] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?posts=1 : 차지하는 거점 (5.142). &open=0 이면 접힌 모습
+if (q.get('posts')) {
+  const { buildPost } = await import('../render3d/field/posts'), o = Number(q.get('open') ?? 1);
+  items.splice(0, items.length, ...(['pillar', 'altar', 'tunnel', 'drill', 'pump', 'vent', 'signal', 'outpost', 'terminal', 'conduit', 'gate', 'lantern'] as const).map((k, i) => [k, () => { const m = buildPost(k, i * 31 + 7); m.pose(o, 1.3, o); if (o) { m.glow.color.setHex(0x3fb8ff); m.glow.emissive.setHex(0x3fb8ff); } m.root.scale.setScalar(5); return m.root; }] as [string, () => THREE.Object3D]));
+}
 // ?bases=1 : 기원마다의 본기지 (5.139)
 if (q.get('bases')) {
   const { buildOriginBase, BASE_ORIGINS } = await import('../render3d/field/bases');
