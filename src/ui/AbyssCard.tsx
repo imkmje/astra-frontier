@@ -65,18 +65,18 @@ export function AbyssCard({ save, missions, unlocked, mainName, difficulty, comm
     return (
       <section className="hq-exp ops-exp abyss" aria-label="심연 등반">
         <h3>심연 등반 <small>{best ? `최고 ${best}층, 등반 ${runs}번` : '아직 기록 없음'}</small></h3>
-        <p>깬 작전을 한 층씩 이어 오르는 끝없는 도전이다. 오를수록 적이 강해지고, 층 사이에 고른 유물이 쌓여 내 부대도 강해진다.</p>
+        <p>깬 작전을 한 층씩 이어 오르는 끝없는 도전입니다. 오를수록 적이 강해지고, 층 사이에 고른 유물이 쌓여 내 부대도 강해집니다.</p>
         <ul className="ops-exp-rules">
-          <li>층마다 적 체력 +{Math.round(ABYSS_HP_STEP * 100)}%, 공격력 +{Math.round(ABYSS_DMG_STEP * 100)}%씩 곱해서 오른다. {ABYSS_RULE_EVERY}층마다 작전 변수가 하나씩 더 붙고, {ABYSS_BOSS_EVERY}층마다 보스가 나온다.</li>
-          <li>층을 넘으면 유물 셋 가운데 하나를 고른다. 유물은 등반이 끝날 때까지 쌓인다.</li>
-          <li>살아남은 병력(최대 20기)과 기지 내구가 다음 층으로 이어진다. 층 사이에 기지를 {Math.round(ABYSS_BASE_MEND * 100)}% 고친다.</li>
-          <li>지거나 물러나면 등반이 끝난다. 끝날 때 돌파한 층만큼 개척 데이터를 더 받는다 (10층 +{abyssBonus(10)}, 20층 +{abyssBonus(20)}). 층마다 받는 보상은 평소와 같다.</li>
-          <li>사령관이 {ABYSS_TIERS.map((t) => `${t.floor}층`).join('·')}을 돌파하면 칭호와 초상 테두리를 받는다.</li>
+          <li>층마다 적 체력 +{Math.round(ABYSS_HP_STEP * 100)}%, 공격력 +{Math.round(ABYSS_DMG_STEP * 100)}%씩 곱해서 오릅니다. {ABYSS_RULE_EVERY}층마다 작전 변수가 하나씩 더 붙고, {ABYSS_BOSS_EVERY}층마다 보스가 나옵니다.</li>
+          <li>층을 넘으면 유물 셋 가운데 하나를 고릅니다. 유물은 등반이 끝날 때까지 쌓입니다.</li>
+          <li>살아남은 병력(최대 20기)과 기지 내구가 다음 층으로 이어집니다. 층 사이에 기지를 {Math.round(ABYSS_BASE_MEND * 100)}% 고칩니다.</li>
+          <li>지거나 물러나면 등반이 끝납니다. 끝날 때 돌파한 층만큼 개척 데이터를 더 받습니다 (10층 +{abyssBonus(10)}, 20층 +{abyssBonus(20)}). 층마다 받는 보상은 평소와 같습니다.</li>
+          <li>사령관이 {ABYSS_TIERS.map((t) => `${t.floor}층`).join('·')}을 돌파하면 칭호와 초상 테두리를 받습니다.</li>
         </ul>
         {tops.length > 0 && (
           <p className="abyss-tops">사령관별 최고: {tops.map(([id, n]) => `${commanderName(id)} ${n}층`).join(', ')}</p>
         )}
-        <p className="ops-exp-who">{unlocked ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 시작한다. 사령관과 난이도는 이전 화면에서 바꾼다.` : ABYSS_UNLOCK_TEXT}</p>
+        <p className="ops-exp-who">{unlocked ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 시작합니다. 사령관과 난이도는 이전 화면에서 바꿉니다.` : ABYSS_UNLOCK_TEXT}</p>
       </section>
     );
   }
@@ -106,7 +106,7 @@ export function AbyssCard({ save, missions, unlocked, mainName, difficulty, comm
       <p className="hq-exp-carry">
         {run.floor > 1
           ? <>돌파 <b className="tnum">{cleared}</b>층, 기지 내구 <b className="tnum">{Math.round(run.carry.baseHp * 100)}%</b>, 데려갈 병력 <b className="tnum">{run.carry.units.length}</b>기</>
-          : <>처음 병력과 온전한 기지로 출발한다.</>}
+          : <>처음 병력과 온전한 기지로 출발합니다.</>}
       </p>
       <RelicRow relics={run.relics} />
       {run.awaitingRelic ? (
@@ -120,7 +120,7 @@ export function AbyssCard({ save, missions, unlocked, mainName, difficulty, comm
       ) : null}
       {!run.awaitingRelic && squad}
       <div className="hq-exp-act">
-        <span className="ops-exp-next">{run.awaitingRelic ? '유물을 고르면 다음 층으로 갈 수 있다.' : `지금 끝내면 개척 데이터 +${abyssBonus(cleared)}`}</span>
+        <span className="ops-exp-next">{run.awaitingRelic ? '유물을 고르면 다음 층으로 갈 수 있습니다.' : `지금 끝내면 개척 데이터 +${abyssBonus(cleared)}`}</span>
         <button className={arm ? 'hq-exp-quit armed' : 'hq-exp-quit'} onClick={() => { if (arm) { setArm(false); onAbandon(); } else setArm(true); }}>
           {arm ? '정말 끝내기' : '등반 끝내기'}
         </button>

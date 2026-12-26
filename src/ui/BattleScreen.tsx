@@ -8,11 +8,13 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
+import { BaseAlarm } from './BaseAlarm';
+import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
-  canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
+  canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandDefendBase, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
   armyCap, armyCount,
@@ -322,6 +324,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         : base,
       noReward: unlockAll,
       reason: outcome === 'defeat' ? s.endReason : null,
+      notes: outcome === 'defeat' ? battleNotes(s, loop.ctx) : [],
       progress: endless ? undefined : missionProgress(),
       difficulty,
       bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),
@@ -448,6 +451,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (n) setToast(`${n}기가 싸우지 않고 ${s.rally ? '집결지' : '기지 앞'}로 물러납니다.`);
     rerender();
   };
+  const onDefendBase = () => {
+    const n = commandDefendBase(s, loop.ctx);
+    setToast(n ? `병력 ${n}기가 기지를 지키러 돌아갑니다.` : '돌려보낼 병력이 없습니다.');
+    rerender();
+  };
   const onRally = () => {
     setAimingSlot(null);
     setAttackMoving(false);
@@ -516,6 +524,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'groupFront': onGroup('front'); return;
       case 'groupBack': onGroup('back'); return;
       case 'retreat': onRetreat(); return;
+      case 'defendBase': onDefendBase(); return;
       case 'rally': onRally(); return;
       case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
@@ -570,7 +579,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'rewind' && s.loadout.doctrineId === 'orr_docRewind' ? '되돌릴 다친 병력이 있는 곳을 골라야 합니다 (쓰러진 병력은 되살리지 못합니다)'
             : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
-              : `${SHIP_LABEL[shipPickOf(s)]}은 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
+              : `${josa(SHIP_LABEL[shipPickOf(s)], '은/는')} 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
             : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
             : mech?.type === 'forge' ? '벼릴 내 병력을 바로 눌러야 합니다. 별 조각이 모자라면 벼릴 수 없습니다 (n 단계 값은 10 × n)'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
@@ -708,7 +717,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             <b style={{ color: 'var(--accent)' }}>트와일라잇 · {SHIP_LABEL[shipPickOf(s)]}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
               {shipPickOf(s) === 'barrage' ? `포탄 ${mech.barrage.shells}발이 떨어질 곳을 누르세요 (어디든). ${mech.barrage.delay}초 뒤 붉은 원 안에 떨어집니다`
-                : shipPickOf(s) === 'supply' ? `보급 상자를 내릴 곳을 누르세요 (아군 곁만). 원 안의 내 병력이 회복하고 자재 ${mech.supply.alloy}·에테르 ${mech.supply.ether}를 받습니다`
+                : shipPickOf(s) === 'supply' ? `보급 상자를 내릴 곳을 누르세요 (아군 곁만). 원 안의 내 병력이 회복하고 자재 ${mech.supply.alloy}·에테르 ${josa(String(mech.supply.ether), '을/를')} 받습니다`
                 : `방어막을 씌울 곳을 누르세요 (아군 곁만). ${mech.shield.duration}초 동안 적의 탄을 막고 적을 밀어냅니다`}
             </span>
           </span>
@@ -861,6 +870,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
+        {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
         <RadioFeed state={s} />
       </div>
 

@@ -2682,6 +2682,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
   mechanic: MechanicState;
+  /** 5.125 내가 스킬을 쓴 횟수 (자동 포함, 결과 화면용) */
+  skillUses?: number;
   /** 4.48 궁극기 게이지 (주력 'player' · AI 아군 'allyAI'). 해금이 안 됐거나 궁극기가 없으면 없음 */
   ult?: Partial<Record<MechanicOwner, UltState>>;
   /** 4.50 이번 판에 쓰러진 가장 강한 적들 (에코 궁극기 '망자의 행렬'용, 최대 12) */
@@ -2903,6 +2905,10 @@ export interface BattleState {
   /** 발키리 「일제 강하」 교리: 궤도에 모인 병력과 첫 병력이 모이기 시작한 시각 */
   vkHold?: { units: Id[]; since: number };
   /** 아스테르 교리: 전면 포격 다음 포탄 시각 · 함선 증원이 내려앉을 자리 */
+  /** 5.124 기지 경보: 마지막으로 잰 본기지 내구 · 마지막으로 맞은 시각 · 경보음을 울린 횟수 */
+  baseAlarm?: { hp: number; hitAt: number; raised: number };
+  /** 5.123 기지 엄호: 다음 포탄 시각 */
+  baseGuardNext?: number;
   astDoc?: { next: number; drops?: Array<{ x: number; y: number; at: number }> };
   /** 아스테르 교리 집계 (시험·측정용) */
   astStats?: { covers?: number; shells?: number; reinf?: number };

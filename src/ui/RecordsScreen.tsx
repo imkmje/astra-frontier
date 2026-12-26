@@ -41,15 +41,15 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
       <ScreenHeader title="기록" onBack={onBack} right={<>도전 과제 <b className="tnum">{doneCount}</b>/ {ACHIEVEMENTS.length}</>} />
       <div style={S.body}>
         <p className="rec-sum tnum">
-          {r.battles === 0 ? '아직 출격한 적이 없다. 첫 작전을 끝내면 여기에 기록이 쌓인다.'
-            : <><b>{r.battles}</b>번 출격해 <b>{r.wins}</b>번 이겼다. 적 <b>{r.kills}</b>기를 처치했고, 모두 <b>{fmtHours(r.playSeconds)}</b> 싸웠다.</>}
+          {r.battles === 0 ? '아직 출격한 적이 없습니다. 첫 작전을 끝내면 여기에 기록이 쌓입니다.'
+            : <><b>{r.battles}</b>번 출격해 <b>{r.wins}</b>번 이겼습니다. 적 <b>{r.kills}</b>기를 처치했고, 모두 <b>{fmtHours(r.playSeconds)}</b> 싸웠습니다.</>}
         </p>
 
         <PlayHistory save={save} />
 
         <div style={S.cols}>
           <section className="cut" style={S.panel}>
-            <h3 style={S.h3}>부대 색 <small style={S.dim}>전장에서 내 병력을 그리는 색. 다음 전투부터 쓴다.</small></h3>
+            <h3 style={S.h3}>부대 색 <small style={S.dim}>전장에서 내 병력을 그리는 색. 다음 전투부터 씁니다.</small></h3>
             <div style={S.swatches} role="radiogroup" aria-label="부대 색">
               <button className="cbtn cut" role="radio" aria-checked={!current} onClick={() => pickColor(undefined)}
                 style={{ ...S.swatch, boxShadow: !current ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
@@ -128,7 +128,7 @@ function LockedColors({ list }: { list: readonly (typeof UNIT_COLORS)[number][] 
   return (
     <div style={{ display: 'grid', gap: 4 }}>
       <p style={{ ...S.dim, margin: 0, minHeight: 20 }} aria-live="polite">
-        {!c ? `아직 못 연 색 ${list.length}개. 누르면 여는 방법이 나온다.`
+        {!c ? `아직 못 연 색 ${list.length}개. 누르면 여는 방법이 나옵니다.`
           : <><b style={{ color: 'var(--ink)' }}>{c.name}</b> {need ? `「${need.name}」 달성 시: ${need.description}` : '성장 › 부대 색에서 구매'}</>}
       </p>
       <div className="rec-locked">
@@ -166,7 +166,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
   const marked = save.records?.markedWinsBy ?? {};
   return (
     <>
-      <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깬다. 넷을 다 이루면 칭호와 도전 훈장(+500). 10·30·60승마다 출격 훈장(+300·800·1500).</small></h3>
+      <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깹니다. 넷을 다 이루면 칭호와 도전 훈장(+500). 10·30·60승마다 출격 훈장(+300·800·1500).</small></h3>
       <div style={{ display: 'grid' }}>
       {commanders.map((c) => {
         const list = challengesOf(c.id);

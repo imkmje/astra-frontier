@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { updateBaseGuard } from './baseGuard';
 import { castIdle } from './castReady';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
@@ -448,6 +449,19 @@ export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<nu
   return units.length;
 }
 
+/** 5.124 전군 방어: 병력을 모두 본기지 앞으로 불러, 오는 길과 기지 곁의 적과 싸우게 한다 */
+export function commandDefendBase(s: BattleState, ctx: BattleCtx): number {
+  const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
+  for (const [u, slot] of roleFormation(units, rallyPoint({ ...s, rally: null }, ctx))) {
+    const order: UnitOrder = { type: 'attackMove', pos: slot };
+    u.targetUid = null;
+    u.targetPointId = null;
+    if (deferIfSieged(s, u, order)) continue;
+    u.order = order;
+  }
+  return units.length;
+}
+
 export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid: number): void {
   const set = new Set(uids);
   for (const u of s.units) {
@@ -512,6 +526,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const idle = castIdle(s, skill);
   if (idle) return { ok: false, reason: 'idle', why: idle };
   s.resources.ether -= skillEtherCost(s, slotIndex);
+  s.skillUses = (s.skillUses ?? 0) + 1;
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」
   slot.cooldownTotal = slot.cooldownLeft;
@@ -1442,6 +1457,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
+  updateBaseGuard(s, ctx);
   updateFear(s);
   updateUlt(s, ctx, dt);
   updateMerges(s, dt);

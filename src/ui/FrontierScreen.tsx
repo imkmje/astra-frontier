@@ -103,9 +103,9 @@ export function FrontierScreen({ run, missions, mainName, accent, disabled, onBa
         <aside className="fr-side">
           <section className="fr-info" aria-live="polite">
             <h3>{frontierNodeName(sel, node?.kind)}<small>{status}</small></h3>
-            {sel === HOME_ID ? <p>개척단의 본진이다. 여기서 이어진 지역부터 점령해 나간다.</p> : <>
+            {sel === HOME_ID ? <p>개척단의 본진입니다. 여기서 이어진 지역부터 점령해 나갑니다.</p> : <>
               {kd && <p className="fr-gain" style={{ boxShadow: `inset 3px 0 0 ${kd.color}` }}><b>점령하면</b> {kd.text}</p>}
-              {sel === BOSS_ID && <p className="fr-gain boss"><b>마지막 거점</b> 점령하면 지도를 정복한다. 보스가 나오고 적이 더 세다.</p>}
+              {sel === BOSS_ID && <p className="fr-gain boss"><b>마지막 거점</b> 점령하면 지도를 정복합니다. 보스가 나오고 적이 더 강합니다.</p>}
               <dl className="fr-dl">
                 <dt>작전</dt><dd>{m?.name ?? '알 수 없음'}</dd>
                 <dt>땅</dt><dd>{BIOMES[node?.biome ?? ''] ?? node?.biome}</dd>
@@ -120,7 +120,7 @@ export function FrontierScreen({ run, missions, mainName, accent, disabled, onBa
           <section className="fr-sum" aria-label="모은 이점">
             <p className="fr-signals" aria-label={`보급 신호 ${run.signals}개 남음`}>
               보급 신호 {Array.from({ length: Math.max(3, run.signals) }, (_, i) => <i key={i} className={i < run.signals ? 'on' : ''} />)}
-              <small>지거나 물러나면 하나 잃는다</small>
+              <small>지거나 물러나면 하나 잃습니다</small>
             </p>
             <ul className="fr-kinds">
               {FRONTIER_KINDS.map((k) => {

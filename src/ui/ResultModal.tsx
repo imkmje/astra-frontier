@@ -5,6 +5,7 @@ import { sfx } from '../audio/sfx';
 import { partialRewardRatio } from '../store/saveManager';
 import { difficultyOf } from '../engine/difficulty';
 import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../engine/types';
+import type { BattleNote } from '../engine/afterAction';
 import { Dialogue } from './Dialogue';
 import { BattleGraph } from './BattleGraph';
 import { fmtTime } from './TopBar';
@@ -20,6 +21,8 @@ export interface BattleSummary {
   noReward: boolean;
   /** 패배 이유 */
   reason?: string | null;
+  /** (5.125) 진 전투에서 바꿔 볼 만한 점 */
+  notes?: BattleNote[];
   /** 일반 미션 진행도 0~1 (목표 몇 개를 끝냈는지 + 지금 목표 진행 정도) */
   progress?: number;
   difficulty?: Difficulty;
@@ -121,7 +124,8 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
   const climbing = !!abyss && !abyss.ended && summary.outcome === 'victory';
   const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : climbing ? `${abyss!.cleared}층 돌파` : TITLE[summary.outcome];
   const partial = summary.outcome !== 'victory' && !summary.endless && !summary.noReward;
-  const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0);
+  const notes = summary.notes ?? [];
+  const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0) || notes.length > 0;
   const timeText = (() => { const t = Math.round(summary.time); return t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`; })();
   return (
     <div style={R.backdrop} className="rs-back">
@@ -142,7 +146,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
             )}
             {abyss && (
               <span style={{ fontWeight: 600, color: abyss.ended ? 'var(--ink-dim)' : '#c9a8ff' }}>
-                {abyss.ended ? `심연 등반 끝, ${abyss.cleared}층 돌파. 등반 보상 개척 데이터 +${abyss.bonus}` : `다음은 ${abyss.cleared + 1}층. 유물을 하나 고르고 오른다`}
+                {abyss.ended ? `심연 등반 끝, ${abyss.cleared}층 돌파. 등반 보상 개척 데이터 +${abyss.bonus}` : `다음은 ${abyss.cleared + 1}층. 유물을 하나 고르고 올라갑니다`}
               </span>
             )}
           </div>
@@ -161,21 +165,21 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
           <section style={R.col} className="rs-col">
             <p className="rs-sum tnum">
               {summary.endless ? <><b>{summary.wavesCleared}</b>웨이브를 막는 동안 </> : <><b>{timeText}</b> 동안 </>}
-              적 <b>{summary.kills}</b>기를 처치했다.
-              {!!summary.mechanicUses && <> 고유 장치는 <b>{summary.mechanicUses}</b>번 썼다.</>}
-              {!!summary.ultUses && <> 궁극기는 <b>{summary.ultUses}</b>번 썼고, 직후 5초 최고 <b>{summary.ultBestBurst ?? 0}</b>기를 쓰러뜨렸다.</>}
-              {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전은 <b>{pct(summary.progress)}</b>까지 나아갔다.</>}
+              적 <b>{summary.kills}</b>기를 처치했습니다.
+              {!!summary.mechanicUses && <> 고유 장치는 <b>{summary.mechanicUses}</b>번 썼습니다.</>}
+              {!!summary.ultUses && <> 궁극기는 <b>{summary.ultUses}</b>번 썼고, 직후 5초 최고 <b>{summary.ultBestBurst ?? 0}</b>기를 쓰러뜨렸습니다.</>}
+              {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전 진행도는 <b>{pct(summary.progress)}</b>였습니다.</>}
             </p>
 
             <h3 style={R.h3}>받은 보상</h3>
             {summary.noReward
-              ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없다.</p>
+              ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없습니다.</p>
               : <p className="rs-reward tnum">경험치 <b><CountUp to={summary.reward.commanderExp} /></b> 개척 데이터 <b><CountUp to={summary.reward.frontierData} /></b></p>}
             {partial && (
-              <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았다.</p>
+              <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
             )}
             {summary.bonus && summary.bonus.length > 0 && (
-              <ul className="rs-list" aria-label="보너스 목표. 이루면 승패와 상관없이 보상을 다 받는다">
+              <ul className="rs-list" aria-label="보너스 목표. 이루면 승패와 상관없이 보상을 다 받습니다">
                 {summary.bonus.map((b) => {
                   const done = b.status === 'done';
                   return (
@@ -194,7 +198,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
                 {mastery.map((m) => m.medal && m.gained <= 0 ? (
                   <li key={m.name} className={m.medal.gained.length > 0 ? 'done' : undefined}>
                     <span aria-hidden className="mark"><Icon name={m.medal.gained.length > 0 ? 'star' : 'check'} size={14} /></span>
-                    <span className="what"><b>{m.name}</b> {m.medal.gained.length > 0 ? <><b>{m.medal.gained.join(', ')}</b>을 받았습니다</> : <>훈장 {m.medal.name ?? '없음'}</>}</span>
+                    <span className="what"><b>{m.name}</b> {m.medal.gained.length > 0 ? <><b>{m.medal.gained.join(', ')}</b>을 받았습니다</> : <>{m.medal.name ?? '훈장 없음'}</>}</span>
                     <span className="tnum gain">{m.medal.next ? `${m.medal.next}까지 경험치 ${m.medal.toNext.toLocaleString()}` : '마지막 훈장'}</span>
                   </li>
                 ) : (
@@ -211,7 +215,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
                 {levelUps.map((l) => (
                   <li key={l.name} className="done">
                     <span aria-hidden className="mark"><Icon name="check" size={14} /></span>
-                    <span className="what"><b>{l.name}</b> 레벨이 올랐다.</span>
+                    <span className="what"><b>{l.name}</b> 레벨이 올랐습니다.</span>
                     <span className="tnum gain">Lv.{l.from} → Lv.{l.to}</span>
                   </li>
                 ))}
@@ -227,9 +231,24 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
 
           {hasRight && (
             <section style={R.col} className="rs-col">
+              {notes.length > 0 && (
+                <>
+                  <h3 style={{ ...R.h3, marginTop: 0 }}>다음에 바꿔 볼 점</h3>
+                  <ul className="rs-list">
+                    {notes.map((n) => (
+                      <li key={n.id}>
+                        <span className="what" style={{ display: 'grid', gap: 2 }}>
+                          <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{n.fact}</b>
+                          <span>{n.tip}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {summary.timeline && summary.timeline.length >= 2 && (
                 <>
-                  <h3 style={{ ...R.h3, marginTop: 0 }}>전투 흐름</h3>
+                  <h3 style={{ ...R.h3, marginTop: notes.length ? 8 : 0 }}>전투 흐름</h3>
                   <BattleGraph data={summary.timeline} />
                 </>
               )}

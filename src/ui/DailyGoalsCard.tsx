@@ -8,7 +8,7 @@ export function DailyGoalsCard({ save, date, origins }: { save: SaveData; date: 
   const left = goals.filter((g) => !p.done.includes(g.id)).length;
   return (
     <section className="hq-daily" aria-label="오늘의 목표">
-      <h3>오늘의 목표 <small>{left ? `${left}개 남음, 날이 바뀌면 새로` : '모두 이뤘다. 내일 새 목표'}</small></h3>
+      <h3>오늘의 목표 <small>{left ? `${left}개 남음, 날이 바뀌면 새로` : '모두 이뤘습니다. 내일 새 목표'}</small></h3>
       <ul>
         {goals.map((g) => {
           const done = p.done.includes(g.id);

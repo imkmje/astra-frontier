@@ -72,7 +72,7 @@ export function ArchiveScreen({ save, onBack }: Props) {
                 </header>
                 <div className="cx-body">{cur.body.split('\n\n').map((p, i) => <p key={i} style={S.p}>{p}</p>)}</div>
               </>
-            : <p style={{ ...S.p, padding: 28, color: 'var(--ink-dim)' }}>아직 열린 기록이 없다. 이야기 작전을 깨면 이곳에 기록이 하나씩 쌓인다.</p>}
+            : <p style={{ ...S.p, padding: 28, color: 'var(--ink-dim)' }}>아직 열린 기록이 없습니다. 이야기 작전을 깨면 이곳에 기록이 하나씩 쌓입니다.</p>}
         </article>
       </div>
     </div>
