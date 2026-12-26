@@ -6,6 +6,12 @@ import * as THREE from 'three';
 /** 모든 전장 재질이 같은 시계를 본다 (바람·구름) */
 export const fieldTime = { value: 0 };
 
+/**
+ * 그림 장치의 일을 더는 손잡이. 본편은 모두 꺼 둔다 (외전 아레나가 전장을 세우기 전에 켠다)
+ *  split: 화면 둘레에서 그림자만 들어오는 바위·나무는 그림자를 그릴 때만 낸다 · rock: 바위의 한 면에 거의 보이지 않는 방향의 사진은 읽지 않는다
+ */
+export const FIELD_LEAN = { split: false, rock: false };
+
 /** 구름 그림자: 크게 떠가는 옅은 그늘. 땅·풀·바위가 같은 식을 써야 그늘이 이어져 보인다 */
 export const CLOUD_GLSL = /* glsl */ `
 uniform float fieldTime;

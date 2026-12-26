@@ -25,7 +25,7 @@ describe('아레나: 느린 기기의 단계적 절약', () => {
   it('기기가 초당 장면을 묶어 두어 줄여도 그대로면 모두 되돌리고 쉰다', () => { const t = new Thrift(); run(t, 18, () => 30); expect(t.level).toBe(0); expect(t.most).toBe(3); expect(run(t, THRIFT.rest - 10, () => 30)).toBe(0); });
   it('선명도 조절기는 바닥이거나 쉬는 중일 때만 더 할 것이 없다고 답한다', () => { const p = new Pacer(1); expect(p.stuck).toBe(false); for (let i = 0; i < 400; i++) p.tick(1 / 20 / Math.sqrt(1 / p.scale)); expect(p.stuck).toBe(true); expect(new Pacer(PACE.floor).stuck).toBe(true); });
   it('손잡이는 단계 0 에서 본디 값이고, 연기의 몫은 천천히 따라간다', () => {
-    const b = { spare: 9 }; applyThrift(0, b as never); expect(b.spare).toBe(0); expect(crush.most).toBe(1); applyThrift(3, b as never); expect(b.spare).toBe(STEPS[3].spare); expect(2 + b.spare).toBeLessThanOrEqual(4); // 그늘 붙들기는 네 장면까지 버틴다 (shade.ts)
+    const b = { spare: 9 }; applyThrift(0, b as never); expect((b as { squeeze?: number }).squeeze).toBe(1); expect(b.spare).toBe(0); expect(crush.most).toBe(1); applyThrift(3, b as never); expect(b.spare).toBe(STEPS[3].spare); expect(2 + b.spare).toBeLessThanOrEqual(4); // 그늘 붙들기는 네 장면까지 버틴다 (shade.ts)
     expect(crushStep(100, 0.016)).toBeGreaterThan(0.9); for (let i = 0; i < 100; i++) crushStep(100, 0.05); expect(crush.keep).toBeCloseTo(STEPS[3].puff, 3);
   });
 });

@@ -12,6 +12,7 @@ import { FLAME_TIME, flame } from './flamefx';
 import { inView } from './groundfx';
 import { aegisDome, citadelRing } from './hero/logan';
 import { voidGeo, voidPaper, type FoldTri } from './hero/miro';
+import { dimShadow, lighter } from './coarse';
 import { landMine, sentryTurret } from './hero/morgan';
 import { SentryPack } from './sentrypack';
 import { phaseGate } from './hero/veil';
@@ -53,7 +54,7 @@ function barrier(): [THREE.BufferGeometry, THREE.BufferGeometry] {
 function mineBits(): [THREE.BufferGeometry, THREE.BufferGeometry] {
   const p = landMine(0xffffff, 1); p.update(0, 1, 0); p.root.updateMatrixWorld(true); const body: THREE.BufferGeometry[] = []; let eye: THREE.BufferGeometry | null = null;
   p.root.traverse((o) => { const q = o as THREE.Mesh; if (!q.isMesh) return; const m = q.material as THREE.Material; if (m instanceof THREE.MeshStandardMaterial) { const g = q.geometry.clone().applyMatrix4(q.matrixWorld); body.push(g.index ? g.toNonIndexed() : g); } else if (!m.transparent) eye = q.geometry.clone().applyMatrix4(q.matrixWorld); });
-  const g = mergeGeometries(body)!; for (const x of body) x.dispose(); p.dispose(); return [g, eye!];
+  const all = mergeGeometries(body)!, g = lighter(all, 0.0014); if (g !== all) all.dispose(); for (const x of body) x.dispose(); p.dispose(); return [g, eye!];
 }
 
 const NOISE = /* glsl */`
@@ -131,7 +132,7 @@ export class OutpostFx {
       smoke: many(soot(), flat(), 320, 8), dust: many(soot(), flat(), 260, 6), fire: many(tongue(), flame('lick'), 160, 10), blob: many(blob(), flame('ball'), 200, 9), spark: many(streak(), flat(), 340, 11), rock: many(rubble(), new THREE.MeshStandardMaterial({ roughness: 0.95 }), 200, 0), shell: many(round(), metal(0.4, 0.6), 24, 0),
       mine: many(mine, metal(0.55, 0.4), 48, 0), eye: many(eye, glow(), 48, 0), wall: many(wall, metal(0.8, 0.15), 40, 0), lamp: many(lamp, glow(), 40, 0), shard: many(shard(), glass, 260, 12),
     };
-    for (const c of [G.rock, G.shell, G.mine, G.wall]) { c.mesh.castShadow = true; c.mesh.receiveShadow = true; } return G;
+    for (const c of [G.rock, G.shell, G.mine, G.wall]) { c.mesh.castShadow = true; c.mesh.receiveShadow = true; } dimShadow(G.mine.mesh, 0.012); return G;
   }
   private get G() { return (this.kit ??= this.build()); }
   private y(p: Vec2): number { return this.st.heightAt(p.x * this.st.unit, p.y * this.st.unit); }

@@ -4,11 +4,14 @@
  * 시점이 웬만큼 움직였을 때만 다시 추린다.
  */
 import { upload } from '../lean';
+import { FIELD_LEAN } from './shared';
 import * as THREE from 'three';
 
-interface Batch { im: THREE.InstancedMesh; mats: Float32Array; tints: Float32Array | null; balls: Float32Array }
+interface Batch { im: THREE.InstancedMesh; mats: Float32Array; tints: Float32Array | null; balls: Float32Array; /** 화면에 드는 수 · 그림자까지 드는 수 */ near: number; all: number; split: boolean }
 /** 화면 밖이어도 그리는 둘레(m): 긴 그림자와, 다시 추리기 전까지 움직이는 거리를 덮는다 */
 export const CULL_PAD = 14;
+/** 화면에 그리는 것의 둘레(m): 다시 추리기 전까지 시점이 움직이는 거리(2m)보다 넉넉하면 된다 */
+export const VIEW_PAD = 3;
 
 export class InstanceCull {
   private batches: Batch[] = [];
@@ -18,6 +21,7 @@ export class InstanceCull {
   private look = new THREE.Vector3();
   private dir = new THREE.Vector3();
   private aspect = 0;
+  private far: number[] = [];
 
   add(im: THREE.InstancedMesh): void {
     const n = im.count; if (!n) return;
@@ -28,7 +32,9 @@ export class InstanceCull {
       c.copy(s.center).applyMatrix4(this.m);
       balls.set([c.x, c.y, c.z, s.radius * this.m.getMaxScaleOnAxis()], i * 4);
     }
-    this.batches.push({ im, balls, mats: Float32Array.from(im.instanceMatrix.array.subarray(0, n * 16)), tints: im.instanceColor ? Float32Array.from(im.instanceColor.array.subarray(0, n * 3)) : null });
+    const b: Batch = { im, balls, mats: Float32Array.from(im.instanceMatrix.array.subarray(0, n * 16)), tints: im.instanceColor ? Float32Array.from(im.instanceColor.array.subarray(0, n * 3)) : null, near: n, all: n, split: FIELD_LEAN.split && im.castShadow };
+    if (b.split) { const was = im.onBeforeShadow, end = im.onAfterShadow; im.onBeforeShadow = (...q) => { was.apply(im, q); im.count = b.all; }; im.onAfterShadow = (...q) => { end.apply(im, q); im.count = b.near; }; }
+    this.batches.push(b);
   }
 
   /** 시점이 바뀌었으면 다시 추린다. 추렸으면 true */
@@ -40,16 +46,16 @@ export class InstanceCull {
     const P = this.frustum.planes;
     for (const b of this.batches) {
       const out = b.im.instanceMatrix.array as Float32Array, tint = b.im.instanceColor?.array as Float32Array | undefined, B = b.balls;
-      let n = 0;
+      const put = (i: number): void => { out.set(b.mats.subarray(i * 16, i * 16 + 16), n * 16); if (b.tints && tint) tint.set(b.tints.subarray(i * 3, i * 3 + 3), n * 3); n++; };
+      let n = 0; this.far.length = 0;
       for (let i = 0, k = 0; k < B.length; i++, k += 4) {
-        let ok = true;
-        for (let p = 0; p < 6 && ok; p++) { const q = P[p].normal; ok = q.x * B[k] + q.y * B[k + 1] + q.z * B[k + 2] + P[p].constant >= -B[k + 3] - CULL_PAD; }
-        if (!ok) continue;
-        out.set(b.mats.subarray(i * 16, i * 16 + 16), n * 16);
-        if (b.tints && tint) tint.set(b.tints.subarray(i * 3, i * 3 + 3), n * 3);
-        n++;
+        let gap = Infinity;
+        for (let p = 0; p < 6 && gap >= -CULL_PAD; p++) { const q = P[p].normal; gap = Math.min(gap, q.x * B[k] + q.y * B[k + 1] + q.z * B[k + 2] + P[p].constant + B[k + 3]); }
+        if (gap < -CULL_PAD) continue;
+        if (b.split && gap < -VIEW_PAD) this.far.push(i); else put(i);
       }
-      b.im.count = n;
+      const near = n; for (const i of this.far) put(i);
+      b.near = near; b.all = n; b.im.count = near;
       upload(b.im.instanceMatrix, n);
       if (b.im.instanceColor) upload(b.im.instanceColor, n);
     }

@@ -16,7 +16,7 @@ import { order } from './smith';
 import { shadeLag } from './shade';
 import { meld } from './meld';
 import { dollOf, type Doll, type Suit } from './stage';
-import { shareAll } from './lean';
+import { shadeOn, shareAll } from './lean';
 import type { Mats } from './velo';
 
 type P3 = [number, number, number];
@@ -82,10 +82,12 @@ export function beastSuit(id: string, fine = 1, keep = true): Suit {
   const key = `${id}|${fine}`, old = made.get(key); if (old) return old; const B = BEAST_LOOKS[id], fig = skeleton(B), f = new Forge(fig, fine), looks: Array<[THREE.Material, Look]> = []; B.build(f, (l) => { const q = new THREE.MeshBasicMaterial(); looks.push([q, l]); return q; });
   const { geo, mats, tris } = f.done(), list = mats.map((q) => looks.find(([a]) => a === q)![1]), s: Suit = { fig, geo, tris, looks: list, mats: (live) => list.map((l) => paint(l, live)) }; if (keep) made.set(key, s); return s;
 }
-/** 괴수의 몸을 일꾼에게 맡겨 둔다. 일꾼이 못 지으면 전장에 세울 때 직접 짓는다 */
-export const beastsReady = (fine: number): Promise<unknown> => Promise.all(Object.keys(BEAST_LOOKS).map(async (id) => {
-  const key = `${id}|${fine}`; if (made.has(key)) return; const b = (await order({ kind: 'beast', id, fine, error: 0 }))?.body; if (!b || made.has(key)) return;
-  made.set(key, { fig: skeleton(BEAST_LOOKS[id]), geo: uncrate(b.geo), tris: b.tris, looks: b.looks, mats: (live) => b.looks.map((l) => paint(l, live)) });
+/** 사람 키로 잰 1 m 가 판에서 차지하는 길이. 괴수의 어긋남을 영웅과 같은 크기로 맞춘다 */
+const BODY = 5.75;
+/** 괴수의 몸을 일꾼에게 맡겨 둔다 (error: 영웅의 몸과 같은 어긋남, m). 일꾼이 못 지으면 전장에 세울 때 직접 짓는다 */
+export const beastsReady = (fine: number, error: number): Promise<unknown> => Promise.all(Object.keys(BEAST_LOOKS).map(async (id) => {
+  const key = `${id}|${fine}`; if (made.has(key)) return; const b = (await order({ kind: 'beast', id, fine, error: error * BODY / BEAST_LOOKS[id].k }))?.body; if (!b || made.has(key)) return;
+  made.set(key, { fig: skeleton(BEAST_LOOKS[id]), geo: uncrate(b.geo), shade: b.shade && uncrate(b.shade), tris: b.tris, looks: b.looks, mats: (live) => b.looks.map((l) => paint(l, live)) });
 }));
 
 interface Foot { now: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; at: number; home: THREE.Vector3; hip: number; knee: number; l1: number; l2: number; d1: THREE.Vector3; d2: THREE.Vector3; side: number; group: number }
@@ -94,7 +96,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class Creature {
   readonly group = new THREE.Group(); readonly doll: Doll; private lag: (k: number) => void; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
   constructor(id: string, fine: number, private B = BEAST_LOOKS[id]) {
-    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); shareAll(this.group); meld(this.doll.mesh); this.lag = shadeLag(this.doll, this.group);
+    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); if (s.shade) shadeOn(this.doll.mesh, s.shade); shareAll(this.group); meld(this.doll.mesh); this.lag = shadeLag(this.doll, this.group);
     for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
   }
   update(u: UnitState | null, p: Place, t: number, o: { flash?: number; dead?: number; out?: number } = {}): void {

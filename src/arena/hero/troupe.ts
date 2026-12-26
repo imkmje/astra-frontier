@@ -34,7 +34,7 @@ async function forge(R: Rig, id: string, fine: number, error: number, first = fa
 }
 /** 고르기 화면에서 미리: 지금 고른 영웅을 먼저 짓고, 이어서 어느 판에나 나오는 병사와 괴수를 마련한다. 모두 일꾼이 하므로 화면은 멈추지 않는다 */
 export async function ahead(id: string, fine: number, error: number): Promise<void> {
-  const R = await loadRig(), key = keyOf(id, fine, error), body = DESIGNS[id] && !shelf.has(key) ? forge(R, id, fine, error, true) : null; void beastsReady(fine); void reelsReady();
+  const R = await loadRig(), key = keyOf(id, fine, error), body = DESIGNS[id] && !shelf.has(key) ? forge(R, id, fine, error, true) : null; void beastsReady(fine, error); void reelsReady();
   if (!body || !await body || early.includes(key)) return;
   early.push(key); while (early.length > EARLY) { const k = early.shift()!, s = shelf.get(k); if (s) { shelf.delete(k); s.geo.dispose(); s.shade?.dispose(); } }
 }
