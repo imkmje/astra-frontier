@@ -911,6 +911,11 @@ describe('우리 편 신호', () => {
     expect(signal(a, 'here', { x: 1400, y: 500 })).toBe(true); run(a, 9); const far = (i: number) => Math.hypot(bodyOf(a, a.heroes[i])!.pos.x - 1400, bodyOf(a, a.heroes[i])!.pos.y - 500);
     for (const i of [1, 2]) expect(far(i)).toBeLessThan(170); run(a, 5); for (const i of [1, 2]) expect(far(i)).toBeLessThan(260);
   });
+  it('여기로: 고른 자리에 괴수가 있으면 가서 친다', () => {
+    const a = start(), c = CAMPS.findIndex((q) => q.kind !== 'giant'), at = CAMPS[c].pos; a.camps[c].at = 0; run(a, 0.5); expect(a.camps[c].left).toBeGreaterThan(0);
+    for (const i of [1, 2]) { a.heroes[i].level = 6; put(a, i, at.x - 350, at.y); } const pack = () => a.b.units.filter((u) => a.info.get(u.uid)?.kind === 'beast' && Math.hypot(u.pos.x - at.x, u.pos.y - at.y) < 400).reduce((n, u) => n + u.hp, 0), was = pack();
+    expect(was).toBeGreaterThan(0); expect(signal(a, 'here', at)).toBe(true); run(a, 9); expect(pack()).toBeLessThan(was * 0.7);
+  });
   it('여기로: 쓰러져 있어도 보낼 수 있고, 전장 밖을 찍으면 안쪽으로 당긴다', () => {
     const a = start(); a.heroes[0].uid = null; a.heroes[0].respawnAt = a.b.time + 30; expect(signal(a, 'gather')).toBe(false); expect(signal(a, 'here', { x: -500, y: 9e9 })).toBe(true); expect(a.order!.pos.x).toBeGreaterThan(0); expect(a.order!.pos.y).toBeLessThan(1001);
   });
