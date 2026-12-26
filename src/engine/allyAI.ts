@@ -13,6 +13,7 @@
  */
 import { haulPlan, isLootTrain } from './haulAI';
 import { raceSpot } from './race';
+import { pushSpot } from './push';
 import { interceptSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
@@ -241,6 +242,8 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
   }
   // 5.137 깃발 싸움: 가까운 깃발부터
   if (ob.type === 'race' && mine.length) { const at = raceSpot(s, ctx, centroid(mine)); if (at) { moveAll(s, mine, at.pos); return true; } }
+  // 5.147 수레 밀기: 수레 곁으로
+  if (ob.type === 'push' && mine.length) { const at = pushSpot(s, ctx); if (at) { moveAll(s, mine, at); return true; } }
   if (ob.type === 'haul') {
     const plan = haulPlan(s, ctx, mine);
     if (!plan) return false;

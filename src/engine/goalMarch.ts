@@ -6,6 +6,7 @@ import type { BattleCtx } from './combat';
 import { bossRushInfo, chaseInfo } from './goals';
 import { haulPlan } from './haulAI';
 import { flagKeepers, raceSpot } from './race';
+import { pushSpot } from './push';
 import { interceptSpot } from './interceptAI';
 import { darkMirrors, looseHolds } from './fieldWorks';
 import { commandAttack, commandMove } from './simulation';
@@ -44,6 +45,7 @@ export function goalSpot(s: BattleState, ctx: BattleCtx, from: Vec2): GoalSpot |
     case 'intercept': return go(interceptSpot(s, ctx, from)?.pos);
     case 'haul': return go(haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot ?? undefined);
     case 'race': return go(raceSpot(s, ctx, from)?.pos);
+    case 'push': return go(pushSpot(s, ctx) ?? undefined);
     case 'bossRush': return go(bossRushInfo(s, ob).boss?.pos);
     case 'escort': return go(s.units.find((u) => u.uid === s.convoy?.uid && u.hp > 0)?.pos);
     default: {

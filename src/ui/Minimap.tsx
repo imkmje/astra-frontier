@@ -3,6 +3,7 @@
  * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 철수 지점 = 하늘빛 원, 추격 표적·보스 = 깜빡이는 마름모, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
  * HUD 갱신(초당 10회)마다 다시 그린다 — 전장 캔버스와 따로 놀아도 충분히 부드럽다.
  */
+import { cartPos, pushEnds } from '../engine/push';
 import { breachMood } from '../render3d/arrive';
 import { baseAlarmOf } from '../engine/radio';
 import { useEffect, useRef, type PointerEvent } from 'react';
@@ -91,6 +92,18 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       const mood = breachMood(s, ws), [x, y] = P(p.pos.x, p.pos.y), r = 4 + (mood.warn > 0 ? 1.5 * Math.abs(Math.sin(t * (2 + mood.warn * 3))) : 0);
       g.fillStyle = mood.spent ? '#5b5850' : mood.warn > 0 ? '#ff7a4a' : '#b8483e';
       g.beginPath(); g.moveTo(x, y + r); g.lineTo(x + r, y - r * 0.8); g.lineTo(x - r, y - r * 0.8); g.closePath(); g.fill();
+    }
+
+    // 5.147 수레 밀기: 수레가 다니는 길과 지금 자리
+    if (loop.ctx.mission.push) {
+      const e = pushEnds(loop.ctx), at = cartPos(s, loop.ctx);
+      if (e && at) {
+        const [ax, ay] = P(e.a.x, e.a.y), [bx, by] = P(e.b.x, e.b.y), [x, y] = P(at.x, at.y);
+        g.strokeStyle = 'rgba(235,229,213,0.45)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+        g.fillStyle = '#ebe5d5'; g.strokeStyle = '#14110d'; g.lineWidth = 1;
+        g.fillRect(x - 4.5, y - 3.5, 9, 7); g.strokeRect(x - 4.5, y - 3.5, 9, 7);
+      }
     }
 
     // 지금 목표 지점
