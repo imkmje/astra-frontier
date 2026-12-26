@@ -6,6 +6,7 @@ import { outroWithCommander } from '../data/lore/commanderLines';
 import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { HeroButton } from './HeroButton';
+import { heroInfo, skillCooldownFact, unitFacts } from './cardFacts';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
 import { endDot } from './endDot';
@@ -156,6 +157,11 @@ interface Props {
 type Toast = { text: string; ms: number };
 export interface AbyssBattle { floor: number; seed: number; relics: string[] }
 
+function heroCard(s: BattleState): InfoTarget | null {
+  const h = heroInfo(s);
+  return h && { kind: 'hero', ...h, face: s.loadout.mainCommanderId };
+}
+
 export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
@@ -240,7 +246,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [showUpgrades, setShowUpgrades] = useState(false);
   const [showBuild, setShowBuild] = useState(false);
   /** 길게 눌러 연 설명 카드 */
-  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | { kind: 'ult' } | null>(null);
+  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | { kind: 'ult' } | { kind: 'hero' } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
   // 4.76.2 궁극기 버튼을 누르면 조준보다 먼저 움직인다 (유성락: 영웅이 곧장 하늘로 뛰어오름). 취소하면 되돌린다
@@ -428,8 +434,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     saveAuto(); rerender();
   };
   const infoTarget: InfoTarget | null = !info ? null
-    : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? '') }
-      : info.kind === 'unit' ? { kind: 'unit', id: info.id, cost: unitCostOf(s, info.id), auto: s.auto.produceSet.includes(info.id) }
+    : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? ''), cooldown: skillCooldownFact(s, info.slot) }
+      : info.kind === 'unit' ? { kind: 'unit', id: info.id, cost: unitCostOf(s, info.id), auto: s.auto.produceSet.includes(info.id), facts: unitFacts(s, info.id) }
         : info.kind === 'income' ? {
           kind: 'income', alloy: alloyRate, ether: etherRate, earned: s.earned,
           nodesOwned: mission.map.points.filter((p) => p.kind === 'alloyNode' && s.points[p.id]?.owner === 'player').length,
@@ -437,6 +443,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         }
           : info.kind === 'mechanic' ? mechanicInfo(s, mechanicAutoable(s) ? !!s.auto.mechanic : undefined)
           : info.kind === 'ult' ? ultInfo(s)
+          : info.kind === 'hero' ? heroCard(s)
           : info;
 
   const onGroup = (g: Group) => {
@@ -887,7 +894,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             </>
           )}
         </div>
-      ) : loop.speed === 0 && !result && !confirming && (
+      ) : loop.speed === 0 && !result && !confirming && !info && (
         <div className="cut" style={S.paused}>
           <span style={{ pointerEvents: 'none' }}>일시정지 중. 멈춘 채로 명령과 스킬을 쓸 수 있습니다.</span>
           <button className="cbtn cut" style={S.infoBtn} onClick={() => setShowInfo(true)}>정보</button>
@@ -895,7 +902,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
         {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
         {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
-        {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
+        {mechCoach.visible && mechCoach.hint && !info && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{endDot(toast.text)}</div>}
         {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
@@ -951,7 +958,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
           {/* 4.58: 영웅형 사령관 버튼은 아랫줄 왼쪽 (영웅형은 생산 병종이 적어 자리가 남는다) */}
           <div style={S.row2}>
-              <HeroButton state={s} ctx={loop.ctx} onToast={setToast} onRecall={rerender} onFocus={(uid) => {
+              <HeroButton state={s} ctx={loop.ctx} onToast={setToast} onInfo={() => setInfo((v) => (v?.kind === 'hero' ? null : { kind: 'hero' }))} onRecall={rerender} onFocus={(uid) => {
                 const h = s.units.find((u) => u.uid === uid);
                 if (!h) return;
                 sel.clear(); sel.add(uid);

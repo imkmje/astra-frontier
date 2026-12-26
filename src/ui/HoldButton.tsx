@@ -32,7 +32,7 @@ interface Props {
 
 export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPressed, state, keyId, keyHintStyle, children }: Props) {
   const [holding, setHolding] = useState(false);
-  const st = useRef<{ timer: number; x: number; y: number; fired: boolean; id: number } | null>(null);
+  const st = useRef<{ timer: number; x: number; y: number; fired: boolean; id: number; at: number } | null>(null);
 
   const clear = () => {
     if (st.current) clearTimeout(st.current.timer);
@@ -59,7 +59,7 @@ export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPre
           navigator.vibrate?.(15);
           onHold();
         }, HOLD_MS);
-        st.current = { timer, x: e.clientX, y: e.clientY, fired: false, id: e.pointerId };
+        st.current = { timer, x: e.clientX, y: e.clientY, fired: false, id: e.pointerId, at: e.timeStamp };
         setHolding(true);
       }}
       onPointerMove={(e) => {
@@ -69,9 +69,11 @@ export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPre
       onPointerUp={(e) => {
         const c = st.current;
         if (!c || c.id !== e.pointerId) return;
-        const fired = c.fired;
+        // 5.136 화면이 버벅여 알람이 늦게 울려도, 손가락이 실제로 눌려 있던 시간으로 가른다
+        const fired = c.fired, held = e.timeStamp - c.at >= HOLD_MS;
         clear();
-        if (!fired) onTap();
+        if (fired) return;
+        if (held) onHold(); else onTap();
       }}
       onPointerCancel={clear}
       onPointerLeave={(e) => { if (e.pointerType === 'mouse') clear(); }}

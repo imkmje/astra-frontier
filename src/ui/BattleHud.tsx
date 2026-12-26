@@ -10,6 +10,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
 import { SkillIcon } from './SkillIcon';
+import { UnitThumb } from './CommandDock';
+import { Portrait } from './Portrait';
+import type { Fact } from './cardFacts';
 import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
 import { KeyHint } from './KeyHint';
@@ -299,10 +302,11 @@ export function ComboMeter({ loop }: { loop: GameLoop }) {
 const TARGET_TEXT = { point: '지도의 한 지점', line: '직선 방향', global: '전장 전체 (조준 없음)' } as const;
 
 export type InfoTarget =
-  | { kind: 'skill'; slot: number; cost: number; auto: boolean }
-  | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean }
+  | { kind: 'skill'; slot: number; cost: number; auto: boolean; cooldown: Fact }
+  | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean; facts: Fact[] }
   | { kind: 'pad'; key: PadKey }
-  | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean }
+  | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean; art?: string }
+  | { kind: 'hero'; title: string; body: string; how: string; facts: Fact[]; face: string }
   | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
       earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
 
@@ -310,32 +314,28 @@ export type InfoTarget =
 export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
   target: InfoTarget; skillIdAt: (slot: number) => string | undefined; onToggleAuto: () => void; onClose: () => void;
 }) {
-  let title = '', body: ReactNode = null, facts: Array<[string, string]> = [], autoLabel: string | null = null, auto = false;
+  let title = '', body: ReactNode = null, facts: Fact[] = [], autoLabel: string | null = null, auto = false;
   let pos: CSSProperties = {};
   let icon: ReactNode = null;
   if (target.kind === 'skill') {
     const sk: SkillDef | undefined = skillById.get(skillIdAt(target.slot) ?? '');
     if (!sk) return null;
     title = sk.name;
-    icon = <span style={{ color: 'var(--accent)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={26} /></span>;
+    icon = <span style={{ color: 'var(--accent)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={44} /></span>;
     body = sk.description;
-    facts = [['에테르', `${target.cost}`], ['재사용', `${sk.cooldown}초`], ['조준', TARGET_TEXT[sk.targeting.type]]];
+    facts = [['에테르', `${target.cost}`], target.cooldown, ['조준', TARGET_TEXT[sk.targeting.type]]];
     autoLabel = '자동 사용'; auto = target.auto;
     pos = { bottom: 220, right: 8 };
   } else if (target.kind === 'unit') {
     const u: UnitDef | undefined = unitById.get(target.id);
     if (!u) return null;
-    const st = u.stats;
     title = u.name;
+    icon = <span style={S.art}><UnitThumb id={u.id} shape={u.visual.hull} size={50} /></span>;
     body = u.description;
     facts = [
       ['비용', `자재 ${target.cost.alloy}${target.cost.ether ? ` · 에테르 ${target.cost.ether}` : ''}`],
       ['역할', roleOf(u) === 'front' ? '전열' : '후열'],
-      ['체력', `${st.maxHp}${st.maxShield ? ` + 보호막 ${st.maxShield}` : ''}`],
-      ['방어', `${st.armor}`],
-      [st.healPerSecond ? '회복' : '공격', st.healPerSecond ? `초당 ${st.healPerSecond}` : `${st.attackDamage} / ${st.attackCooldown}초`],
-      ['사거리', `${st.attackRange}`],
-      ['생산', `${u.buildTime}초`],
+      ...target.facts,
     ];
     autoLabel = '자동 생산'; auto = target.auto;
     pos = { bottom: 160, right: 8 };
@@ -361,8 +361,14 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     pos = { top: 92, left: 8 };
   } else if (target.kind === 'mechanic') {
     title = target.title; body = target.body;
+    if (target.art) icon = <img src={target.art} alt="" aria-hidden draggable={false} style={S.artImg} />;
     facts = [['쓰는 법', target.how]];
     if (target.auto !== undefined) { autoLabel = '자동 사용'; auto = target.auto; }
+    pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
+  } else if (target.kind === 'hero') {
+    title = target.title; body = target.body;
+    icon = <span style={{ lineHeight: 0 }}><Portrait id={target.face} color="var(--accent)" size={48} /></span>;
+    facts = [...target.facts, ['쓰는 법', target.how]];
     pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   } else {
     const h = target.key === 'attackMove' && loadTapAttack() ? PLAIN_MOVE_HELP : PAD_HELP[target.key];
@@ -370,8 +376,9 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   }
   return (
-    <div className="cut" style={{ ...S.info, ...pos }} role="dialog" aria-label={`${title} 설명`}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div className="cut" style={{ ...S.info, ...pos, maxHeight: `calc(100dvh - ${Number(pos.bottom ?? pos.top) + 10}px)` }} role="dialog" aria-label={`${title} 설명`}>
+      {/* 긴 설명은 카드 안에서 밀어 읽는다. 제목과 닫기는 늘 위에 남는다 */}
+      <div style={S.infoHead}>
         {icon}
         <b style={{ fontSize: 18, flex: 1 }}>{title}</b>
         <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기"><Icon name="close" size={18} /></button>
@@ -388,10 +395,11 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
       )}
       {facts.length > 0 && target.kind !== 'income' && (
         <div style={S.facts}>
-          {facts.map(([k, v]) => (
+          {facts.map(([k, v, base]) => (
             <div key={k} style={{ display: 'grid', lineHeight: 1.25, gridColumn: k === '비용' || k === '쓰는 법' ? '1 / -1' : undefined }}>
               <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{k}</span>
-              <span className="tnum" style={{ fontSize: 14 }}>{v}</span>
+              <span className="tnum" style={{ fontSize: 14, color: base ? 'var(--accent)' : undefined }}>{v}</span>
+              {base && <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)' }}>기본 {base}</span>}
             </div>
           ))}
         </div>
@@ -424,7 +432,10 @@ const S = {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
     minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(20,24,28,0.88)', zIndex: 3,
   },
-  info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
+  infoHead: { display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: -12, margin: '-12px -14px 0', padding: '12px 14px 6px', background: 'rgb(26,30,34)', zIndex: 1 },
+  info: { position: 'absolute', overflowY: 'auto', overscrollBehavior: 'contain', wordBreak: 'keep-all', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', outline: '1px solid var(--accent)', outlineOffset: -1, pointerEvents: 'auto' },
+  art: { width: 50, height: 50, overflow: 'hidden', background: 'var(--bg)', lineHeight: 0 },
+  artImg: { width: 48, height: 48, borderRadius: 6 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
   goalRow: { display: 'flex', gap: 4, padding: '0 6px 6px', pointerEvents: 'auto' },
   goalBtn: { position: 'relative', flex: 1, minWidth: 0, minHeight: 44, padding: '0 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 13, whiteSpace: 'nowrap' },

@@ -59,7 +59,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
 }
 
 /** 길게 눌러 여는 설명 카드 (고유 장치 카드와 같은 모양) */
-export function ultInfo(s: BattleState): { kind: 'mechanic'; title: string; body: string; how: string } | null {
+export function ultInfo(s: BattleState): { kind: 'mechanic'; title: string; body: string; how: string; art?: string } | null {
   const ult = ultDefOf(s, 'player');
   const c = commanderById.get(s.loadout.mainCommanderId);
   if (!ult) return null;
@@ -69,7 +69,7 @@ export function ultInfo(s: BattleState): { kind: 'mechanic'; title: string; body
   return {
     kind: 'mechanic', title: `${c?.name ?? ''}의 궁극기 · ${ult.name}`,
     body: `${ult.description} ${ultPowerNote(ult, s.ult?.player?.level ?? ULT_UNLOCK)} 게이지는 시간이 지나면 조금씩, 적을 잡을 때마다 더 찹니다. (${ULT_UNLOCK}레벨에 열립니다)`,
-    how,
+    how, art: paintedIcon(`ult_${s.loadout.mainCommanderId}`),
   };
 }
 
