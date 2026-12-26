@@ -93,8 +93,9 @@ export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
   m.color.copy(o.kind === 'glow' ? new THREE.Color(0) : col); m.roughness = o.rough ?? 0.5; m.metalness = o.metal ?? 0; m.vertexColors = true; m.side = o.two === false ? THREE.FrontSide : THREE.DoubleSide;
   if (o.kind === 'glow') { m.emissive.copy(col); m.emissiveIntensity = glow || 2.4; } if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
   const f = (x: number) => x.toFixed(4), v3 = (c: number) => { const k = new THREE.Color(c); return `vec3(${f(k.r)},${f(k.g)},${f(k.b)})`; };
+  const ink = inkOf(m); // 갓 지은 재질도 알아보게 미리 만들어 둔다 (shade.ts)
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, live); const ink = inkOf(m); s.uniforms.uInk = ink.how; s.uniforms.uBoneWas = ink.bones; s.uniforms.uBack = ink.back;
+    Object.assign(s.uniforms, live); s.uniforms.uInk = ink.how; s.uniforms.uBoneWas = ink.bones; s.uniforms.uBack = ink.back;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; varying vec3 vBind; uniform vec3 uLag; attribute vec3 aInk; uniform float uInk; uniform mat4 uBack;\n' + BONE_WAS).replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=bindPos;').replace('#include <shadowmap_vertex>', SHADE_AT);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vBind; uniform float uTime,uFlash,uRimK,uMelt,uHeat,uFrost; uniform vec3 uRim; float gHgt=0.,gVein=0.; ${NOISE}

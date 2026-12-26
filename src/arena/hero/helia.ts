@@ -289,8 +289,8 @@ export const heliaMoves: Moves = {
   cloth: [
     // 뒤와 양옆을 두르는 긴 자락, 앞에서 갈라지는 두 자락, 그 사이의 좁은 금빛 띠천
     ROBE,
-    ...[-1, 1].map((s): ClothSpec => ({ bone: 'pelvis', look: 0, len: 0.9, rows: 8, flare: 1.6, stiff: 0.17, wind: 0.6, pleat: [4, 0.018], drop: [0.05 * s, -1, 0.15], hem: (u) => 0.93 + 0.07 * (s > 0 ? u : 1 - u), top: strip(s * 0.3, s * 1.75, 5) })),
-    { bone: 'pelvis', look: 1, len: 0.76, rows: 8, flare: 1.12, stiff: 0.2, wind: 0.55, pleat: [2, 0.006], drop: [0, -1, 0.17], hem: (u) => 1 - 0.16 * Math.abs(u - 0.5) * 2, top: strip(-0.42, 0.42, 4).map(([x, y, z]): P3 => [x, y - 0.004, z + 0.008]) },
+    ...[-1, 1].map((s): ClothSpec => ({ bone: 'pelvis', look: 0, len: 0.9, rows: 8, flare: 1.6, stiff: 0.45, wind: 0.6, legs: 1.2, cling: 0.5, lap: [s > 0 ? 'thigh_l' : 'thigh_r', 0.85], pleat: [4, 0.018], drop: [0.05 * s, -1, 0.15], hem: (u) => 0.93 + 0.07 * (s > 0 ? u : 1 - u), top: strip(s * 0.3, s * 1.75, 5) })),
+    { bone: 'pelvis', look: 1, len: 0.76, rows: 8, flare: 1.12, stiff: 0.3, wind: 0.55, legs: 1.25, cling: 0.5, lap: ['thigh_l', 0.6, 'thigh_r'], pleat: [2, 0.006], drop: [0, -1, 0.17], hem: (u) => 1 - 0.16 * Math.abs(u - 0.5) * 2, top: strip(-0.42, 0.42, 4).map(([x, y, z]): P3 => [x, y - 0.004, z + 0.008]) },
   ],
 };
 const PV2 = new THREE.Vector3(), Z1 = new THREE.Vector3(0, 0, 1);

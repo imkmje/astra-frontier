@@ -15,18 +15,20 @@ export interface ClothSpec {
   pleat?: [number, number];
   /** 접히지 않으려는 힘 [세로, 가로] 0~1: 두 칸 건너 있는 점이 이 배율보다 가까워지지 않게 벌린다. 걸을 때 자락이 뭉치거나 끝이 말리는 옷에만 적는다 */
   crisp?: [number, number];
-  /** 앞자락: 이 다리뼈를 따라 덮인다 [뼈, 세기 0~1]. 다리가 나아가도 자락이 옆으로 미끄러지지 않고 허벅지 위에 얹힌다. 무릎 아래로는 약해져 끝이 처진다 */
-  lap?: [string, number];
+  /** 앞자락: 이 다리뼈를 따라 덮인다 [뼈, 세기 0~1, 첫 줄 쪽 반이 따라갈 다른 다리뼈]. 다리가 나아가도 자락이 옆으로 미끄러지지 않고 허벅지 위에 얹힌다. 무릎 아래로는 약해져 끝이 처진다 */
+  lap?: [string, number, string?];
   /** 팔에도 부딪힌다: 팔의 굵기(m). 어깨에서 옆까지 넓게 두른 망토가 휘두르는 팔에 뚫리지 않게 */
   arms?: number;
   /** 다리에 부딪히는 굵기의 배율: 통 넓은 바지 위에 덮이는 자락에 적는다 */
   legs?: number;
+  /** 몸이 돌아설 때 함께 도는 정도 0~1: 몸 앞에 붙는 두꺼운 자락에 적는다. 안 적으면 제자리에 남았다가 끌려오느라, 빨리 돌면 다리가 자락을 뚫는다 */
+  cling?: number;
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
 
 export class Cloth {
-  mesh: THREE.Mesh; private C: number; private R: number; private p: Float32Array; private q: Float32Array; private rest: Float32Array; private hor: number[] = []; private ver: number[] = []; private fresh = true;
+  mesh: THREE.Mesh; private C: number; private R: number; private p: Float32Array; private q: Float32Array; private rest: Float32Array; private hor: number[] = []; private ver: number[] = []; private fresh = true; /** 지난 장면에 매단 뼈가 보던 쪽 */ private face = 0;
   private W: number; private H: number; private cut: number[]; private fold: Float32Array | null = null; private k = 1;
   constructor(private s: ClothSpec, mat: THREE.Material) {
     const C = this.C = s.top.length, R = this.R = s.rows ?? 8, n = C * R; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.rest = new Float32Array(n * 3);
@@ -50,16 +52,20 @@ export class Cloth {
   /** 셰이더가 적어 둔 자리를 읽나 (BACK) · 적은 뒤로 몇 장면 */ private ink: { value: number }; private age = 9;
   reset(): void { this.fresh = true; }
   /** lap: 앞자락이 따라갈 다리뼈의 행렬 · m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 · firm 0~1: 몸에 붙여 끌고 간다 (땅속으로 뛰어드는 것처럼 아주 빠를 때) */
-  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0, lap?: THREE.Matrix4): void {
+  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0, lap?: THREE.Matrix4, lap2?: THREE.Matrix4): void {
     const { C, R, p, q, rest } = this, n = C * R; this.k = scale;
     _a.fromArray(rest, 0).applyMatrix4(m); if (!this.fresh && Math.hypot(_a.x - p[0], _a.y - p[1], _a.z - p[2]) > 2.2 * scale) this.fresh = true;
     const jumped = this.fresh; if (jumped) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
+    const face = Math.atan2(m.elements[8], m.elements[10]), spun = Math.atan2(Math.sin(face - this.face), Math.cos(face - this.face)) * (this.s.cling ?? 0); this.face = face;
+    if (spun && !jumped) { // 매단 줄의 가운데를 축으로, 점과 그 빠르기를 함께 돌린다
+      _a.fromArray(rest, 0).add(_b.fromArray(rest, (C - 1) * 3)).multiplyScalar(0.5); _a.z = 0; _a.applyMatrix4(m); const cs = Math.cos(spun), sn = Math.sin(spun); for (const l of [p, q]) for (let i = C; i < n; i++) { const x = l[i * 3] - _a.x, z = l[i * 3 + 2] - _a.z; l[i * 3] = _a.x + x * cs + z * sn; l[i * 3 + 2] = _a.z + z * cs - x * sn; }
+    }
     const sub = 2, h = Math.min(0.034, dt) / sub, g = -9.8 * scale * 1.5, st = this.s.stiff ?? 0.16, wk = (this.s.wind ?? 1) * scale;
     for (let z = 0; z < sub; z++) {
       for (let c = 0; c < C; c++) { _a.fromArray(rest, c * 3).applyMatrix4(m); for (let i = 0; i < 3; i++) { const o = c * 3 + i, v = _a.getComponent(i); p[o] += (v - p[o]) * (z + 1) / sub; q[o] = p[o]; } }
       for (let i = C; i < n; i++) {
         const o = i * 3, r = Math.floor(i / C), c = i % C, damp = Math.pow(0.025, h), gust = Math.sin(t * 3.1 + c * 0.7 - r * 0.8) * 0.6 + Math.sin(t * 7.3 + c * 1.9 - r * 1.3) * 0.3;
-        _b.fromArray(rest, o).applyMatrix4(m); if (lap) _b.lerp(_c.fromArray(rest, o).applyMatrix4(lap), this.s.lap![1] * Math.min(1, r / (R - 1) / 0.4, 1.7 - 1.4 * r / (R - 1)));
+        _b.fromArray(rest, o).applyMatrix4(m); if (lap) { _c.fromArray(rest, o).applyMatrix4(lap); if (lap2) { const u = Math.min(1, Math.max(0, (c / (C - 1) - 0.3) / 0.4)); _c.lerp(_d.fromArray(rest, o).applyMatrix4(lap2), 1 - u); } _b.lerp(_c, this.s.lap![1] * Math.min(1, r / (R - 1) / 0.4, 1.7 - 1.4 * r / (R - 1))); }
         for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; if (firm > 0) { const e = firm * 0.5, d = (_b.getComponent(k) - p[o + k]) * e; p[o + k] += d; q[o + k] += (p[o + k] - q[o + k]) * e; } }
       }
       for (let it = 0; it < 5; it++) {

@@ -9,6 +9,7 @@ import { shadeOn, shareAll } from './lean';
 import { newLive, paint, type Look } from './paint';
 import { blend, newStance, sample, type Rig, type Stance } from './rig';
 import { aliveOf, habitOf } from './physique';
+import { elbow, Steady, swivel } from './steady';
 import { shadeLag } from './shade';
 import { dollOf, type Doll, type Suit } from './stage';
 
@@ -56,7 +57,7 @@ export class Actor {
   private gear?: (act: Act | null, at: number, dead: number, dt: number) => void;
   /** 규칙이 알려 주는 상태: 쓸 평타(없으면 돌아가며) · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나. 부품(gear)은 doll.mood 에서 0~1 로 부드럽게 바뀌는 값을 읽는다 */
   want: { hit?: number; post: number; shade: number; both: number; mutate: number; panL?: number; panR?: number } = { post: 0, shade: 0, both: 0, mutate: 0 };
-  private lag: (k: number) => void;
+  /** 살아서 마지막으로 기운 각 [앞뒤, 옆] */ private tilt: [number, number] = [0, 0]; private lag: (k: number) => void; private steady: Steady; /** 왼팔 팔꿈치가 굽은 쪽 (몸 기준) */ private pole = elbow(); /** 지금 얹힌 몸 전체 움직임과, 동작이 바뀐 순간의 것 */ private swayNow = { fwd: 0, up: 0, yaw: 0, pitch: 0 }; private swayFrom = { fwd: 0, up: 0, yaw: 0, pitch: 0 };
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
     if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.stand) this.alive = aliveOf(suit.fig); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
@@ -69,7 +70,7 @@ export class Actor {
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
     if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); // 부품이 재질을 다 고친 뒤에
-    this.lag = shadeLag(this.doll, this.group);
+    this.lag = shadeLag(this.doll, this.group); this.steady = new Steady(this.doll, R.body);
   }
   get height(): number { return 1.83; }
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */
@@ -91,7 +92,7 @@ export class Actor {
   /** now: 규칙의 시각 · t: 화면 시각 · dead: 쓰러진 지 몇 초 (살아 있으면 -1) */
   update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; /** 스킬에 맞아 움찔하는 정도 0~1 */ jolt?: number; /** 귀환 자세와 시작한 지 몇 초 */ home?: { act: Act; at: number }; cast?: { id: string; at: number } | null } = {}): void {
     const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / this.unit, dead = o.dead ?? -1;
-    if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
+    if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); this.steady.reset(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
     const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0, jump = d > 1.2 * k, sp = dt > 0 && !jump ? d / dt / k : this.speed; this.last = { x: p.x, z: p.z, t }; if (dt > 0) this.speed += (sp - this.speed) * (1 - Math.exp(-dt * 14));
     const jolt = o.jolt ?? 0, give = this.suit.give ?? 1, go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(M.heft ? 1.45 : 1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
@@ -112,21 +113,25 @@ export class Actor {
     if (act) {
       const E = end(act), fade = act === M.death || dead >= 0 ? 1 : 1 - S(E - 0.24, E, at); this.eval(act, at, this.tmp);
       // 걷는 중이면 다리는 걸음에 맡긴다
-      this.legs += ((act.whole || dead >= 0 ? 0 : go) - this.legs) * (1 - Math.exp(-dt * 12)); const mask = this.low.map((w) => 1 - w * this.legs); if (this.legs > 0.5) mask[0] = 0; blend(st, this.tmp, fade, mask);
+      this.legs += ((act.whole || dead >= 0 ? 0 : go) - this.legs) * (1 - Math.exp(-dt * 12)); const mask = this.low.map((w) => 1 - w * this.legs); mask[0] = Math.max(0, 1 - 2 * this.legs); blend(st, this.tmp, fade, mask);
       sway = act.sway?.(at) ?? {}; if (act.two !== undefined) two += (act.two - two) * fade * S(0, 0.1, at + 0.02); if (act.point) { const q = act.point(at); point = [q[0] * fade + point[0] * (1 - fade), q[1], q[2]]; } else if (!M.point || at > 0.05) point = [point[0] * (1 - fade), point[1], point[2]]; heat = act.heat?.(at) ?? 1; firm = act.firm?.(at) ?? 0; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b); if (act.reach) reach = act.reach(at).map((x) => x * fade) as P3;
-    } else this.legs = go;
+    } else this.legs += Math.max(-dt * 9, Math.min(dt * 9, go - this.legs)); // 온몸 동작이 끝나자마자 보폭 손질이 한꺼번에 돌아오면 다리가 껑충 뛴다
     // 3) 동작이 바뀌면 바로 앞 자세에서 넘어온다
-    if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); } this.key = key; }
+    if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); Object.assign(this.swayFrom, this.swayNow); } this.key = key; }
     const mx = (t - this.mixAt) / this.mixSec; if (mx < 1) { this.tmp.q.set(this.from.q); this.tmp.p.copy(this.from.p); blend(this.tmp, st, S(0, 1, mx)); st.q.set(this.tmp.q); st.p.copy(this.tmp.p); }
     this.shown.q.set(st.q); this.shown.p.copy(st.p);
+    // 몸 전체 움직임도 앞의 것에서 이어 넘긴다 (한 바퀴 돈 것은 제자리로 친다)
+    const W = this.swayNow, w0 = this.swayFrom, f = S(0, 1, mx); for (const n of ['fwd', 'up', 'yaw', 'pitch'] as const) { const to = sway[n] ?? 0; let a = w0[n]; if (n === 'yaw') a -= Math.round((a - to) / (Math.PI * 2)) * Math.PI * 2; const next = to + (a - to) * (1 - f); if (n === 'up' && Math.abs(next - W.up) > 0.3) this.steady.reset(); W[n] = next; } // 땅속에 숨은 사이에 자세를 통째로 바꾸는 동작(오드라)은 그대로 둔다
     // 4) 뼈에 옮긴다
     R.body.forEach((b, i) => doll.bones[b].quaternion.fromArray(st.q, i * 4));
     this.habit?.(doll.bones, go, dead >= 0 ? Math.max(0, 1 - dead * 2) : 1);
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
     const SD = this.suit.stand, lat = SD && this.alive ? this.life(SD, t, dt, go, !!act, calm !== M.idle || !M.calm, dead, !!M.hover) : 0;
-    const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
-    root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * give * jolt) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * give * jolt) * k); root.scale.setScalar(k);
-    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.22 * give * jolt + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
+    const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + W.yaw, fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
+    // 몸의 기울기. 쓰러지는 순간 한꺼번에 곧추서지 않고 잠깐에 걸쳐 풀린다
+    const tilt = this.tilt; if (dead < 0) { tilt[0] = p.pitch - 0.22 * give * jolt + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0); tilt[1] = -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0); } const ease = dead >= 0 ? 1 - S(0, 0.16, dead) : 1;
+    root.position.set(p.x + fx * (W.fwd - 0.16 * give * jolt) * k, p.y + (W.up + hov) * k, p.z + fz * (W.fwd - 0.16 * give * jolt) * k); root.scale.setScalar(k);
+    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), tilt[0] * ease + (dead >= 0 ? this.swayFrom.pitch * ease : W.pitch))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), tilt[1] * ease));
     const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both', 'mutate', 'panL', 'panR'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n] ?? 0) - Q[n]) * me;
     if (M.post && Q.post > 0.005) root.position.y += M.post.up * Q.post * k;
     const gt = M.gait && go > 0.01 && dead < 0 ? M.gait(this.phase) : null; if (gt?.up) root.position.y += gt.up * go * k;
@@ -145,17 +150,19 @@ export class Actor {
     if (dead < 0) { let low = 9; for (const b of this.toes) low = Math.min(low, (b.matrixWorld.elements[13] - root.position.y) / k); if (!hov && low < 0.012) { root.position.y += (0.012 - low) * k; root.updateMatrixWorld(true); } }
     if (dt > 0) { const e = 1 - Math.exp(-dt * 22); this.pt = this.pt.map((x, i) => x + (point[i] - x) * e) as P3; this.gk += (two - this.gk) * e; this.rc = this.rc.map((x, i) => x + (reach[i] - x) * e) as P3; } two = this.gk;
     if (this.pt[0] > 0.01 && dead < 0) this.level(this.pt, yaw);
-    if (M.grip && two > 0.01 && dead < 0) this.hold(this.rc.some((x) => Math.abs(x) > 1e-4) ? { ...M.grip, at: M.grip.at.map((x, i) => x + this.rc[i]) as P3 } : M.grip, two);
+    const grab = !!M.grip && two > 0.01 && dead < 0; if (grab) this.steady.calm(this.shown.q, dt, true); // 오른손의 무기가 먼저 자리를 잡아야 왼손이 거기에 붙는다
+    if (grab) this.hold(this.rc.some((x) => Math.abs(x) > 1e-4) ? { ...M.grip!, at: M.grip!.at.map((x, i) => x + this.rc[i]) as P3 } : M.grip!, two, dt); else this.pole.on = false;
+    if (grab || !this.gear) this.steady.calm(this.shown.q, dt);
     doll.grasp?.(M.grip && dead < 0 ? S(0.05, 0.6, two) : 0);
     // 5) 망토와 칼 궤적
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
       const caps: Capsule[] = this.caps.map(([a, b, r]) => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: r * k })), wide = (n?: number): Capsule[] => (n ? caps.map((q, i) => (/thigh|calf/.test(this.caps[i][0]) ? { ...q, r: q.r * n } : q)) : caps); _e.set(-fx * (0.6 + this.speed * 0.9) + this.wind.x, 0, -fz * (0.6 + this.speed * 0.9) + this.wind.z);
       const arms = M.cloth!.some((c) => c.arms) ? ARMS.map(([a, b]): Capsule => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: k })) : [];
-      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, c.arms ? [...wide(c.legs), ...arms.map((q) => ({ ...q, r: q.r * c.arms! }))] : wide(c.legs), _e, firm, c.lap && this.bindTo(c.lap[0])));
+      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, c.arms ? [...wide(c.legs), ...arms.map((q) => ({ ...q, r: q.r * c.arms! }))] : wide(c.legs), _e, firm, c.lap && this.bindTo(c.lap[0]), c.lap?.[2] ? this.bindTo(c.lap[2]) : undefined));
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
-    this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);
+    if (this.gear) { this.gear(act, at, dead, dt); this.steady.calm(this.shown.q, dt); } this.steady.keep(this.shown.q); this.unshade(V.uMelt.value > 0.45);
     this.lag(k);
   }
   /** 몸이 녹아 없어질 때 그림자도 거둔다. 그림자는 녹는 무늬를 모르므로 그대로 두면 빈 땅에 그림자만 남는다. 되돌아오면 끈 것만 다시 켠다 */
@@ -225,14 +232,14 @@ export class Actor {
     }
   }
   /** 왼팔을 접어 왼손을 무기 자루에 붙인다 */
-  private hold(g: NonNullable<Moves['grip']>, w: number): void {
+  private hold(g: NonNullable<Moves['grip']>, w: number, dt: number): void {
     w = S(0.05, 0.6, w); // 반쯤만 붙이면 손이 자루 옆 허공에 뜬다: 잡을 때는 끝까지 붙인다
     const { fig } = this.suit, B = this.doll.bones, up = B[fig.id('upperarm_l')], lo = B[fig.id('lowerarm_l')], ha = B[fig.id('hand_l')], m = this.bindTo('hand_r'), k = this.doll.root.scale.x;
     const goal = v(g.at).applyMatrix4(m), dir = v(g.dir ?? [0, 0, 1]).transformDirection(m), sh = new THREE.Vector3().setFromMatrixPosition(up.matrixWorld), el = new THREE.Vector3().setFromMatrixPosition(lo.matrixWorld), wr = new THREE.Vector3().setFromMatrixPosition(ha.matrixWorld);
     const l1 = sh.distanceTo(el), l2 = el.distanceTo(wr), arm = _a.subVectors(goal, sh).normalize().clone(), out = (g.palm ? v(g.palm).transformDirection(m) : arm); out.addScaledVector(dir, -out.dot(dir)).normalize(); const hw = k * (this.suit.wide?.('hand_l') ?? 1); goal.addScaledVector(out, -0.087 * hw).addScaledVector(_c.crossVectors(dir, out).normalize(), 0.023 * hw);
     wr.lerp(goal, w); const D = _a.subVectors(wr, sh), dist = Math.min(D.length(), (l1 + l2) * 0.995); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
-    _b.subVectors(el, sh).addScaledVector(D, -_b.dot(D)); if (_b.lengthSq() < 1e-6) _b.set(0, -1, 0); _b.normalize(); const e2 = sh.clone().addScaledVector(D, l1 * c).addScaledVector(_b, l1 * Math.sqrt(1 - c * c)), w2 = sh.clone().addScaledVector(D, dist);
-    aim(up, el.clone().sub(sh), e2.clone().sub(sh)); up.updateMatrixWorld(true); _c.setFromMatrixPosition(ha.matrixWorld).sub(e2); aim(lo, _c, w2.clone().sub(e2)); lo.updateMatrixWorld(true);
+    _b.subVectors(el, sh).addScaledVector(D, -_b.dot(D)); const m1 = _b.length() / l1; if (m1 < 1e-3) _b.set(0, -1, 0); swivel(_b, D, this.pole, this.doll.root.quaternion, m1, dt); const e2 = sh.clone().addScaledVector(D, l1 * c).addScaledVector(_b, l1 * Math.sqrt(1 - c * c)), hinge = _b.clone().negate(), w2 = sh.clone().addScaledVector(D, dist);
+    aim(up, el.clone().sub(sh), e2.clone().sub(sh)); up.updateMatrixWorld(true); _c.setFromMatrixPosition(ha.matrixWorld).sub(e2); const to = w2.clone().sub(e2); if (_c.dot(to) < 0) { aim(lo, _c.clone(), hinge.clone()); lo.updateMatrixWorld(true); _c.copy(hinge); } /* 거의 반대쪽으로 꺾을 때는 접히는 쪽을 거쳐야 팔이 뒤틀리지 않는다 */ aim(lo, _c, to); lo.updateMatrixWorld(true);
     // 손: 엄지 쪽(처음 자세의 +z)을 자루 방향으로, 손등은 바깥으로
     const rest = new THREE.Quaternion().setFromRotationMatrix(fig.world[fig.id('hand_l')]), y = new THREE.Vector3().crossVectors(dir, out).normalize(), Q = _q2.setFromRotationMatrix(new THREE.Matrix4().makeBasis(out, y, dir)).multiply(rest);
     const par = lo.getWorldQuaternion(new THREE.Quaternion()).invert(); ha.quaternion.slerp(par.multiply(Q), w); ha.updateMatrixWorld(true);

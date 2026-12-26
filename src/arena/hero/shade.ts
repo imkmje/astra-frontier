@@ -44,3 +44,20 @@ export function shadeLag(d: Doll, group: THREE.Object3D): (k: number) => void {
     for (const s of skins.values()) for (const h of s.hows) h.value = off ? BACK.NONE : BACK.BONES;
   };
 }
+
+/** 값(되돌리는 법과 행렬)만 따로 쥔 쌍둥이 재질. 셰이더와 나머지 값은 본디 재질의 것을 그대로 쓰고, 본디 재질을 치울 때 함께 치운다 */
+function twinOf(m: THREE.Material): THREE.Material {
+  const keep = m.userData; m.userData = {}; const c = m.clone(); m.userData = keep; const ink = inkOf(c);
+  c.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); s.uniforms.uInk = ink.how; s.uniforms.uBoneWas = ink.bones; s.uniforms.uBack = ink.back; }; c.customProgramCacheKey = () => m.customProgramCacheKey(); m.addEventListener('dispose', () => c.dispose()); return c;
+}
+/** 영웅의 몸에 딸리지 않고 홀로 서서 움직이는 물건(고철 거인·큰 자석·방벽)의 그늘 붙들기. 다 지은 뒤 한 번만 부른다. 조각마다 그림자 지도를 그린 때의 자리를 적고, 그릴 때 그 자리로 되돌려 읽는다 */
+export function propLag(root: THREE.Object3D): void {
+  const taken = new Set<THREE.Material>();
+  root.traverse((q) => {
+    const o = q as THREE.Mesh; if (!o.isMesh || !o.receiveShadow || !o.castShadow || Array.isArray(o.material) || !o.material.userData.ink || (o as THREE.SkinnedMesh).isSkinnedMesh || (o as THREE.InstancedMesh).isInstancedMesh) return;
+    if (taken.has(o.material)) o.material = twinOf(o.material); taken.add(o.material); const ink = inkOf(o.material), was = new THREE.Matrix4(), sink = o.onBeforeShadow, draw = o.onBeforeRender; let at = -1e9;
+    o.onBeforeShadow = (...a) => { sink.apply(o, a); was.copy(o.matrixWorld); at = a[0].info.render.frame; };
+    // 막 적었으면 되돌릴 것이 없어 제자리다. 한참 안 적혔으면(그림자를 껐거나 숨었던 물건) 제자리에서 읽는다
+    o.onBeforeRender = (...a) => { draw.apply(o, a); const on = a[0].info.render.frame - at < 90; ink.how.value = on ? BACK.RIGID : BACK.NONE; if (on) ink.back.value.copy(o.matrixWorld).invert().premultiply(was); };
+  });
+}

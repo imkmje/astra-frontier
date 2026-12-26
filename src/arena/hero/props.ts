@@ -60,7 +60,7 @@ export class Arms {
     const root = this.doll.root; root.updateMatrixWorld(true); const e = this.first ? 1 : 1 - Math.exp(-dt * rate); this.first = false;
     for (const i of [0, 1] as const) { const N = this.now[i], W = this.want[i]; N.w += (W.w - N.w) * e; if (W.w < 1e-3 && N.w < 0.01) { N.w = 0; continue; }
       if (N.w < 0.03) { N.p.copy(W.p); N.f.copy(W.f); N.n.copy(W.n); } else if (W.w > 1e-3) { N.p.lerp(W.p, e); N.f.lerp(W.f, e); N.n.lerp(W.n, e); if (N.f.lengthSq() < 1e-4) N.f.copy(W.f); }
-      this.reach[i].go(root, T1.copy(N.p), T2.copy(N.f), T3.copy(N.n), Math.min(1, N.w)); }
+      this.reach[i].go(root, T1.copy(N.p), T2.copy(N.f), T3.copy(N.n), Math.min(1, N.w), dt); }
   }
 }
 /** 쏜 순간 튀었다가 잦아드는 반동 */

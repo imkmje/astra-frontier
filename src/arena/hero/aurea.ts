@@ -15,6 +15,7 @@ import type { ClothSpec } from './cloth';
 import type { Act, Moves } from './actor';
 import type { Shape } from './physique';
 import type { Doll, Suit } from './stage';
+import { elbow, swivel } from './steady';
 import type { Mats } from './velo';
 
 type P3 = [number, number, number];
@@ -238,11 +239,12 @@ export class Reach {
   }
   /** 전체 좌표에서 [X, Z] 를 축으로 하는 회전을 뼈에 준다 */
   private set(b: THREE.Bone, c: THREE.Quaternion, w: number): void { const { X, Y, Z, m, q, p } = Reach; Y.crossVectors(Z, X); q.setFromRotationMatrix(m.makeBasis(X, Y, Z)).multiply(c); b.parent!.getWorldQuaternion(p).invert(); q.premultiply(p); if (w >= 1) b.quaternion.copy(q); else b.quaternion.slerp(q, w); b.updateMatrixWorld(true); }
+  private pole = elbow();
   /** goal: 손목이 갈 자리, f·n: 손가락과 손바닥의 방향 (모두 root 기준) */
-  go(root: THREE.Object3D, goal: THREE.Vector3, f: THREE.Vector3, n: THREE.Vector3, w: number): void {
-    const { S, E, W, D, H, X, Z, Zh, R } = Reach, s = this.s; if (w <= 0.001) return; R.copy(root.quaternion); S.setFromMatrixPosition(this.up.matrixWorld); E.setFromMatrixPosition(this.lo.matrixWorld); W.setFromMatrixPosition(this.ha.matrixWorld); const l1 = S.distanceTo(E), l2 = E.distanceTo(W);
+  go(root: THREE.Object3D, goal: THREE.Vector3, f: THREE.Vector3, n: THREE.Vector3, w: number, dt = 1 / 60): void {
+    const { S, E, W, D, H, X, Z, Zh, R } = Reach, s = this.s; if (w <= 0.001) { this.pole.on = false; return; } R.copy(root.quaternion); S.setFromMatrixPosition(this.up.matrixWorld); E.setFromMatrixPosition(this.lo.matrixWorld); W.setFromMatrixPosition(this.ha.matrixWorld); const l1 = S.distanceTo(E), l2 = E.distanceTo(W);
     W.copy(goal); root.localToWorld(W); D.subVectors(W, S); const len = D.length(), d = Math.min(len, (l1 + l2) * 0.985), c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1); D.normalize(); W.copy(S).addScaledVector(D, d);
-    H.set(s * 0.62, -1, -0.42).applyQuaternion(R); H.addScaledVector(D, -H.dot(D)).normalize(); E.copy(S).addScaledVector(D, l1 * c).addScaledVector(H, l1 * Math.sqrt(1 - c * c));
+    H.set(s * 0.62, -1, -0.42).applyQuaternion(R); const wide = H.length(); H.addScaledVector(D, -H.dot(D)); swivel(H, D, this.pole, R, H.length() / wide, dt); E.copy(S).addScaledVector(D, l1 * c).addScaledVector(H, l1 * Math.sqrt(1 - c * c));
     // 손의 축: X 는 손가락(오른손은 반대), Y 는 손등
     Zh.copy(f).normalize(); D.copy(n).addScaledVector(Zh, -n.dot(Zh)).normalize().negate(); Zh.multiplyScalar(s).cross(D).applyQuaternion(R);
     X.subVectors(E, S).normalize(); Z.copy(H).negate(); Z.addScaledVector(X, -Z.dot(X)).normalize(); X.multiplyScalar(s); this.set(this.up, this.cu, w);
@@ -299,7 +301,7 @@ function scaleGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, 
       const a = hump(0, 0.3, 0.45, 1.1, dead), b = ramp(0.45, 1.5, dead); for (const q of want) { put(q, [0.12, -0.06, 0.24], [-0.2, 0.7, 0.6], [-0.5, 0.2, -0.8], a); put(q, [0.17, -0.31, 0.24], [-0.1, -0.35, 1], [-0.2, 1, 0.1], b); } o.shine = 0; o.halo = 1; o.face = 0; }
 
     /* 두 손 */
-    const eh = first ? 1 : 1 - Math.exp(-h * (F?.hands ? 30 : dead >= 0 ? 12 : 11)); for (let i = 0; i < 2; i++) { const N = now[i], w = want[i], s = i ? 1 : -1; N.p.lerp(w.p, eh); N.f.lerp(w.f, eh); N.n.lerp(w.n, eh); if (N.f.lengthSq() < 1e-4) N.f.set(0, 0, 1); t1.set(chest.x + s * N.p.x, chest.y + N.p.y, chest.z + N.p.z).addScaledVector(vel, -0.012); t2.copy(N.f); t2.x *= s; t3.copy(N.n); t3.x *= s; if (h > 0 || first) arms[i].go(root, t1, t2, t3, 1);
+    const eh = first ? 1 : 1 - Math.exp(-h * (F?.hands ? 30 : dead >= 0 ? 12 : 11)); for (let i = 0; i < 2; i++) { const N = now[i], w = want[i], s = i ? 1 : -1; N.p.lerp(w.p, eh); N.f.lerp(w.f, eh); N.n.lerp(w.n, eh); if (N.f.lengthSq() < 1e-4) N.f.set(0, 0, 1); t1.set(chest.x + s * N.p.x, chest.y + N.p.y, chest.z + N.p.z).addScaledVector(vel, -0.012); t2.copy(N.f); t2.x *= s; t3.copy(N.n); t3.x *= s; if (h > 0 || first) arms[i].go(root, t1, t2, t3, 1, h);
       const P = palms[i]; P.a += (o.palm[i] - P.a) * (first ? 1 : 1 - Math.exp(-h * 18)); P.o.visible = P.a > 0.01; if (P.o.visible) { t3.normalize(); t2.normalize(); P.o.position.copy(t1).addScaledVector(t2, 0.085).addScaledVector(t3, 0.035); P.o.quaternion.setFromUnitVectors(Zp, t3); P.o.scale.setScalar(0.1 + 0.06 * P.a); P.m.opacity = Math.min(0.95, P.a); } }
 
     /* 고리와 얼굴: 부드럽게 따라가는 값 */

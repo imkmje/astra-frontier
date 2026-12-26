@@ -13,6 +13,7 @@ import { gripOf, Kit, PI } from './kit';
 import { bell, browsOf, carve, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, pelt, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type Crease, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
+import { propLag } from './shade';
 import type { Shape } from './physique';
 import { Arms, clasp, dye, Feet, flashOf, liveOf, once, Pace, tiny } from './props';
 import type { Doll, Suit } from './stage';
@@ -305,7 +306,7 @@ const PW = 0.84, THICK = 2.1, wallBits = once(() => {
 export function bulkhead(tint: THREE.ColorRepresentation = 0xf0964a, scale = 1): Prop<[t: number, spread: number, hit?: number, sink?: number]> {
   const root = new THREE.Group(), inner = new THREE.Group(); root.scale.setScalar(scale); root.add(inner); const C = new THREE.Color(tint), live = liveOf(C), hull = paint(HULL, live), lamp = paint({ color: C.getHex(), kind: 'glow', glow: 3.2 }, live), D = doorBits(), P = wallBits(), put = (to2: THREE.Object3D, B: { hull: THREE.BufferGeometry; lit: THREE.BufferGeometry }) => { for (const [g, m] of [[B.hull, hull], [B.lit, lamp]] as const) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = m === hull; o.frustumCulled = false; to2.add(o); } };
   const door = new THREE.Group(); door.scale.set(1.2, 1.2, 2); door.position.set(0, HI * 1.2 + 0.02, 0.05); put(door, D); inner.add(door);
-  const sides = [1, -1].map((s) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(s * (HW * 1.2 - 0.03), 0, -0.02); a.rotation.y = s > 0 ? 0 : PI; b.position.x = PW; const A = new THREE.Group(), Bq = new THREE.Group(); /* 오른쪽은 반 바퀴 돌려 달고 칸마다 앞뒤를 되돌린다 */ if (s < 0) { A.scale.z = -1; Bq.scale.z = -1; } put(A, P); put(Bq, P); a.add(A, b); b.add(Bq); inner.add(a); return { s, a, b }; });
+  const sides = [1, -1].map((s) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(s * (HW * 1.2 - 0.03), 0, -0.02); a.rotation.y = s > 0 ? 0 : PI; b.position.x = PW; const A = new THREE.Group(), Bq = new THREE.Group(); /* 오른쪽은 반 바퀴 돌려 달고 칸마다 앞뒤를 되돌린다 */ if (s < 0) { A.scale.z = -1; Bq.scale.z = -1; } put(A, P); put(Bq, P); a.add(A, b); b.add(Bq); inner.add(a); return { s, a, b }; }); propLag(root);
   return { root, update(t, spread, hit = 0, sink = 0) { const u = Math.min(1, Math.max(0, spread)), k = Math.min(1, Math.max(0, sink)); root.visible = u + (1 - k) > 0.001 && k < 1; const back = (a: number, b: number) => { const x = Math.min(1, Math.max(0, (u - a) / (b - a))); return 1 - (1 - x) ** 3 * Math.cos(x * 5); }, p1 = back(0, 0.62), p2 = back(0.34, 1);
     // 첫 칸은 문 뒤에서 젖혀 나오고, 둘째 칸은 그 끝에서 다시 펴진다. 다 펴지면 살짝 안쪽으로 굽은 벽이 된다
     for (const { s, a, b } of sides) { a.visible = u > 0.01; a.rotation.y = (s > 0 ? 0 : PI) + s * mix(PI * 0.93, 0.12, p1); b.rotation.y = -s * mix(PI * 0.97, -0.1, p2); a.position.y = -0.08 * (1 - p1); }

@@ -7,6 +7,7 @@ import { Creature } from '../src/arena/hero/beasts';
 import { DESIGNS, tailor } from '../src/arena/hero/index';
 import { newLive, paint } from '../src/arena/hero/paint';
 import { readRig } from '../src/arena/hero/rig';
+import { scrapGiant } from '../src/arena/hero/grit';
 import { BACK, inkOf } from '../src/arena/hero/shade';
 import { readTroops, Troops } from '../src/arena/hero/troops';
 
@@ -35,10 +36,20 @@ describe('아레나: 두 장면에 한 번 그리는 그림자 지도에 제 그
     const c = new Creature('en_spitter', 0.3), at = place(6); let t = 0; const step = () => { at.x += 0.15; t += 1 / 60; c.update(unit(), at, t); }; for (let i = 0; i < 10; i++) step(); ink(c.group); step();
     expect(inkOf((c.doll.mesh.material as THREE.Material[])[0]).how.value).toBe(BACK.BONES); expect(c.doll.live.uLag.value.x).toBeCloseTo(0.15); c.dispose();
   });
-  it('병사는 한 명마다 걸어간 만큼을 넘긴다', () => {
+  it('병사는 한 명마다 그때의 자리와 자세를 넘긴다', () => {
     const T = new Troops(R, readTroops(file('troops.bin'))), scene = new THREE.Scene(); T.enter(scene); const at = place(6), u = unit({ defId: 'ug_guard' }); let t = 0; const step = (dx: number) => { at.x += dx; t += 1 / 60; T.hooks.place!(u, at, t, t); T.sweep(t); }; step(0); step(0.1);
-    const m = scene.children.find((o) => (o as THREE.InstancedMesh).count === 1) as THREE.InstancedMesh, lag = () => m.geometry.attributes.iLag.array[0]; (m.onBeforeShadow as () => void)(); step(0.1); expect(lag()).toBeCloseTo(0.1); step(0.1); expect(lag()).toBeCloseTo(0.2); (m.onBeforeShadow as () => void)(); step(0.1); expect(lag()).toBeCloseTo(0.1); step(50); expect(lag()).toBe(0); T.dispose();
+    const m = scene.children.find((o) => (o as THREE.InstancedMesh).count === 1) as THREE.InstancedMesh, A = m.geometry.attributes, ink = () => (m.onBeforeShadow as () => void)(), lag = () => at.x - A.iOldAt.array[0]; ink(); step(0.1); expect(lag()).toBeCloseTo(0.1); step(0.1); expect(lag()).toBeCloseTo(0.2); ink(); step(0.1); expect(lag()).toBeCloseTo(0.1); step(50); expect(lag()).toBeCloseTo(0);
+    // 때리는 동안: 팔이 휘둘러진 만큼이 아니라, 그림자를 그린 때의 자세를 읽는다
+    for (let i = 0; i < 60; i++) step(0); Object.assign(u, { targetUid: 9, cooldown: 0.2 }); step(0); u.cooldown = 0.18; step(0); const pose = [...A.iPose.array.slice(0, 4)], turn = at.yaw; ink(); at.yaw += 0.3; u.cooldown = 0.1; step(0);
+    expect([...A.iOldPose.array.slice(0, 4)]).toEqual(pose); expect([...A.iPose.array.slice(0, 4)]).not.toEqual(pose); expect(A.iOldTurn.array[1]).toBeCloseTo(Math.sin((turn + Math.PI / 2) / 2)); T.dispose();
   }, 60000);
+  it('홀로 서는 물건(고철 거인)은 조각마다 그때의 자리로 되돌린다', () => {
+    const g = scrapGiant(), L: THREE.Mesh[] = [], pose = (t: number) => { g.update(t, 1, t * 5); g.root.updateMatrixWorld(true); }, R0 = { info: { render: { frame: 1 } } }; pose(1); g.root.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh && m.receiveShadow) L.push(m); });
+    expect(L.length).toBeGreaterThan(5); expect(new Set(L.map((m) => m.material)).size).toBe(L.length); expect(new Set(L.map((m) => (m.material as THREE.Material).customProgramCacheKey())).size).toBe(1); // 값은 따로, 셰이더는 하나
+    const was = L.map((m) => m.matrixWorld.clone()), call = (m: THREE.Mesh, n: 'onBeforeShadow' | 'onBeforeRender') => (m[n] as unknown as (r: unknown) => void)(R0); for (const m of L) call(m, 'onBeforeShadow'); R0.info.render.frame = 2; pose(1.1);
+    L.forEach((m, i) => { call(m, 'onBeforeRender'); const k = inkOf(m.material as THREE.Material); expect(k.how.value).toBe(BACK.RIGID); k.back.value.clone().multiply(m.matrixWorld).elements.forEach((x, j) => expect(x).toBeCloseTo(was[i].elements[j], 3)); });
+    R0.info.render.frame = 999; call(L[0], 'onBeforeRender'); expect(inkOf(L[0].material as THREE.Material).how.value).toBe(BACK.NONE); let gone = 0; for (const m of L) (m.material as THREE.Material).addEventListener('dispose', () => gone++); g.dispose(); expect(gone).toBe(L.length);
+  });
   it('그늘 읽는 자리를 바꾸는 글이 셰이더에 제대로 들어간다', () => {
     const m = paint({ color: 0x334455, kind: 'cloth' }, newLive()), s = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; m.onBeforeCompile(s as never, null as never);
     for (const x of ['uBoneWas', 'uBack', 'aInk', 'worldPosition.xyz=nowAt;']) expect(s.vertexShader).toContain(x); for (const x of ['uInk', 'uBoneWas', 'uBack', 'uLag']) expect(s.uniforms[x], x).toBeDefined();
