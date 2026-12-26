@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.134.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '목표로 보내기',
+    changes: [
+      { category: '신규', text: '목표 창 아래에 [병력 N기 보내기]가 생겼습니다. 누르면 쉬고 있는 병력만 지금 목표가 있는 곳으로 싸우며 갑니다. 싸우는 중이거나 따로 명령을 받은 병력은 그대로 둡니다. 키보드로는 K 키입니다.' },
+      { category: '신규', text: '[목표 보기]를 누르면 화면이 지금 목표가 있는 곳으로 옮겨 갑니다. 달아나는 표적이나 보스처럼 움직이는 목표도 따라가 보여 줍니다. 키보드로는 L 키입니다.' },
+      { category: '변경', text: '별 조각이나 보급 상자를 모으는 작전에서는 보낸 병력 가운데 일부가 떨어진 것을 줍고, 나머지는 적에게 갑니다.' },
+    ],
+  },
+  {
     version: '5.133.0',
     date: '2026-12-26',
     kind: 'minor',
