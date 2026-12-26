@@ -30,7 +30,7 @@ export function MechanicCoach({ title, text, now, onClose }: { title: string; te
   const [folded, setFolded] = useState(false);
   useEffect(() => { setFolded(false); const id = setTimeout(() => setFolded(true), FOLD_AFTER); return () => clearTimeout(id); }, [title, text]);
   return (
-    <div className="cut" style={{ ...S.box, boxShadow: `inset 0 0 0 ${now ? 2 : 1}px var(--accent)` }} role="status" aria-live="polite">
+    <div className="cut" style={{ ...S.box, boxShadow: `inset 0 0 0 ${now ? 2 : 1}px var(--accent)` }} role="status" aria-live="polite" data-hud="self">
       <div style={S.head}>
         <button style={S.title} aria-expanded={!folded} onClick={() => setFolded((v) => !v)}>
           {title}{folded && <span style={S.more}>눌러서 설명 보기</span>}
