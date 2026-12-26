@@ -56,10 +56,6 @@ const onRoad = (a: ArenaState, t: UnitState, road: number): boolean => { const r
 /** 이 영웅이 서 있는 길. 숲이나 본진에 있으면 null */
 const standing = (a: ArenaState, h: HeroSt): number | null => { const u = bodyOf(a, h); if (!u) return null; const r = roadOf(u.pos); return Math.abs(laneY(r, u.pos.x) - u.pos.y) < 230 ? r : null; };
 
-/**
- * 어느 길로 갈까: 우리 편이 없는 길을 채우고, 우리 건물이 맞는 길을 지키고, 앞이 뚫린 길을 민다.
- * 12분이 지나면 흩어지지 않고 모여 민다.
- */
 /** 사람이 모는 우리 영웅이 밀리고 있으면 그 자리: 곁에 보이는 적 영웅이 둘 이상이거나, 다쳤는데 적이 붙었을 때 */
 export function troubled(a: ArenaState, h: HeroSt): { h: HeroSt; u: UnitState } | null {
   for (const m of a.heroes) {
@@ -69,6 +65,10 @@ export function troubled(a: ArenaState, h: HeroSt): { h: HeroSt; u: UnitState } 
   }
   return null;
 }
+/**
+ * 어느 길로 갈까: 우리 편이 없는 길을 채우고, 우리 건물이 맞는 길을 지키고, 앞이 뚫린 길을 민다.
+ * 12분이 지나면 흩어지지 않고 모여 민다.
+ */
 export function pickRoad(a: ArenaState, h: HeroSt): number {
   const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720 || !!a.gate && together(a);
   const hot = (u: UnitState) => t - (u.hurtAt ?? -99) < 4;

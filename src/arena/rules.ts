@@ -275,8 +275,8 @@ export interface ArenaState {
 /** 난이도: 적 컴퓨터에게만 듣는다. think 생각 간격 · wait 스킬 뒤 쉬는 시간 배수 · dodge 바닥 예고를 피할 확률(0~10) · miss 조준 어긋남(px) · dmg 내 영웅이 받는 피해 */
 export type Level = 'easy' | 'normal' | 'hard';
 export const LEVELS: Record<Level, { name: string; note: string; think: number; wait: number; dodge: number; miss: number; brave: number; income: number; dmg: number; /** 손발 맞추기 0~1: 같은 적을 함께 노리고, 궁극기를 아끼고, 홀로 떨어진 적을 덮친다 */ team: number }> = {
-  easy: { name: '쉬움', note: '적이 늦게 움직이고 자주 빗맞힙니다', think: 0.42, wait: 2.4, dodge: 2, miss: 110, brave: 1.25, income: 0.75, dmg: 0.8, team: 0 },
-  normal: { name: '보통', note: '적이 우리 편 동료보다 조금 서툽니다', think: 0.3, wait: 1.5, dodge: 4, miss: 60, brave: 1, income: 0.9, dmg: 0.85, team: 0.25 },
+  easy: { name: '쉬움', note: '적이 늦게 움직이고 자주 빗맞힙니다', think: 0.6, wait: 2.8, dodge: 1, miss: 120, brave: 1.25, income: 0.6, dmg: 0.5, team: 0 },
+  normal: { name: '보통', note: '적이 우리 편 동료보다 서툽니다', think: 0.45, wait: 2.1, dodge: 3, miss: 90, brave: 1, income: 0.72, dmg: 0.65, team: 0.1 },
   hard: { name: '어려움', note: '적이 정확히 맞히고 한 명을 함께 노립니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1.15, dmg: 1, team: 1 },
 };
 
