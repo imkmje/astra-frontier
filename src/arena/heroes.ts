@@ -352,7 +352,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ironclad: {
     key: 'ironclad', unitId: 'icl_hero', born: { style: 'bullet', speed: 640, trail: 16 }, name: '아이언클레드', role: '공성 기갑 사령관', cls: 'marksman', color: '#f0a03c',
     blurb: '자리를 잡고 멀리서 부숩니다. 걸음은 느리지만 공성 모드로 서면 사거리가 가장 깁니다. 평타는 맞은 곳 둘레로 번집니다. 「공성 교리」: 포탑과 본진에 주는 피해가 20% 늘어납니다.',
-    melee: false, hp: 1100, hpUp: 113, atk: 82, atkUp: 7.4, armor: 36, armorUp: 4, speed: 114, range: 212, atkCd: 1.2, lifesteal: 0, splash: 45, body: 11,
+    melee: false, hp: 1135, hpUp: 113, atk: 85, atkUp: 7.4, armor: 36, armorUp: 4, speed: 114, range: 212, atkCd: 1.2, lifesteal: 0, splash: 45, body: 11,
     skills: [
       { id: 'volley', icon: 'icl_siegeVolley', name: '일제 사격', desc: '고른 자리에 강화 포탄을 쏩니다. 잠깐 뒤 떨어져 넓게 터지고, 맞은 적은 느려집니다. 공성 모드에서는 피해가 25% 늘어납니다.', aim: 'point', range: 420, size: 95, cd: 8, dmg: 135 },
       { id: 'siege', use: 'buff', icon: 'mech_ironclad', name: '공성 모드', desc: '그 자리에 몸을 고정합니다. 걷지 못하는 대신 사거리 +40%, 공격력 +18%, 방어력 +20을 얻습니다. 다시 누르면 풀리고, 10초가 지나면 저절로 풀립니다.', aim: 'self', range: 0, size: 60, cd: 2, dmg: 0 },
