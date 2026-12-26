@@ -3,6 +3,7 @@
  * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 철수 지점 = 하늘빛 원, 추격 표적·보스 = 깜빡이는 마름모, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
  * HUD 갱신(초당 10회)마다 다시 그린다 — 전장 캔버스와 따로 놀아도 충분히 부드럽다.
  */
+import { baseAlarmOf } from '../engine/radio';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
 import type { WaveForecast } from '../engine/types';
@@ -65,7 +66,12 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       const owner = s.points[p.id]?.owner;
       const col = owner === 'player' ? accent : owner === 'enemy' ? '#ff5c5c' : '#a7a191';
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5;
-      if (p.kind === 'playerBase') { g.fillRect(x - 5, y - 5, 10, 10); continue; }
+      if (p.kind === 'playerBase') {
+        g.fillRect(x - 5, y - 5, 10, 10);
+        // 5.124 기지가 맞는 동안 붉은 테두리가 커졌다 작아졌다 한다
+        if (baseAlarmOf(s, loop.ctx)) { const r = 8 + 3 * Math.abs(Math.sin(s.time * 4)); g.strokeStyle = '#ff6a4a'; g.lineWidth = 2; g.strokeRect(x - r, y - r, r * 2, r * 2); g.lineWidth = 1; }
+        continue;
+      }
       if (p.kind === 'alloyNode') { g.strokeStyle = owner ? col : '#d4d3ce'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); } g.closePath(); if (owner) { g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; } g.stroke(); continue; }
       if (p.kind === 'relic') { g.strokeStyle = owner ? col : '#ffd36b'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.6 : 6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.globalAlpha = owner ? 0.6 : 0.3; g.fillStyle = owner ? col : '#ffd36b'; g.fill(); g.globalAlpha = 1; g.stroke(); continue; }
       if (p.kind === 'core') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill(); continue; }

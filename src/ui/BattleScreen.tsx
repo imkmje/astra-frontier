@@ -8,11 +8,12 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
+import { BaseAlarm } from './BaseAlarm';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
-  canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
+  canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandDefendBase, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
   armyCap, armyCount,
@@ -448,6 +449,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (n) setToast(`${n}기가 싸우지 않고 ${s.rally ? '집결지' : '기지 앞'}로 물러납니다.`);
     rerender();
   };
+  const onDefendBase = () => {
+    const n = commandDefendBase(s, loop.ctx);
+    setToast(n ? `병력 ${n}기가 기지를 지키러 돌아갑니다.` : '돌려보낼 병력이 없습니다.');
+    rerender();
+  };
   const onRally = () => {
     setAimingSlot(null);
     setAttackMoving(false);
@@ -516,6 +522,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'groupFront': onGroup('front'); return;
       case 'groupBack': onGroup('back'); return;
       case 'retreat': onRetreat(); return;
+      case 'defendBase': onDefendBase(); return;
       case 'rally': onRally(); return;
       case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
@@ -861,6 +868,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
+        {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
         <RadioFeed state={s} />
       </div>
 

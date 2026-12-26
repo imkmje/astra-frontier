@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.124.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '기지 경보',
+    changes: [
+      { category: '신규', text: '본기지가 공격받으면 화면 위쪽에 「기지 공격받는 중」과 남은 내구도가 뜨고 경보음이 울립니다. 전에는 내구도가 절반 아래로 떨어져야 처음 알려 주었습니다.' },
+      { category: '신규', text: '경보의 [전군 방어]를 누르면 병력이 모두 기지로 돌아오며 적과 싸웁니다. 경보 왼쪽을 누르면 화면이 기지로 옮겨 갑니다. 키보드에서는 D 키로 언제든 쓸 수 있습니다.' },
+      { category: '변경', text: '기지가 공격받는 동안 미니맵의 기지 표시에 붉은 테두리가 깜박입니다.' },
+    ],
+  },
+  {
     version: '5.123.0',
     date: '2026-12-26',
     kind: 'minor',

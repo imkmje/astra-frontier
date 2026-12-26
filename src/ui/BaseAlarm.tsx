@@ -1,0 +1,30 @@
+/**
+ * 5.124 기지 경보: 본기지가 맞는 동안 위쪽 가운데에 뜬다.
+ * 왼쪽을 누르면 화면이 기지로 옮겨 가고, [전군 방어]를 누르면 병력이 모두 기지로 돌아와 싸운다.
+ */
+import type { CSSProperties } from 'react';
+import type { BattleCtx } from '../engine/combat';
+import { baseAlarmOf } from '../engine/radio';
+import { KeyHint } from './KeyHint';
+import type { BattleState, Vec2 } from '../engine/types';
+
+export function BaseAlarm({ state: s, ctx, onLook, onDefend }: { state: BattleState; ctx: BattleCtx; onLook: (p: Vec2) => void; onDefend: () => void }) {
+  const a = baseAlarmOf(s, ctx);
+  if (!a) return null;
+  return (
+    <div className="cut" style={S.wrap} role="alert" data-hud>
+      <button className="cbtn cut" style={S.look} onClick={() => onLook(a.pos)} aria-label="기지로 화면 옮기기">
+        <b>기지 공격받는 중</b>
+        <span style={S.hp}>내구 {Math.max(1, Math.round(a.ratio * 100))}%</span>
+      </button>
+      <button className="cbtn cut" style={S.defend} onClick={onDefend}>전군 방어<KeyHint action="defendBase" style={{ right: 6, bottom: 16 }} /></button>
+    </div>
+  );
+}
+
+const S = {
+  wrap: { display: 'flex', gap: 6, padding: 4, background: 'rgba(40,12,8,0.88)', border: '1px solid #ff6a4a', borderRadius: 6, pointerEvents: 'auto', zIndex: 4 },
+  look: { minHeight: 48, padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10, color: '#ffd2c4', whiteSpace: 'nowrap', fontSize: 15 },
+  hp: { fontVariantNumeric: 'tabular-nums', color: '#ff9a7c' },
+  defend: { position: 'relative', minHeight: 48, minWidth: 96, padding: '0 30px 0 14px', fontWeight: 700, color: '#1a0d08', background: '#ff9a5c', whiteSpace: 'nowrap', fontSize: 15 },
+} satisfies Record<string, CSSProperties>;

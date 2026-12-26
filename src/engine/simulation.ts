@@ -449,6 +449,19 @@ export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<nu
   return units.length;
 }
 
+/** 5.124 전군 방어: 병력을 모두 본기지 앞으로 불러, 오는 길과 기지 곁의 적과 싸우게 한다 */
+export function commandDefendBase(s: BattleState, ctx: BattleCtx): number {
+  const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
+  for (const [u, slot] of roleFormation(units, rallyPoint({ ...s, rally: null }, ctx))) {
+    const order: UnitOrder = { type: 'attackMove', pos: slot };
+    u.targetUid = null;
+    u.targetPointId = null;
+    if (deferIfSieged(s, u, order)) continue;
+    u.order = order;
+  }
+  return units.length;
+}
+
 export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid: number): void {
   const set = new Set(uids);
   for (const u of s.units) {
