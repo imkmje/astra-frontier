@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { pickRoad, troubled } from '../src/arena/ai';
 import { MAP_W, enterMap, laneY } from '../src/arena/map';
-import { LEVELS, PAL, bodyOf, foeSkill, hurt, look, respawnSec, type ArenaState } from '../src/arena/rules';
+import { LEVELS, PAL, bodyOf, cast, foeSkill, hurt, look, respawnSec, type ArenaState } from '../src/arena/rules';
 import { SENTRY, plantSentry } from '../src/arena/outpost';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -33,5 +33,16 @@ describe('보통 난이도', () => {
     const a = field(); put(a, 0, 1500, 0); put(a, 1, 1200, 1); put(a, 2, 1200, 1); a.heroes[1].brain.road = 1; a.heroes[2].brain.road = 1; look(a);
     a.heroes[1].brain.road = pickRoad(a, a.heroes[1]); a.heroes[2].brain.road = pickRoad(a, a.heroes[2]);
     expect([a.heroes[1].brain.road, a.heroes[2].brain.road].filter((r) => r === 0).length).toBe(1);
+  });
+});
+
+describe('흩뿌리는 스킬', () => {
+  it('겨눈 자리에 가만히 선 적은 반드시 맞는다', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const a = createArena({ hero: 'nox', seed, teams: { player: ['nox', 'orr', 'igna'], enemy: ['bran', 'ion', 'canon'] } } as never) as ArenaState; for (let i = 0; i < 10; i++) stepArena(a);
+      const h = a.heroes[0], u = bodyOf(a, h)!, t = bodyOf(a, a.heroes[3])!, i = h.def.skills.findIndex((s) => s.id === 'lightrain'); h.level = 9; u.pos.x = MAP_W / 2; const at = { x: u.pos.x + 80, y: u.pos.y };
+      t.pos = { ...at }; h.cds.fill(0); expect(cast(a, h, i, { ...at })).toBe(true); for (let n = 0; n < 60; n++) { t.pos = { ...at }; t.hp = t.stats.maxHp; stepArena(a); }
+      expect(a.diary!.dmg[i + 1].reduce((x, y) => x + y, 0), `씨앗 ${seed}`).toBeGreaterThan(0);
+    }
   });
 });

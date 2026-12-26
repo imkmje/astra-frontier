@@ -80,7 +80,7 @@ export function pickRoad(a: ArenaState, h: HeroSt): number {
   MAP.roads.forEach((_, r) => {
     const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
     let s = r === br.road ? 25 : 0;
-    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : beside && m === man ? 55 : -45;
+    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : beside && m === man ? 30 : -45;
     for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
     if (mine.some(hot)) s += 60;
     if (call && standing(a, call.h) === r) s += 80; // 사람이 밀리는 길로 도우러 간다

@@ -1202,7 +1202,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       e.done = true;
     } else if (k.kind === 'bombardment') {
       while (e.ticks < k.shells && e.elapsed >= e.ticks * k.interval) {
-        const w = rand(b) * Math.PI * 2, r = Math.sqrt(rand(b)) * k.spread, body = unitOf(a, x.uid);
+        const w = rand(b) * Math.PI * 2, r = Math.sqrt(rand(b)) * (e.ticks ? k.spread : Math.min(k.spread, k.shellRadius * 0.5)) /* 첫 발은 겨눈 자리에: 한가운데 선 적을 모든 발이 비켜 가지 않게 */, body = unitOf(a, x.uid);
         if (body) startFx(a, h, body, { kind: 'damageArea', radius: k.shellRadius, damage: x.dmg, delay: 0.55 }, { x: e.pos.x + Math.cos(w) * r, y: e.pos.y + Math.sin(w) * r }, 0, e.sourceSkillId ?? '', { dmg: x.dmg, slow: x.slow, slowFor: x.slowFor });
         e.ticks++;
       }
