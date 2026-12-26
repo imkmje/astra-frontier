@@ -194,7 +194,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       supplies: resume ? undefined : supplies,
     });
     if (twist && !resume) radio(state, '본부', `오늘의 작전, ${twist.name}: ${twist.description}`, 'info');
-    if (marked && !resume) radio(state, '본부', `${MARKED_NAME}: 적이 사령관을 알아봤습니다. 공세가 커지고, ◆ 표시 공세에는 정예가 섞여 옵니다.`, 'warn');
+    if (marked && !resume) radio(state, '본부', `${MARKED_NAME}: 적이 사령관을 알아봤습니다. 공세가 커지고, ◆\u00a0표시 공세에는 정예가 섞여 옵니다.`, 'warn');
     if (rules.length && !resume) radio(state, '본부', `작전 변수: ${rules.map((r) => r.name).join(', ')}`, 'warn');
     if (abyss && !resume) {
       const sc = floorScale(abyss.floor);

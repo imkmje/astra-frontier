@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.144.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '솟아오르는 적',
+    changes: [
+      { category: '신규', text: '공세로 오는 적이 이제 그 자리에서 불쑥 나타나지 않습니다. 결정 군체의 둥지, 허기 무리의 얼음 구멍, 미친 심층의 굴, 식은 해의 구덩이에서는 땅 밑에서 솟아오르고, 수송선·강하 발판·낙하 캡슐·금빛 문·찢긴 틈에서는 안쪽에서 걸어 나옵니다.' },
+      { category: '신규', text: '적이 나오는 동안 그 자리에 흙먼지가 입니다.' },
+      { category: '변경', text: '적이 나오는 위치와 때, 수는 그대로입니다. 보이는 모습만 달라졌습니다.' },
+      { category: '수정', text: '표적이 된 작전을 시작할 때 무전의 「◆ 표시 공세」가 ◆ 바로 뒤에서 줄이 바뀌던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.143.0',
     date: '2026-12-26',
     kind: 'minor',
