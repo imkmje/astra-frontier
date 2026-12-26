@@ -33,7 +33,8 @@ import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted }
 import { DARK } from './ground';
 import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
-import { GRADE_NOTE, GradeMarks, BuySetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
+import { coachOn, homeWise } from './coach';
+import { GRADE_NOTE, GradeMarks, BuySetting, CoachSetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
 import { rankOf } from './grade';
 import { growWords } from './gradeinfo';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -528,7 +529,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 0 && cd <= 0 && canRecall(a, h) && <strong>부르기 {Math.ceil(planted(a, h)!.until - a.b.time)}</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
             {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && <strong>새 스킬</strong>}
-            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
+            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
             {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
@@ -628,7 +629,7 @@ function Errand({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHo
   const h = a.heroes[0], u = bodyOf(a, h), open = canShop(a, h) && (!u || atFountain(a, h)), rich = !!buyable(a, h);
   if (!open && !u) return null;
   return (
-    <button className={`ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
+    <button className={`ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}${!open && coachOn() && homeWise(a, h) ? ' need' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={open ? 'M5 8h14l-1 12H6L5 8zM9 10V7a3 3 0 016 0v3' : 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6'} /></svg>
       {h.recallAt ? `${Math.ceil(h.recallAt - a.b.time)}초` : open ? '상점' : '귀환'}
     </button>
@@ -676,7 +677,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
       </div>
       <div className="ar-act">
         <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
-        {pc && <button disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>}
+        {pc && <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>}
       </div>
     </div>
   );
@@ -768,10 +769,11 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
             <Volume />
             <GradeSetting h={h} />
             <BuySetting h={h} />
-            <CutSwitch />
+            <CoachSetting />
+            {pc && <CutSwitch />}
           </div>
           <div>
-            {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <Touches />}
+            {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <><Touches /><CutSwitch /></>}
           </div>
           <SyncRow />
         </div>}

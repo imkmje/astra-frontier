@@ -1,4 +1,5 @@
 /** 스킬 강화의 화면: 강화 단추, 단계 점, 설명 창의 표, 설정 */
+import { coachOn, setCoach } from './coach';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { POINTS_AT, ULT_AT, ULT_UP, UP, canUpgrade, pointsLeft, rankOf, topOf, upgrade } from './grade';
@@ -31,6 +32,12 @@ export function BuySetting({ h }: { h?: HeroSt }) {
   const [on, set] = useState(buyAuto);
   const flip = () => { sfx.ui('select'); setBuyAuto(!on, h); set(!on); };
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>아이템 자동 구매</b><small>{on ? '쉼터에 돌아가거나 쓰러졌을 때, 골드가 닿는 만큼 추천 아이템을 저절로 삽니다.' : '상점에서 직접 삽니다.'}</small></span><i /></button>;
+}
+
+/** 설정 「싸움 조언」 */
+export function CoachSetting() {
+  const [on, set] = useState(coachOn);
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setCoach(!on); set(!on); }}><span><b>싸움 조언</b><small>{on ? '돌아가 쉴 때 귀환 단추가 빛나고, 홀로 여럿에게 몰리면 알려 줍니다.' : '조언을 띄우지 않습니다.'}</small></span><i /></button>;
 }
 
 /** 스킬 단추 안쪽 아래의 단계 점 */

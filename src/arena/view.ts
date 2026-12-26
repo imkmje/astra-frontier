@@ -53,6 +53,7 @@ import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
 import { SkywayFx } from './skywayfx';
+import { GangWatch, coachOn } from './coach';
 import { BRIEF, LOW, MUTE, PlightWatch, PurseWatch, clearOfThumb, crowded, plightOf, type PlightNow } from './mystate';
 import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
@@ -433,7 +434,7 @@ export class ArenaView {
     // 다시 쓸 수 있게 된 스킬, 멀리서 공격받는 우리 건물을 소리로 알린다
     me.cds.forEach((c, i) => { if (this.cdWas[i] > 0 && c <= 0 && mine) { this.readyAt[i] = this.real; cue(a, 'artReady', undefined, true); if (i === 3) tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } else if (i === 3 && this.cdWas[i] > 0 && c <= 0) this.ultDue = true; this.cdWas[i] = c; });
     if (this.ultDue && mine) { this.ultDue = false; if (me.cds[3] <= 0) { this.readyAt[3] = this.real; cue(a, 'artReady', undefined, true); tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } } // 쓰러져 있는 동안 다 찼으면 다시 나온 뒤에 알린다
-    if (!this.paused && !me.ai) this.purse.step(a);
+    if (!this.paused && !me.ai) { this.purse.step(a); if (coachOn()) this.gang.step(a); }
     if (!this.paused && [...b.units, a.cores.player].some((u) => u.side === 'player' && u.hp > 0 && u.hurtAt !== undefined && b.time - u.hurtAt < 0.2 && (kindOf(a, u) === 'tower' || kindOf(a, u) === 'core') && (!mine || dist(u.pos, mine.pos) > 800))) cue(a, 'siege', undefined, true);
     if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
     // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
@@ -767,7 +768,7 @@ export class ArenaView {
     this.top.globalAlpha = this.crowd; if (this.circle(u.pos, u.radius + 14)) this.ink(MINE, 4); this.top.globalAlpha = 1;
   }
   /** 내가 묶이거나 느려졌을 때 발밑에 까닭과 남은 시간을 적는다 (mystate.ts). 놓을 자리를 먼저 잡아 이름표와 숫자가 비켜 서게 한다 */
-  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch();
+  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch(); private readonly gang = new GangWatch();
   private plight(u: UnitState | null, W: number, H: number): void {
     const p = this.woes.step(u && plightOf(this.a, u), this.a.b.time), s = p && u && this.at(u.pos); this.woe = null; if (!p || !u || !s) return;
     const now = this.a.b.time, more = MUTE.has(p.word) && this.asked <= now && now - this.asked < 1.2, w = more ? 148 : p.hard ? 132 : 112, h = more ? 54 : p.hard ? 34 : 28, low = s.y + 34 + (MUTE.has(p.word) ? 54 : h) > H - 172, y = low ? Math.max(8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34, x = clearOfThumb(s.x, w, y + h, W, H); // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다. 까닭 줄이 더해져 칸이 커질 때 자리가 튀지 않게 큰 쪽으로 셈한다

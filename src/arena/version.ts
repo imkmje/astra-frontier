@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.5.8', date: '2026-12-26', title: '싸움 조언',
+    changes: [
+      { category: '신규', text: '다친 채로 둘레가 조용하면 귀환 단추가 초록빛으로 빛납니다. 살 물건의 골드가 모였을 때는 덜 다쳤어도 빛납니다.' },
+      { category: '신규', text: '곁의 우리 편보다 많은 적 영웅이 다가오면 「적 영웅 둘이 다가옵니다. 물러나세요」처럼 알려 줍니다. 두 조언은 설정의 「싸움 조언」에서 끌 수 있습니다.' },
+      { category: '수정', text: '스킬 대기 시간이 다 차기 직전에 「0.0」으로 비치던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '1.5.7', date: '2026-12-26', title: '함께 싸우는 동료',
     changes: [
       { category: '밸런스', text: '「보통」 난이도를 사람에 맞춰 낮췄습니다. 적이 우리 편 동료보다 늦게 움직이고 더 자주 빗맞히며, 골드도 덜 벌고 내 영웅에게 주는 피해도 줄어듭니다. 이름과 달리 어려웠던 「쉬움」은 더 낮췄고, 「어려움」은 그대로입니다.' },
