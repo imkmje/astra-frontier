@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.147.1',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '수레에 겹치지 않게',
+    changes: [
+      { category: '수정', text: '「수레 밀기」에서 걷는 병력이 수레 몸통을 통과하거나 수레 위에 겹쳐 서던 것을 고쳤습니다. 이제 수레를 돌아서 지나가고, 수레 옆에 섭니다. 나는 병력은 전처럼 위로 지나갑니다.' },
+      { category: '밸런스', text: '「수레 밀기」의 첫 상대 부대가 20초가 아니라 30초에 옵니다. 초반 병력이 늦게 갖춰지는 사령관이 덜 불리합니다.' },
+    ],
+  },
+  {
     version: '5.147.0',
     date: '2026-12-26',
     kind: 'minor',

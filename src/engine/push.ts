@@ -8,6 +8,7 @@
  * - 상대 부대는 기지로 오지 않고 수레만 노린다. 수레 곁에서 쉬다가 뒤처진 병력은 어느 쪽이든 수레를 따라붙는다.
  */
 import type { BattleCtx } from './combat';
+import { unitById } from '../data/roster';
 import { sound } from './fx';
 import { isHeroUnit } from './hero';
 import { radio, radioOnce } from './radio';
@@ -17,6 +18,8 @@ export const PUSH_CAP = 10;
 export const HERO_WEIGHT = 4;
 export const PUSH_LATE = 360;
 export const PUSH_LATE_MUL = 2;
+/** 5.148 수레 몸통: 걷는 병력은 수레 한가운데에서 이만큼 안으로 들어오지 못한다 */
+export const CART_BODY = 50;
 const THINK = 1;
 /** 우리 병력이 서는 자리: 수레에서 우리 쪽으로 이만큼 */
 const STAND = 110;
@@ -65,6 +68,7 @@ export function updatePush(s: BattleState, ctx: BattleCtx, dt: number): void {
   const f = pushForce(s, ctx);
   p.mine = f.mine; p.theirs = f.theirs;
   p.v = ((f.mine - f.theirs) / PUSH_CAP) * def.speed * (p.late ? PUSH_LATE_MUL : 1);
+  shove(s, ctx);
   const before = p.t;
   p.t = Math.max(0, Math.min(1, p.t + (p.v * dt) / e.len));
   p.low = Math.min(p.low, p.t);
@@ -76,6 +80,19 @@ export function updatePush(s: BattleState, ctx: BattleCtx, dt: number): void {
     return;
   }
   if (s.time >= p.thinkAt) { p.thinkAt = s.time + THINK; think(s, ctx, e); }
+}
+
+/** 수레 몸통에 겹친 병력을 옆으로 밀어낸다 (나는 병력은 그대로 지나간다) */
+function shove(s: BattleState, ctx: BattleCtx): void {
+  const at = cartPos(s, ctx)!;
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.stats.moveSpeed <= 0 || unitById.get(u.defId)?.tags.includes('air')) continue;
+    const dx = u.pos.x - at.x, dy = u.pos.y - at.y, d = Math.hypot(dx, dy);
+    if (d >= CART_BODY) continue;
+    // 한가운데에 꼭 겹쳤으면 병력마다 정해진 쪽으로 뺀다
+    const a = d > 0.5 ? Math.atan2(dy, dx) : (u.uid * 2.4) % (Math.PI * 2);
+    u.pos.x = at.x + Math.cos(a) * CART_BODY; u.pos.y = at.y + Math.sin(a) * CART_BODY;
+  }
 }
 
 /** 쉬는 병력이 수레에서 이만큼(반지름의 비율) 멀어지면, 안쪽 자리(IN)로 따라붙는다 */

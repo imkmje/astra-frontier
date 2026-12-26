@@ -4,7 +4,7 @@ import { missionById } from '../src/data/registry';
 import { battleNotes } from '../src/engine/afterAction';
 import { goalMarch } from '../src/engine/goalMarch';
 import { bonusProgress, objectiveStatus } from '../src/engine/objectives';
-import { cartPos, HERO_WEIGHT, PUSH_CAP, PUSH_LATE, pushForce, pushSpot } from '../src/engine/push';
+import { CART_BODY, cartPos, HERO_WEIGHT, PUSH_CAP, PUSH_LATE, pushForce, pushSpot } from '../src/engine/push';
 import { isHeroUnit } from '../src/engine/hero';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
@@ -45,6 +45,14 @@ describe('수레 밀기', () => {
     expect(pushForce(b.s, b.ctx).mine).toBe(PUSH_CAP);
     expect(b.s.push!.t - 0.5).toBeCloseTo(SPEED / LEN, 3);
     expect(objectiveStatus(b.s, b.ctx)!.detail).toContain('밀고 있습니다');
+  });
+  it('5.148 걷는 병력은 수레 몸통에 겹쳐 서지 못한다', () => {
+    const b = battle();
+    const us = b.put('player', 6);
+    b.run(1);
+    const at = cartPos(b.s, b.ctx)!;
+    for (const u of us) expect(Math.hypot(u.pos.x - at.x, u.pos.y - at.y)).toBeGreaterThanOrEqual(CART_BODY - 1);
+    expect(pushForce(b.s, b.ctx).mine).toBe(6); // 밀려나도 원 안이라 힘은 그대로
   });
   it('원 밖의 병력은 세지 않고, 영웅은 여러 몫으로 센다', () => {
     const a = battle(); a.put('player', 4, -(M.push!.radius + 60));

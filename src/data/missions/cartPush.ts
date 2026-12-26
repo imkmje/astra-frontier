@@ -14,7 +14,7 @@ const waves: WaveDef[] = Array.from({ length: TEAMS }, (_, i) => {
     ['un_gunship', k < 2 || k % 2 ? 0 : 3 + Math.floor(k / 4)], ['un_howitzer', k < 4 ? 0 : 1 + Math.floor(k / 5)],
   ];
   return {
-    id: `m${i + 1}`, label: `본대 ${i + 1}조`, trigger: { type: 'time', at: 20 + i * EVERY }, spawnPointId: i % 2 ? 'spS' : 'spN', targetPointId: 'mid', warningLead: 8, quiet: i % 2 !== 0,
+    id: `m${i + 1}`, label: `본대 ${i + 1}조`, trigger: { type: 'time', at: 30 + i * EVERY }, spawnPointId: i % 2 ? 'spS' : 'spN', targetPointId: 'mid', warningLead: 8, quiet: i % 2 !== 0,
     groups: n.filter(([, count]) => count > 0).map(([unitId, count]) => ({ unitId, count, spawnInterval: 0.25 })),
   };
 });
