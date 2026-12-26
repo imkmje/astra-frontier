@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.149.1',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '밀리던 자동 생산',
+    changes: [
+      { category: '수정', text: '자동 생산을 켜 두면 에테르가 30 안팎에 머무는 동안 에테르가 드는 병력이 끝내 나오지 않던 것을 고쳤습니다. 스킬에 쓸 에테르 30은 그대로 남겨 두지만, 그 때문에 15초 넘게 밀린 병력은 남겨 둔 에테르까지 써서 만듭니다.' },
+    ],
+  },
+  {
     version: '5.149.0',
     date: '2026-12-26',
     kind: 'minor',

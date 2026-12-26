@@ -51,11 +51,18 @@ describe('3.9 AI 아군 고유 장치', () => {
       if (!commanders.some((c) => c.id === ally)) return;
       const main = ally === 'ironclad' ? 'logan' : 'ironclad';
       const { s, ctx } = withAlly(main, ally);
-      runBot(s, ctx, 300);
+      // 전투 내내 5초마다 보고, 장치가 놓여 있거나 충전이 줄어든(=쓴) 때가 있었는지 확인한다.
+      // 끝난 순간의 충전만 보면, 마침 다시 찬 순간에 걸려 쓰고도 안 쓴 것으로 나온다
+      let used = false, prev = s.ally!.mechanic!.charge;
+      for (let t = 0; t < 300; t += 5) {
+        runBot(s, ctx, 5);
+        const m = s.ally!.mechanic!;
+        used ||= !!m.beacon || !!m.lens || (m.gates?.length ?? 0) > 0 || (m.uses ?? 0) > 0
+          || s.units.some((u) => u.controller === 'allyAI' && (u.echo || u.morph)) || m.charge < prev - 0.2;
+        prev = m.charge;
+      }
       expect(findBroken(s)).toBeNull();
       const ms = s.ally!.mechanic!;
-      const used = !!ms.beacon || !!ms.lens || (ms.gates?.length ?? 0) > 0 || (ms.uses ?? 0) > 0
-        || s.units.some((u) => u.controller === 'allyAI' && (u.echo || u.morph)) || ms.charge < 1;
       expect(used).toBe(true);
       const copy = JSON.parse(JSON.stringify(s));
       expect(copy.ally.mechanic).toEqual(JSON.parse(JSON.stringify(ms)));

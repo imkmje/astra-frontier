@@ -2,7 +2,7 @@
  * 자동 생산 · 자동 스킬.
  *
  * 자동 생산: 플레이어가 고른 병종들을 돌아가며 사서 생산 대기열을 2칸으로 유지한다.
- *   에테르가 드는 병종은 에테르를 30 이상 남겨 둔다 (스킬용).
+ *   에테르가 드는 병종은 에테르를 30 이상 남겨 둔다 (스킬용). 단, 15초 넘게 밀린 병종은 남겨 둔 에테르까지 쓴다.
  * 자동 스킬: 0.5초마다 스킬별로 "지금 쓸 만한가"를 따져 쓴다.
  *   - 공격형(폭발·포격·지대·빔·병력 투하): 아군 근처에서 가장 빽빽한 적 무리에
  *   - 방벽·범위 버프: 교전 중인 아군 무리의 한가운데에
@@ -34,6 +34,8 @@ import { axesOf } from './axes';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
+/** 5.149.1 에테르 병종이 이만큼(초) 밀리면 남겨 둔 에테르까지 쓴다. 전에는 에테르가 30 언저리에 머물면 에테르 병종이 끝내 나오지 않았다 */
+export const HELD_MAX = 15;
 const THINK_EVERY = 0.5;
 /** 아군·기지에서 이 거리 안의 적만 자동 공격 대상 (멀리 막 나타난 적에 낭비하지 않도록) */
 const NEAR_FRIENDLY = 520;
@@ -69,12 +71,13 @@ function autoProduce(s: BattleState): void {
   while (s.productionQueue.length < AUTO_QUEUE && tries < set.length) {
     const id = set[a.produceNext % set.length];
     const cost = unitCostOf(s, id);
-    const keepsReserve = cost.ether === 0 || s.resources.ether - cost.ether >= ETHER_RESERVE;
+    const held = a.produceHeld?.[id], reserve = held !== undefined && s.time - held >= HELD_MAX ? 0 : ETHER_RESERVE;
+    const keepsReserve = cost.ether === 0 || s.resources.ether - cost.ether >= reserve;
     // (4.81.1) 에테르가 모자란 병종은 자재를 기다리지 않고 곧장 건너뛴다.
     // 전에는 자재부터 기다려, 비싼 병종(바위성채 450 등) 차례에서 에테르가 없는데도 생산이 멈춰 섰다.
-    if (!keepsReserve) { a.produceNext++; tries++; continue; }
+    if (!keepsReserve) { if (held === undefined) (a.produceHeld ??= {})[id] = s.time; a.produceNext++; tries++; continue; }
     if (s.resources.alloy < cost.alloy) break;
-    if (commandProduce(s, id).ok) { a.produceNext++; tries = 0; }
+    if (commandProduce(s, id).ok) { if (a.produceHeld) delete a.produceHeld[id]; a.produceNext++; tries = 0; }
     else { a.produceNext++; tries++; }
   }
 }
