@@ -1775,6 +1775,46 @@ export function ringSprite(color: string, kind: 'own' | 'ally' | 'foe'): HTMLCan
   rings.set(key, cv); return cv;
 }
 
+/** 5.147 수레 밀기: 수레가 다니는 길(바퀴 자국 두 줄과 눈금, 양쪽 끝 선)과 수레 둘레의 힘을 세는 원 */
+function drawPush(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
+  const def = mission.push, a = def && mission.map.points.find((p) => p.id === def.from)?.pos, b = def && mission.map.points.find((p) => p.id === def.to)?.pos;
+  if (!def || !a || !b) return;
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, nx = -uy, ny = ux;
+  const P = (k: number, off: number): [number, number] => [a.x + ux * len * k + nx * off, a.y + uy * len * k + ny * off];
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.setLineDash([]);
+  // 바퀴 자국
+  ctx.strokeStyle = 'rgba(46,34,22,0.5)'; ctx.lineWidth = 7;
+  for (const off of [-42, 42]) { ctx.beginPath(); ctx.moveTo(...P(0, off)); ctx.lineTo(...P(1, off)); ctx.stroke(); }
+  // 눈금: 여덟 칸. 한가운데는 길고 밝다
+  for (let i = 1; i < 8; i++) {
+    const mid = i === 4, w = mid ? 62 : 46;
+    ctx.strokeStyle = mid ? 'rgba(235,229,213,0.75)' : 'rgba(235,229,213,0.35)'; ctx.lineWidth = mid ? 5 : 3;
+    ctx.beginPath(); ctx.moveTo(...P(i / 8, -w)); ctx.lineTo(...P(i / 8, w)); ctx.stroke();
+  }
+  // 양쪽 끝 선: 우리 쪽은 우리 색, 상대 쪽은 상대 색
+  ctx.lineWidth = 8; ctx.globalAlpha = 0.85;
+  for (const [k, c] of [[0, F.player], [1, F.enemy]] as const) { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(...P(k, -80)); ctx.lineTo(...P(k, 80)); ctx.stroke(); }
+  // 수레 둘레의 원: 밀고 있는 쪽 색. 구르는 쪽으로 갈매기 무늬가 흐른다
+  const p = state.push, k = p?.t ?? 0.5, [cx, cy] = P(k, 0), mine = p?.mine ?? 0, theirs = p?.theirs ?? 0;
+  const c = mine > theirs ? F.player : mine < theirs ? F.enemy : '#ebe5d5';
+  ctx.globalAlpha = 0.07; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy, def.radius, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 0.85; ctx.strokeStyle = c; ctx.lineWidth = px(3);
+  ctx.setLineDash(mine === theirs ? [px(10), px(8)] : []);
+  ctx.beginPath(); ctx.arc(cx, cy, def.radius, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  if (mine !== theirs) {
+    const dir = mine > theirs ? 1 : -1, flow = (t * 0.9) % 1;
+    ctx.lineWidth = px(4); ctx.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const d = (78 + (i + flow) * 34) * dir, [x, y] = [cx + ux * d, cy + uy * d];
+      ctx.globalAlpha = 0.75 * (1 - (i + flow) / 3);
+      ctx.beginPath(); ctx.moveTo(x - ux * 14 * dir + nx * 20, y - uy * 14 * dir + ny * 20); ctx.lineTo(x, y); ctx.lineTo(x - ux * 14 * dir - nx * 20, y - uy * 14 * dir - ny * 20); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export function renderGroundLayer(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
   rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
@@ -1797,6 +1837,7 @@ export function renderGroundLayer(
   for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
   drawObjectiveMarker(ctx, mission, state, realTime);
   drawGoals(ctx, mission, state, realTime);
+  drawPush(ctx, mission, state, realTime);
   drawBeaconAndDrops(ctx, state, realTime);
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
   drawPhase3(ctx, mission, state, realTime);

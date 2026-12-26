@@ -1436,6 +1436,8 @@ export type ObjectiveDef =
   | { id: Id; type: 'haul'; amount: number; label: string }
   /** 5.137 외전 깃발 싸움: 상대보다 먼저 mission.race.goal 점을 채우면 달성 */
   | { id: Id; type: 'race'; label: string }
+  /** 5.147 외전 수레 밀기: 수레를 상대 쪽 끝(mission.push.to)까지 밀면 달성 */
+  | { id: Id; type: 'push'; label: string }
   /**
    * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
    * need 기 이상 빼내면 달성, 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
@@ -1607,6 +1609,8 @@ export interface MissionDef {
     big?: { at: number[]; radius: number; damage: number; amount: number } };
   /** 5.137 깃발 싸움: 먼저 goal 점을 채우는 쪽이 이긴다 (engine/race.ts) */
   race?: { goal: number };
+  /** 5.147 수레 밀기: from(우리 쪽 끝)과 to(상대 쪽 끝) 사이 한가운데에 수레가 놓인다. 둘레 radius 안에 힘이 센 쪽으로 초당 speed 까지 구른다 (engine/push.ts) */
+  push?: { from: Id; to: Id; radius: number; speed: number };
   /** 5.133 떨어진 것을 싣고 달아나는 적 병종 */
   thieves?: Id[];
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
@@ -1655,6 +1659,8 @@ export type BonusObjectiveDef = {
   | { type: 'haul'; amount: number }
   /** 5.137 외전: 상대 점수를 points 아래로 묶고 승리 */
   | { type: 'rivalUnder'; points: number }
+  /** 5.147 수레 밀기: 수레가 우리 쪽으로 이 자리(0~1)보다 더 밀려온 적이 없어야 한다 */
+  | { type: 'cartAbove'; at: number }
   /** 5.4 외전: 연속 처치 최고 기록이 count 이상 */
   | { type: 'combo'; count: number }
 );
@@ -3009,6 +3015,8 @@ export interface BattleState {
   haul?: number;
   /** 5.137 깃발 싸움 점수: 우리·상대, 막판(두 배)인가, 앞선 쪽, 상대가 다음에 판단할 때 */
   race?: { mine: number; theirs: number; late: boolean; lead: 'player' | 'enemy' | null; thinkAt: number };
+  /** 5.147 수레 밀기: t 는 수레 자리(0 = 우리 쪽 끝, 1 = 상대 쪽 끝), v 는 지금 구르는 빠르기(초당, 상대 쪽이 +), mine·theirs 는 둘레의 힘 */
+  push?: { t: number; v: number; mine: number; theirs: number; late: boolean; low: number; thinkAt: number };
   /** 5.128 줍지 못하고 사라진 보급품 양 */
   haulLost?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
@@ -3040,7 +3048,13 @@ export interface BattleState {
 
 /** cmd: 4.54 사령관 본인의 대사면 그 사령관 id (초상화와 함께 크게 띄운다) */
 export interface RadioLine { at: number; who: string; text: string; tone: 'info' | 'good' | 'warn'; cmd?: Id }
-export interface TimelineSample { t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number }
+export interface TimelineSample {
+  t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number;
+  /** 5.148 수레 밀기: 그때 수레가 있던 자리 (0 = 우리 쪽 끝, 1 = 상대 쪽 끝) */
+  tug?: number;
+  /** 5.148 깃발 싸움: 그때의 점수 */
+  score?: { mine: number; theirs: number };
+}
 
 /** HUD 상단 "다음 적 공세" 표시용 계산 결과 */
 export interface WaveForecast {

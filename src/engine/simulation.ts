@@ -14,6 +14,7 @@ import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateStarfall, updateThieves } from './starfall';
 import { updateRace } from './race';
+import { updatePush } from './push';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
@@ -1510,6 +1511,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateCapture(s, ctx, dt);
   updateRelics(s, ctx);
   updateRace(s, ctx, dt);
+  updatePush(s, ctx, dt);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
   updateStarfall(s, ctx);
@@ -1591,6 +1593,8 @@ export function timelineSample(s: BattleState, ctx: BattleCtx): TimelineSample {
     alloy: Math.round(s.earned.base + s.earned.nodes + s.earned.salvage + s.earned.waves),
     kills: s.kills,
     baseHp: bhp !== null && bhp !== undefined && base?.hp ? Math.max(0, bhp / base.hp) : 1,
+    ...(ctx.mission.push ? { tug: s.push?.t ?? 0.5 } : {}),
+    ...(ctx.mission.race ? { score: { mine: Math.round(s.race?.mine ?? 0), theirs: Math.round(s.race?.theirs ?? 0) } } : {}),
   };
 }
 

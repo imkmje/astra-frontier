@@ -9,6 +9,7 @@
  * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
  */
 import { heldBy, raceFlags } from './race';
+import { PUSH_CAP } from './push';
 import { haulName } from './sideOps';
 import { battleUpgrades, commanderById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
@@ -91,6 +92,7 @@ function objectiveDone(s: BattleState, ctx: BattleCtx, ob: ObjectiveDef): boolea
     case 'giveBack': return (s.fw?.given ?? 0) >= 100;
     case 'haul': return (s.haul ?? 0) >= ob.amount;
     case 'race': return (s.race?.mine ?? 0) >= (ctx.mission.race?.goal ?? Infinity);
+    case 'push': return (s.push?.t ?? 0) >= 1;
     case 'escape': case 'chase': case 'bossRush': return goalDone(s, ob);
   }
 }
@@ -143,6 +145,8 @@ export interface ObjectiveStatus {
   warn?: boolean;
   /** 5.137 깃발 싸움 점수판 */
   versus?: { mine: number; theirs: number; goal: number; late: boolean };
+  /** 5.147 수레 밀기: 수레 자리(0 = 우리 쪽 끝, 1 = 상대 쪽 끝)와 둘레의 힘 */
+  tug?: { t: number; mine: number; theirs: number; cap: number; late: boolean };
 }
 
 export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
@@ -192,6 +196,11 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
     case 'race': {
       const goal = ctx.mission.race?.goal ?? 1, r = s.race, mine = Math.floor(r?.mine ?? 0), theirs = Math.floor(r?.theirs ?? 0);
       return { ...base, progress: null, detail: `깃발 우리 ${heldBy(s, ctx, 'player')} · 상대 ${heldBy(s, ctx, 'enemy')} (모두 ${raceFlags(ctx).length}개)${r?.late ? ' · 점수 두 배' : ''}`, pointId: null, pin: true, warn: theirs > mine + 10, versus: { mine, theirs, goal, late: !!r?.late } };
+    }
+    case 'push': {
+      const p = s.push, t = p?.t ?? 0.5, mine = p?.mine ?? 0, theirs = p?.theirs ?? 0;
+      const how = mine > theirs ? '밀고 있습니다' : mine < theirs ? '밀리고 있습니다' : mine ? '팽팽합니다' : '아무도 밀지 않습니다';
+      return { ...base, progress: null, detail: `수레 곁 우리 ${mine} · 상대 ${theirs} · ${how}${p?.late ? ' · 두 배로 빨리' : ''}`, pointId: null, pin: true, warn: t < 0.3 || mine < theirs, tug: { t, mine, theirs, cap: PUSH_CAP, late: !!p?.late } };
     }
     case 'haul': {
       const got = s.haul ?? 0;
@@ -283,6 +292,9 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
       case 'rivalUnder':
         if ((s.race?.theirs ?? 0) >= b.points) finish(s, b, 'failed');
         break;
+      case 'cartAbove':
+        if ((s.push?.low ?? 0.5) < b.at) finish(s, b, 'failed');
+        break;
       case 'combo':
         if ((s.combo?.best ?? 0) >= b.count) finish(s, b, 'done');
         break;
@@ -292,7 +304,7 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
   // 전투 종료: 승리면 "끝까지 지키기"류는 달성, 나머지는 실패
   for (const b of list) {
     if (s.bonus[b.id] !== 'active') continue;
-    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove' || b.type === 'rivalUnder';
+    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove' || b.type === 'rivalUnder' || b.type === 'cartAbove';
     finish(s, b, s.outcome === 'victory' && keepUntilEnd ? 'done' : 'failed');
   }
 }
@@ -326,6 +338,7 @@ export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | nu
     case 'noLeaks': return `통과 ${s.leaks[b.objectiveId] ?? 0}`;
     case 'haul': return `${Math.min(s.haul ?? 0, b.amount)}/${b.amount}`;
     case 'rivalUnder': return `상대 ${Math.floor(s.race?.theirs ?? 0)}점`;
+    case 'cartAbove': return `지금까지 ${Math.round((s.push?.low ?? 0.5) * 100)}%`;
     case 'combo': return `최고 ${Math.min(s.combo?.best ?? 0, b.count)}/${b.count}`;
   }
 }

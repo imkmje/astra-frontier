@@ -9,7 +9,7 @@ import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -38,6 +38,10 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   if (ctx.mission.race && s.race && s.race.theirs >= ctx.mission.race.goal) out.push({
     id: 'flags', fact: `끝났을 때 깃발 ${raceFlags(ctx).length}개 가운데 ${heldBy(s, ctx, 'player')}개를 가지고 있었습니다.`,
     tip: '두 곳만 꾸준히 지켜도 점수에서 앞섭니다. 지킬 병력과 빼앗을 병력을 나눠 보세요.',
+  });
+  if (ctx.mission.push && s.push && s.push.t <= 0) out.push({
+    id: 'cart', fact: `끝났을 때 수레 곁의 힘은 우리 ${s.push.mine}, 상대 ${s.push.theirs}였습니다.`,
+    tip: '수레는 곁에 선 병력이 많은 쪽으로 구릅니다. 싸우러 흩어진 병력을 수레 둘레의 원 안으로 불러 모으세요.',
   });
   const left = Math.floor(s.resources.alloy);
   if (left >= 500 && s.time >= 60) {

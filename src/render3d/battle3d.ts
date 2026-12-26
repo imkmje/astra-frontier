@@ -46,6 +46,9 @@ import { FieldDress, type DressAmount } from './field/dress';
 import { spawnFoe } from '../data/foeKind';
 import { arrivalOf, breachMood } from './arrive';
 import { buildBreach, type BreachKit } from './field/breach';
+import { buildCart, buildMessGate, type CartKit } from './field/cart';
+import { cartPos, pushEnds } from '../engine/push';
+import type { BattleCtx } from '../engine/combat';
 import { buildPost, postFacing } from './field/posts';
 import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
@@ -101,6 +104,9 @@ const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shad
 };
 
 const colorCache = new Map<string, THREE.Color>();
+/** 5.147 수레 모형의 크기 (모형 길이 2.6 → 전장에서 120쯤. 병력 무리에 묻히지 않게 넉넉히) */
+const CART_SCALE = 4.6;
+
 function col(c: string): THREE.Color {
   let v = colorCache.get(c);
   if (!v) { v = new THREE.Color(); try { v.setStyle(c); } catch { v.set(0xffffff); } colorCache.set(c, v); }
@@ -215,6 +221,10 @@ export class Battle3D {
   readonly L: LookDef;
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
+  /** 5.147 수레 밀기의 수레: at 은 그려진 자리(부드럽게 따라간다), roll 은 굴러간 거리 */
+  private cart: { kit: CartKit; x: number; z: number; roll: number; yaw: number } | null = null;
+  /** 수레 자리를 셈하는 데 쓰는 작전 정보 (엔진의 셈을 그대로 쓴다) */
+  private ctxLike = null as unknown as BattleCtx;
   private breaches: Array<{ kit: BreachKit; x: number; y: number; r: number; k: number; waves: WaveDef[]; dim: number }> = [];
   private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
   private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D | null; kit?: TowerKit; up: number; run: number; clock: number; light: THREE.PointLight | null }> = [];
@@ -416,6 +426,7 @@ export class Battle3D {
     for (const h of b.homes) { b.scene.add(h.body); if (h.live) b.scene.add(h.live); }
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
     for (const q of b.breaches) b.scene.add(q.kit.root);
+    b.placeCart();
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
     if (hasWorks(mission)) {
@@ -749,6 +760,44 @@ export class Battle3D {
   }
 
   /** 5.143 적이 쏟아져 나오는 동안 그 자리의 빛이 세차게 뛴다 */
+  /** 5.147 수레 밀기: 한가운데에 수레를, 양쪽 끝에 식당 문을 세운다 (움직이고 색이 바뀌므로 정적 합치기 뒤에) */
+  private placeCart(): void {
+    const def = this.mission.push, a = def && this.mission.map.points.find((p) => p.id === def.from)?.pos, b = def && this.mission.map.points.find((p) => p.id === def.to)?.pos;
+    if (!def || !a || !b) return;
+    const yaw = -Math.atan2(b.y - a.y, b.x - a.x), kit = buildCart();
+    this.ctxLike = { mission: this.mission, pointDefs: new Map(this.mission.map.points.map((p) => [p.id, p])) } as unknown as BattleCtx;
+    kit.root.scale.setScalar(CART_SCALE); kit.root.rotation.y = yaw;
+    kit.mine.color.set(this.L.player);
+    const x = ((a.x + b.x) / 2) * S, z = ((a.y + b.y) / 2) * S;
+    kit.root.position.set(x, this.hf.at(x, z), z);
+    this.scene.add(kit.root);
+    this.cart = { kit, x, z, roll: 0, yaw };
+    // 식당 문: 길 끝에서 조금 물러난 자리에, 수레가 오는 쪽을 보고 선다
+    for (const [end, dir, c] of [[a, -1, this.L.player], [b, 1, this.L.enemy]] as const) {
+      const g = buildMessGate(), len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const gx = (end.x + ((b.x - a.x) / len) * 95 * dir) * S, gz = (end.y + ((b.y - a.y) / len) * 95 * dir) * S;
+      g.root.scale.setScalar(CART_SCALE * 1.25); g.root.rotation.y = yaw + (dir > 0 ? Math.PI : 0);
+      g.root.position.set(gx, this.hf.at(gx, gz) - 0.05, gz);
+      g.cloth.color.set(c);
+      this.scene.add(g.root);
+    }
+  }
+  private updateCart(state: BattleState, t: number, dt: number): void {
+    const c = this.cart!, at = cartPos(state, this.ctxLike), e = pushEnds(this.ctxLike), p = state.push;
+    if (!at || !e) return;
+    const tx = at.x * S, tz = at.y * S, k = this.frame < 3 ? 1 : Math.min(1, dt * 10);
+    const nx = c.x + (tx - c.x) * k, nz = c.z + (tz - c.z) * k;
+    // 굴러간 거리: 상대 쪽(+)으로 가면 바퀴가 앞으로 돈다
+    c.roll += ((nx - c.x) * (e.b.x - e.a.x) + (nz - c.z) * (e.b.y - e.a.y)) / e.len / CART_SCALE;
+    c.x = nx; c.z = nz;
+    c.kit.root.position.set(nx, this.hf.at(nx, nz), nz);
+    const v = p ? Math.max(-1, Math.min(1, p.v / (this.mission.push!.speed || 1))) : 0;
+    c.kit.pose(c.roll, v, t);
+    const g = c.kit.glow, mine = p?.mine ?? 0, theirs = p?.theirs ?? 0;
+    if (mine > theirs) g.emissive.set(this.L.player); else if (mine < theirs) g.emissive.set(this.L.enemy); else g.emissive.setHex(0xd8dde2);
+    g.color.copy(g.emissive); g.emissiveIntensity = mine === theirs ? 0.9 : 2 + 0.6 * Math.sin(t * 6);
+  }
+
   private updateBreaches(state: BattleState, t: number, dt: number): void {
     for (const b of this.breaches) {
       const on = state.units.some((u) => u.side === 'enemy' && Math.abs(u.pos.x - b.x) < b.r && Math.abs(u.pos.y - b.y) < b.r);
@@ -1347,6 +1396,7 @@ export class Battle3D {
     if (this.beacons.length) this.updateBeacons(state, realTime);
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.breaches.length) this.updateBreaches(state, realTime, dt);
+    if (this.cart) this.updateCart(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
     if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt); else if (this.bio.plain) this.updateDawn(state, dt);

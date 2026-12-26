@@ -245,6 +245,19 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
               <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
+          {st.tug && !allDone && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <span style={{ flex: 'none', color: 'var(--ink-dim)' }}>우리</span>
+              {/* 수레 자리: 왼쪽 끝이 우리 식당, 오른쪽 끝이 상대 식당. 우리 색이 길어질수록 이기고 있다 */}
+              <span style={{ flex: 1, height: 10, background: 'var(--bg)', position: 'relative' }}>
+                <span className="hud-bar" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${st.tug.t * 100}%`, background: loop.ctx.theme.player, opacity: 0.7 }} />
+                <span className="hud-bar" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${(1 - st.tug.t) * 100}%`, background: '#ff5c5c', opacity: 0.7 }} />
+                <span aria-hidden style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 2, marginLeft: -1, background: 'var(--ink-dim)' }} />
+                <span aria-hidden className="hud-bar" style={{ position: 'absolute', left: `${st.tug.t * 100}%`, top: -3, bottom: -3, width: 10, marginLeft: -5, background: '#ebe5d5', borderRadius: 3, boxShadow: '0 0 0 1px #14110d' }} />
+              </span>
+              <span style={{ flex: 'none', color: 'var(--ink-dim)' }}>상대</span>
+            </span>
+          )}
           {st.versus && !allDone && ([['우리', st.versus.mine, loop.ctx.theme.player], ['상대', st.versus.theirs, '#ff5c5c']] as const).map(([who, n, col]) => (
             <span key={who} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <span style={{ width: 26, flex: 'none', color: 'var(--ink-dim)' }}>{who}</span>
