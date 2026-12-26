@@ -1041,7 +1041,10 @@ export class Battle3D {
   get viewMag(): number { return this.L.camZoom; }
 
   /** 지금 실제로 쓰는 해상도 배율 */
-  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.pacer.scale; }
+  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.pacer.scale * this.press; }
+  private press = 1;
+  /** 외전 아레나가 아주 느린 기기에서 선명도를 바닥보다 더 낮추는 몫 (본편은 늘 1) */
+  set squeeze(k: number) { if (k !== this.press) { this.press = k; this.applyResolution(); } }
 
   resize(width: number, height: number, dpr: number): void {
     this.vp = { width, height, dpr };

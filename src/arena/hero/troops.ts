@@ -2,6 +2,7 @@
  * 병사 떼. 한 종을 한 번에 그린다: 뼈 움직임을 미리 표(그림)로 구워 두고, 병사마다 '몇 번째 장면인가' 만 넘겨 그림 장치가 직접 자세를 잡게 한다.
  * 수십 명이 저마다 다른 걸음과 공격을 해도 부담이 거의 늘지 않는다.
  */
+import { boneMarks, dimShadow } from '../coarse';
 import * as THREE from 'three';
 import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
@@ -81,6 +82,7 @@ class Squad {
     mat.customProgramCacheKey = () => 'arena-troop'; dep.customProgramCacheKey = () => 'arena-troop-depth';
     this.mesh = new THREE.InstancedMesh(g, mat, MAX); this.mesh.customDepthMaterial = dep; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.onBeforeShadow = () => { this.inked = true; this.stale.value = 0; };
+    dimShadow(this.mesh, 0.012, [[boneMarks(g.attributes.sIdx as THREE.BufferAttribute, g.attributes.sWgt as THREE.BufferAttribute), 0.04]]);
   }
   put(m: THREE.Matrix4, p: [number, number, number, number], q: [number, number, number, number], o: Stance): void { if (this.n >= MAX) return; this.mesh.setMatrixAt(this.n, m); this.pose.set(p, this.n * 4); this.misc.set(q, this.n * 4); o.pose.toArray(this.old.iOldPose, this.n * 4); o.at.toArray(this.old.iOldAt, this.n * 4); o.turn.toArray(this.old.iOldTurn, this.n * 4); this.n++; }
   flush(): void { const g = this.mesh.geometry; this.mesh.count = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.mesh.instanceMatrix.needsUpdate = g.attributes.iPose.needsUpdate = g.attributes.iMisc.needsUpdate = true; for (const n in this.old) g.attributes[n].needsUpdate = true; } this.n = 0; this.inked = false; this.stale.value = 1; }

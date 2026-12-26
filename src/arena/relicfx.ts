@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { Side, UnitState } from '../engine/types';
 import type { MotionSet } from '../render3d/bodyMotion';
+import { dimShadow, lighter } from './coarse';
 import { Crowd, LEAN, dye, soot, stain, streak } from './elementsfx';
 import { hoop, light, pond, type FinaleStage } from './finale';
 import { FLAME_TIME } from './flamefx';
@@ -34,11 +35,11 @@ function thorn(): THREE.BufferGeometry {
 /** 결정의 검은 테: 조금 부풀려 뒷면만 그린다 */
 const husk = () => { const g = thorn().scale(1.28, 1.05, 1.28).translate(0, -0.02, 0); return dye(g, () => [1, 1, 1, 1]); };
 /** 고철 더미의 모양을 모형에서 뽑는다 (너비 약 0.55 m) */
-function heapShape(): THREE.BufferGeometry { const p = scrapHeap(0xff9a3c, 1); let g: THREE.BufferGeometry | null = null; p.root.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !g && q.castShadow) g = q.geometry.clone(); }); p.dispose(); return steel(g!); }
+function heapShape(): THREE.BufferGeometry { const p = scrapHeap(0xff9a3c, 1); let g: THREE.BufferGeometry | null = null; p.root.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !g && q.castShadow) g = q.geometry.clone(); }); const q = lighter(steel(g!), 0.0014); if (q !== g) g!.dispose(); p.dispose(); return q; }
 /** 녹빛을 덜고 쇳빛을 올린다 (붉은 땅에서 묻히지 않게) */
 function steel(g: THREE.BufferGeometry): THREE.BufferGeometry { const c = g.attributes.color as THREE.BufferAttribute | undefined; if (c) for (let i = 0; i < c.count; i++) { const R = c.getX(i), G = c.getY(i), B = c.getZ(i), l = R * 0.35 + G * 0.45 + B * 0.2, hot = R > 0.55 && R > B * 3 ? 1 : 0; c.setXYZ(i, mix(l * 1.55, R * 1.15, 0.25 + 0.5 * hot), mix(l * 1.62, G * 1.1, 0.25 + 0.5 * hot), mix(l * 1.75, B, 0.25 + 0.5 * hot)); } return g; }
 /** 고철의 검은 테: 가운데에서 조금 부풀려 뒷면만 그린다 */
-function heapHusk(): THREE.BufferGeometry { const g = heapShape(); g.computeBoundingBox(); const m = g.boundingBox!.getCenter(new THREE.Vector3()); g.translate(-m.x, -m.y, -m.z).scale(1.2, 1.24, 1.2).translate(m.x, m.y, m.z); return dye(g, () => [1, 1, 1, 1]); }
+function heapHusk(): THREE.BufferGeometry { const g = heapShape(); g.computeBoundingBox(); const m = g.boundingBox!.getCenter(new THREE.Vector3()); g.translate(-m.x, -m.y, -m.z).scale(1.2, 1.24, 1.2).translate(m.x, m.y, m.z); return dye(lighter(g, 0.003, true), () => [1, 1, 1, 1]); }
 /** 가장자리가 스미는 어둠 (반지름 1) */
 const murk = () => dye(new THREE.RingGeometry(0.02, 1, 48, 8).rotateX(-PI / 2), (x, _y, z) => [1, 1, 1, 1 - S(0.35, 1, Math.hypot(x, z))]);
 const sheet = () => new THREE.PlaneGeometry(2, 2);
@@ -101,7 +102,7 @@ export class RelicFx {
       rock: many(rubble(), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 160, 0), thorn: many(thorn(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, emissive: 0x7a2600, emissiveIntensity: 0.55 }), 420, 1), husk: many(husk(), new THREE.MeshBasicMaterial({ color: 0x120804, side: THREE.BackSide, fog: false }), 420, 0),
       heap: many(heapShape(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.3, emissive: 0x1c1612 }), 220, 1), shell: many(heapHusk(), new THREE.MeshBasicMaterial({ color: 0x0d0806, side: THREE.BackSide, fog: false }), 220, 0),
     };
-    for (const c of [G.rock, G.heap]) c.mesh.castShadow = !this.lite; return G;
+    for (const c of [G.rock, G.heap]) c.mesh.castShadow = !this.lite; dimShadow(G.heap.mesh, 0.012); return G;
   }
   private get G() { return (this.kit ??= this.build()); }
   private y(x: number, y: number): number { return this.st.heightAt(x * this.st.unit, y * this.st.unit) || 0; }

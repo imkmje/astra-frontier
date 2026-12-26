@@ -4,7 +4,7 @@
  * 지형의 바위 사진을 세 방향에서 입혀 땅과 같은 돌로 보이게 한다. 윗면에는 이끼·눈·재가 앉는다.
  */
 import * as THREE from 'three';
-import { CLOUD_GLSL, fieldRng, fieldTime } from './shared';
+import { CLOUD_GLSL, FIELD_LEAN, fieldRng, fieldTime } from './shared';
 
 export interface RockStyle {
   /** 잘라 낼 면 수 (많을수록 각지다) */
@@ -71,6 +71,7 @@ export function carveRock(seed: number, st: RockStyle, detail: number, kind: 'bo
 /** 지형의 바위 사진을 세 방향에서 입히는 재질. cap = 윗면에 앉는 이끼·눈·재 색 */
 export function rockSkin(photo: THREE.Texture, tint: [number, number, number], cap: [number, number, number], capK: number, mean = 0.156): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
+  const lean = FIELD_LEAN.rock, axis = (k: string, uv: string) => (lean ? `if (bw.${k} > 0.0) ph += texture2D(rockPhoto, vWp.${uv} * 0.075).rgb * bw.${k};` : '');
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { rockPhoto: { value: photo }, rockTint: { value: new THREE.Vector3(...tint) }, rockGain: { value: 0.156 / Math.max(0.005, mean) }, capTint: { value: new THREE.Vector3(...cap) }, capK: { value: capK }, fieldTime });
     sh.vertexShader = sh.vertexShader
@@ -86,7 +87,7 @@ export function rockSkin(photo: THREE.Texture, tint: [number, number, number], c
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
         vec3 wn = dot(vWn, vWn) > 1e-8 ? normalize(vWn) : vec3(0.0, 1.0, 0.0);
         vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
-        vec3 ph = texture2D(rockPhoto, vWp.zy * 0.075).rgb * bw.x + texture2D(rockPhoto, vWp.xz * 0.075).rgb * bw.y + texture2D(rockPhoto, vWp.xy * 0.075).rgb * bw.z;
+        ${lean ? `bw = max(bw - 0.05, 0.0); bw /= (bw.x + bw.y + bw.z); vec3 ph = vec3(0.0); ${axis('x', 'zy')} ${axis('y', 'xz')} ${axis('z', 'xy')}` : `vec3 ph = texture2D(rockPhoto, vWp.zy * 0.075).rgb * bw.x + texture2D(rockPhoto, vWp.xz * 0.075).rgb * bw.y + texture2D(rockPhoto, vWp.xy * 0.075).rgb * bw.z;`}
         ph *= rockGain; // 사진마다 다른 밝기를 고른다
         float lum = dot(ph, vec3(0.3, 0.55, 0.15));
         diffuseColor.rgb *= mix(vec3(0.36), mix(vec3(lum), ph, 0.5), 0.62) * rockTint;
@@ -106,6 +107,6 @@ export function rockSkin(photo: THREE.Texture, tint: [number, number, number], c
       // 어떤 경우에도 계산 불능 값이 빛 번짐으로 퍼지지 않게 한다
       .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n        if (!(dot(gl_FragColor.rgb, vec3(1.0)) < 1e4)) gl_FragColor.rgb = diffuseColor.rgb * 0.3;');
   };
-  m.customProgramCacheKey = () => 'fieldRock';
+  m.customProgramCacheKey = () => (lean ? 'fieldRockLean' : 'fieldRock');
   return m;
 }

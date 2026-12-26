@@ -8,7 +8,7 @@ import { bakeReel } from './troops';
 
 const post = self as unknown as { postMessage(m: Reply, t: Transferable[]): void };
 async function make(j: Job): Promise<Reply> {
-  if (j.kind === 'beast') { const s = beastSuit(j.id, j.fine, false); return { n: j.n, body: { geo: crate(s.geo), looks: s.looks!, tris: s.tris } }; }
+  if (j.kind === 'beast') { const Z = await loadSimplifier(), full = beastSuit(j.id, j.fine, false), s = Z ? slim(full, Z, j.error) : full; return { n: j.n, body: { geo: crate(s.geo), shade: s.shade && crate(s.shade), looks: s.looks!, tris: s.tris } }; }
   const R = await loadRig(j.rig);
   if (j.kind === 'reel') { const { tex, ...r } = bakeReel(R, j.id), rows = tex.image.data as unknown as Float32Array; tex.dispose(); return { n: j.n, film: { ...r, rows } }; }
   const Z = await loadSimplifier(), full = tailor(R, j.id, j.fine), s = Z ? slim(full, Z, j.error) : full;

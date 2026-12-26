@@ -9,8 +9,8 @@ import { CARE } from './hero/cloth';
 
 /** low: 이보다 느리면 줄인다 · easy: 이보다 빠르면 되돌린다 · wait: 줄이기 전에 참는 초 · calm: 되돌리기 전에 지켜보는 초 · longest: 되돌렸다 다시 느려질 때마다 두 배로 늘어나는 calm 의 끝 · gain: 이만큼은 나아져야 줄인 보람이 있다 · rest: 보람이 없을 때 쉬는 초 */
 export const THRIFT = { low: 42, easy: 50, wait: 4, calm: 10, longest: 80, gain: 1.05, rest: 150 };
-/** 단계마다: 그림자와 바닥 표시를 묵히는 장면 수 · 연기와 불티의 몫 · 이름표 그림의 선명도 상한 · 천을 맞추는 셈 */
-export const STEPS = [{ spare: 0, puff: 1, dpr: 2, cloth: 5 }, { spare: 1, puff: 0.8, dpr: 1.5, cloth: 5 }, { spare: 1, puff: 0.62, dpr: 1.5, cloth: 3 }, { spare: 2, puff: 0.45, dpr: 1.25, cloth: 3 }] as const;
+/** 단계마다: 그림자와 바닥 표시를 묵히는 장면 수 · 연기와 불티의 몫 · 이름표 그림의 선명도 상한 · 천을 맞추는 셈 · 바닥까지 낮춘 선명도를 더 낮추는 몫 */
+export const STEPS = [{ spare: 0, puff: 1, dpr: 2, cloth: 5, blur: 1 }, { spare: 1, puff: 0.8, dpr: 1.5, cloth: 5, blur: 1 }, { spare: 1, puff: 0.62, dpr: 1.5, cloth: 3, blur: 0.9 }, { spare: 2, puff: 0.45, dpr: 1.25, cloth: 3, blur: 0.8 }] as const;
 const TOP = STEPS.length - 1;
 
 export class Thrift {
@@ -30,4 +30,4 @@ export class Thrift {
   }
 }
 /** 단계에 맞춰 그림의 손잡이를 돌린다. 이름표 그림의 선명도는 view 가 STEPS 에서 읽는다 */
-export function applyThrift(level: number, b3: Battle3D | null): void { const s = STEPS[level]; if (b3) b3.spare = s.spare; crush.most = s.puff; CARE.turns = s.cloth; }
+export function applyThrift(level: number, b3: Battle3D | null): void { const s = STEPS[level]; if (b3) { b3.spare = s.spare; b3.squeeze = s.blur; } crush.most = s.puff; CARE.turns = s.cloth; }
