@@ -44,6 +44,7 @@ import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
 import { spawnFoe } from '../data/foeKind';
+import { arrivalOf } from './arrive';
 import { buildBreach, type BreachKit } from './field/breach';
 import { buildPost, postFacing } from './field/posts';
 import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
@@ -754,6 +755,10 @@ export class Battle3D {
       b.k += Math.max(-dt * 0.8, Math.min(dt * 3, (on ? 1 : 0) - b.k));
       b.kit.glow.emissiveIntensity = 0.6 + Math.sin(t * 1.5 + b.x) * 0.15 + b.k * (1.1 + Math.sin(t * 9) * 0.35);
       b.kit.pose?.(t, b.k);
+      // 5.144 막 나온 적이 있으면 흙먼지·김이 인다
+      if (b.k > 0.3 && Math.random() < dt * 7 && state.units.some((u) => u.side === 'enemy' && state.time - u.spawnedAt < 0.6 && Math.abs(u.pos.x - b.x) < b.r && Math.abs(u.pos.y - b.y) < b.r)) {
+        const a = Math.random() * 6.28, d = b.r * S * 0.35; this.puff('smoke', b.x * S + Math.cos(a) * d, this.hf.at(b.x * S, b.y * S) + 0.6, b.y * S + Math.sin(a) * d, 1.1);
+      }
     }
   }
 
@@ -1111,6 +1116,8 @@ export class Battle3D {
         kit.root.scale.setScalar(Math.max(5.5, p.radius * S * 1.1)); kit.root.position.set(x, y - 0.05, z); 
         const face = -Math.atan2(m.height / 2 - p.pos.y, m.width / 2 - p.pos.x); kit.root.rotation.y = foe === 'agwi' ? -Math.PI / 2 + Math.cos(face) * 0.5 : face; // 찢긴 틈은 납작해서 늘 화면 쪽을 본다
         this.breaches.push({ kit, x: p.pos.x, y: p.pos.y, r: Math.max(80, p.radius * 1.3), k: 0 });
+        const how = arrivalOf(foe, kit.root.rotation.y, kit.root.scale.x);
+        for (const w of this.mission.waves) if (w.spawnPointId === p.id && !w.allied && !w.pathId && !w.tunnelId && !w.fromCollapse) (this.units.arrivals ??= new Map()).set(w.id, how);
       } else if (p.kind === 'spawn') {
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + 0.4, r = p.radius * S + 3 + (i % 3) * 3;

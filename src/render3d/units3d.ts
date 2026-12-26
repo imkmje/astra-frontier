@@ -952,6 +952,7 @@ import { fuseModel } from './fuse';
 const FUSE = !(typeof location !== 'undefined' && location.search.includes('nofuse'));
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
 import { MoundLayer, digState, placeMounds } from './digKit';
+import { arriveState, type Arrival } from './arrive';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
 const _lp: LifePose = { pitch: 0, roll: 0, yaw: 0, lift: 0, fwd: 0, side: 0, sx: 1, sy: 1, sz: 1 };
 const FWD_AX = new THREE.Vector3(0, 0, 1), SIDE_AX = new THREE.Vector3(1, 0, 0), _qt = new THREE.Quaternion();
@@ -1095,6 +1096,8 @@ export class UnitLayer {
   /** 5.6 땅속 이동 흙더미 · 잠복 흙 */
   private mounds: MoundLayer;
   /** 5.6 잠복 묻힘 정도 (부드럽게 따라간다) */
+  /** 5.144 공세마다 적이 나오는 모습 (전장이 채운다. 없으면 전처럼 그 자리에 나타난다) */
+  arrivals: Map<string, Arrival> | null = null;
   private sinks = new Map<number, { v: number; t: number }>();
 
   /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
@@ -1458,7 +1461,9 @@ export class UnitLayer {
 
     for (const { u, def, pool, kind } of plan) {
       const tpl = pool.tpl;
-      const sc = this.scaleOf(u, def, tpl, kind);
+      // 5.144 공세로 막 나온 적: 구멍에서 솟거나, 수송선·문 안쪽에서 걸어 나온다
+      const ar = this.arrivals && u.waveId && u.side === 'enemy' ? arriveState(u.spawnedAt, now, this.arrivals.get(u.waveId), !!def.tags?.includes('air')) : null;
+      const sc = this.scaleOf(u, def, tpl, kind) * (ar?.size ?? 1);
       // 5.6 땅속: 파고들기·땅 밑 이동(몸은 감추고 흙더미만)·솟구치기·잠복(등만 보이게)
       let sinkY = 0;
       if (u.tunnelTo || u.burrowed || u.emergedAt !== undefined || this.sinks.has(u.uid)) {
@@ -1475,6 +1480,7 @@ export class UnitLayer {
       }
       const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : u.corrode && u.corrode.n >= 10 && now - u.corrode.at < 8 ? CORRODE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
+      if (ar) { X += ar.x; Z += ar.z; if (ar.sink) sinkY = Math.max(sinkY, ar.sink * tpl.model.height * sc); }
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {
         const k = Math.max(0, (now - u.leapAt) / 0.45), e = k * k * (3 - 2 * k);
