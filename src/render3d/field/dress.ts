@@ -1,6 +1,7 @@
 /**
  * 전장 꾸미기 (5.42.0): 지형 정보(biomes.ts 의 dress)를 받아 절벽·바위·풀·나무·떠다니는 먼지를 놓는다.
  */
+import { spawnFoe } from '../../data/foeKind';
 import * as THREE from 'three';
 import { InstanceCull } from './cull';
 import { fbm } from '../../mockup/terrain';
@@ -150,7 +151,7 @@ export class FieldDress {
     if (def.caps) clump(def.caps.count, cap, def.caps.size);
     // 적이 나오는 자리: 검게 탄 선돌이 바깥으로 벌어져 서고, 발치에 붉은 불씨가 박혀 있다
     for (const p of m.points) {
-      if (p.kind !== 'spawn') continue;
+      if (p.kind !== 'spawn' || (spawnFoe(mission, p.id) ?? 'sentinel') !== 'sentinel') continue; // 5.143 다른 세력은 breach.ts
       const x = p.pos.x * S, z = p.pos.y * S, n = 6;
       for (let i = 0; i < n; i++) {
         const a = ((i + 0.3 * r()) / n) * 6.28, R = p.radius * S + 2.5 + r() * 2.5, gx = x + Math.cos(a) * R, gz = z + Math.sin(a) * R, s = 1 + r() * 0.9;

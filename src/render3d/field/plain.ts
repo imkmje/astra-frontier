@@ -20,7 +20,7 @@ export function shardGeo(kind: number): THREE.BufferGeometry {
 /** 기울어 박힌 유리판 */
 function plateGeo(): THREE.BufferGeometry {
   const sh = new THREE.Shape([[-1.1, -0.1], [-0.8, 0.9], [-0.1, 1.5], [0.7, 1.1], [1.2, -0.1]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }).toNonIndexed(); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 1 }); g.deleteAttribute('uv'); g.computeVertexNormals(); return g;
 }
 
 const DAWN = new THREE.Color(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), Z = new THREE.Vector3();

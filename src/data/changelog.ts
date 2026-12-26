@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.143.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '적이 오는 자리',
+    changes: [
+      { category: '신규', text: '적이 나오는 자리가 세력마다 달라졌습니다. 잔해 군단은 처박힌 수송선에서, 결정 군체는 결정이 돋은 둥지에서, 허기 무리는 깨진 얼음 구멍에서, 연합군은 강하 발판에서 나옵니다. 미친 심층, 요람 수호기, 식은 해, 아귀, 빈 갑옷도 저마다 다른 자리가 있습니다. 전에는 어느 세력이든 그을린 돌 사이에서 나왔습니다.' },
+      { category: '변경', text: '적이 쏟아져 나오는 동안 그 자리의 빛이 세차게 깜빡입니다. 어느 쪽에서 오는지 멀리서도 알아볼 수 있습니다.' },
+    ],
+  },
+  {
     version: '5.142.0',
     date: '2026-12-26',
     kind: 'minor',
