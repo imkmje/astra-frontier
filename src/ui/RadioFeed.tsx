@@ -13,7 +13,7 @@ export function RadioFeed({ state: s }: { state: BattleState }) {
   const lines = s.radio.filter((r) => s.time - r.at < RADIO_SHOW_SECONDS && r.at <= s.time).slice(-2);
   if (!lines.length) return null;
   return (
-    <div style={S.wrap} aria-live="polite" role="log" aria-label="무전">
+    <div style={S.wrap} aria-live="polite" role="log" aria-label="무전" data-hud>
       {lines.map((r, i) => {
         const age = s.time - r.at;
         const fade = age > RADIO_SHOW_SECONDS - 1 ? RADIO_SHOW_SECONDS - age : 1;

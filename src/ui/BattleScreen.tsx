@@ -535,7 +535,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       const o = root.getBoundingClientRect();
       const out: HudRect[] = [];
       root.querySelectorAll('[data-hud]').forEach((el) => {
-        for (const c of Array.from(el.children)) {
+        for (const c of (el as HTMLElement).dataset.hud === 'self' ? [el] : Array.from(el.children)) {
           const r = c.getBoundingClientRect();
           if (r.width > 0 && r.height > 0) out.push({ x0: r.left - o.left - 4, y0: r.top - o.top - 4, x1: r.right - o.left + 4, y1: r.bottom - o.top + 4 });
         }
@@ -934,7 +934,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {!result && <StrikeAlarm state={s} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDodge={onDodge} />}
         {/* 5.129: 다른 안내 상자 뒤에 겹쳐 가려지던 것을 같은 줄에 차례로 세운다 */}
         {slowHint && !result && (
-          <button className="cbtn cut" style={S.slow} onClick={() => setSlowHint(false)}>
+          <button className="cbtn cut" style={S.slow} data-hud="self" onClick={() => setSlowHint(false)}>
             이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정의 그래픽 품질에서 「절전」을 고르세요. (눌러서 닫기)
           </button>
         )}

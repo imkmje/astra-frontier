@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.144.1',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '가려지지 않는 예고',
+    changes: [
+      { category: '수정', text: '공세 방향을 알리는 [공세] 단추와 지도 이름표가 고유 능력 안내 상자, 첫 작전 안내 상자, 무전 창, 「3D 화면이 버거워 보입니다」 안내 밑으로 들어가 가려지던 것을 고쳤습니다. 이제 그 상자들을 비켜서 놓입니다.' },
+    ],
+  },
+  {
     version: '5.144.0',
     date: '2026-12-26',
     kind: 'minor',
