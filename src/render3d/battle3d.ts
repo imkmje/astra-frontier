@@ -776,7 +776,7 @@ export class Battle3D {
     for (const [end, dir, c] of [[a, -1, this.L.player], [b, 1, this.L.enemy]] as const) {
       const g = buildMessGate(), len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       const gx = (end.x + ((b.x - a.x) / len) * 95 * dir) * S, gz = (end.y + ((b.y - a.y) / len) * 95 * dir) * S;
-      g.root.scale.setScalar(CART_SCALE * 1.25); g.root.rotation.y = yaw + (dir > 0 ? Math.PI : 0);
+      g.root.scale.setScalar(CART_SCALE * 1.15); g.root.rotation.y = yaw + (dir > 0 ? Math.PI : 0);
       g.root.position.set(gx, this.hf.at(gx, gz) - 0.05, gz);
       g.cloth.color.set(c);
       this.scene.add(g.root);
