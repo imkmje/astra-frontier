@@ -1,15 +1,16 @@
 /** 우리 편 신호: 내가 단추를 누르면 컴퓨터 동료 둘이 잠시 그 뜻에 따른다. 목숨이 위태로우면 먼저 물러난다 */
 import type { Vec2 } from '../engine/types';
 import { josa } from '../engine/josa';
-import { CAMPS, laneY, roadOf } from './map';
+import { CAMPS, MAP_H, MAP_W, laneY, roadOf } from './map';
 import { cue } from './audio';
 import { bodyOf, say, type ArenaState, type HeroSt } from './rules';
 
-export type SignalKind = 'gather' | 'push' | 'back' | 'giant';
+export type SignalKind = 'here' | 'gather' | 'push' | 'back' | 'giant';
 export interface Order { kind: SignalKind; at: number; until: number; pos: Vec2; road: number; /** 따르기로 한 영웅 id */ who: number[] }
 
 /** name 단추 이름 · key 글쇠 · word 동료 머리 위에 뜨는 말 · sec 이어지는 시간 */
 export const SIGNALS: Record<SignalKind, { name: string; key: string; note: string; word: string; sec: number }> = {
+  here: { name: '여기로', key: 'G', note: '지도나 땅에서 고른 자리로 갑니다', word: '가는 중', sec: 18 },
   gather: { name: '모이자', key: 'Z', note: '동료가 내 곁으로 옵니다', word: '모이는 중', sec: 14 },
   push: { name: '밀자', key: 'X', note: '내가 있는 길로 와서 함께 밉니다', word: '미는 중', sec: 25 },
   back: { name: '물러나자', key: 'C', note: '싸움을 멈추고 우리 포탑 쪽으로 빠집니다', word: '물러나는 중', sec: 7 },
@@ -21,19 +22,24 @@ export const SIGNAL_CD = 3;
 /** 이보다 체력이 낮은 동료는 따르지 못한다 */
 const FIT = 0.35;
 
+/** 「여기로」 자리에 이만큼 다가서면 다 온 것이다 */
+export const HERE_R = 150;
+
 const giantUp = (a: ArenaState): number => CAMPS.findIndex((c, i) => c.kind === 'giant' && a.camps[i].left > 0);
 
-/** 신호를 보낸다. 못 보냈으면 false (방금 보냈거나 판이 끝났을 때) */
-export function signal(a: ArenaState, kind: SignalKind): boolean {
+/** 신호를 보낸다. at 은 「여기로」가 가리킨 자리. 못 보냈으면 false (방금 보냈거나 판이 끝났을 때) */
+export function signal(a: ArenaState, kind: SignalKind, at?: Vec2): boolean {
   const t = a.b.time, me = a.heroes[0], S = SIGNALS[kind];
   if (a.winner || t - (a.order?.at ?? -99) < SIGNAL_CD) return false;
+  if (kind === 'here' && !at) return false;
   const u = bodyOf(a, me), mates = a.heroes.filter((h) => h.side === me.side && h !== me && h.ai);
   if (!mates.length) return false;
   if (kind === 'giant' && giantUp(a) < 0) { a.order = { kind, at: t, until: t, pos: { x: 0, y: 0 }, road: 0, who: [] }; say(a, a.gate && a.gate.kind !== 'giant' ? '이 관문에는 대턱 거수가 나오지 않습니다' : '거수가 아직 나오지 않았습니다', null); return false; }
-  if (!u && (kind === 'gather' || kind === 'push')) { say(a, '쓰러져 있을 때는 물러나자와 거수 신호만 보낼 수 있습니다', null); return false; }
+  if (!u && (kind === 'gather' || kind === 'push')) { say(a, '쓰러져 있을 때는 여기로, 물러나자, 거수 신호만 보낼 수 있습니다', null); return false; }
   const able = mates.filter((h) => { const v = bodyOf(a, h); return v && (kind === 'back' || v.hp > v.stats.maxHp * FIT); });
-  a.order = { kind, at: t, until: t + S.sec, pos: { ...(u?.pos ?? CAMPS[Math.max(0, giantUp(a))].pos) }, road: u ? roadOf(u.pos) : 0, who: able.map((h) => h.id) };
-  for (const h of able) { h.brain.think = 0; h.recallAt = 0; if (kind === 'giant') h.brain.hunt = giantUp(a); }
+  const spot = kind === 'here' ? { x: Math.min(MAP_W - 40, Math.max(40, at!.x)), y: Math.min(MAP_H - 40, Math.max(40, at!.y)) } : null, camp = spot ? CAMPS.findIndex((c, i) => a.camps[i].left > 0 && Math.hypot(c.pos.x - spot.x, c.pos.y - spot.y) < HERE_R) : -1;
+  a.order = { kind, at: t, until: t + S.sec, pos: { ...(spot ?? u?.pos ?? CAMPS[Math.max(0, giantUp(a))].pos) }, road: u ? roadOf(u.pos) : 0, who: able.map((h) => h.id) };
+  for (const h of able) { h.brain.think = 0; h.recallAt = 0; if (kind === 'giant') h.brain.hunt = giantUp(a); if (spot) h.brain.hunt = camp < 0 ? null : camp; }
   say(a, `${S.name}!`, me.side);
   for (const h of mates) if (!able.includes(h)) say(a, `${josa(h.def.name, '은/는')} ${bodyOf(a, h) ? '체력이 낮아' : '쓰러져 있어'} 못 갑니다`, null);
   cue(a, 'signal');

@@ -906,6 +906,14 @@ describe('실반 크로스 (길 둘)', () => {
 describe('우리 편 신호', () => {
   const start = (extra = {}) => { const a = createArena({ hero: 'velo', seed: 33, teams: { player: ['velo', 'lennox', 'bran'], enemy: ['halvar', 'ion', 'canon'] }, ...extra }); a.nextWave = 1e9; for (const h of a.heroes) if (h.side === 'enemy') h.ai = false; run(a, 1); return a; };
   const put = (a: ArenaState, i: number, x: number, y: number) => { const u = bodyOf(a, a.heroes[i])!; u.pos.x = x; u.pos.y = y; return u; };
+  it('여기로: 고른 자리로 가서 지키고, 자리를 안 고르면 보내지 않는다', () => {
+    const a = start(); put(a, 0, 500, 500); put(a, 1, 700, 500); put(a, 2, 700, 420); expect(signal(a, 'here')).toBe(false); expect(a.order ?? null).toBeNull();
+    expect(signal(a, 'here', { x: 1400, y: 500 })).toBe(true); run(a, 9); const far = (i: number) => Math.hypot(bodyOf(a, a.heroes[i])!.pos.x - 1400, bodyOf(a, a.heroes[i])!.pos.y - 500);
+    for (const i of [1, 2]) expect(far(i)).toBeLessThan(170); run(a, 5); for (const i of [1, 2]) expect(far(i)).toBeLessThan(260);
+  });
+  it('여기로: 쓰러져 있어도 보낼 수 있고, 전장 밖을 찍으면 안쪽으로 당긴다', () => {
+    const a = start(); a.heroes[0].uid = null; a.heroes[0].respawnAt = a.b.time + 30; expect(signal(a, 'gather')).toBe(false); expect(signal(a, 'here', { x: -500, y: 9e9 })).toBe(true); expect(a.order!.pos.x).toBeGreaterThan(0); expect(a.order!.pos.y).toBeLessThan(1001);
+  });
   it('모이자: 멀리 있던 동료가 내 곁으로 온다', () => {
     const a = start(); put(a, 0, 1700, 500); put(a, 1, 700, 500); put(a, 2, 700, 420); expect(signal(a, 'gather')).toBe(true); run(a, 7);
     const me = bodyOf(a, a.heroes[0])!; for (const i of [1, 2]) expect(Math.hypot(bodyOf(a, a.heroes[i])!.pos.x - me.pos.x, bodyOf(a, a.heroes[i])!.pos.y - me.pos.y)).toBeLessThan(330);

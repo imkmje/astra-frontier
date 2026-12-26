@@ -37,7 +37,7 @@ import { closeShop, recallOrders } from './hero/smith';
 import { loadTroops, reelsReady, Troops } from './hero/troops';
 import { ahead, bespeak, Troupe, type Mood } from './hero/troupe';
 import { cue, playCues } from './audio';
-import { SIGNALS, orderFor } from './signals';
+import { SIGNALS, SIGNAL_CD, orderFor, signal } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { GARDEN, STILL, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
@@ -336,6 +336,13 @@ export class ArenaView {
     if (drag && this.prey !== null) return;
     const t = drag ? null : this.under(); this.prey = t?.uid ?? null; this.walkTo = t ? null : this.worldAt(this.mouse);
     if (this.walkTo && !drag) this.ping = { ...this.walkTo, at: this.real };
+  }
+  /** 「여기로」 신호의 자리를 고르는 중 */
+  pointing = false;
+  /** 「여기로」: 마우스가 땅을 가리키고 있으면 바로 보내고, 아니면 자리를 고르게 한다 */
+  point(): void {
+    const a = this.a; if (a.winner || (a.order && a.b.time - a.order.at < SIGNAL_CD) || (a.drill && !a.drill.mates)) return;
+    const p = this.mouse && this.worldAt(this.mouse); if (p) signal(a, 'here', p); else this.pointing = true;
   }
   /** 왼쪽 클릭: 가리킨 적이 있으면 그 적을 친다 */
   strikeAt(): void { this.walkTo = null; this.prey = this.under()?.uid ?? null; }
@@ -644,6 +651,11 @@ export class ArenaView {
   }
 
   private drawAim(u: UnitState | null): void {
+    // 「여기로」 자리: 동료가 따르는 동안 땅에 고리를 남긴다
+    const o = this.a.order; if (o?.kind === 'here' && o.who.length && this.a.b.time < o.until && !this.a.winner) {
+      const w = (this.a.b.time * 0.9) % 1; if (this.circle(o.pos, 46)) this.ink('rgba(255,224,138,0.9)', 2.5, 'rgba(255,224,138,0.1)');
+      if (this.circle(o.pos, 46 + w * 40)) { this.top.strokeStyle = `rgba(255,224,138,${(1 - w) * 0.7})`; this.top.lineWidth = 2; this.top.stroke(); }
+    }
     const age = (this.real - this.ping.at) / 0.45; if (age < 1 && this.circle(this.ping, 26 * (1 - age * 0.7))) { this.top.strokeStyle = `rgba(123,224,138,${1 - age})`; this.top.lineWidth = 3; this.top.stroke(); }
     const eye = this.siege ? this.work : this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
     if (!this.aim || !u) return;

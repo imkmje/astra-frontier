@@ -156,7 +156,7 @@ const WORDS: Array<[string, string]> = [
   ['공중, 땅속', '스킬로 날아오르거나 땅속으로 들어갔습니다. 그동안 맞지 않습니다.'],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
-  ['모이는 중, 미는 중, 물러나는 중, 거수 사냥', `내가 보낸 신호를 동료가 따르는 동안 그 동료의 이름 옆에 뜹니다. 「${SIGNALS.gather.name}」는 ${SIGNALS.gather.sec}초, 「${SIGNALS.push.name}」는 ${SIGNALS.push.sec}초, 「${SIGNALS.back.name}」는 ${SIGNALS.back.sec}초, 「${SIGNALS.giant.name}」는 ${SIGNALS.giant.sec}초까지 따릅니다. 체력이 얼마 남지 않은 동료는 따르지 않습니다.`],
+  ['가는 중, 모이는 중, 미는 중, 물러나는 중, 거수 사냥', `내가 보낸 신호를 동료가 따르는 동안 그 동료의 이름 옆에 뜹니다. 「${SIGNALS.here.name}」는 ${SIGNALS.here.sec}초, 「${SIGNALS.gather.name}」는 ${SIGNALS.gather.sec}초, 「${SIGNALS.push.name}」는 ${SIGNALS.push.sec}초, 「${SIGNALS.back.name}」는 ${SIGNALS.back.sec}초, 「${SIGNALS.giant.name}」는 ${SIGNALS.giant.sec}초까지 따릅니다. 체력이 얼마 남지 않은 동료는 따르지 않습니다.`],
   ['적장', `관문 「${GATES.chief.name}」에서 쓰러뜨려야 하는 적 영웅입니다. 다른 적보다 최대 체력이 ${pct(CHIEF.hp - 1)}, 주는 피해가 ${pct(CHIEF.dmg - 1)} 많고 물러서지 않습니다. 작은 지도에서는 노란 고리를 두릅니다.`],
   ['숙주', '베스파가 「군락 점령」으로 빼앗은 적 병사입니다. 옆에 적힌 시간이 지나면 쓰러집니다.'],
   ['싹, 덤불, 나무', '루엔이 심은 식물이 자란 단계입니다. 옆의 숫자는 다음 단계로 자라기까지 남은 시간이고, 나무는 시들기까지 남은 시간입니다.'],
@@ -402,7 +402,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Show>{board && !shop && !menu && !a.winner && <ScoreBoard a={a} onClose={flipBoard} />}</Show>
           <Mini a={a} view={view} />
           <Allies a={a} view={view} />
-          {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} />}
+          {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} view={view} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
           {guide && !shop && !menu && !board && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
@@ -614,7 +614,7 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     if (a.gate?.pos) { g.beginPath(); g.arc(x(a.gate.pos.x), y(a.gate.pos.y), x(ZONE_R), 0, 7); g.lineWidth = 2; g.strokeStyle = a.gate.held === 'player' ? '#58b7ff' : a.gate.held === 'enemy' ? '#ff6a4d' : '#ffe08a'; g.stroke(); }
     if (a.gate?.chief !== undefined) { const u = bodyOf(a, a.heroes[a.gate.chief]); if (u && seen(a, 'player', u)) { g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 8, 0, 7); g.lineWidth = 2; g.strokeStyle = '#ffe08a'; g.stroke(); } }
     // 신호를 보낸 자리
-    if (a.order && a.b.time - a.order.at < 3 && a.order.until > a.order.at) { const w = (a.b.time * 1.4) % 1; g.beginPath(); g.arc(x(a.order.pos.x), y(a.order.pos.y), 4 + w * 12, 0, 7); g.lineWidth = 2; g.strokeStyle = `rgba(255,224,138,${1 - w})`; g.stroke(); }
+    if (a.order && a.b.time - a.order.at < (a.order.kind === 'here' && a.order.who.length ? SIGNALS.here.sec : 3) && a.order.until > a.order.at) { const w = (a.b.time * 1.4) % 1; g.beginPath(); g.arc(x(a.order.pos.x), y(a.order.pos.y), 4 + w * 12, 0, 7); g.lineWidth = 2; g.strokeStyle = `rgba(255,224,138,${1 - w})`; g.stroke(); }
     // 공격받는 우리 건물은 깜빡인다
     for (const u of [...a.b.units, a.cores.player]) { const k = kindOf(a, u); if (u.side !== 'player' || u.hp <= 0 || (k !== 'tower' && k !== 'core') || a.b.time - (u.hurtAt ?? -9) > 1.5) continue; const w = (a.b.time * 2.2) % 1; g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 6 + w * 7, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,96,70,${1 - w})`; g.stroke(); }
     for (const h of [...a.heroes].reverse()) {
@@ -646,15 +646,25 @@ function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   );
 }
 
-/** 우리 편 신호: 단추(손으로 할 때는 스킬 위, 자판으로 할 때는 초상 옆)를 누르면 네 가지가 펼쳐진다 */
-function Signals({ a, pc }: { a: ArenaState; pc: boolean }) {
+/** 우리 편 신호: 단추(손으로 할 때는 스킬 위, 자판으로 할 때는 초상 옆)를 누르면 다섯 가지가 펼쳐진다. 「여기로」는 지도나 땅에서 자리를 한 번 더 누른다 */
+function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: ArenaView }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
   useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
+  const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 6000); return () => clearTimeout(id); }, [pointing, view]);
+  useEffect(() => () => { view.pointing = false; }, [view]);
+  const send = (e: PE<HTMLDivElement>) => {
+    view.pointing = false; if (e.button === 2) return;
+    const r = e.currentTarget.parentElement?.querySelector('.ar-mini')?.getBoundingClientRect(), on = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const p = on ? { x: (e.clientX - r.left) / r.width * MAP_W, y: (e.clientY - r.top) / r.height * MAP_H } : view.worldAt({ x: e.clientX, y: e.clientY }); if (p) signal(a, 'here', p);
+  };
   return (
+    <>
+    {pointing && <div className="ar-point" onPointerDown={send} onContextMenu={(e) => e.preventDefault()}><p>동료를 보낼 자리를 누르세요. 왼쪽 위 지도를 눌러도 됩니다. <button onPointerDown={(e) => e.stopPropagation()} onClick={() => { sfx.ui('back'); view.pointing = false; }}>그만두기</button></p></div>}
     <div className="ar-sign">
       <button className={open ? 'on' : ''} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" /></svg>신호</button>
-      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
+      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
     </div>
+    </>
   );
 }
 

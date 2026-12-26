@@ -180,6 +180,11 @@
 .ar-sign > button { width: 56px; height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 6px; background: rgba(14, 16, 19, 0.82); color: #f3eee0; font-size: 13px; font-weight: 600; }
 .ar-sign > button.on { background: #f3eee0; color: #14161a; } .ar-sign > button:disabled { opacity: 0.5; }
 .ar-sign > div { display: flex; gap: 6px; padding: 6px; border-radius: 6px; background: rgba(14, 16, 19, 0.88); }
+.ar-point { position: absolute; inset: 0; z-index: 6; touch-action: none; cursor: crosshair; background: rgba(8, 10, 12, 0.18); }
+.ar-point p { position: absolute; top: calc(92px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border-radius: 6px; background: rgba(14, 16, 19, 0.92); color: #f3eee0; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ar-point p button { height: 44px; padding: 0 14px; border-radius: 6px; background: rgba(243, 238, 224, 0.14); color: #f3eee0; font-size: 15px; font-weight: 600; }
+.ar-match:has(.ar-point) .ar-mini { box-shadow: 0 0 0 2px #ffe08a; }
+.ar-match:not(.pc) .ar-sign > div button:first-child { grid-column: 1 / -1; }
 .ar-sign > div button { min-width: 76px; height: 48px; padding: 0 10px; border-radius: 6px; background: rgba(243, 238, 224, 0.12); color: #f3eee0; font-size: 15px; font-weight: 600; white-space: nowrap; }
 .ar-allies li { position: relative; width: 52px; }
 .ar-allies img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 15%; border-radius: 6px; display: block; }

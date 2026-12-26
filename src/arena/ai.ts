@@ -21,7 +21,7 @@ import { frontline } from './heroes';
 import { KNOT, clearPath, cocoonOf, hugged, shocked, wayHome } from './links';
 import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
-import { gatherAt, orderFor } from './signals';
+import { HERE_R, gatherAt, orderFor } from './signals';
 import { skywayPlan } from './skyway';
 import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
@@ -106,6 +106,14 @@ function obey(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ u: UnitState
     go(safe, 40); return true;
   }
   if (o.kind === 'gather') { const p = gatherAt(a, o); if (dist(p, u.pos) < 260 || near.some((f) => f.d < 260)) return false; go({ x: p.x - dirOf(h.side) * 60, y: p.y + (h.id % 2 ? 60 : -60) }, 40); return true; }
+  if (o.kind === 'here') {
+    // 고른 자리로 가서 지킨다. 곁에 적이나 괴수가 있으면 평소처럼 싸우고, 없으면 자리를 뜨지 않는다
+    const p = { x: o.pos.x - dirOf(h.side) * 30, y: o.pos.y + (h.id % 2 ? 45 : -45) }, d = dist(o.pos, u.pos);
+    if (near.some((f) => f.d < 260)) return false;
+    if (d > HERE_R) { go(p, 30); return true; }
+    if (h.brain.hunt !== null || a.b.units.some((e) => e.side !== h.side && e.hp > 0 && dist(e.pos, u.pos) < 360 && kindOf(a, e) !== 'beast' && seen(a, h.side, e))) return false;
+    go(p, 30); return true;
+  }
   if (o.kind === 'push') { h.brain.road = o.road; h.brain.roadAt = o.until; }
   return false;
 }
