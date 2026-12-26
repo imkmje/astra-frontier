@@ -17,7 +17,7 @@ import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, HAVEN_P
 import { PURSE, TROOP_CUT, REST_HOME, SIEGE_TIME, BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
 import { CORE, CORE_SPLASH, RUSH, TOWERS, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS } from '../../src/arena/signals';
-import { CHALLENGES, STEPS_AT, TIERS } from '../../src/arena/mastery';
+import { CHALLENGES, STEPS_AT, TIERS, tasksOf } from '../../src/arena/mastery';
 import { ARENA_CHANGELOG, ARENA_VERSION } from '../../src/arena/version';
 import { DARK, GARDEN, RAIL } from '../../src/arena/ground';
 import { BROOD, CLOUD, HUSK } from '../../src/arena/brood';
@@ -191,7 +191,8 @@ ${MAP_IDS.map((k) => `<h3>${e(MAPS[k].mission.name)}</h3><p>${e(MAPS[k].mission.
 <h3 id="signals">우리 편 신호</h3><p>스킬 위쪽(자판으로 할 때는 동료 초상 옆) 신호 단추로 보냅니다. 한 번 보내면 ${SIGNAL_CD}초 뒤에 다시 보낼 수 있습니다. 체력이 낮은 동료는 따르지 않습니다.</p>${table(['신호', '글쇠', '하는 일', '이어지는 시간'], SIGNAL_KEYS.map((k) => { const s = SIGNALS[k]; return [s.name, s.key, `${s.note}.`, `${s.sec}초`]; }))}</section>
 ${gates()}
 <section class="v" id="mastery"><h2>숙련도와 도전 과제</h2><p>판을 마치면 그 영웅의 숙련 점수가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p>${flat(['이름', '단계', '드는 점수'], TIERS.map((t) => [t.name, `${t.from}단계부터`, `${STEPS_AT[t.from - 1].toLocaleString()}`]))}
-<h3>도전 과제 ${CHALLENGES.length}개</h3>${flat(['이름', '이루는 법'], CHALLENGES.map((c) => [c.name, c.note]))}</section>
+<h3>도전 과제 ${CHALLENGES.length}개</h3>${flat(['이름', '이루는 법'], CHALLENGES.map((c) => [c.name, c.note]))}
+<h3>영웅 과제</h3><p>영웅마다 과제가 넷 있습니다. 앞의 둘은 모든 영웅이 같고, 뒤의 둘은 병과에 따라 다릅니다. 그 영웅으로 끝까지 치른 정규전만 셉니다. 넷을 모두 이루면 숙련도 이름 곁에 별이 붙습니다. 힘은 세지지 않습니다.</p>${flat(['병과', '이름', '이루는 법'], CLASS_KEYS.flatMap((c) => { const k = HERO_KEYS.find((h) => HEROES[h].cls === c)!; return tasksOf(k).map((t, i) => [i < 2 ? '모두' : CLASSES[c].name, t.name, t.note]).slice(c === CLASS_KEYS[0] ? 0 : 2); }))}</section>
 <section class="v log" id="log"><h2>업데이트</h2>${ARENA_CHANGELOG.map((v, i) => `<details${i ? '' : ' open'}><summary><b>${v.version}</b><span>${e(v.title)}</span><small>${v.date}</small></summary><ul>${v.changes.map((c) => `<li><b>${c.category}</b><span>${e(c.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>
 </main>
 <footer><div class="w">게임하기: <a href="https://imkmje.github.io/astra-frontier/arena.html">imkmje.github.io/astra-frontier/arena.html</a></div></footer><script>${JS}</script></body></html>`;
