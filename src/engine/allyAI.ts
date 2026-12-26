@@ -147,6 +147,7 @@ function moveAll(s: BattleState, units: UnitState[], pos: Vec2): void {
       if (d2(u.pos, slot) > 260 ** 2) deferIfSieged(s, u, order);
       continue;
     }
+    if (u.dodge) { u.dodge.back = order; continue; } // 5.132 포격을 다 피한 뒤에 간다
     u.order = order;
     u.targetUid = null;
     u.targetPointId = null;

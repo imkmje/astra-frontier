@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.132.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '포격 피하기',
+    changes: [
+      { category: '신규', text: '내 병력이 붉은 예고 원 안에 있으면 화면 위쪽에 「포격 3초 전」처럼 남은 시간과 위험한 병력 수가 뜹니다. 「피하기」를 누르면 그 병력이 한꺼번에 원 밖으로 물러납니다. 키보드에서는 M 키입니다.' },
+      { category: '신규', text: '피한 병력은 포격이 끝나면 하던 일로 돌아갑니다. 피하는 도중에 새 명령을 내리면 그 명령을 따릅니다.' },
+      { category: '신규', text: 'AI 아군은 포격 예고를 보고 스스로 피합니다. 공성 모드로 고정한 병력은 자리를 지킵니다.' },
+    ],
+  },
+  {
     version: '5.131.0',
     date: '2026-12-26',
     kind: 'minor',
