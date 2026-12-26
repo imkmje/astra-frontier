@@ -245,6 +245,17 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
               <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
+          {st.versus && !allDone && ([['우리', st.versus.mine, loop.ctx.theme.player], ['상대', st.versus.theirs, '#ff5c5c']] as const).map(([who, n, col]) => (
+            <span key={who} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <span style={{ width: 26, flex: 'none', color: 'var(--ink-dim)' }}>{who}</span>
+              <span style={{ flex: 1, height: 8, background: 'var(--bg)', position: 'relative' }}>
+                <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${(n / st.versus!.goal) * 100}%`, background: col }} />
+                {/* 막판이 시작되는 자리 */}
+                <span aria-hidden style={{ position: 'absolute', left: '80%', top: -2, bottom: -2, width: 2, background: 'var(--ink-dim)' }} />
+              </span>
+              <b className="tnum" style={{ width: 30, flex: 'none', textAlign: 'right' }}>{n}</b>
+            </span>
+          ))}
           {(open || !!loop.ctx.mission.timeLimit || st.pin) && st.detail && !allDone && (
             <span className="tnum" style={{ fontSize: 13, color: st.warn ? '#ff7a5c' : 'var(--ink-dim)', fontWeight: st.warn ? 700 : undefined, textAlign: 'left' }}>{st.detail}</span>
           )}

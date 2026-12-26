@@ -1363,7 +1363,7 @@ export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow'
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
 /** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 · 5.47 기록석(이야기와 지원군) · 붙드는 자리(strain) */
-export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold' | 'hearth';
+export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold' | 'hearth' | 'flag';
 
 export interface MapPointDef {
   id: Id;
@@ -1425,6 +1425,8 @@ export type ObjectiveDef =
   | { id: Id; type: 'giveBack'; pointId?: Id; label: string }
   /** 5.4 외전 열차 강도: 떨어진 보급 상자를 주워 모은 양이 amount 에 닿으면 달성 */
   | { id: Id; type: 'haul'; amount: number; label: string }
+  /** 5.137 외전 깃발 싸움: 상대보다 먼저 mission.race.goal 점을 채우면 달성 */
+  | { id: Id; type: 'race'; label: string }
   /**
    * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
    * need 기 이상 빼내면 달성, 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
@@ -1594,6 +1596,8 @@ export interface MissionDef {
   /** 5.133 별똥별: start 초부터 interval 마다 count 개씩, warn 초 예고 뒤 떨어져 amount 어치 조각을 남긴다. big = 정한 시각에 떨어지는 큰별 */
   starfall?: { start: number; interval: number; count: number; radius: number; damage: number; warn: number; amount: number;
     big?: { at: number[]; radius: number; damage: number; amount: number } };
+  /** 5.137 깃발 싸움: 먼저 goal 점을 채우는 쪽이 이긴다 (engine/race.ts) */
+  race?: { goal: number };
   /** 5.133 떨어진 것을 싣고 달아나는 적 병종 */
   thieves?: Id[];
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
@@ -1640,6 +1644,8 @@ export type BonusObjectiveDef = {
   | { type: 'noLeaks'; objectiveId: Id }
   /** 5.4 외전: 챙긴 보급품(haul)이 amount 이상 */
   | { type: 'haul'; amount: number }
+  /** 5.137 외전: 상대 점수를 points 아래로 묶고 승리 */
+  | { type: 'rivalUnder'; points: number }
   /** 5.4 외전: 연속 처치 최고 기록이 count 이상 */
   | { type: 'combo'; count: number }
 );
@@ -2990,6 +2996,8 @@ export interface BattleState {
   crates?: Array<{ id: number; pos: Vec2; amount: number; until: number }>;
   /** 5.4 외전: 주워 모은 보급품 양 */
   haul?: number;
+  /** 5.137 깃발 싸움 점수: 우리·상대, 막판(두 배)인가, 앞선 쪽, 상대가 다음에 판단할 때 */
+  race?: { mine: number; theirs: number; late: boolean; lead: 'player' | 'enemy' | null; thinkAt: number };
   /** 5.128 줍지 못하고 사라진 보급품 양 */
   haulLost?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */

@@ -12,6 +12,7 @@
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { haulPlan, isLootTrain } from './haulAI';
+import { raceSpot } from './race';
 import { interceptSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
@@ -238,6 +239,8 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
     const at = interceptSpot(s, ctx, centroid(mine));
     if (at && (at.kind !== 'still' || mine.length >= 6)) { moveAll(s, mine, at.pos); return true; }
   }
+  // 5.137 깃발 싸움: 가까운 깃발부터
+  if (ob.type === 'race' && mine.length) { const at = raceSpot(s, ctx, centroid(mine)); if (at) { moveAll(s, mine, at.pos); return true; } }
   if (ob.type === 'haul') {
     const plan = haulPlan(s, ctx, mine);
     if (!plan) return false;

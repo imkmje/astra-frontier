@@ -43,7 +43,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
+import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
@@ -478,13 +478,14 @@ export class Battle3D {
       frame(1.0);
     } finally { this.pipe.dab(false); }
     this.units.forget(uids);
+    this.settle(); // 5.137 본편은 이것을 부르지 않아, 모든 전투가 기지 앞에 불이 난 채로 시작했다
     this.lastT = -1; this.lastFrameAt = -1;
     return n;
   }
 
   /** 병력의 따로 그리는 자세까지 셰이더를 준비한다 (prewarm 뒤에. 아레나가 쓴다) */
   loosen(): Promise<unknown> { this.units.loosen(); this.pipe.spare(); return this.ready(this.world); }
-  /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 연기를 낸다 (아레나가 쓴다) */
+  /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 불과 연기를 낸다 */
   settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); }
 
   /* ───────────── 배치 ───────────── */
@@ -600,7 +601,7 @@ export class Battle3D {
     const steel = new THREE.MeshStandardMaterial({ color: 0x8b96a3, roughness: 0.42, metalness: 0.65 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.5 });
     for (const p of this.mission.map.points) {
-      if (this.dress && (p.kind === 'relic' || p.kind === 'relay')) { this.placeKit(p); continue; }
+      if (p.relic === 'flag' || (this.dress && (p.kind === 'relic' || p.kind === 'relay'))) { this.placeKit(p); continue; }
       if (p.kind === 'relic') { this.placeRelic(p, steel, dark); continue; }
       if (p.kind !== 'relay') continue;
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
@@ -679,8 +680,8 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth'].includes(p.relic) ? 0 : p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'flag' ? buildFlag() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth', 'flag'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.lamps.add(light); }
@@ -769,6 +770,7 @@ export class Battle3D {
         tw.run = first ? (own ? 1 : 0) : tw.run + Math.max(-dt, Math.min(dt, (own ? 1 : 0) - tw.run));
         tw.clock += dt * (0.15 + tw.run * 0.85);
         if (!own) tw.glow.emissiveIntensity *= 0.55;
+        tw.kit.side?.(ps?.owner === 'player' || ps?.owner === 'enemy' ? ps.owner : null);
         tw.kit.pose(tw.up * tw.up * (3 - 2 * tw.up), tw.clock, tw.run);
       }
       if (tw.spin) tw.spin.rotation.y += dt * (ps?.owner === 'player' || ps?.owner === 'enemy' ? 0.9 : 0.25);

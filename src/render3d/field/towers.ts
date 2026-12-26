@@ -14,6 +14,8 @@ export interface TowerKit {
   glow: THREE.MeshStandardMaterial;
   /** open 0(접힘)~1(펼침), t 시각, run = 차지되어 돌아가는 정도 */
   pose(open: number, t: number, run: number): void;
+  /** 주인이 바뀔 때 겉모습이 달라지는 시설 (깃발) */
+  side?(owner: 'player' | 'enemy' | null): void;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -49,6 +51,54 @@ function plinth(sides: number, R: number): { s: THREE.BufferGeometry[]; d: THREE
     l.push(new THREE.BoxGeometry(0.035, 0.03, R * (sides === 6 ? 0.62 : 0.46)).translate(R * Math.cos(Math.PI / sides) * 0.97, 0.15, 0).rotateY(-a));
   }
   return { s, d, y, l };
+}
+
+/**
+ * 5.137 깃발: 자갈을 두른 받침에 높은 깃대. 주인이 생기면 천이 깃대를 타고 올라가 주인 색으로 나부낀다.
+ * 천은 물결을 꼭짓점에 직접 준다 (열 칸이라 가볍다).
+ */
+export function buildFlag(): TowerKit {
+  const K = new Kit(), root = new THREE.Group();
+  const H = 3.5, W = 1.75, T = 1.05, N = 12;
+  const b = plinth(8, 0.8);
+  b.s.push(new THREE.CylinderGeometry(0.05, 0.075, H, 8).translate(0, H / 2, 0));
+  b.d.push(new THREE.CylinderGeometry(0.13, 0.2, 0.5, 8).translate(0, 0.45, 0));
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.2832 + 0.78; b.d.push(beam(V(Math.cos(a) * 0.5, 0.2, Math.sin(a) * 0.5), V(0, 0.95, 0), 0.05, 0.05)); }
+  b.y.push(new THREE.SphereGeometry(0.12, 10, 8).translate(0, H + 0.06, 0), new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8).translate(0, H - 0.05, 0));
+  K.part(root, b);
+  const cloth = new THREE.PlaneGeometry(W, T, N, 4).translate(W / 2, 0, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, emissive: 0x000000, emissiveIntensity: 0.3, roughness: 0.85, side: THREE.DoubleSide });
+  const flag = new THREE.Mesh(cloth, mat); flag.castShadow = true; root.add(flag);
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(W, T * 0.2, N, 1).translate(W / 2, 0, 0), new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.85, side: THREE.DoubleSide }));
+  root.add(stripe);
+  const wave = (g: THREE.BufferGeometry, t: number, k: number, off: number) => {
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), u = x / W; p.setZ(i, Math.sin(u * 5.2 - t * 5.4) * 0.2 * u * k + off); }
+    p.needsUpdate = true; g.computeVertexNormals();
+  };
+  // 앞뒤로 보이도록 줄무늬는 천보다 살짝 크게 두 겹
+  const back = new THREE.Mesh(stripe.geometry.clone(), stripe.material); root.add(back);
+  // 색이 비슷한 사령관(붉은색·주황색)도 알아보게: 상대 깃발은 끝이 제비꼬리로 갈라지고 줄무늬가 검다
+  const base = [cloth, stripe.geometry, back.geometry].map((g) => Float32Array.from(g.attributes.position.array));
+  let was: 'player' | 'enemy' | null | undefined;
+  return {
+    root, glow: K.glow,
+    side(owner) {
+      if (owner === was) return; was = owner;
+      const foe = owner === 'enemy';
+      stripe.material.color.setHex(foe ? 0x17120f : 0xf6f1e4);
+      [cloth, stripe.geometry, back.geometry].forEach((g, n) => {
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) { const x = base[n][i * 3], v = Math.abs(base[n][i * 3 + 1]) / (T / 2); pos.setX(i, foe ? x * (1 - 0.34 * (1 - v)) : x); }
+      });
+    },
+    pose(o, t, run) {
+      const y = mix(0.95, H - T / 2 - 0.12, o), k = 0.45 + 0.55 * run;
+      flag.position.y = stripe.position.y = back.position.y = y;
+      mat.color.copy(K.glow.emissive).lerp(new THREE.Color(0x20242a), 0.12); mat.emissive.copy(K.glow.emissive);
+      wave(cloth, t, k, 0); wave(stripe.geometry, t, k, 0.02); wave(back.geometry, t, k, -0.02);
+    },
+  };
 }
 
 /** 신호탑: 봉오리처럼 접힌 탑이 차지하면 위로 솟고, 버팀 날개와 신호 판 셋이 펼쳐진다 */

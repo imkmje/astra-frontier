@@ -13,6 +13,7 @@ import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateStarfall, updateThieves } from './starfall';
+import { updateRace } from './race';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
@@ -1508,6 +1509,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
   updateRelics(s, ctx);
+  updateRace(s, ctx, dt);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
   updateStarfall(s, ctx);

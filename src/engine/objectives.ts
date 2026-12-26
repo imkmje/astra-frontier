@@ -8,6 +8,7 @@
  *
  * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
  */
+import { heldBy, raceFlags } from './race';
 import { haulName } from './sideOps';
 import { battleUpgrades, commanderById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
@@ -79,7 +80,7 @@ function interceptCleared(s: BattleState, ob: Extract<ObjectiveDef, { type: 'int
   return ob.waveIds.every((id) => s.waveClearedAt[id] !== undefined);
 }
 
-function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
+function objectiveDone(s: BattleState, ctx: BattleCtx, ob: ObjectiveDef): boolean {
   switch (ob.type) {
     case 'capture': return s.points[ob.pointId]?.owner === 'player';
     case 'holdOut': return s.time - s.objectiveStartedAt >= ob.duration;
@@ -89,6 +90,7 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
     case 'escort': return !!s.convoy?.arrived;
     case 'giveBack': return (s.fw?.given ?? 0) >= 100;
     case 'haul': return (s.haul ?? 0) >= ob.amount;
+    case 'race': return (s.race?.mine ?? 0) >= (ctx.mission.race?.goal ?? Infinity);
     case 'escape': case 'chase': case 'bossRush': return goalDone(s, ob);
   }
 }
@@ -115,7 +117,7 @@ export function updateObjectives(s: BattleState, ctx: BattleCtx): void {
   }
 
   // 한 틱에 여러 목표가 이미 끝나 있으면 연달아 넘긴다 (예: 순서보다 먼저 점령해 둔 중계탑)
-  while (s.objectiveIndex < obs.length && objectiveDone(s, obs[s.objectiveIndex])) {
+  while (s.objectiveIndex < obs.length && objectiveDone(s, ctx, obs[s.objectiveIndex])) {
     const ob = obs[s.objectiveIndex];
     s.objectiveCompletedAt[ob.id] = s.time;
     s.objectiveIndex++;
@@ -139,6 +141,8 @@ export interface ObjectiveStatus {
   pin?: boolean;
   /** 위급: 보조 설명을 붉게 */
   warn?: boolean;
+  /** 5.137 깃발 싸움 점수판 */
+  versus?: { mine: number; theirs: number; goal: number; late: boolean };
 }
 
 export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
@@ -185,6 +189,10 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
     }
     case 'protect':
       return { ...base, progress: null, detail: null, pointId: ob.pointId };
+    case 'race': {
+      const goal = ctx.mission.race?.goal ?? 1, r = s.race, mine = Math.floor(r?.mine ?? 0), theirs = Math.floor(r?.theirs ?? 0);
+      return { ...base, progress: null, detail: `깃발 우리 ${heldBy(s, ctx, 'player')} · 상대 ${heldBy(s, ctx, 'enemy')} (모두 ${raceFlags(ctx).length}개)${r?.late ? ' · 점수 두 배' : ''}`, pointId: null, pin: true, warn: theirs > mine + 10, versus: { mine, theirs, goal, late: !!r?.late } };
+    }
     case 'haul': {
       const got = s.haul ?? 0;
       const lim = ctx.mission.timeLimit;
@@ -272,6 +280,9 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
       case 'haul':
         if ((s.haul ?? 0) >= b.amount) finish(s, b, 'done');
         break;
+      case 'rivalUnder':
+        if ((s.race?.theirs ?? 0) >= b.points) finish(s, b, 'failed');
+        break;
       case 'combo':
         if ((s.combo?.best ?? 0) >= b.count) finish(s, b, 'done');
         break;
@@ -281,7 +292,7 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
   // 전투 종료: 승리면 "끝까지 지키기"류는 달성, 나머지는 실패
   for (const b of list) {
     if (s.bonus[b.id] !== 'active') continue;
-    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove';
+    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove' || b.type === 'rivalUnder';
     finish(s, b, s.outcome === 'victory' && keepUntilEnd ? 'done' : 'failed');
   }
 }
@@ -314,6 +325,7 @@ export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | nu
     case 'baseHpAbove': return null;
     case 'noLeaks': return `통과 ${s.leaks[b.objectiveId] ?? 0}`;
     case 'haul': return `${Math.min(s.haul ?? 0, b.amount)}/${b.amount}`;
+    case 'rivalUnder': return `상대 ${Math.floor(s.race?.theirs ?? 0)}점`;
     case 'combo': return `최고 ${Math.min(s.combo?.best ?? 0, b.count)}/${b.count}`;
   }
 }

@@ -2,13 +2,14 @@
  * 5.125 전투 되짚기: 진 전투가 끝난 순간의 상태를 보고, 바꿔 볼 만한 점을 몇 가지 짚어 준다.
  * 상태에서 바로 확인되는 사실만 말한다 (짐작으로 원인을 지어내지 않는다). 상태는 바꾸지 않는다.
  */
+import { heldBy, raceFlags } from './race';
 import { haulName } from './sideOps';
 import type { BattleCtx } from './combat';
 import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -33,6 +34,10 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   if (goal?.type === 'haul' && missed >= 200) out.push({
     id: 'crates', fact: `떨어진 ${haulName(ctx)} ${josa(missed.toLocaleString('ko-KR'), '을/를')} 줍지 못했습니다.`,
     tip: '떨어진 것은 40초 뒤에 사라집니다. 병력 몇 기를 따로 떼어 주우러 보내세요.',
+  });
+  if (ctx.mission.race && s.race && s.race.theirs >= ctx.mission.race.goal) out.push({
+    id: 'flags', fact: `끝났을 때 깃발 ${raceFlags(ctx).length}개 가운데 ${heldBy(s, ctx, 'player')}개를 가지고 있었습니다.`,
+    tip: '두 곳만 꾸준히 지켜도 점수에서 앞섭니다. 지킬 병력과 빼앗을 병력을 나눠 보세요.',
   });
   const left = Math.floor(s.resources.alloy);
   if (left >= 500 && s.time >= 60) {

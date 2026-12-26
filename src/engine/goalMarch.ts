@@ -5,6 +5,7 @@
 import type { BattleCtx } from './combat';
 import { bossRushInfo, chaseInfo } from './goals';
 import { haulPlan } from './haulAI';
+import { flagKeepers, raceSpot } from './race';
 import { interceptSpot } from './interceptAI';
 import { darkMirrors, looseHolds } from './fieldWorks';
 import { commandAttack, commandMove } from './simulation';
@@ -42,6 +43,7 @@ export function goalSpot(s: BattleState, ctx: BattleCtx, from: Vec2): GoalSpot |
     }
     case 'intercept': return go(interceptSpot(s, ctx, from)?.pos);
     case 'haul': return go(haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot ?? undefined);
+    case 'race': return go(raceSpot(s, ctx, from)?.pos);
     case 'bossRush': return go(bossRushInfo(s, ob).boss?.pos);
     case 'escort': return go(s.units.find((u) => u.uid === s.convoy?.uid && u.hp > 0)?.pos);
     default: {
@@ -61,7 +63,9 @@ export interface GoalMarch { spot: GoalSpot; units: UnitState[] }
 /** 지금 [목표로 보내기]를 누르면 갈 곳과 갈 병력 */
 export function goalMarch(s: BattleState, ctx: BattleCtx): GoalMarch | null {
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
-  const rest = restingUnits(s);
+  // 5.137 깃발 싸움: 내 깃발마다 몇 기는 지키게 두고 간다
+  const all = restingUnits(s), keep = ctx.mission.race ? flagKeepers(s, ctx, all) : null;
+  const rest = keep ? all.filter((u) => !keep.has(u.uid)) : all;
   const from = rest.length
     ? { x: rest.reduce((t, u) => t + u.pos.x, 0) / rest.length, y: rest.reduce((t, u) => t + u.pos.y, 0) / rest.length }
     : base?.pos ?? { x: 0, y: 0 };
