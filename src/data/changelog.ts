@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.146.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '미니맵의 쐐기',
+    changes: [
+      { category: '신규', text: '미니맵에 적이 나오는 자리가 붉은 쐐기로 표시됩니다. 공세 예고가 뜨면 그 자리의 쐐기가 밝아지며 맥박치고, 그 자리에서 올 공세가 모두 지나가면 잿빛으로 바뀝니다.' },
+    ],
+  },
+  {
     version: '5.145.0',
     date: '2026-12-26',
     kind: 'minor',

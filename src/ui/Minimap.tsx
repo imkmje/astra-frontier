@@ -3,6 +3,7 @@
  * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 철수 지점 = 하늘빛 원, 추격 표적·보스 = 깜빡이는 마름모, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
  * HUD 갱신(초당 10회)마다 다시 그린다 — 전장 캔버스와 따로 놀아도 충분히 부드럽다.
  */
+import { breachMood } from '../render3d/arrive';
 import { baseAlarmOf } from '../engine/radio';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
@@ -78,6 +79,16 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       g.beginPath(); g.arc(x, y, Math.max(3, p.radius * k), 0, Math.PI * 2);
       if (owner) { g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }
       g.stroke();
+    }
+
+    // 5.146 적이 나오는 자리: 올 공세가 남았으면 붉은 쐐기, 예고 중이면 맥박치고, 다 지나갔으면 잿빛
+    for (const p of m.points) {
+      if (p.kind !== 'spawn') continue;
+      const ws = loop.ctx.mission.waves.filter((w) => w.spawnPointId === p.id && !w.allied);
+      if (!ws.length) continue;
+      const mood = breachMood(s, ws), [x, y] = P(p.pos.x, p.pos.y), r = 4 + (mood.warn > 0 ? 1.5 * Math.abs(Math.sin(t * (2 + mood.warn * 3))) : 0);
+      g.fillStyle = mood.spent ? '#5b5850' : mood.warn > 0 ? '#ff7a4a' : '#b8483e';
+      g.beginPath(); g.moveTo(x, y + r); g.lineTo(x + r, y - r * 0.8); g.lineTo(x - r, y - r * 0.8); g.closePath(); g.fill();
     }
 
     // 지금 목표 지점
