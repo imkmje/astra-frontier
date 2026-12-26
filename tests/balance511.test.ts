@@ -8,7 +8,7 @@ const unit = (c: string, u: string) => cmd(c).units.find((x) => x.id === u)!;
 describe('5.1.1 사령관 조정', () => {
   it('마렌: 잠수병 체력 220·장갑 2, 병력 장갑 +1 은 5레벨', () => {
     const d = unit('maren', 'mar_diver').stats;
-    expect(d.maxHp).toBe(265); // 5.19 220→250, 5.119 265
+    expect(d.maxHp).toBe(280); // 5.19 220→250, 5.119 265, 5.127 280
     expect(d.armor).toBe(2);
     const lv = (n: number) => cmd('maren').levels.find((l) => l.level === n)!.perks;
     const armorAt = (n: number) => lv(n).some((p) => p.type === 'modifier' && p.modifier.stat === 'armor');

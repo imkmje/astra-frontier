@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.127.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '후반 작전 세기 조정',
+    changes: [
+      { category: '밸런스', text: '스카디의 병력 체력과 공격력을 약 12% 올렸습니다. 연합군과 싸우는 후반 작전에서 병력이 쌓이지 못하고 쓰러지던 문제를 줄입니다.' },
+      { category: '밸런스', text: '발키리의 병력 체력과 공격력을 약 14% 올렸습니다.' },
+      { category: '밸런스', text: '크쉬르의 병력 체력과 공격력을 약 12% 올렸습니다.' },
+      { category: '밸런스', text: '마렌·우르샤의 병력 체력과 공격력을 약 6%, 리엔은 약 5% 올렸습니다.' },
+    ],
+  },
+  {
     version: '5.126.0',
     date: '2026-12-26',
     kind: 'minor',
