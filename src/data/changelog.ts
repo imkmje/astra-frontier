@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.145.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '낌새',
+    changes: [
+      { category: '신규', text: '적이 나오는 자리가 낌새를 보입니다. 공세 예고가 뜨면 그 공세가 나올 자리의 빛이 느리게 맥박치기 시작하고, 때가 가까울수록 빨라집니다.' },
+      { category: '신규', text: '그 자리에서 올 공세가 모두 지나가면 빛이 꺼집니다. 더는 적이 나오지 않는 자리를 전장에서 바로 알아볼 수 있습니다.' },
+      { category: '변경', text: '끝없이 이어지는 작전에서는 빛이 꺼지지 않습니다.' },
+    ],
+  },
+  {
     version: '5.144.1',
     date: '2026-12-26',
     kind: 'patch',

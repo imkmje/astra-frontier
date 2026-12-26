@@ -21,3 +21,26 @@ describe('적의 등장', () => {
     expect(arriveState(10, 10.1, undefined, false)).toBeNull();
   });
 });
+
+import { createBattle } from '../src/engine/simulation';
+import { missions } from '../src/data/registry';
+import { QUIET_AFTER, breachMood } from '../src/render3d/arrive';
+
+describe('적이 나오는 자리의 낌새 (5.145)', () => {
+  const mission = missions.find((m) => m.id === 'relayCapture')!;
+  const make = () => createBattle({ mission, loadout: { mainCommanderId: 'aurea', deputyId: 'dp_hana' } as never, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 5, difficulty: 'normal', seed: 1 } as never).state;
+  const w = mission.waves.find((x) => x.trigger.type === 'time' && !x.allied && x.warningLead > 0)!;
+  const at = (w.trigger as { at: number }).at;
+  it('예고가 뜨기 전에는 잠잠하고, 다가올수록 차오른다', () => {
+    const s = make();
+    s.time = at - w.warningLead - 1; expect(breachMood(s, [w]).warn).toBe(0);
+    s.time = at - w.warningLead / 2; expect(breachMood(s, [w]).warn).toBeCloseTo(0.5);
+    expect(breachMood(s, [w]).spent).toBe(false);
+  });
+  it('올 공세가 다 지나가고 한참 뒤에야 꺼진다', () => {
+    const s = make();
+    s.waveStartedAt[w.id] = at; s.time = at + QUIET_AFTER - 1; expect(breachMood(s, [w]).spent).toBe(false);
+    s.time = at + QUIET_AFTER + 1; expect(breachMood(s, [w])).toEqual({ warn: 0, spent: true });
+    expect(breachMood(s, []).spent).toBe(false);
+  });
+});

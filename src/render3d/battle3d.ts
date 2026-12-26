@@ -44,7 +44,7 @@ import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
 import { spawnFoe } from '../data/foeKind';
-import { arrivalOf } from './arrive';
+import { arrivalOf, breachMood } from './arrive';
 import { buildBreach, type BreachKit } from './field/breach';
 import { buildPost, postFacing } from './field/posts';
 import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
@@ -70,7 +70,7 @@ import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
-import type { BattleState, Camera, MapPointDef, MissionDef, Origin, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+import type { BattleState, Camera, MapPointDef, MissionDef, WaveDef, Origin, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
 leanSetup(); // 재질이 하나라도 만들어지기 전에. 예전에는 생성자 안에서 불러, 첫 판에서만 궁극기 연출의 재질이 두 번씩 그려지고 셰이더도 두 벌씩 만들어졌다
 /** 이 묶음에 지금 그릴 것이 하나라도 있나 */
@@ -215,7 +215,7 @@ export class Battle3D {
   readonly L: LookDef;
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
-  private breaches: Array<{ kit: BreachKit; x: number; y: number; r: number; k: number }> = [];
+  private breaches: Array<{ kit: BreachKit; x: number; y: number; r: number; k: number; waves: WaveDef[]; dim: number }> = [];
   private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
   private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D | null; kit?: TowerKit; up: number; run: number; clock: number; light: THREE.PointLight | null }> = [];
   private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
@@ -753,7 +753,12 @@ export class Battle3D {
     for (const b of this.breaches) {
       const on = state.units.some((u) => u.side === 'enemy' && Math.abs(u.pos.x - b.x) < b.r && Math.abs(u.pos.y - b.y) < b.r);
       b.k += Math.max(-dt * 0.8, Math.min(dt * 3, (on ? 1 : 0) - b.k));
-      b.kit.glow.emissiveIntensity = 0.6 + Math.sin(t * 1.5 + b.x) * 0.15 + b.k * (1.1 + Math.sin(t * 9) * 0.35);
+      // 5.145 곧 공세가 올 자리는 느리게 맥박치며 밝아지고, 올 공세가 다 지나간 자리는 빛이 꺼진다
+      const mood = breachMood(state, b.waves);
+      b.dim += Math.max(-dt * 0.8, Math.min(dt * 0.5, (mood.spent && !on ? 1 : 0) - b.dim));
+      b.kit.glow.color.setHex(b.kit.color).multiplyScalar(1 - b.dim * 0.75);
+      const beat = mood.warn * (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * (2.5 + mood.warn * 4))));
+      b.kit.glow.emissiveIntensity = (0.6 + Math.sin(t * 1.5 + b.x) * 0.15) * (1 - b.dim * 0.85) + beat + b.k * (1.1 + Math.sin(t * 9) * 0.35);
       b.kit.pose?.(t, b.k);
       // 5.144 막 나온 적이 있으면 흙먼지·김이 인다
       if (b.k > 0.3 && Math.random() < dt * 7 && state.units.some((u) => u.side === 'enemy' && state.time - u.spawnedAt < 0.6 && Math.abs(u.pos.x - b.x) < b.r && Math.abs(u.pos.y - b.y) < b.r)) {
@@ -1115,7 +1120,7 @@ export class Battle3D {
         const kit = buildBreach(foe, Math.round(p.pos.x + p.pos.y)), m = this.mission.map;
         kit.root.scale.setScalar(Math.max(5.5, p.radius * S * 1.1)); kit.root.position.set(x, y - 0.05, z); 
         const face = -Math.atan2(m.height / 2 - p.pos.y, m.width / 2 - p.pos.x); kit.root.rotation.y = foe === 'agwi' ? -Math.PI / 2 + Math.cos(face) * 0.5 : face; // 찢긴 틈은 납작해서 늘 화면 쪽을 본다
-        this.breaches.push({ kit, x: p.pos.x, y: p.pos.y, r: Math.max(80, p.radius * 1.3), k: 0 });
+        this.breaches.push({ kit, x: p.pos.x, y: p.pos.y, r: Math.max(80, p.radius * 1.3), k: 0, dim: 0, waves: this.mission.waves.filter((w) => w.spawnPointId === p.id && !w.allied) });
         const how = arrivalOf(foe, kit.root.rotation.y, kit.root.scale.x);
         for (const w of this.mission.waves) if (w.spawnPointId === p.id && !w.allied && !w.pathId && !w.tunnelId && !w.fromCollapse) (this.units.arrivals ??= new Map()).set(w.id, how);
       } else if (p.kind === 'spawn') {
