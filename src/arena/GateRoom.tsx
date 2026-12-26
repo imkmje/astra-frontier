@@ -62,8 +62,11 @@ export function Boons({ list, empty }: { list: BoonId[]; empty?: string }) {
   return <ul className="gt-boons">{list.map((b) => <li key={b}><SkillIcon id={BOONS[b].icon} size={44} /><span><b>{BOONS[b].name}</b><small>{BOONS[b].desc}</small></span></li>)}{!list.length && empty && <li className="none">{empty}</li>}</ul>;
 }
 
+const PICK_KEY = 'astra-arena.gate.pick', r0 = loadRun;
 export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) => void; /** 같은 영웅으로 새 도전 */ onAgain: (r: GateRun) => void; onLeave: () => void }) {
-  const [r] = useState(loadRun), [pick, setPick] = useState<BoonId | null>(null);
+  // 눌러 둔 축복은 나갔다 와도 남는다 (같은 도전, 같은 관문에서만)
+  const [r] = useState(loadRun), [pick, pickNow] = useState<BoonId | null>(() => { try { const [id, n, b] = (localStorage.getItem(PICK_KEY) ?? '').split('|'); return r0() && id === r0()!.id && Number(n) === r0()!.n && r0()!.offer.includes(b as BoonId) ? b as BoonId : null; } catch { return null; } });
+  const setPick = (b: BoonId) => { pickNow(b); try { if (r) localStorage.setItem(PICK_KEY, `${r.id}|${r.n}|${b}`); } catch { /* 이번만 */ } };
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   useEffect(() => { if (!r) onLeave(); }, [r, onLeave]);
   const [book, setBook] = useState(false), calm = useCalm();
