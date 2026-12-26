@@ -48,7 +48,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '익은 춤사위', description: '공격 간격이 12% 짧아지고 이동 속도가 10% 빨라집니다.',
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.12 }, { stat: 'moveSpeed', op: 'mul', value: 0.1 }] },
-      { atTier: 3, name: '이름난 광대', description: '공격력 +15%, 최대 체력 +15%.',
+      { atTier: 3, name: '이름난 광대', description: '공격력이 15%, 최대 체력이 15% 늘어납니다.',
         modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.15 }, { stat: 'maxHp', op: 'mul', value: 0.15 }] },
     ],
     lines: {
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '탈놀이 한마당',
-    description: '무영이 선 자리에 9초 동안 놀이판(반지름 340)이 벌어집니다. 판 안의 아군은 붉은 탈·검은 탈·흰 탈의 기운을 한꺼번에 받습니다. 1.5초마다 큰 탈이 차례로 울립니다: 붉은 탈은 판 안의 적에게 피해 160, 검은 탈은 1.4초 멈칫, 흰 탈은 아군 최대 체력의 6.4% 회복(모두 여섯 번). 보스는 멈칫이 짧습니다. 판은 무영이 쓰러져도 끝까지 이어집니다. 무영이 살아 있어야 시작할 수 있습니다.',
+    description: '무영이 선 자리에 9초 동안 놀이판(반경 340)이 벌어집니다. 판 안의 아군은 붉은 탈·검은 탈·흰 탈의 기운을 한꺼번에 받습니다. 1.5초마다 큰 탈이 차례로 울립니다: 붉은 탈은 판 안의 적에게 피해 160, 검은 탈은 1.4초 멈칫, 흰 탈은 아군 최대 체력의 6.4% 회복(모두 여섯 번). 보스는 멈칫이 짧습니다. 판은 무영이 쓰러져도 끝까지 이어집니다. 무영이 살아 있어야 시작할 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -77,7 +77,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'maskDance',
     name: '탈 바꾸기',
-    description: '8초마다 차고, 누르면 바로 다음 탈로 바꿔 씁니다. 차례는 늘 붉은 탈, 검은 탈, 흰 탈입니다. 쓰고 있는 동안 무영 곁(반지름 240)의 아군은 붉은 탈이면 공격력 +12%, 검은 탈이면 받는 피해 -12%, 흰 탈이면 초당 최대 체력의 0.6% 회복을 받습니다(무영 자신은 1.6배). 바꾸는 순간에는 새 탈이 둘레(170)에 한 번 울립니다: 붉은 탈은 적에게 피해 100, 검은 탈은 적을 0.9초 멈칫하게 하고, 흰 탈은 아군을 최대 체력의 4% 낫게 합니다.',
+    description: '8초마다 차고, 누르면 바로 다음 탈로 바꿔 씁니다. 차례는 늘 붉은 탈, 검은 탈, 흰 탈입니다. 쓰고 있는 동안 무영 곁(반경 240)의 아군은 붉은 탈이면 공격력 +12%, 검은 탈이면 받는 피해 -12%, 흰 탈이면 초당 최대 체력의 0.6% 회복을 받습니다(무영 자신은 1.6배). 바꾸는 순간에는 새 탈이 주변(170)에 한 번 울립니다: 붉은 탈은 적에게 피해 100, 검은 탈은 적을 0.9초 멈칫하게 하고, 흰 탈은 아군을 최대 체력의 4% 낫게 합니다.',
     recharge: 8,
     radius: 240,
     attack: 0.12,
@@ -99,7 +99,7 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'mu_docOne', name: '한 탈 교리', unlockLevel: 6,
-      description: '신명 대신: 같은 탈을 쓰고 있을수록 그 탈의 기운이 세집니다. 4초마다 12%씩, 84%까지 오릅니다. 탈을 바꾸면 처음부터 다시입니다. 하나를 골라 오래 버티고 싶을 때 고르세요.',
+      description: '신명 대신: 같은 탈을 쓰고 있을수록 그 탈의 기운이 강해집니다. 4초마다 12%씩, 최대 84%까지 오릅니다. 탈을 바꾸면 처음부터 다시 쌓입니다. 탈 하나를 골라 오래 버티고 싶을 때 고르세요.',
       modifiers: [] },
     { id: 'mu_docQuick', name: '잦은가락 교리', unlockLevel: 10,
       description: '신명 대신: 탈 바꾸기가 45% 빨리 찹니다(8초→4.4초). 그 대신 바꾸는 순간 울리는 힘이 75%가 됩니다. 쉴 새 없이 바꾸고 싶을 때 고르세요.',
@@ -142,7 +142,7 @@ const commander: CommanderDef = {
     {
       id: 'mu_ribbon',
       name: '상모돌이',
-      description: '모자 끝의 긴 띠를 빙빙 돌리는 날랜 넋. 빠르게 파고들어 둘레의 적을 한꺼번에 후려칩니다.',
+      description: '모자 끝의 긴 띠를 빙빙 돌리는 날랜 넋. 빠르게 파고들어 주변의 적을 한꺼번에 후려칩니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 115, ether: 18 },
@@ -157,7 +157,7 @@ const commander: CommanderDef = {
     {
       id: 'mu_drum',
       name: '큰북 수레',
-      description: '사람 키만 한 북을 실은 수레. 북을 치면 울림이 날아가 떨어진 곳 둘레를 함께 때립니다.',
+      description: '사람 키만 한 북을 실은 수레. 북을 치면 울림이 날아가 떨어진 곳 주변을 함께 때립니다.',
       side: 'player',
       tags: ['vehicle', 'armored', 'heavy'],
       cost: { alloy: 210, ether: 42 },
@@ -174,7 +174,7 @@ const commander: CommanderDef = {
     {
       id: 'mu_whirl',
       name: '맴돌기',
-      description: '무영이 긴 소매를 펼치고 3초 동안 맴돕니다. 둘레(130)의 적이 초당 피해 70을 받습니다. 도는 동안 무영은 받는 피해가 30% 줄고 20% 빨라지며, 걸어 다닐 수 있습니다.',
+      description: '무영이 긴 소매를 펼치고 3초 동안 맴돕니다. 주변(130)의 적이 초당 피해 70을 받습니다. 도는 동안 무영은 받는 피해가 30% 줄고 20% 빨라지며, 걸어 다닐 수 있습니다.',
       cooldown: 15,
       etherCost: 20,
       unlockLevel: 1,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'mu_toss',
       name: '탈 던지기',
-      description: '지정한 곳(반지름 125)에 지금 쓴 탈을 크게 던집니다. 붉은 탈이면 적에게 피해 160, 검은 탈이면 적이 2.2초 멈칫하고, 흰 탈이면 아군이 최대 체력의 15%를 되찾고 적은 3초 동안 40% 느려집니다.',
+      description: '지정한 곳(반경 125)에 지금 쓴 탈을 크게 던집니다. 붉은 탈이면 적에게 피해 160, 검은 탈이면 적이 2.2초 멈칫하고, 흰 탈이면 아군이 최대 체력의 15%를 회복하고 적은 3초 동안 40% 느려집니다.',
       cooldown: 18,
       etherCost: 25,
       unlockLevel: 3,
@@ -213,13 +213,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'mu_deputyStep',
       name: '가벼운 발',
-      description: '모든 아군의 이동 속도 +6%.',
+      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
     },
     skill: {
       id: 'mu_deputyToss',
       name: '빌려 쓴 탈',
-      description: '지정한 곳(반지름 125)에 탈 셋이 차례로 떨어집니다. 적은 피해 120을 받고 1초 멈칫하며, 아군은 최대 체력의 10%를 되찾습니다.',
+      description: '지정한 곳(반경 125)에 탈 3개가 차례로 떨어집니다. 적은 피해 120을 받고 1초 멈칫하며, 아군은 최대 체력의 10%를 회복합니다.',
       cooldown: 34,
       etherCost: 25,
       unlockLevel: 1,

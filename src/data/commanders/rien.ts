@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'rie_wisp', count: 6 }],
   ultimate: {
     name: '천의 잔상',
-    description: '지도 위 내 병력마다 반투명 분신 하나가 곁에 나타나 20초 동안 함께 싸웁니다(최대 30기). 잔향 분신과 달리 공격력이 본체보다 8% 셉니다.',
+    description: '지도 위 내 병력마다 반투명 분신이 1기씩 곁에 나타나 20초 동안 함께 싸웁니다(최대 30기). 잔향 분신과 달리 공격력이 본체보다 8% 높습니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'echoAll', maxClones: 30, duration: 20, attackBonus: 0.8 },
@@ -29,7 +29,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'echoClone',
     name: '잔향 분신',
-    description: '충전이 다 차면(30초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러냅니다(최대 10기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라집니다. 병력 수 상한에 들지 않습니다.',
+    description: '충전이 다 차면(30초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신을 1기씩 곁에 불러냅니다(최대 10기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라집니다. 병력 수 상한에 들지 않습니다.',
     radius: 210,
     recharge: 30,
     maxClones: 10,
@@ -51,10 +51,10 @@ const commander: CommanderDef = {
       description: '잔상 대신: 잔향 분신이 15초 뒤 사라지지 않고 쓰러질 때까지 남습니다. 그 대신 분신은 본체보다 25% 느리게 걸어 병력 뒤로 처집니다(사거리 +15%). 한 번에 8기까지, 넘으면 가장 오래된 분신부터 흩어집니다. 지킬 곳에 분신을 쌓아 두세요.',
       modifiers: [] },
     { id: 'rie_docChorus', name: '겹울림 교리', unlockLevel: 10,
-      description: '잔상 대신: 잔향 분신이 병력마다 둘씩 나옵니다(최대 20기). 분신은 25% 빠르게 달려들지만 15초가 아니라 7초만 싸우고 사라집니다. 맞붙는 순간에 맞춰 짧고 굵게 수를 세 배로 만드세요.',
+      description: '잔상 대신: 잔향 분신이 병력마다 2기씩 나옵니다(최대 20기). 분신은 25% 빠르게 달려들지만 15초가 아니라 7초만 싸우고 사라집니다. 맞붙는 순간에 맞춰 짧고 굵게 수를 세 배로 만드세요.',
       modifiers: [] },
     { id: 'rie_docOverture', name: '마지막 메아리 교리', unlockLevel: 15,
-      description: '잔상 대신: 리엔 병력이 쓰러지면 그 자리에서 분신 하나가 곧바로 일어나 12초 동안 더 싸웁니다(분신 규칙과 같음: 체력 절반, 공격력 60%). 그 대신 잔향 분신 충전이 30초에서 60초로 느려집니다.',
+      description: '잔상 대신: 리엔 병력이 쓰러지면 그 자리에서 분신 1기가 곧바로 일어나 12초 동안 더 싸웁니다(분신 규칙과 같음: 체력 절반, 공격력 60%). 그 대신 잔향 분신 충전이 30초에서 60초로 느려집니다.',
       modifiers: [] },
   ],
   units: [

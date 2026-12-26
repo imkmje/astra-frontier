@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ign_tosser', count: 6 }],
   ultimate: {
     name: '불기둥',
-    description: '고른 자리에서 불 회오리가 솟아 8초 동안 둘레(600) 안의 가장 센 적부터 쫓아갑니다. 쫓던 적이 쓰러지면 다음으로 센 적에게 넘어가고, 둘레에 적이 없으면 앞으로 걸어갑니다. 닿는 적(반지름 110)은 0.25초마다 피해 14를 받고 화상 5겹이 됩니다. 지나간 자리에는 4초 동안 타는 불바다가 남습니다. 보스는 피해가 절반입니다.',
+    description: '고른 자리에서 불 회오리가 솟아 8초 동안 주변(600) 안의 가장 센 적부터 쫓아갑니다. 쫓던 적이 쓰러지면 다음으로 센 적에게 넘어가고, 주변에 적이 없으면 앞으로 걸어갑니다. 닿는 적(반경 110)은 0.25초마다 피해 14를 받고 화상 5겹이 됩니다. 지나간 자리에는 4초 동안 타는 불바다가 남습니다. 보스는 피해가 절반입니다.',
     targeting: { type: 'point', previewRadius: 600 },
     effects: [],
     special: { kind: 'firestorm', radius: 110, speed: 85, seek: 600, duration: 8, interval: 0.25, damage: 14, burn: 5, poolEvery: 0.6, poolRadius: 70, poolDps: 30, poolLife: 4 },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'furnace',
     name: '이동 용광로',
-    description: '충전이 차면 아군 곁(400 안)에 용광로를 20초 동안 세웁니다. 둘레(180) 안의 내 병력은 맞힐 때 화상을 1겹 더 쌓고, 둘레 적은 1초마다 열기에 화상 1겹을 받습니다. 20초가 지나면 터져 둘레(200)에 피해 140, 화상 2겹을 주고 쇳물 웅덩이 5개를 흩뿌립니다. 터져야 다시 충전됩니다.',
+    description: '충전이 차면 아군 곁(400 안)에 용광로를 20초 동안 세웁니다. 주변(180) 안의 내 병력은 맞힐 때 화상을 1겹 더 쌓고, 주변 적은 1초마다 열기에 화상 1겹을 받습니다. 20초가 지나면 터져 주변(200)에 피해 140, 화상 2겹을 주고 쇳물 웅덩이 5개를 흩뿌립니다. 터져야 다시 충전됩니다.',
     radius: 180,
     recharge: 28,
     duration: 20,
@@ -48,7 +48,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'ign_temper',
     name: '달군 쇠',
-    description: '이그나의 병력이 최대 체력 +8%, 공격력 +6%. 불 앞에서 단련된 몸입니다.',
+    description: '이그나의 병력은 최대 체력이 8%, 공격력이 6% 늘어납니다. 불 앞에서 단련된 몸입니다.',
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: IGN }, { stat: 'attackDamage', op: 'mul', value: 0.06, filter: IGN }],
   },
   doctrines: [
@@ -82,7 +82,7 @@ const commander: CommanderDef = {
     {
       id: 'ign_flamer',
       name: '화염 방사차',
-      description: '바퀴 달린 두꺼운 차에 화염 방사기를 얹었습니다. 앞쪽 부채꼴로 불을 뿜어 맞은 적 모두에게 화상 1겹. 사거리가 짧아 앞에 섭니다.',
+      description: '바퀴 달린 두꺼운 차에 화염 방사기를 얹었습니다. 앞쪽 부채꼴로 불을 뿜어 맞은 적 모두에게 화상 1겹을 입힙니다. 사거리가 짧아 앞줄에서 싸웁니다.',
       side: 'player',
       tags: ['vehicle', 'armored'],
       cost: { alloy: 120, ether: 15 },
@@ -112,7 +112,7 @@ const commander: CommanderDef = {
     {
       id: 'ign_giant',
       name: '용광로 거인',
-      description: '배 속에 용광로를 품은 거대한 보행기. 넓게 불을 뿜어 화상 2겹을 쌓고, 곁의 적(반지름 130)은 1초마다 열기에 화상 1겹. 한 번에 하나만.',
+      description: '배 속에 용광로를 품은 거대한 보행기. 넓게 불을 뿜어 화상 2겹을 쌓고, 곁의 적(반경 130)은 1초마다 열기에 화상 1겹을 입습니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 320, ether: 60 },
@@ -143,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'ign_oil',
       name: '기름 웅덩이',
-      description: '지정한 곳(150)에 기름을 쏟아 10초 동안 적을 50% 느리게 합니다. 웅덩이 안의 적이 불붙으면 한꺼번에 터져 피해 160, 화상 3겹.',
+      description: '지정한 곳(150)에 기름을 쏟아 10초 동안 적을 50% 느리게 합니다. 웅덩이 안의 적이 불붙으면 한꺼번에 터져 160 피해와 화상 3겹을 줍니다.',
       cooldown: 32,
       etherCost: 30,
       unlockLevel: 3,
@@ -155,7 +155,7 @@ const commander: CommanderDef = {
     {
       id: 'ign_overheat',
       name: '열기 과급',
-      description: '지정 구역(200) 안의 내 병력이 8초 동안 공격 속도 +43%. 대신 그동안 1초마다 최대 체력의 1%가 닳습니다(쓰러지지는 않음).',
+      description: '지정 구역(200) 안의 내 병력이 8초 동안 공격 속도가 43% 빨라집니다. 대신 그동안 1초마다 최대 체력의 1%가 닳습니다(쓰러지지는 않음).',
       cooldown: 40,
       etherCost: 35,
       unlockLevel: 4,
@@ -169,7 +169,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'ign_deputyTemper',
       name: '옅은 불기운',
-      description: '모든 아군 병력 공격력 +5%.',
+      description: '모든 아군 병력의 공격력이 5% 늘어납니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05 }],
     },
     skill: {

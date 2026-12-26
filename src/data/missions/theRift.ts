@@ -10,7 +10,8 @@ const mission: MissionDef = {
   id: 'theRift',
   name: '틈',
   chapter: 11,
-  enemyBoost: { hp: 1.1, damage: 0.74 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.72, damage: 0.45 },
   briefing:
     '세베린이 남은 열쇠로 일곱째 닻을 반쯤 열었다. 틈에서 굶주림이 쏟아진다. 닻 둘레의 개문 기관 셋을 부숴 틈을 좁히고, 틈이 다 닫힐 때까지 버텨라. 오텔이 자기 부대를 이끌고 합류한다 — 그들은 네 지휘를 받는다. 붉은 원에서는 여전히 촉수가 솟는다. 우리 편도, 연합 편도 가리지 않는다.',
   order: 38,

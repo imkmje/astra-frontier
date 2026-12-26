@@ -9,7 +9,8 @@ const mission: MissionDef = {
   id: 'copiedPlans',
   name: '베낀 도면',
   chapter: 9,
-  enemyBoost: { hp: 1.15, damage: 0.78 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.75, damage: 0.45 },
   briefing:
     '모르간이 베낀 도면은 셋째 장뿐이다. 흡입관이 어디까지 이어지는지는 조사 기지 기록실의 원본에만 있다. 기록 단말 둘을 차례로 쥐고, 모르간 공병대가 원본을 내려받는 동안 버텨라. 다 받으면 공병대가 원본을 품고 나온다. 그때부터 연합 경비가 사방에서 몰려온다. 정해진 시간 안에 공병대와 내 병력을 남동쪽 절벽 아래 철수 지점(푸른 원)으로 빼내라. 원 안에 잠시 머문 병력은 수송선에 올라 전장을 떠난다.',
   order: 31,

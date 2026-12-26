@@ -45,13 +45,13 @@ const commander: CommanderDef = {
   doctrines: [
     // 교리 개편: 수치 대신 일식이 드리우는 방식이 바뀐다 (규칙은 engine/noxDoc.ts, id 로 갈라 넣는다)
     { id: 'nox_docAmbush', name: '기나긴 밤 교리', unlockLevel: 6,
-      description: '황혼의 막 대신: 일식이 끝나지 않고, 다음 일식을 드리울 때까지 그 자리에 남습니다. 충전은 일식이 떠 있는 동안에도 찹니다(다시 드리우면 어둠이 그리로 옮겨 갑니다). 그 대신 어둠의 반지름이 240에서 204로 좁아집니다. 지킬 자리를 어둠으로 덮어 두세요.',
+      description: '황혼의 막 대신: 일식이 끝나지 않고, 다음 일식을 드리울 때까지 그 자리에 남습니다. 충전은 일식이 떠 있는 동안에도 찹니다(다시 드리우면 어둠이 그리로 옮겨 갑니다). 그 대신 어둠의 반경이 240에서 204로 좁아집니다. 지킬 자리를 어둠으로 덮어 두세요.',
       modifiers: [] },
     { id: 'nox_docUmbra', name: '새벽 섬광 교리', unlockLevel: 10,
       description: '황혼의 막 대신: 일식이 14초에서 7초로 짧아지고, 충전이 25초에서 19초로 빨라집니다. 일식이 끝나는 순간 가둬 둔 햇빛이 터져 원 안의 적에게 60 피해(보스 절반)를 주고 0.5초 동안 공격을 멈추게 합니다(보스는 피해만). 적 무리 위에 드리우세요.',
       modifiers: [] },
     { id: 'nox_docEclipse', name: '그늘 사냥 교리', unlockLevel: 15,
-      description: '황혼의 막 대신: 어둠이 땅이 아니라 적에게 드리웁니다. 놓은 곳 곁에서 가장 센 적(보스 > 중장갑 > 장갑)을 14초 동안 따라다니고(쓰러지면 곁의 다음 적에게 옮겨 붙음), 그 둘레(반지름 192)의 적은 사거리 -35%에 더해 받는 피해가 30% 늘어납니다. 그 대신 내 병력은 그 어둠에 숨지 못하고 보호막도 빨리 차지 않습니다(궁극기 개기 일식은 그대로).',
+      description: '황혼의 막 대신: 어둠이 땅이 아니라 적에게 드리웁니다. 놓은 곳 곁에서 가장 센 적(보스 > 중장갑 > 장갑)을 14초 동안 따라다니고(쓰러지면 곁의 다음 적에게 옮겨 붙음), 그 주변(반경 192)의 적은 사거리 -35%에 더해 받는 피해가 30% 늘어납니다. 그 대신 내 병력은 그 어둠에 숨지 못하고 보호막도 빨리 차지 않습니다(궁극기 개기 일식은 그대로).',
       modifiers: [] },
   ],
   units: [
@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_corona',
       name: '코로나 포',
-      description: '가려진 해의 테두리 빛을 모아 쏘는 포대. 뭉친 적 둘레(45)를 함께 태웁니다.',
+      description: '가려진 해의 테두리 빛을 모아 쏘는 포대. 뭉친 적 주변(45)을 함께 태웁니다.',
       side: 'player',
       tags: ['mech', 'siege'],
       cost: { alloy: 163, ether: 20 },
@@ -104,7 +104,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_umbra',
       name: '본그림자 거신',
-      description: '해를 가리는 차광판을 등에 진 거대 기체. 두꺼운 보호막(420)과 굵은 빛줄기. 한 번에 하나만.',
+      description: '해를 가리는 차광판을 등에 진 거대 기체. 두꺼운 보호막(420)과 굵은 빛줄기. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 375, ether: 55 },
@@ -122,7 +122,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_flare',
       name: '흑점 폭발',
-      description: '지정한 곳에 0.6초 뒤 가둬 둔 햇빛이 터져, 둘레(100)에 피해 90.',
+      description: '지정한 곳에 0.6초 뒤 가둬 둔 햇빛이 터져, 주변(100)에 피해 90.',
       cooldown: 35,
       etherCost: 30,
       unlockLevel: 1,
@@ -146,7 +146,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_rain',
       name: '빛살 낙하',
-      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어집니다. 한 줄기마다 둘레 40에 피해 45.',
+      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어집니다. 한 줄기마다 반경 40 안에 피해 45.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,
@@ -166,7 +166,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'nox_deputyFlare',
       name: '흑점 폭발',
-      description: '지정한 곳에 0.6초 뒤 햇빛이 터져, 둘레(90)에 피해 70.',
+      description: '지정한 곳에 0.6초 뒤 햇빛이 터져, 주변(90)에 피해 70.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 1,

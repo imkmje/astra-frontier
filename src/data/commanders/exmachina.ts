@@ -49,8 +49,8 @@ const commander: CommanderDef = {
     rankKills: [5, 12, 23, 38, 57],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }],
     evolve: [
-      { atTier: 2, name: '성화된 창끝', description: '창끝에 빛이 실립니다. 공격력 +12%.', modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12 }] },
-      { atTier: 3, name: '심판의 날개', description: '날개판이 활짝 펼쳐집니다. 공격 속도 +15%, 받는 피해 -10%.', modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.13 }, { stat: 'damageTaken', op: 'mul', value: -0.1 }] },
+      { atTier: 2, name: '성화된 창끝', description: '창끝에 빛이 실립니다. 공격력이 12% 늘어납니다.', modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12 }] },
+      { atTier: 3, name: '심판의 날개', description: '날개판이 활짝 펼쳐집니다. 공격 속도가 15% 빨라지고 받는 피해가 10% 줄어듭니다.', modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.13 }, { stat: 'damageTaken', op: 'mul', value: -0.1 }] },
     ],
     lines: {
       boss: {
@@ -68,7 +68,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '제네시스',
-    description: '엑스마키나가 하늘로 떠올라 톱니 후광을 전장 위로 펼칩니다. 6초 동안 0.6초마다 전장 곳곳의 적 6기(가장 센 적 셋은 매번, 나머지는 돌아가며)에게 빛기둥을 내려 둘레(70) 피해 320을 줍니다. 떠 있는 동안은 피해를 받지 않습니다. 끝나는 순간 모든 아군이 최대 체력의 30%를 되찾고, 이미 쓴 「부활의 빛」이 다시 켜집니다. 보스에게는 피해가 70%만 들어갑니다. 엑스마키나가 살아 있어야 쓸 수 있습니다.',
+    description: '엑스마키나가 하늘로 떠올라 톱니 후광을 전장 위로 펼칩니다. 6초 동안 0.6초마다 전장 곳곳의 적 6기(가장 센 적 셋은 매번, 나머지는 돌아가며)에게 빛기둥을 내려 주변(70) 피해 320을 줍니다. 떠 있는 동안은 피해를 받지 않습니다. 끝나는 순간 모든 아군이 최대 체력의 30%를 회복하고, 이미 쓴 「부활의 빛」이 다시 켜집니다. 보스에게는 피해가 70%만 들어갑니다. 엑스마키나가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -78,7 +78,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'descent',
     name: '강림',
-    description: '버튼을 누른 뒤 엑스마키나 곁(500 안)의 한 곳을 누르면, 하늘 높이 솟구쳤다가 1.8초 뒤 그곳에 내리꽂힙니다(솟아 있는 동안 피해를 받지 않음). 내려앉은 둘레(180)의 적은 피해 360을 받고 밀려나며 1.2초 동안 멈추고(보스는 밀리지 않고 짧게 멈춤), 아군은 최대 체력의 20%를 되찾습니다. 대기 40초.',
+    description: '버튼을 누른 뒤 엑스마키나 곁(500 안)의 한 곳을 누르면, 하늘 높이 솟구쳤다가 1.8초 뒤 그곳에 내리꽂힙니다(솟아 있는 동안 피해를 받지 않음). 내려앉은 주변(180)의 적은 360 피해를 받고 밀려나며 1.2초 동안 멈추고(보스는 밀리지 않고 짧게 멈춤), 아군은 최대 체력의 20%를 회복합니다. 대기 40초.',
     heroId: HERO,
     recharge: 40,
     maxDistance: 500,
@@ -91,19 +91,19 @@ const commander: CommanderDef = {
   passive: {
     id: 'exm_oath',
     name: '집행의 서약',
-    description: '엑스마키나 공격력 +8%. 엑스마키나와 병력 모두 최대 체력 +5%.',
+    description: '엑스마키나의 공격력이 8% 늘어납니다. 엑스마키나와 병력 모두의 최대 체력이 5% 늘어납니다.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.05, filter: ALL }],
   },
   doctrines: [
     // 교리 개편: 수치 대신 강림을 쓰는 방식이 바뀐다 (규칙은 engine/exmachinaDoc.ts, id 로 갈라 넣는다)
     { id: 'exm_docChoir', name: '구원 강림', unlockLevel: 6,
-      description: '집행의 서약 대신: 강림이 아군을 살리러 내려앉습니다. 둘레(180)의 아군은 최대 체력 40%를 되찾고 4초 동안 받는 피해가 30% 줄며, 20초 안에 쓰러진 내 병력 둘이 착지 곁에 체력 50%로 되살아납니다. 그 대신 적에게는 피해가 절반이고, 밀어내기만 할 뿐 멈추게 하지 못합니다.',
+      description: '집행의 서약 대신: 강림이 아군을 살리러 내려앉습니다. 주변(180)의 아군은 최대 체력 40%를 회복하고 4초 동안 받는 피해가 30% 줄며, 20초 안에 쓰러진 내 병력 2기가 착지 곁에 체력 50%로 되살아납니다. 그 대신 적에게는 피해가 절반이고, 밀어내기만 할 뿐 멈추게 하지 못합니다.',
       modifiers: [] },
     { id: 'exm_docJudge', name: '끝없는 집행', unlockLevel: 10,
-      description: '집행의 서약 대신: 엑스마키나가 적을 쓰러뜨릴 때마다 강림 충전이 8%(정예 20%, 보스 40%) 찹니다. 쉬지 않고 내리꽂으세요. 그 대신 강림이 아군을 고치지 않고, 엑스마키나가 받는 피해가 15% 늘어납니다.',
+      description: '집행의 서약 대신: 엑스마키나가 적을 쓰러뜨릴 때마다 강림 충전이 8%(정예 20%, 보스 40%) 찹니다. 쉬지 않고 내리꽂으세요. 그 대신 강림이 아군을 회복시키지 않고, 엑스마키나가 받는 피해가 15% 늘어납니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: 0.15, filter: ME }] },
     { id: 'exm_docSanctum', name: '수행 드론', unlockLevel: 15,
-      description: '집행의 서약 대신: 강림할 때 엑스마키나 곁(450)의 계시 드론이 모두 함께 내려앉아 착지 둘레에 둘러서고, 저마다 둘레(60)에 피해 60을 줍니다. 계시 드론 최대 체력 +25%. 그 대신 강림 충전 속도가 20% 줄어듭니다(다 차기까지 40초 → 50초).',
+      description: '집행의 서약 대신: 강림할 때 엑스마키나 곁(450)의 계시 드론이 모두 함께 내려앉아 착지 주변에 둘러서고, 각각 주변(60)에 피해 60을 줍니다. 계시 드론의 최대 체력이 25% 늘어납니다. 그 대신 강림 충전 속도가 20% 줄어듭니다(다 차기까지 40초 → 50초).',
       modifiers: [
         { stat: 'mechCharge', op: 'mul', value: -0.2 },
         { stat: 'maxHp', op: 'mul', value: 0.25, filter: { unitIds: ['exm_drone'] } },
@@ -158,7 +158,7 @@ const commander: CommanderDef = {
     {
       id: 'exm_altar',
       name: '제단 운반선',
-      description: '금빛 화로를 얹은 하늘 제단. 곁의 아군을 고치고, 엑스마키나 곁(220)에 있으면 그를 초당 최대 체력의 2%씩 되살립니다. 한 번에 한 척만 띄울 수 있습니다.',
+      description: '금빛 화로를 얹은 하늘 제단. 곁의 아군을 회복시키고, 엑스마키나 곁(220)에 있으면 엑스마키나를 초당 최대 체력의 2%씩 회복시킵니다. 한 번에 한 척만 띄울 수 있습니다.',
       side: 'player',
       tags: ['air', 'vehicle', 'heavy'],
       cost: { alloy: 260, ether: 80 },
@@ -177,7 +177,7 @@ const commander: CommanderDef = {
     {
       id: 'exm_verdict',
       name: '판결',
-      description: '엑스마키나 곁(440 안)의 한 곳에 하늘에서 빛의 창을 내리꽂습니다. 0.4초 뒤 둘레(70)의 적에게 피해 480을 주고 0.6초 동안 멈춥니다.',
+      description: '엑스마키나 곁(440 안)의 한 곳에 하늘에서 빛의 창을 내리꽂습니다. 0.4초 뒤 주변(70)의 적에게 피해 480을 주고 0.6초 동안 멈춥니다.',
       cooldown: 12,
       etherCost: 20,
       unlockLevel: 1,
@@ -192,7 +192,7 @@ const commander: CommanderDef = {
     {
       id: 'exm_sanctum',
       name: '성역',
-      description: '한 곳에 빛의 둥근 지붕(반지름 140)을 8초 동안 세웁니다. 적 탄을 막고(내구 1500) 적을 밖으로 밀어내며, 안의 아군은 체력 150을 되찾고 받는 피해가 20% 줄어듭니다.',
+      description: '한 곳에 빛의 둥근 지붕(반경 140)을 8초 동안 세웁니다. 적 탄을 막고(내구 1500) 적을 밖으로 밀어내며, 안의 아군은 체력 150을 회복하고 받는 피해가 20% 줄어듭니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 3,
@@ -208,7 +208,7 @@ const commander: CommanderDef = {
     {
       id: 'exm_eye',
       name: '계시의 눈',
-      description: '한 곳(반지름 200)을 성소의 눈으로 꿰뚫어 봅니다. 안의 적은 10초 동안 표식이 붙어 받는 피해가 25% 늡니다.',
+      description: '한 곳(반경 200)을 성소의 눈으로 꿰뚫어 봅니다. 안의 적은 10초 동안 표식이 붙어 받는 피해가 25% 늡니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 4,
@@ -222,7 +222,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'exm_deputyHalo',
       name: '먼 후광',
-      description: '모든 아군 병력의 최대 체력 +4%, 받는 피해 -3%.',
+      description: '모든 아군 병력의 최대 체력이 4% 늘고 받는 피해가 3% 줄어듭니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }],
     },
     skill: {

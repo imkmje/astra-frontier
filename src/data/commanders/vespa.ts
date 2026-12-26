@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ves_larva', count: 6 }, { unitId: 'ves_stinger', count: 2 }],
   ultimate: {
     name: '군락 점령',
-    description: '고른 곳(반지름 260)의 적 가운데 가장 단단한 것부터 3기까지 숙주로 삼아 14초 동안 내 편으로 싸우게 합니다. 숙주 장악과 달리 큰 적(원래 최대 체력 3500까지)도 빼앗습니다. 보스·건물은 빼앗지 못합니다.',
+    description: '고른 곳(반경 260)의 적 가운데 가장 단단한 것부터 3기까지 숙주로 삼아 14초 동안 내 편으로 싸우게 합니다. 숙주 장악과 달리 큰 적(원래 최대 체력 3500까지)도 빼앗습니다. 보스·건물은 빼앗지 못합니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [],
     special: { kind: 'takeover', radius: 260, maxUnits: 3, hpCap: 3500, duration: 14 },
@@ -52,10 +52,10 @@ const commander: CommanderDef = {
       description: '기생 흡수 대신: 베스파의 병력이 깎은 체력의 18%를 빨아들이되, 자기 대신 곁(220)에서 가장 다친 베스파 병력에게 보냅니다(자기가 가장 다쳤으면 자기). 뒤에서 쏘는 독침 사수가 앞줄을 먹여 살립니다.',
       modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.18, filter: VES }] },
     { id: 'ves_docGorge', name: '숙주 갈아타기 교리', unlockLevel: 10,
-      description: '기생 흡수 대신: 기본 흡수(준 피해의 15%)가 없습니다. 그 대신 베스파의 병력이 쓰러지면 기생체가 곁(150)의 가장 단단한 작은 적(원래 최대 체력 700 이하, 보스·건물 제외)으로 옮아가 12초 동안 그 몸을 빼앗아 싸웁니다. 이렇게 빼앗은 숙주는 동시에 6기까지. 깊이 파고드세요.',
+      description: '기생 흡수 대신: 기본 흡수(준 피해의 15%)가 없습니다. 그 대신 베스파의 병력이 쓰러지면 기생체가 곁(150)의 가장 단단한 작은 적(원래 최대 체력 700 이하, 보스·건물 제외)으로 옮아가 12초 동안 그 몸을 빼앗아 싸웁니다. 이렇게 빼앗은 숙주는 동시에 6기까지 둘 수 있습니다. 깊이 파고드세요.',
       modifiers: [] },
     { id: 'ves_docHive', name: '길들인 숙주 교리', unlockLevel: 15,
-      description: '기생 흡수 대신: 기본 흡수(준 피해의 15%)가 없습니다. 그 대신 숙주 장악·군락 점령으로 빼앗은 숙주가 시간이 다해도 풀리지 않고 쓰러질 때까지 내 편으로 싸웁니다(한 번에 4기까지, 넘치면 가장 오래된 숙주가 풀립니다). 숙주 장악 충전은 1.5배 오래 걸립니다. 단단한 적을 골라 길들이세요.',
+      description: '기생 흡수 대신: 기본 흡수(준 피해의 15%)가 없습니다. 그 대신 숙주 장악·군락 점령으로 빼앗은 숙주가 시간이 다해도 풀리지 않고 쓰러질 때까지 내 편으로 싸웁니다(한 번에 4기까지, 넘으면 가장 오래된 숙주가 풀립니다). 숙주 장악 충전은 1.5배 오래 걸립니다. 단단한 적을 골라 길들이세요.',
       modifiers: [] },
   ],
   units: [
@@ -108,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_queen',
       name: '기생 여왕',
-      description: '군락의 신경이 모이는 거대한 여왕 개체. 멀리서 산성 침을 뱉고, 곁(180)의 베스파 병력은 흡수가 10% 더 세집니다. 한 번에 하나만.',
+      description: '군락의 신경이 모이는 거대한 여왕 개체. 멀리서 산성 침을 뱉고, 곁(180)의 베스파 병력은 흡수가 10% 더 강해집니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 60 },
@@ -127,7 +127,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_sporeBurst',
       name: '산란 포자',
-      description: '지정한 곳에 기생 포자가 터져 둘레(120)에 피해 50, 그 자리에 6초 동안 초당 14의 피해를 주는 포자 구름이 남습니다.',
+      description: '지정한 곳에 기생 포자가 터져 주변(120)에 피해 50, 그 자리에 6초 동안 초당 14의 피해를 주는 포자 구름이 남습니다.',
       cooldown: 28,
       etherCost: 30,
       unlockLevel: 1,
@@ -142,7 +142,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_feast',
       name: '포식 광란',
-      description: '지정 구역(180) 안의 내 병력이 8초 동안 흡수 +25%, 공격 속도 +18%.',
+      description: '지정 구역(180) 안의 내 병력이 8초 동안 흡수가 25% 늘고 공격 속도가 18% 빨라집니다.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 3,
@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_broodRain',
       name: '유충 투하',
-      description: '지정한 곳에 알주머니를 떨어뜨립니다. 둘레(100)에 피해 60, 터진 자리에서 기생 유충 6마리가 나옵니다.',
+      description: '지정한 곳에 알주머니를 떨어뜨립니다. 주변(100)에 피해 60, 터진 자리에서 기생 유충 6마리가 나옵니다.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 4,
@@ -177,7 +177,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ves_deputySpore',
       name: '산란 포자',
-      description: '지정한 곳에 기생 포자가 터져 둘레(100)에 피해 40, 그 자리에 5초 동안 초당 10의 피해를 주는 포자 구름이 남습니다.',
+      description: '지정한 곳에 기생 포자가 터져 주변(100)에 피해 40, 그 자리에 5초 동안 초당 10의 피해를 주는 포자 구름이 남습니다.',
       cooldown: 38,
       etherCost: 25,
       unlockLevel: 1,

@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'wa_companion', count: 3 }, { unitId: 'wa_bellman', count: 2 }],
   ultimate: {
     name: '끝없는 행렬',
-    description: '앞서 걸어간 순례자들의 행렬이 누른 곳을 지나 길이 900, 폭 190의 길을 10초 동안 걷습니다. 길 위의 적은 1초마다 75 피해를 받고 이동 속도가 55% 느려집니다(보스는 피해 70%, 감속 20%). 길 위의 아군은 1초마다 최대 체력의 4%를 되찾고, 비아토르의 병력은 0.5초마다 한 걸음씩 쌓습니다.',
+    description: '앞서 걸어간 순례자들의 행렬이 누른 곳을 지나 길이 900, 폭 190의 길을 10초 동안 걷습니다. 길 위의 적은 1초마다 75 피해를 받고 이동 속도가 55% 느려집니다(보스는 피해 70%, 감속 20%). 길 위의 아군은 1초마다 최대 체력의 4%를 회복하고, 비아토르의 병력은 0.5초마다 한 걸음씩 쌓습니다.',
     targeting: { type: 'point', previewRadius: 200 },
     effects: [],
     special: { kind: 'endlessParade', length: 900, duration: 10, dps: 75, heal: 0.04 },
@@ -33,25 +33,25 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'pilgrimage',
     name: '순례길',
-    description: '14초마다 이정표가 하나 생기고, 둘까지 모아 둡니다. 버튼을 누른 뒤 지도를 누르면(내 병력에게서 130에서 900 사이) 그곳에 이정표가 서고, 가장 가까운 병력과 그 둘레(200)의 무리가 싸우지 않고 줄지어 걸어갑니다. 걷는 동안 이동 속도가 60% 빠르고 받는 피해가 30% 줄어듭니다. 닿으면 체력 15%를 되찾고 「걸음」이 가득 찹니다. 걸음은 그냥 걸어도 120마다 하나씩, 여덟까지 쌓입니다. 하나마다 공격력이 3% 오르고 받는 피해가 1.2% 줄어듭니다. 9초 넘게 멈춰 있으면 하나씩 잃습니다.',
+    description: '이정표는 14초마다 1개씩 충전되며, 최대 2개까지 쌓입니다. 버튼을 누른 뒤 지도를 누르면(내 병력에게서 130에서 900 사이) 그곳에 이정표를 세우고, 가장 가까운 병력과 그 주변(200)의 무리가 싸우지 않고 줄지어 걸어갑니다. 걷는 동안 이동 속도가 60% 빠르고 받는 피해가 30% 줄어듭니다. 닿으면 체력 15%를 회복하고 「걸음」이 가득 찹니다. 「걸음」은 평소에 걸을 때도 120마다 1개씩, 최대 8개까지 쌓입니다. 1개마다 공격력이 3% 오르고 받는 피해가 1.2% 줄어듭니다. 9초 넘게 멈춰 있으면 1개씩 사라집니다.',
     recharge: 14, maxCharges: 2, maxDistance: 900, gather: 200, speed: 0.6, guard: 0.3, arrive: 70, heal: 0.15, stay: 14, step: 120, maxSteps: 8, stepAttack: 0.03, stepGuard: 0.012,
   },
   passive: {
     id: 'wa_weary',
     name: '뒤처진 이를 먼저',
-    description: '순례길을 걷는 동안 체력이 절반 아래인 병력은 1초마다 최대 체력의 4%를 되찾습니다.',
+    description: '순례길을 걷는 동안 체력이 절반 아래인 병력은 1초마다 최대 체력의 4%를 회복합니다.',
     modifiers: [],
   },
   doctrines: [
     // 수치가 아니라 걷는 규칙이 바뀐다 (규칙은 engine/pilgrim.ts, id 로 갈라 넣는다)
     { id: 'wa_docBarefoot', name: '맨발 교리', unlockLevel: 6,
-      description: '뒤처진 이를 먼저 대신: 걸음을 여덟이 아니라 열셋까지 쌓습니다. 순례길을 끝까지 걸으면 열셋이 모두 찹니다.',
+      description: '뒤처진 이를 먼저 대신: 「걸음」이 8개가 아니라 13개까지 쌓입니다. 순례길을 끝까지 걸으면 13개가 모두 찹니다.',
       modifiers: [] },
     { id: 'wa_docReturn', name: '돌아오는 길 교리', unlockLevel: 10,
-      description: '뒤처진 이를 먼저 대신: 무리가 닿은 이정표는 620 안에서 체력이 30% 아래로 떨어진 병력을 곁으로 데려옵니다(이정표마다 넷까지). 돌아온 병력은 체력 25%를 되찾고, 3초 동안 받는 피해가 절반이 됩니다.',
+      description: '뒤처진 이를 먼저 대신: 무리가 닿은 이정표는 620 안에서 체력이 30% 아래로 떨어진 병력을 곁으로 데려옵니다(이정표마다 4기까지). 돌아온 병력은 체력 25%를 회복하고, 3초 동안 받는 피해가 절반이 됩니다.',
       modifiers: [] },
     { id: 'wa_docSong', name: '길 위의 노래 교리', unlockLevel: 15,
-      description: '뒤처진 이를 먼저 대신: 순례하는 무리가 노래합니다. 걷는 병력 둘레(110)의 적은 1초마다 32 피해를 받고 이동 속도가 30% 느려집니다.',
+      description: '뒤처진 이를 먼저 대신: 순례하는 무리가 노래합니다. 걷는 병력 주변(110)의 적은 1초마다 32 피해를 받고 이동 속도가 30% 느려집니다.',
       modifiers: [] },
   ],
   units: [
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'wa_shrine',
       name: '걷는 사당',
-      description: '네 다리로 걷는 작은 사당. 등불을 쏘아 둘레(48)를 함께 치고, 곁(150)의 아군 체력을 1초마다 1%씩 돌려줍니다. 동시에 셋까지 둘 수 있습니다.',
+      description: '네 다리로 걷는 작은 사당. 등불을 쏘아 주변(48)을 함께 치고, 곁(150)의 아군을 1초마다 최대 체력의 1%씩 회복시킵니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 215, ether: 45 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'wa_staff',
       name: '지팡이 내리치기',
-      description: '커다란 순례 지팡이가 지정한 곳(반지름 115)에 내리꽂힙니다. 130 피해를 주고 1.2초 동안 멈추게 합니다(보스는 멈추지 않습니다).',
+      description: '커다란 순례 지팡이가 지정한 곳(반경 115)에 내리꽂힙니다. 130 피해를 주고 1.2초 동안 멈추게 합니다(보스는 멈추지 않습니다).',
       cooldown: 20,
       etherCost: 25,
       unlockLevel: 1,
@@ -119,7 +119,7 @@ const commander: CommanderDef = {
     {
       id: 'wa_spring',
       name: '샘물',
-      description: '지정한 곳(반지름 150)에 7초 동안 샘이 솟습니다. 샘가의 아군은 1초마다 최대 체력의 3%를 되찾고 받는 피해가 12% 줄어듭니다.',
+      description: '지정한 곳(반경 150)에 7초 동안 샘이 솟습니다. 샘가의 아군은 1초마다 최대 체력의 3%를 회복하고 받는 피해가 12% 줄어듭니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 3,
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'wa_light',
       name: '앞장서는 빛',
-      description: '지정한 곳(반지름 190)의 아군이 7초 동안 이동 속도 30%, 공격 속도 15%가 빨라집니다. 비아토르의 병력은 걸음도 셋 얻습니다.',
+      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 30%, 공격 속도가 15% 빨라집니다. 비아토르의 병력은 「걸음」도 3개 얻습니다.',
       cooldown: 22,
       etherCost: 20,
       unlockLevel: 4,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'wa_deputySpring',
       name: '샘물',
-      description: '지정한 곳(반지름 140)에 6초 동안 샘이 솟습니다. 샘가의 아군은 1초마다 최대 체력의 2.5%를 되찾고 받는 피해가 10% 줄어듭니다.',
+      description: '지정한 곳(반경 140)에 6초 동안 샘이 솟습니다. 샘가의 아군은 1초마다 최대 체력의 2.5%를 회복하고 받는 피해가 10% 줄어듭니다.',
       cooldown: 34,
       etherCost: 25,
       unlockLevel: 1,

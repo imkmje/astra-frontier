@@ -23,7 +23,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'vk_frame', count: 4 }, { unitId: 'vk_warden', count: 2 }],
   ultimate: {
     name: '군집 폭풍',
-    description: '20초 동안 드론이 세 배로 불어납니다. 내 병력에 붙은 드론의 사격이 세 배가 되고, 드론 떼가 폭풍처럼 몰려나가 내 병력 곁(700)에 보이는 모든 적을 0.5초마다 저마다 쫓아가 쏩니다(한 번에 8발, 발마다 16 피해).',
+    description: '20초 동안 드론이 세 배로 불어납니다. 내 병력에 붙은 드론의 사격이 세 배가 되고, 드론 떼가 폭풍처럼 몰려나가 내 병력 곁(700)에 보이는 모든 적을 0.5초마다 각각 쫓아가 쏩니다(한 번에 8발, 발마다 16 피해).',
     targeting: { type: 'global' },
     effects: [{ kind: 'droneStorm', duration: 20, mul: 3, interval: 0.5, bolts: 8, boltDamage: 16, reach: 700 }],
     fx: { shake: 0.3, flash: true, particles: 'energy', color: CYAN },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'droneSwarm',
     name: '집결',
-    description: '충전(40초)이 차면 내 병력 곁(600 안)의 한 곳을 누릅니다. 모든 병력의 드론이 떠나 그곳에 모여 거대한 드론 떼 구조체가 되어 18초 동안 싸웁니다. 드론이 많을수록 크고 셉니다(드론 12기에 체력 1800, 적어도 드론 8기 크기). 모여 있는 동안 병력에는 드론이 없고, 구조체가 흩어지거나 부서지면 드론이 돌아옵니다.',
+    description: '충전(40초)이 차면 내 병력 곁(600 안)의 한 곳을 누릅니다. 모든 병력의 드론이 떠나 그곳에 모여 거대한 드론 떼 구조체가 되어 18초 동안 싸웁니다. 드론이 많을수록 크고 강합니다(드론 12기에 체력 1800, 적어도 드론 8기 크기). 모여 있는 동안 병력에는 드론이 없고, 구조체가 흩어지거나 부서지면 드론이 돌아옵니다.',
     unitId: 'vk_swarm',
     recharge: 40,
     maxDistance: 600,
@@ -54,14 +54,14 @@ const commander: CommanderDef = {
       description: '흩어진 몸 대신: 드론이 병력 곁을 떠나 한 적에게 모두 몰려가 쏩니다(피해 1.3배). 볼코바 병력이 노리는 적 가운데 보스를 먼저, 없으면 체력이 가장 높은 적을 고릅니다.',
       modifiers: [{ stat: 'drone', op: 'add', value: 2, filter: VK }] },
     { id: 'vk_docMend', name: '자폭 드론 교리', unlockLevel: 15,
-      description: '흩어진 몸 대신: 드론 2기가 쏘지 않고, 적이 병력 곁에 바싹 붙으면 돌진해 터집니다(반지름 55, 65 피해). 터진 드론은 15초 뒤 다시 생깁니다. 군집 폭풍 동안에는 불어난 드론이 함께 쏩니다.',
+      description: '흩어진 몸 대신: 드론 2기가 쏘지 않고, 적이 병력 곁에 바싹 붙으면 돌진해 터집니다(반경 55, 65 피해). 터진 드론은 15초 뒤 다시 생깁니다. 군집 폭풍 동안에는 불어난 드론이 함께 쏩니다.',
       modifiers: [{ stat: 'drone', op: 'add', value: 2, filter: VK }] },
   ],
   units: [
     {
       id: 'vk_frame',
       name: '의체 보병',
-      description: '연구소 경비원들이 입던 의체 골격을 볼코바의 신호로 움직입니다. 싸고, 뒤에서 꾸준히 쏩니다. 어깨 곁에는 늘 드론 둘이 떠 있습니다.',
+      description: '연구소 경비원들이 입던 의체 골격을 볼코바의 신호로 움직입니다. 싸고, 뒤에서 꾸준히 쏩니다. 어깨 곁에는 늘 드론 2기가 떠 있습니다.',
       side: 'player',
       tags: ['infantry', 'mech', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -106,7 +106,7 @@ const commander: CommanderDef = {
     {
       id: 'vk_proto',
       name: '시제 보행기 「프로토 0」',
-      description: '볼코바가 몸을 잃기 전에 마지막으로 설계한 대형 보행기. 몸통의 집속 광선이 맞은 곳 둘레를 함께 태웁니다. 등에는 드론이 내려앉는 둥지가 있습니다.',
+      description: '볼코바가 몸을 잃기 전에 마지막으로 설계한 대형 보행기. 몸통의 집속 광선이 맞은 곳 주변을 함께 태웁니다. 등에는 드론이 내려앉는 둥지가 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 330, ether: 70 },
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'vk_overload',
       name: '과부하 파동',
-      description: '지정한 곳(반지름 120)에서 드론들이 일부러 과부하를 일으킵니다. 80 피해를 주고, 3초 동안 안의 적을 35% 느리게 합니다.',
+      description: '지정한 곳(반경 120)에서 드론들이 일부러 과부하를 일으킵니다. 80 피해를 주고, 3초 동안 안의 적을 35% 느리게 합니다.',
       cooldown: 28,
       etherCost: 25,
       unlockLevel: 1,
@@ -138,7 +138,7 @@ const commander: CommanderDef = {
     {
       id: 'vk_nanoRepair',
       name: '나노 수복',
-      description: '드론 떼가 지정한 곳(반지름 150)의 내 병력에 내려앉아 상처를 메웁니다. 곧바로 체력 60을 되찾고, 5초 동안 초당 최대 체력의 3%씩 더 고쳐집니다.',
+      description: '드론 떼가 지정한 곳(반경 150)의 내 병력에 내려앉아 상처를 메웁니다. 곧바로 체력 60을 회복하고, 5초 동안 초당 최대 체력의 3%씩 더 회복합니다.',
       cooldown: 40,
       etherCost: 30,
       unlockLevel: 3,
@@ -153,7 +153,7 @@ const commander: CommanderDef = {
     {
       id: 'vk_analyze',
       name: '표적 분석',
-      description: '지정한 곳(반지름 120)의 가장 큰 적 하나를 드론이 훑어 약점을 찾아냅니다. 그 적은 10초 동안 받는 피해가 30% 늘어납니다. 보스에게 좋습니다.',
+      description: '지정한 곳(반경 120)의 가장 큰 적 1기를 드론이 훑어 약점을 찾아냅니다. 그 적은 10초 동안 받는 피해가 30% 늘어납니다. 보스에게 좋습니다.',
       cooldown: 25,
       etherCost: 20,
       unlockLevel: 4,
@@ -173,7 +173,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'vk_deputyAnalyze',
       name: '표적 분석',
-      description: '지정한 곳(반지름 100)의 가장 큰 적 하나가 8초 동안 받는 피해가 20% 늘어납니다.',
+      description: '지정한 곳(반경 100)의 가장 큰 적 1기가 8초 동안 받는 피해가 20% 늘어납니다.',
       cooldown: 30,
       etherCost: 20,
       unlockLevel: 1,

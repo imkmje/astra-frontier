@@ -23,7 +23,7 @@ const units: UnitDef[] = [
     ...common,
     id: 'en_coldHusk',
     name: '식은 껍데기',
-    description: '해의 굳은 껍질이 사람 모양으로 뭉쳐 걷는 돌덩이. 두 주먹을 모아 땅을 내리쳐 둘레를 한꺼번에 식힙니다. 느리니 멀리서 먼저 깎으십시오.',
+    description: '해의 굳은 껍질이 사람 모양으로 뭉쳐 걷는 돌덩이. 두 주먹을 모아 땅을 내리쳐 주변을 한꺼번에 식힙니다. 느리니 멀리서 먼저 깎으십시오.',
     tags: ['heavy', 'armored'],
     stats: { maxHp: 1350, armor: 4, moveSpeed: 38, attackDamage: 46, attackCooldown: 1.8, attackRange: 62, sightRange: 270, lifesteal: 0.15, chill: 0.15 },
     projectile: { style: 'tracer', speed: 0, color: '#ff8a45', cleave: { radius: 80, arc: 90 } },

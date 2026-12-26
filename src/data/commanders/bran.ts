@@ -58,7 +58,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '무쇠 어미 폭주',
-    description: "거신 '무쇠 어미'가 15초 동안 한층 크게 부풀어 달아오릅니다. 빨라지고(이동 +50%) 세지며(공격력 +40%) 받는 피해 -35%. 0.5초마다 닿은 적을 밟아 피해를 주고 밀쳐 냅니다(보스·건물은 밀리지 않음). 거신이 살아 있어야 쓸 수 있습니다.",
+    description: "거신 '무쇠 어미'가 15초 동안 한층 크게 부풀어 달아오릅니다. 빨라지고(이동 +50%) 강해지며(공격력 +40%) 받는 피해가 35% 줄어듭니다. 0.5초마다 닿은 적을 밟아 피해를 주고 밀쳐 냅니다(보스·건물은 밀리지 않음). 거신이 살아 있어야 쓸 수 있습니다.",
     targeting: { type: 'global' },
     atHero: true,
     effects: [
@@ -81,19 +81,19 @@ const commander: CommanderDef = {
   passive: {
     id: 'brn_pilotLink',
     name: '조종석 직결',
-    description: '거신이 받는 피해 -10%. 거신이 초당 최대 체력의 0.5%를 스스로 고칩니다.',
+    description: '거신이 받는 피해가 10% 줄어듭니다. 거신이 초당 최대 체력의 0.5%를 스스로 회복합니다.',
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1, filter: ME }, { stat: 'regen', op: 'add', value: 0.005, filter: ME }],
   },
   doctrines: [
     // 5.29 교리 개편: 수치 대신 거신을 쓰는 방식이 바뀐다 (규칙은 engine/branDoc.ts)
     { id: 'brn_docCrew', name: '짓밟기 교리', unlockLevel: 6,
-      description: '조종석 직결 대신: 걷는 거신이 발밑의 작은 적(보스·건물·중장갑·비행 제외)을 밟아 40 피해를 주고 0.6초 넘어뜨리며 밀어 냅니다. 싸우는 중 곁에 작은 적이 둘 이상 모이면 4초마다 그쪽으로 크게 내디디며 길 위의 적을 모두 밟습니다.',
+      description: '조종석 직결 대신: 걷는 거신이 발밑의 작은 적(보스·건물·중장갑·비행 제외)을 밟아 40 피해를 주고 0.6초 넘어뜨리며 밀어 냅니다. 싸우는 중 곁에 작은 적이 2기 이상 모이면 4초마다 그쪽으로 크게 내디디며 길 위의 적을 모두 밟습니다.',
       modifiers: [] },
     { id: 'brn_docRampage', name: '긴급 탈출 교리', unlockLevel: 10,
       description: '조종석 직결 대신: 거신이 쓰러지면 브란이 조종석에서 튀어나와 기지로 달립니다(체력 380, 싸우지 못함). 기지에 닿거나 12초 버티면 거신의 남은 부활 대기가 65% 줄어듭니다. 도중에 쓰러지면 평소대로 기다립니다.',
       modifiers: [] },
     { id: 'brn_docBond', name: '어미의 방패 교리', unlockLevel: 15,
-      description: '조종석 직결 대신: 거신 둘레(230) 안의 내 병력이 받는 피해 30%를 거신이 대신 받습니다(거신 장갑은 통하지 않음). 그 대신 거신 최대 체력 +12%. 거신 곁에 병력을 모아 싸우세요.',
+      description: '조종석 직결 대신: 거신 주변(230) 안의 내 병력이 받는 피해 30%를 거신이 대신 받습니다(거신 장갑은 통하지 않음). 그 대신 거신의 최대 체력이 12% 늘어납니다. 거신 곁에 병력을 모아 싸우세요.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ME }] },
   ],
   units: [
@@ -115,7 +115,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_tinker',
       name: '땜장이 드론',
-      description: '거신 둘레를 떠다니며 용접 불꽃으로 기계를 고치는 작은 드론. 싸우지는 못합니다.',
+      description: '거신 주변을 떠다니며 용접 불꽃으로 기계를 고치는 작은 드론. 싸우지는 못합니다.',
       side: 'player',
       tags: ['drone', 'light', 'support'],
       cost: { alloy: 70, ether: 10 },
@@ -188,7 +188,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_overdrive',
       name: '과부하 가동',
-      description: '거신과 브란 병력의 공격력 +25%, 받는 피해 -20%. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있습니다.',
+      description: '거신과 브란 병력의 공격력이 25% 늘고 받는 피해가 20% 줄어듭니다. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있습니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
@@ -208,7 +208,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'brn_deputyRig',
       name: '굴착 장비 지원',
-      description: '모든 아군 기계·차량 병력의 최대 체력 +8%.',
+      description: '모든 아군 기계·차량 병력의 최대 체력이 8% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['mech', 'vehicle'] } }],
     },
     skill: {

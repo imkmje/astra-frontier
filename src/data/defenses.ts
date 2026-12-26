@@ -80,7 +80,7 @@ export const defenses: UnitDef[] = [
   },
   {
     id: 'df_beacon', name: '광휘 등대',
-    description: '주변(반지름 260) 아군의 공격력을 15% 올려 주는 빛의 등대. 스스로는 약하게만 쏩니다. 짓는 데 8초.',
+    description: '주변(반경 260) 아군의 공격력을 15% 올려 주는 빛의 등대. 스스로는 약하게만 쏩니다. 짓는 데 8초.',
     side: 'player', tags: ['structure', 'armored'], cost: { alloy: 180, ether: 40 }, buildTime: 8, unlockLevel: 1,
     stats: { maxHp: 800, armor: 2, maxShield: 150, shieldRegen: 8, moveSpeed: 0, attackDamage: 10, attackCooldown: 1, attackRange: 260, targets: ['ground', 'structure'], sightRange: 300 },
     projectile: { style: 'beam', speed: 0, color: '#fff1b8' },
@@ -149,7 +149,7 @@ export const defenses: UnitDef[] = [
   },
   {
     id: 'df_acidGeyser', name: '산성 분출구',
-    description: '땅속 산성 웅덩이를 멀리 뿜어 올립니다. 맞은 자리 둘레의 적이 장갑을 무시한 피해를 입고 2초 동안 25% 느려집니다. 짓는 데 9초.',
+    description: '땅속 산성 웅덩이를 멀리 뿜어 올립니다. 맞은 자리 주변의 적이 장갑을 무시한 피해를 입고 2초 동안 25% 느려집니다. 짓는 데 9초.',
     side: 'player', tags: ['structure', 'bio'], cost: { alloy: 200, ether: 30 }, buildTime: 9, unlockLevel: 1,
     stats: { maxHp: 650, armor: 2, regen: 0.004, moveSpeed: 0, attackDamage: 34, attackCooldown: 2.8, attackRange: 420, targets: ['ground', 'structure'], sightRange: 440 },
     projectile: { style: 'shell', speed: 400, color: '#c8e04a', trailLength: 8, splashRadius: 60, arc: true, armorPierce: 2, slow: { factor: 0.75, duration: 2 } },
@@ -166,7 +166,7 @@ export const defenses: UnitDef[] = [
   },
   {
     id: 'df_haloSanctum', name: '후광 성소',
-    description: '떠 있는 후광이 주변(반지름 240) 아군을 감싸, 받는 피해를 12% 줄이고 초당 최대 체력의 0.6%씩 아물게 합니다. 스스로는 약하게만 쏩니다. 짓는 데 8초.',
+    description: '떠 있는 후광이 주변(반경 240) 아군을 감싸, 받는 피해를 12% 줄이고 초당 최대 체력의 0.6%씩 회복시킵니다. 스스로는 약하게만 쏩니다. 짓는 데 8초.',
     side: 'player', tags: ['structure', 'armored'], cost: { alloy: 180, ether: 40 }, buildTime: 8, unlockLevel: 1,
     stats: { maxHp: 850, armor: 3, moveSpeed: 0, attackDamage: 10, attackCooldown: 1, attackRange: 240, targets: ['ground', 'structure'], sightRange: 280 },
     projectile: { style: 'beam', speed: 0, color: '#e8f2ff' },

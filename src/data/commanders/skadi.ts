@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'iceHunt',
     name: '빙판 사냥터',
-    description: '충전이 차면 아군 곁(380 안)에 반경 220의 얼음판을 9초 동안 깝니다. 얼음판 위의 내 병력은 이동 속도 +35%, 공격 속도 +25%. 위에 선 적은 미끄러져 이동 속도가 35% 떨어집니다(느려진 적이라 파쇄가 듭니다). 끝나야 다시 충전됩니다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 220의 얼음판을 9초 동안 깝니다. 얼음판 위의 내 병력은 이동 속도가 35%, 공격 속도가 25% 빨라집니다. 위에 선 적은 미끄러져 이동 속도가 35% 떨어집니다(느려진 적으로 치므로 파쇄가 적용됩니다). 끝나야 다시 충전됩니다.',
     radius: 220,
     recharge: 22,
     duration: 9,
@@ -51,10 +51,10 @@ const commander: CommanderDef = {
       description: '파쇄 대신: 빙판 사냥터가 덫이 됩니다. 얼음판이 9초 → 14초 남고(깔려 있는 동안에도 충전), 얼음판을 처음 밟은 적은 2초 동안 발이 얼어붙습니다(보스는 0.6초, 얼음판 하나에 한 번). 그 대신 얼음판 위 내 병력은 빨라지지 않습니다(공격 속도 +25%만). 느려진 적을 칠 때 커지는 피해는 30%에서 15%로 줄어듭니다. 적이 올 길목에 미리 까세요.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.15, filter: SKA }] },
     { id: 'ska_docSplinter', name: '몰이 사냥 교리', unlockLevel: 10,
-      description: '파쇄 대신: 스카디의 병력이 적을 쓰러뜨리면 그 곁(220)의 스카디 병력이 4초 동안 이동 속도 +25%, 공격 속도 +25%. 빙판 사냥터 충전도 1.2초씩 앞당겨집니다. 그 대신 느려진 적을 칠 때 커지는 피해가 30%에서 15%로 줄어듭니다. 쉬지 않고 몰아 사냥하세요.',
+      description: '파쇄 대신: 스카디의 병력이 적을 쓰러뜨리면 그 곁(220)의 스카디 병력이 4초 동안 이동 속도가 25%, 공격 속도가 25% 빨라집니다. 빙판 사냥터 충전도 1.2초씩 앞당겨집니다. 그 대신 느려진 적을 칠 때 커지는 피해가 30%에서 15%로 줄어듭니다. 쉬지 않고 몰아 사냥하세요.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.15, filter: SKA }] },
     { id: 'ska_docHowl', name: '썰매 길 교리', unlockLevel: 15,
-      description: '파쇄 대신: 빙판 질주차가 달린 자리에 얼음 길(반지름 60)이 9초 동안 남습니다. 얼음 길도 빙판 사냥터와 같아서 내 병력은 빨라지고 적은 미끄러져 느려집니다. 그 대신 빙판 사냥터 충전이 22초 → 26초로 느려지고, 느려진 적을 칠 때 커지는 피해가 30%에서 15%로 줄어듭니다. 질주차를 앞세워 길을 내세요.',
+      description: '파쇄 대신: 빙판 질주차가 달린 자리에 얼음 길(반경 60)이 9초 동안 남습니다. 얼음 길도 빙판 사냥터와 같아서 내 병력은 빨라지고 적은 미끄러져 느려집니다. 그 대신 빙판 사냥터 충전이 22초 → 26초로 느려지고, 느려진 적을 칠 때 커지는 피해가 30%에서 15%로 줄어듭니다. 질주차를 앞세워 길을 내세요.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.15, filter: SKA }] },
   ],
   units: [
@@ -106,7 +106,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_wolf',
       name: '서리늑대 기갑',
-      description: '늑대처럼 낮게 웅크려 달리는 사냥용 보행 기갑. 빠르고, 가까운 적을 쌍발 얼음포로 물어뜯습니다. 한 번에 하나만.',
+      description: '늑대처럼 낮게 웅크려 달리는 사냥용 보행 기갑. 빠르고, 가까운 적을 쌍발 얼음포로 물어뜯습니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 280, ether: 50 },
@@ -124,7 +124,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_frostVolley',
       name: '결빙탄 일제 사격',
-      description: '지정한 곳에 얼음탄이 쏟아져 둘레(110)에 피해 60, 맞은 적은 4초 동안 50% 느려집니다(파쇄가 듭니다).',
+      description: '지정한 곳에 얼음탄이 쏟아져 주변(110)에 피해 60, 맞은 적은 4초 동안 50% 느려집니다(파쇄가 적용됩니다).',
       cooldown: 30,
       etherCost: 30,
       unlockLevel: 1,
@@ -139,7 +139,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_chase',
       name: '추격 명령',
-      description: '지정 구역(180) 안의 내 병력이 8초 동안 이동 속도 +30%, 공격력 +15%.',
+      description: '지정 구역(180) 안의 내 병력이 8초 동안 이동 속도가 30% 빨라지고 공격력이 15% 늘어납니다.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 3,
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ska_deputyVolley',
       name: '결빙탄 일제 사격',
-      description: '지정한 곳에 얼음탄이 쏟아져 둘레(100)에 피해 50, 맞은 적은 4초 동안 50% 느려집니다.',
+      description: '지정한 곳에 얼음탄이 쏟아져 주변(100)에 피해 50, 맞은 적은 4초 동안 50% 느려집니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

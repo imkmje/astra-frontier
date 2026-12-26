@@ -48,7 +48,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '손에 익은 자루', description: '공격 간격이 12% 짧아지고 최대 체력이 10% 늘어납니다.',
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.12 }, { stat: 'maxHp', op: 'mul', value: 0.1 }] },
-      { atTier: 3, name: '숲을 아는 사람', description: '공격력 +15%, 받는 피해 -10%.',
+      { atTier: 3, name: '숲을 아는 사람', description: '공격력이 15% 늘고 받는 피해가 10% 줄어듭니다.',
         modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.15 }, { stat: 'damageTaken', op: 'mul', value: -0.1 }] },
     ],
     lines: {
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '천년목',
-    description: '시구르 앞에 빙하 밑에서 천 년을 버틴 나무가 솟습니다. 시구르가 세 번 찍으면 나무가 누른 쪽으로 넘어갑니다. 넘어진 자리(길이 900, 폭 150)의 적은 피해 500을 받고 3초 동안 얼어붙습니다(보스는 0.75초). 곧이어 줄기가 밑동부터 여섯 토막으로 깨지며 토막마다 둘레의 적에게 피해 100을 더 줍니다. 시구르가 살아 있어야 쓸 수 있습니다.',
+    description: '시구르 앞에 빙하 밑에서 천 년을 버틴 나무가 솟습니다. 시구르가 세 번 찍으면 나무가 누른 쪽으로 넘어갑니다. 넘어진 자리(길이 900, 폭 150)의 적은 피해 500을 받고 3초 동안 얼어붙습니다(보스는 0.75초). 곧이어 줄기가 밑동부터 여섯 토막으로 깨지며 토막마다 주변의 적에게 피해 100을 더 줍니다. 시구르가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'point', previewRadius: 75 },
     effects: [],
     special: { kind: 'greatTree', length: 900, width: 150, damage: 500, freeze: 3, shard: 100 },
@@ -76,7 +76,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'axeThrow',
     name: '도끼 던지기',
-    description: '9초마다 찹니다. 시구르 곁(420 안)의 땅을 누르면 도끼를 던져 꽂습니다(반지름 80, 피해 100). 꽂혀 있는 동안 둘레(120)의 적은 초당 피해 20을 받고 30% 느려집니다. 다시 누르면 조준 없이 도끼가 시구르에게 곧장 돌아오며, 길(폭 72)에 있는 적을 모두 베어 피해 135를 주고 1.2초 동안 얼립니다(보스는 짧게). 도끼를 잡으면 5초 동안 시구르의 공격력이 30% 오릅니다. 16초 동안 두면 저절로 돌아옵니다.',
+    description: '9초마다 충전됩니다. 시구르 곁(420 안)의 땅을 누르면 도끼를 던져 꽂습니다(반경 80, 피해 100). 꽂혀 있는 동안 주변(120)의 적은 초당 피해 20을 받고 30% 느려집니다. 다시 누르면 조준 없이 도끼가 시구르에게 곧장 돌아오며, 길(폭 72)에 있는 적을 모두 베어 피해 135를 주고 1.2초 동안 얼립니다(보스는 더 짧게). 도끼를 잡으면 5초 동안 시구르의 공격력이 30% 오릅니다. 16초가 지나면 자동으로 돌아옵니다.',
     recharge: 9,
     maxDistance: 420,
     radius: 80,
@@ -96,7 +96,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'sg_rings',
     name: '나이테',
-    description: '돌아오는 도끼가 적을 하나 벨 때마다 나이테가 하나 생깁니다(최대 12). 하나마다 시구르의 공격력이 2.5% 오르고 받는 피해가 1.2% 줄어듭니다. 10초 동안 새로 베지 못하면 4초마다 하나씩 사라집니다.',
+    description: '돌아오는 도끼가 적을 하나 벨 때마다 나이테가 1개 생깁니다(최대 12개). 나이테 1개마다 시구르의 공격력이 2.5% 오르고 받는 피해가 1.2% 줄어듭니다. 10초 동안 새로 베지 못하면 4초마다 1개씩 사라집니다.',
     modifiers: [],
   },
   doctrines: [
@@ -104,10 +104,10 @@ const commander: CommanderDef = {
       description: '나이테 대신: 도끼 두 자루를 던집니다. 누른 곳 양옆(130 사이)에 하나씩 꽂히고, 되부르면 두 길로 돌아옵니다. 도끼마다 피해는 70%입니다. 넓게 퍼진 적을 벨 때 고르세요.',
       modifiers: [] },
     { id: 'sg_docRoot', name: '뿌리내린 도끼 교리', unlockLevel: 10,
-      description: '나이테 대신: 꽂힌 도끼가 뿌리를 내립니다. 둘레가 174로 넓어지고 초당 피해가 48, 느려짐이 45%가 되며 40초 동안 꽂아 둘 수 있습니다. 그 대신 되부를 때 피해는 절반입니다. 길목을 지킬 때 고르세요.',
+      description: '나이테 대신: 꽂힌 도끼가 뿌리를 내립니다. 주변이 174로 넓어지고 초당 피해가 48, 느려짐이 45%가 되며 40초 동안 꽂아 둘 수 있습니다. 그 대신 되부를 때 피해는 절반입니다. 길목을 지킬 때 고르세요.',
       modifiers: [] },
     { id: 'sg_docFist', name: '통나무 팔 교리', unlockLevel: 15,
-      description: '나이테 대신: 맨손일 때 오히려 세집니다. 도끼를 꽂아 둔 동안 공격력 +10%, 공격 간격 -35%, 초당 최대 체력의 1.2%를 회복합니다. 도끼를 멀리 두고 주먹으로 싸울 때 고르세요.',
+      description: '나이테 대신: 맨손일 때 오히려 강해집니다. 도끼를 꽂아 둔 동안 공격력 +10%, 공격 간격 -35%, 초당 최대 체력의 1.2%를 회복합니다. 도끼를 멀리 두고 주먹으로 싸울 때 고르세요.',
       modifiers: [] },
   ],
   units: [
@@ -129,7 +129,7 @@ const commander: CommanderDef = {
     {
       id: 'sg_sling',
       name: '솔방울 투척수',
-      description: '꽁꽁 언 솔방울을 무릿매로 던집니다. 떨어진 곳 둘레(38)가 함께 맞습니다.',
+      description: '꽁꽁 언 솔방울을 무릿매로 던집니다. 떨어진 곳 주변(38)이 함께 맞습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 90, ether: 8 },
@@ -176,7 +176,7 @@ const commander: CommanderDef = {
     {
       id: 'sg_chop',
       name: '장작 패기',
-      description: '시구르가 바로 앞을 내려찍어 둘레(80)의 적에게 피해 160을 줍니다. 이미 얼어붙은 적은 장작처럼 쪼개져 1.6배를 받습니다. 도끼가 꽂혀 있으면 꽂힌 자리에서 얼음이 솟아 같은 피해를 주고 1.2초 동안 얼립니다.',
+      description: '시구르가 바로 앞을 내려찍어 주변(80)의 적에게 피해 160을 줍니다. 이미 얼어붙은 적은 장작처럼 쪼개져 1.6배의 피해를 받습니다. 도끼가 꽂혀 있으면 꽂힌 자리에서 얼음이 솟아 같은 피해를 주고 1.2초 동안 얼립니다.',
       cooldown: 12,
       etherCost: 20,
       unlockLevel: 1,
@@ -202,7 +202,7 @@ const commander: CommanderDef = {
     {
       id: 'sg_roar',
       name: '나무꾼의 호통',
-      description: '“저를 보세요!” 둘레(190)의 적이 3.5초 동안 시구르만 노립니다(보스는 절반). 시구르는 최대 체력의 12%를 바로 되찾고 5초 동안 받는 피해가 40% 줄어듭니다.',
+      description: '“저를 보세요!” 주변(190)의 적이 3.5초 동안 시구르만 노립니다(보스는 절반). 시구르는 최대 체력의 12%를 바로 회복하고 5초 동안 받는 피해가 40% 줄어듭니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 4,
@@ -217,7 +217,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'sg_deputyBark',
       name: '두꺼운 껍질',
-      description: '모든 아군의 최대 체력 +5%.',
+      description: '모든 아군의 최대 체력이 5% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.05 }],
     },
     skill: {

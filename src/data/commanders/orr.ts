@@ -18,7 +18,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'orr_shard', count: 5 }, { unitId: 'orr_snare', count: 1 }],
   ultimate: {
     name: '시간 정지',
-    description: '고른 곳 둘레(300)의 적이 8초 동안 완전히 멈춥니다(보스는 4초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 1.4배로 한꺼번에 들어가고, 쓰러뜨리고도 남은 피해는 곁(100)의 적들에게 튕겨 나갑니다. 그동안 원 안의 내 병력은 공격 속도 +30%.',
+    description: '고른 곳 주변(300)의 적이 8초 동안 완전히 멈춥니다(보스는 4초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 1.4배로 한꺼번에 들어가고, 쓰러뜨리고도 남은 피해는 곁(100)의 적들에게 튕겨 나갑니다. 그동안 원 안의 내 병력은 공격 속도가 30% 빨라집니다.',
     targeting: { type: 'point', previewRadius: 300 },
     effects: [],
     special: { kind: 'stasis', radius: 300, seconds: 8, bossSeconds: 4 },
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'rewind',
     name: '되감기 지대',
-    description: '충전이 차면 구역(반경 230) 하나의 시간을 5초 전으로 되감습니다. 그 안의 내 병력은 5초 전 자리로 돌아가고, 체력·보호막은 그때와 지금 중 높은 쪽이 됩니다. 그 5초 사이 쓰러진 병력은 4기까지 그때 체력으로 되살아납니다. 소환물은 되감지 않습니다.',
+    description: '충전이 차면 구역(반경 230) 하나의 시간을 5초 전으로 되감습니다. 그 안의 내 병력은 5초 전 자리로 돌아가고, 체력·보호막은 그때와 지금 중 높은 쪽이 됩니다. 그 5초 사이 쓰러진 병력은 4기까지 그때의 체력으로 되살아납니다. 소환물은 되감지 않습니다.',
     radius: 230,
     recharge: 45,
     seconds: 5,
@@ -45,7 +45,7 @@ const commander: CommanderDef = {
       description: '어긋난 시간 대신: 되감기 지대가 바로 되감지 않고, 그 자리에 10초 동안 시간 고리를 남깁니다(반경 230). 고리 안에서 쓰러질 내 병력은 쓰러지지 않고 5초 전 체력(최소 30%)으로 되돌아갑니다(병력마다 한 번, 고리마다 8기까지, 소환물 제외). 그 대신 이미 쓰러진 병력은 되살리지 못합니다.',
       modifiers: [] },
     { id: 'orr_docLattice', name: '앞당긴 시간 교리', unlockLevel: 10,
-      description: '어긋난 시간 대신: 되감기 지대가 시간을 앞당깁니다. 안의 내 병력은 공격 대기가 곧바로 풀리고 12초 동안 공격 속도 +50%, 이동 속도 +25%, 받는 피해 -25%. 그 대신 되감기·되살리기는 없고, 충전은 45초에서 24초로 빨라집니다.',
+      description: '어긋난 시간 대신: 되감기 지대가 시간을 앞당깁니다. 안의 내 병력은 공격 대기가 곧바로 풀리고 12초 동안 공격 속도가 50%, 이동 속도가 25% 빨라지고 받는 피해가 25% 줄어듭니다. 그 대신 되감기·되살리기는 없고, 충전은 45초에서 24초로 빨라집니다.',
       modifiers: [] },
     { id: 'orr_docRewind', name: '깨진 시간 교리', unlockLevel: 15,
       description: '어긋난 시간은 그대로: 쓰러진 오르 병력이 시간 파편으로 갈라져 20초 더 싸웁니다(포획기 2 · 차원 닻 3 · 시간 거상 5, 분열체는 2에서 3으로). 그 대신 되감기 지대가 쓰러진 병력을 되살리지 못합니다(살아 있는 병력만 되감습니다).',
@@ -71,7 +71,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_snare',
       name: '포획기',
-      description: '시계 고리처럼 선 문. 6초마다 적 하나를 다른 시간에 가둬 2.5초 동안 멈춰 세웁니다(움직이지도 쏘지도 못함). 피해는 약합니다.',
+      description: '시계 고리 모양의 문. 6초마다 적 1기를 다른 시간에 가둬 2.5초 동안 멈춰 세웁니다(움직이지도 쏘지도 못함). 피해는 약합니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 95, ether: 15 },
@@ -86,7 +86,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_anchor',
       name: '차원 닻',
-      description: '여러 순간을 한데 묶어 무거워진 닻. 내리찍은 자리 둘레(70)의 적이 1.6초 동안 45% 느려집니다. 단단해서 앞줄을 맡습니다.',
+      description: '여러 순간을 한데 묶어 무거워진 닻. 내리찍은 자리 주변(70)의 적이 1.6초 동안 45% 느려집니다. 단단해서 앞줄을 맡습니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 150, ether: 20 },
@@ -101,7 +101,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_colossus',
       name: '시간 거상',
-      description: '겹겹이 접힌 시간이 탑처럼 솟은 거상. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘립니다. 한 번에 하나만.',
+      description: '겹겹이 접힌 시간이 탑처럼 솟은 거상. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘립니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 55 },
@@ -143,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_haste',
       name: '시간 가속',
-      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도 +43%, 이동 속도 +20%. 8초 지속.',
+      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도가 43%, 이동 속도가 20% 빨라집니다. 8초 지속.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

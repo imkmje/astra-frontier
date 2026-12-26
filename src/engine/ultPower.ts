@@ -105,10 +105,10 @@ export function scaleUltSpecial(sp: UltSpecial, mul: number): UltSpecial {
 
 /** 화면 설명용: 이 궁극기의 세기 규칙 한 줄 */
 export function ultPowerNote(u: UltimateDef, level: number): string {
-  if (isDamageUlt(u)) return '큰 적일수록 체력 비례 피해가 더 들어갑니다. 보스는 70%, 비례 피해는 20초에 체력 5%까지(「보스 관통 탄두」 연구로 8%).';
+  if (isDamageUlt(u)) return '적의 최대 체력에 비례하는 피해가 더해져, 체력이 많은 적일수록 큰 피해를 받습니다. 보스는 피해를 70%만 받고, 체력 비례 피해는 20초 동안 최대 체력의 5%까지만 받습니다(「보스 관통 탄두」 연구 시 8%).';
   const m = ultLevelMul(level);
-  const ch = '뒤 장일수록 한 장마다 +10%(7장 ×1.5).';
+  const ch = '3장부터는 장마다 10%씩 더 강해집니다(7장에서 최대 1.5배).';
   return m > 1.0001
-    ? `레벨 ×${m.toFixed(2)}: 병력·방벽·회복 강화, 지속 ×${ultDurationMul(m).toFixed(2)}. ${ch}`
-    : `12레벨부터 레벨마다 +6%(20레벨 ×1.48). ${ch}`;
+    ? `지금 레벨에서는 병력·방벽·회복 효과가 ${m.toFixed(2)}배, 지속 시간이 ${ultDurationMul(m).toFixed(2)}배입니다. ${ch}`
+    : `12레벨부터 레벨마다 6%씩 강해집니다(20레벨에서 1.48배). ${ch}`;
 }

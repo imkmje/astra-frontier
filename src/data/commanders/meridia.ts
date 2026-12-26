@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'md_ward', count: 3 }, { unitId: 'md_archer', count: 2 }],
   ultimate: {
     name: '열두 번의 정오',
-    description: '누른 곳 둘레(360)에 커다란 해시계판이 펼쳐집니다. 열두 시 방향부터 시계 방향으로 0.6초마다 한 시각씩 볕이 내리쳐, 그 방향의 적에게 160 피해를 줍니다. 이웃한 시각이 겹쳐서 적마다 두 번쯤 맞습니다. 열두 번이 끝나면 판 전체가 260 피해로 터집니다. 판 안의 아군은 공격 속도가 25% 빨라집니다. 보스는 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(360)에 커다란 해시계판이 펼쳐집니다. 열두 시 방향부터 시계 방향으로 0.6초마다 한 시각씩 볕이 내리쳐, 그 방향의 적에게 160 피해를 줍니다. 이웃한 시각이 겹쳐서 적마다 두 번쯤 맞습니다. 열두 번이 끝나면 판 전체가 260 피해로 터집니다. 판 안의 아군은 공격 속도가 25% 빨라집니다. 보스는 피해를 절반만 받습니다.',
     targeting: { type: 'point', previewRadius: 360 },
     effects: [],
     special: { kind: 'twelveNoons', every: 0.6, reach: 360, damage: 160, last: 260, bossMul: 0.5 },
@@ -33,13 +33,13 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'sundial',
     name: '해시계',
-    description: '14초마다 볕이 하나 모이고, 둘까지 모아 둡니다. 버튼을 누른 뒤 내 병력 곁(420 안)을 누르면 해시계가 섭니다. 해시계에서는 볕 한 줄기가 12초에 한 바퀴씩 돌며, 볕에 든 적을 초당 60 피해로 태우고(보스는 60%), 볕에 든 아군의 공격 속도를 25% 높입니다. 해시계 안(반지름 230)을 누르면 볕이 그쪽에 5초 동안 멈추고 1.5배로 세집니다. 해시계 밖을 누르면 그 자리로 옮겨 세웁니다.',
+    description: '볕은 14초마다 1개씩 충전되며, 최대 2개까지 쌓입니다. 버튼을 누른 뒤 내 병력 곁(420 안)을 누르면 해시계를 세웁니다. 해시계에서는 볕 한 줄기가 12초에 한 바퀴씩 돌며, 볕에 든 적을 초당 60 피해로 태우고(보스는 60%), 볕에 든 아군의 공격 속도를 25% 높입니다. 해시계 안(반경 230)을 누르면 볕이 그쪽에 5초 동안 멈추고 1.5배로 강해집니다. 해시계 밖을 누르면 그 자리로 옮겨 세웁니다.',
     recharge: 14, maxCharges: 2, maxDistance: 420, reach: 230, half: 0.44, turn: 12, burn: 60, noon: 5,
   },
   passive: {
     id: 'md_hourBell',
     name: '정각의 종',
-    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 되찾고, 적은 80 피해를 입습니다.',
+    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 회복하고, 적은 80 피해를 입습니다.',
     modifiers: [],
   },
   doctrines: [
@@ -51,7 +51,7 @@ const commander: CommanderDef = {
       description: '정각의 종 대신: 볕의 반대쪽에 넓은 그늘이 생깁니다. 그늘에 든 아군은 받는 피해가 25% 줄고, 그늘에 든 적은 30% 느려집니다. 볕을 앞에 멈추면 뒤쪽 병력이 안전해집니다.',
       modifiers: [] },
     { id: 'md_docStill', name: '멈춘 해 교리', unlockLevel: 15,
-      description: '정각의 종 대신: 볕이 돌지 않고 마지막으로 비춘 쪽에 머뭅니다. 한곳을 오래 비출수록 초당 6%씩, 최대 60%까지 세집니다. 바늘을 다른 쪽으로 돌리면 처음부터 다시 달아오릅니다.',
+      description: '정각의 종 대신: 볕이 돌지 않고 마지막으로 비춘 쪽에 머뭅니다. 한곳을 오래 비출수록 초당 6%씩, 최대 60%까지 강해집니다. 바늘을 다른 쪽으로 돌리면 처음부터 다시 달아오릅니다.',
       modifiers: [] },
   ],
   units: [
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'md_archer',
       name: '볕살 사수',
-      description: '커다란 볼록 유리로 볕을 모아 쏘는 병사. 멀리서(235) 쏘고, 볕에 든 적에게는 30% 더 아픕니다.',
+      description: '커다란 볼록 유리로 볕을 모아 쏘는 병사. 멀리서(235) 쏘고, 볕에 든 적에게는 피해가 30% 늘어납니다.',
       side: 'player',
       tags: ['infantry'],
       cost: { alloy: 95, ether: 12 },
@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'md_needle',
       name: '떠도는 해바늘',
-      description: '눈금 고리를 두른 흰 돌기둥. 꼭대기의 해에서 볕덩이를 쏟아 내고, 둘레(95)를 늘 비추어 적을 초당 14 피해로 태웁니다. 이 둘레도 볕으로 칩니다. 동시에 넷까지 둘 수 있습니다.',
+      description: '눈금 고리를 두른 흰 돌기둥. 꼭대기의 해에서 볕덩이를 쏟아 내고, 주변(95)을 늘 비추어 적을 초당 14 피해로 태웁니다. 이 범위도 볕으로 칩니다. 동시에 4기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['heavy', 'armored'],
       cost: { alloy: 210, ether: 45 },
@@ -108,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'md_flare',
       name: '한낮',
-      description: '지정한 곳(반지름 120)의 적에게 120 피해를 줍니다. 그 순간 볕에 든 적은 1.6배로 다칩니다.',
+      description: '지정한 곳(반경 120)의 적에게 120 피해를 줍니다. 그 순간 볕에 든 적은 1.6배의 피해를 받습니다.',
       cooldown: 20,
       etherCost: 25,
       unlockLevel: 1,
@@ -120,7 +120,7 @@ const commander: CommanderDef = {
     {
       id: 'md_wind',
       name: '태엽 감기',
-      description: '7초 동안 볕이 세 배 빠르게 돕니다. 멈춰 있던 볕도 다시 돕니다. 멈춘 해 교리에서는 대신 볕이 곧바로 가장 세집니다. 해시계가 없으면 쓸 수 없습니다.',
+      description: '7초 동안 볕이 세 배 빠르게 돕니다. 멈춰 있던 볕도 다시 돕니다. 멈춘 해 교리에서는 대신 볕이 곧바로 가장 강해집니다. 해시계가 없으면 쓸 수 없습니다.',
       cooldown: 26,
       etherCost: 25,
       unlockLevel: 3,
@@ -132,7 +132,7 @@ const commander: CommanderDef = {
     {
       id: 'md_awning',
       name: '차양',
-      description: '지정한 곳(반지름 170)의 아군이 최대 체력의 12%를 되찾고, 6초 동안 받는 피해가 20% 줄어듭니다.',
+      description: '지정한 곳(반경 170)의 아군이 최대 체력의 12%를 회복하고, 6초 동안 받는 피해가 20% 줄어듭니다.',
       cooldown: 24,
       etherCost: 20,
       unlockLevel: 4,
@@ -152,7 +152,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'md_deputyFlare',
       name: '한낮',
-      description: '지정한 곳(반지름 110)의 적에게 130 피해를 줍니다. 그 순간 볕에 든 적은 1.6배로 다칩니다.',
+      description: '지정한 곳(반경 110)의 적에게 130 피해를 줍니다. 그 순간 볕에 든 적은 1.6배의 피해를 받습니다.',
       cooldown: 30,
       etherCost: 25,
       unlockLevel: 1,

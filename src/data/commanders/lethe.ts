@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'lt_lantern', count: 3 }, { unitId: 'lt_spinner', count: 2 }],
   ultimate: {
     name: '아무도 깨지 않는 밤',
-    description: '누른 곳 둘레(360)에 9초 동안 밤이 내립니다. 밤 안의 적은 곧바로 잠들고, 맞아도 깨지 않습니다. 잠든 적들은 1초마다 45 피해를 입고, 하나가 맞으면 다른 적도 그 피해의 45%를 함께 입습니다. 밤이 끝나는 순간 남은 적은 180 피해를 입고 깨어납니다. 보스는 잠드는 대신 느려지고, 밤이 주는 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(360)에 9초 동안 밤이 내립니다. 밤 안의 적은 곧바로 잠들고, 맞아도 깨지 않습니다. 잠든 적들은 1초마다 45 피해를 입고, 하나가 맞으면 다른 적도 그 피해의 45%를 함께 입습니다. 밤이 끝나는 순간 남은 적은 180 피해를 입고 깨어납니다. 보스는 잠드는 대신 느려지고, 밤이 주는 피해를 절반만 받습니다.',
     targeting: { type: 'point', previewRadius: 360 },
     effects: [],
     special: { kind: 'longNight', duration: 9, reach: 360, echo: 0.45, damage: 45, dawn: 180, bossMul: 0.5 },
@@ -33,13 +33,13 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'lullaby',
     name: '자장가',
-    description: '16초마다 자장가가 하나 모이고, 둘까지 모아 둡니다. 버튼을 누른 뒤 내 병력 곁(420 안)을 누르면 그 자리(반지름 160)에 5초 동안 자장가가 흐릅니다. 안에서 1초를 머문 적은 6초 동안 잠들어 움직이지도 쏘지도 못합니다. 잠든 적은 최대 체력의 30%만큼 직접 맞으면 깨어나고, 깬 뒤 4초 동안은 다시 잠들지 않습니다. 보스와 길을 따라 달리는 적은 잠드는 대신 절반으로 느려집니다.',
+    description: '자장가는 16초마다 1회씩 충전되며, 최대 2회까지 쌓입니다. 버튼을 누른 뒤 내 병력 곁(420 안)을 누르면 그 자리(반경 160)에 5초 동안 자장가가 흐릅니다. 그 안에 1초 동안 머문 적은 6초 동안 잠들어 움직이지도 쏘지도 못합니다. 잠든 적은 직접 받은 피해가 최대 체력의 30%에 이르면 깨어나고, 깬 뒤 4초 동안은 다시 잠들지 않습니다. 보스와 길을 따라 달리는 적은 잠드는 대신 절반으로 느려집니다.',
     recharge: 16, maxCharges: 2, maxDistance: 420, radius: 160, song: 5, sleep: 6,
   },
   passive: {
     id: 'lt_linkedDream',
     name: '이어진 꿈',
-    description: '잠든 적들은 같은 꿈을 꿉니다. 잠든 적 하나가 맞으면, 가까운 다른 잠든 적 여덟까지 그 피해의 35%를 함께 입습니다(보스는 절반). 이렇게 입은 피해로는 깨지 않습니다.',
+    description: '잠든 적들은 같은 꿈을 꿉니다. 잠든 적 하나가 맞으면, 가까이에 잠든 다른 적도 최대 8기까지 그 피해의 35%를 함께 받습니다(보스는 절반). 이렇게 입은 피해로는 깨지 않습니다.',
     modifiers: [],
   },
   doctrines: [
@@ -48,7 +48,7 @@ const commander: CommanderDef = {
       description: '이어진 꿈 대신: 잠든 적은 아무리 맞아도 깨지 않고, 잠든 동안 받는 피해가 25% 늘어납니다. 한 놈씩 마음 놓고 때릴 수 있습니다. 그 대신 피해가 다른 적에게 이어지지 않습니다.',
       modifiers: [] },
     { id: 'lt_docSpread', name: '옮는 잠 교리', unlockLevel: 10,
-      description: '이어진 꿈 대신: 잠든 적이 쓰러지면 둘레(210)의 깨어 있는 적 둘이 4초 동안 잠듭니다. 잠든 적을 빨리 쓰러뜨릴수록 잠이 끝없이 옮아갑니다. 그 대신 피해가 다른 적에게 이어지지 않습니다.',
+      description: '이어진 꿈 대신: 잠든 적이 쓰러지면 주변(210)의 깨어 있는 적 2기가 4초 동안 잠듭니다. 잠든 적을 빨리 쓰러뜨리면 잠이 계속 번집니다. 그 대신 피해가 다른 적에게 이어지지 않습니다.',
       modifiers: [] },
     { id: 'lt_docMare', name: '가위눌림 교리', unlockLevel: 15,
       description: '이어진 꿈 대신: 잠든 적은 깨어나는 순간 최대 체력의 14%(최대 320, 보스는 절반)를 잃고 2.5초 동안 겁에 질려 달아납니다. 일부러 깨워도 됩니다. 그 대신 피해가 다른 적에게 이어지지 않습니다.',
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'lt_spinner',
       name: '실 잣는 이',
-      description: '물레에서 달빛 같은 실을 뽑아 던지는 넋. 멀리서(230) 쏘고, 잠든 적에게는 30% 더 아픕니다.',
+      description: '물레에서 달빛 같은 실을 뽑아 던지는 넋. 멀리서(230) 쏘고, 잠든 적에게는 피해가 30% 늘어납니다.',
       side: 'player',
       tags: ['infantry'],
       cost: { alloy: 95, ether: 12 },
@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'lt_cradle',
       name: '요람지기',
-      description: '가슴에 초승달 요람을 품은 커다란 넋. 요람을 흔들어 달빛 덩이를 던지고, 6초마다 곁(170)의 깨어 있는 적 하나를 3초 동안 재웁니다. 동시에 넷까지 둘 수 있습니다.',
+      description: '가슴에 초승달 요람을 품은 커다란 넋. 요람을 흔들어 달빛 덩이를 던지고, 6초마다 곁(170)의 깨어 있는 적 1기를 3초 동안 재웁니다. 동시에 4기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['heavy', 'armored'],
       cost: { alloy: 210, ether: 45 },
@@ -108,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'lt_whisper',
       name: '속삭임',
-      description: '지정한 곳(반지름 120)의 적에게 90 피해를 주고 3초 동안 재웁니다. 보스는 잠드는 대신 느려집니다.',
+      description: '지정한 곳(반경 120)의 적에게 90 피해를 주고 3초 동안 재웁니다. 보스는 잠드는 대신 느려집니다.',
       cooldown: 20,
       etherCost: 25,
       unlockLevel: 1,
@@ -132,7 +132,7 @@ const commander: CommanderDef = {
     {
       id: 'lt_rest',
       name: '단잠',
-      description: '지정한 곳(반지름 170)의 아군이 최대 체력의 12%를 되찾습니다. 전장에 잠든 적이 있으면 하나마다 2%씩 더 되찾습니다(여덟까지).',
+      description: '지정한 곳(반경 170)의 아군이 최대 체력의 12%를 회복합니다. 전장에 잠든 적이 있으면 1기마다 2%씩 더 회복합니다(8기까지).',
       cooldown: 24,
       etherCost: 20,
       unlockLevel: 4,
@@ -146,13 +146,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'lt_deputyRest',
       name: '푹 쉰 병사들',
-      description: '레테가 밤마다 막사를 돌며 이불을 덮어 줍니다. 모든 병력이 초당 최대 체력의 0.2%를 되찾습니다.',
+      description: '레테가 밤마다 막사를 돌며 이불을 덮어 줍니다. 모든 병력이 초당 최대 체력의 0.2%를 회복합니다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }],
     },
     skill: {
       id: 'lt_deputyWhisper',
       name: '속삭임',
-      description: '지정한 곳(반지름 110)의 적에게 80 피해를 주고 2.5초 동안 재웁니다. 보스는 잠드는 대신 느려집니다.',
+      description: '지정한 곳(반경 110)의 적에게 80 피해를 주고 2.5초 동안 재웁니다. 보스는 잠드는 대신 느려집니다.',
       cooldown: 30,
       etherCost: 25,
       unlockLevel: 1,

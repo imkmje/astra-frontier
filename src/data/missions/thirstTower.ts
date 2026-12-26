@@ -10,7 +10,8 @@ const mission: MissionDef = {
   id: 'thirstTower',
   name: '목마른 탑',
   chapter: 9,
-  enemyBoost: { hp: 1, damage: 0.7 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.5, damage: 0.32 },
   briefing:
     '조사 기지 한가운데, 흡입관이 땅속으로 들어가는 곳에 굴착탑 「목마름」이 있다. 탑의 동력선을 감싼 방벽 셋을 차례로 부숴라. 방벽이 다 무너지면 땅속에 숨은 탑 본체가 솟아오른다. 탑은 움직이지 않지만 멀리까지 포를 쏘고, 맞힌 상대의 기운을 빨아들이는 흡입 드론을 뿜는다. 탑 본체를 무너뜨려라. 탑의 진동에 미친 결정 군체가 아무나 물어뜯으러 온다.',
   order: 32,

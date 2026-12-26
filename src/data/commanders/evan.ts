@@ -45,10 +45,10 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'ev_docSpray', name: '표적 감염 교리', unlockLevel: 6,
-      description: '잠식 탄 대신: 잠식이 2배 빨리(한 대에 2겹) 쌓이지만, 한 번에 한 적에게만 쌓입니다. 그 적이 가득 차거나 1.5초 넘게 맞지 않으면 다음에 맞힌 적으로 표적이 옮겨 갑니다. 잠식이 가득 찬 적이 쓰러지면 가까운 적 3기(180 안)에게 잠식이 5겹씩 옮겨 갑니다.',
+      description: '잠식 탄 대신: 잠식이 2배 빨리(한 번 맞힐 때 2겹) 쌓이지만, 한 번에 한 적에게만 쌓입니다. 그 적이 가득 차거나 1.5초 넘게 맞지 않으면 다음에 맞힌 적으로 표적이 옮겨 갑니다. 잠식이 가득 찬 적이 쓰러지면 가까운 적 3기(180 안)에게 잠식이 5겹씩 옮겨 갑니다.',
       modifiers: [{ stat: 'corrode', op: 'add', value: 2, filter: EV }] },
     { id: 'ev_docSpore', name: '포자 폭발 교리', unlockLevel: 10,
-      description: '잠식 탄 대신: 잠식이 10겹 차는 순간 그 적이 포자로 터집니다. 둘레(80)의 적이 8 + 최대 체력의 1% 피해를 받고(보스는 비례 피해 1/4), 잠식은 0으로 돌아갑니다. 가득 찬 적이 더 아프게 맞는 효과는 없습니다.',
+      description: '잠식 탄 대신: 잠식이 10겹 차는 순간 그 적이 포자로 터집니다. 주변(80)의 적이 8 + 최대 체력의 1% 피해를 받고(보스는 비례 피해 1/4), 잠식은 0으로 돌아갑니다. 가득 찬 적이 더 큰 피해를 받는 효과는 없습니다.',
       modifiers: [{ stat: 'corrode', op: 'add', value: 1, filter: EV }] },
     { id: 'ev_docShell', name: '숙주화 교리', unlockLevel: 15,
       description: '잠식 탄 대신: 잠식이 가득 찬 채 쓰러진 적(보스·시설 제외)은 1초 뒤 그 자리에서 내 편 감염 병사로 일어나 20초 동안 싸웁니다(체력 35%, 공격력 -45%, 동시에 6기까지, 병력 상한에 들지 않음).',
@@ -120,7 +120,7 @@ const commander: CommanderDef = {
     {
       id: 'ev_sporeGrenade',
       name: '포자 수류탄',
-      description: '지정한 곳(반지름 110)에 포자 수류탄을 던집니다. 터지며 70 피해를 주고, 6초 동안 포자가 남아 안의 적에게 계속 피해를 주며 30% 느리게 합니다.',
+      description: '지정한 곳(반경 110)에 포자 수류탄을 던집니다. 터지며 70 피해를 주고, 6초 동안 포자가 남아 안의 적에게 계속 피해를 주며 30% 느리게 합니다.',
       cooldown: 30,
       etherCost: 25,
       unlockLevel: 1,
@@ -167,7 +167,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ev_deputyGrenade',
       name: '포자 수류탄',
-      description: '지정한 곳(반지름 90)에 포자 수류탄을 던집니다. 터지며 50 피해를 주고, 5초 동안 안의 적에게 계속 피해를 주며 25% 느리게 합니다.',
+      description: '지정한 곳(반경 90)에 포자 수류탄을 던집니다. 터지며 50 피해를 주고, 5초 동안 안의 적에게 계속 피해를 주며 25% 느리게 합니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

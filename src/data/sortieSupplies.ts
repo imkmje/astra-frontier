@@ -139,7 +139,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
     text: '이번 전투 동안 아군 기지가 받는 피해가 25% 줄어듭니다.',
     mods: [{ stat: 'baseDamageTaken', op: 'mul', value: -0.25 }],
     tiers: {
-      2: t('자가 수리', 110, '30초마다 기지 내구 3% 회복', '30초마다 기지 내구가 최대치의 3%씩 고쳐집니다.',
+      2: t('자가 수리', 110, '30초마다 기지 내구 3% 회복', '30초마다 기지 내구가 최대치의 3%씩 회복됩니다.',
         { rules: [{ kind: 'pulse', every: 30, baseHeal: 0.03 }] }),
       3: t('비상 격벽', 170, '기지 위기 때 내구 30% 회복', '기지 내구가 처음 50% 아래로 떨어지는 순간 비상 격벽이 내려와 내구를 30% 되살립니다.',
         { rules: [{ kind: 'baseLow', below: 0.5, baseHeal: 0.3, say: '비상 격벽 작동! 기지 내구를 되살렸습니다.' }] }),
@@ -154,7 +154,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
         { rules: [{ kind: 'timed', from: 180, mods: [{ stat: 'alloyIncome', op: 'mul', value: 0.45 }, { stat: 'etherIncome', op: 'mul', value: 0.25 }], say: '심부 광맥이 뚫렸습니다! 수입이 크게 늘어납니다.' }] }),
     } },
   { id: 'ss_medic', name: '야전 의무대', short: '초당 체력 0.5% 회복', price: 70,
-    text: '이번 전투 동안 내 병력이 초당 최대 체력의 0.5%씩 체력을 되찾습니다.',
+    text: '이번 전투 동안 내 병력이 초당 최대 체력의 0.5%씩 체력을 회복합니다.',
     mods: [{ stat: 'regen', op: 'add', value: 0.005, filter: P }],
     tiers: {
       2: t('야전 천막', 120, '멈춰 있으면 초당 2% 회복', '제자리에 멈춰 진형을 지키는 병력은 초당 최대 체력의 2%씩 회복합니다. 버티는 싸움에 씁니다.',
@@ -253,7 +253,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
     tiers: {
       2: t('포탑 개량', 110, '방어 시설 공격력 +25%·사거리 +20%', '지은 방어 시설의 공격력이 25%, 사거리가 20% 늘어납니다.',
         { mods: [{ stat: 'attackDamage', op: 'mul', value: 0.25, filter: { side: 'player', tagsAny: ['structure'] } }, { stat: 'attackRange', op: 'mul', value: 0.2, filter: { side: 'player', tagsAny: ['structure'] } }] }),
-      3: t('비상 수리반', 160, '30초마다 방어 시설 체력 20% 회복', '30초마다 수리반이 돌며 지은 방어 시설의 체력을 최대치의 20%씩 고칩니다.',
+      3: t('비상 수리반', 160, '30초마다 방어 시설 체력 20% 회복', '30초마다 수리반이 돌며 지은 방어 시설의 체력을 최대치의 20%씩 회복시킵니다.',
         { rules: [{ kind: 'pulse', every: 30, heal: 0.2, who: 'defense' }] }),
     } },
   { id: 'ss_bounty', name: '현상금 계약', short: '처치 보상 +25%', price: 60,
@@ -266,7 +266,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
         { rules: [{ kind: 'killEvery', n: 25, alloy: 150, ether: 25, say: '현상금 지급: 자재 150, 에테르 25.' }] }),
     } },
   { id: 'ss_triage', name: '전장 수습반', short: '처치 시 곁의 병력 회복 2%', price: 70,
-    text: '이번 전투 동안 적이 쓰러지면 그 곁의 내 병력이 최대 체력의 2%를 되찾습니다.',
+    text: '이번 전투 동안 적이 쓰러지면 그 곁의 내 병력이 최대 체력의 2%를 회복합니다.',
     mods: [{ stat: 'killHeal', op: 'add', value: 0.02 }],
     tiers: {
       2: t('전우 구호', 110, '병력이 쓰러지면 곁의 병력 10% 회복', '내 병력이 쓰러지면 그 곁의 병력이 최대 체력의 10%를 되찾습니다. 버티는 싸움에 씁니다.',
@@ -308,7 +308,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
   { id: 'ss_pProto', name: '시제 기체 투입', short: '가장 비싼 병종 2기로 시작', price: 340, special: true, eliteUnits: 2,
     text: '지금 뽑을 수 있는 병종 가운데 가장 비싼 것 2기를 공짜로 데리고 시작합니다.' },
   { id: 'ss_pRevive', name: '부활 규약', short: '쓰러지면 한 번 부활 (30%)', price: 380, special: true,
-    text: '이번 전투 동안 내 병력이 저마다 처음 쓰러질 때 최대 체력의 30%로 한 번 다시 일어섭니다.',
+    text: '이번 전투 동안 내 병력이 각각 처음 쓰러질 때 최대 체력의 30%로 한 번 다시 일어섭니다.',
     mods: [{ stat: 'revive', op: 'add', value: 0.3, filter: P }] },
 ];
 

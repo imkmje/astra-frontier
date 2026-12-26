@@ -206,7 +206,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     return (
                       <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} aria-disabled={blocked || undefined} className={`dep-card${blocked ? ' is-main' : ''}`} style={{ ['--cmdr' as string]: d.themeColor }}
                         aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={blocked ? `${josa(d.name, '은/는')} 이미 주력 사령관으로 나갑니다` : `${d.skill.description}\n패시브: ${d.passive.description}`}
-                        onClick={() => blocked ? setMsg(toast(`${josa(d.name, '은/는')} 이미 주력 사령관으로 나갑니다. 같은 사람을 부관으로 함께 쓸 수는 없어요.`, 'bad')) : onPick('deputy', d.id)}>
+                        onClick={() => blocked ? setMsg(toast(`${josa(d.name, '은/는')} 이미 주력 사령관으로 나갑니다. 같은 사람을 부관으로 함께 쓸 수는 없습니다.`, 'bad')) : onPick('deputy', d.id)}>
                         {blocked && <span className="dep-main-tag">주력 출전 중</span>}
                         <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={paintedIcon(d.skill.id) ? 34 : 24} /></span>
                         <span className="dep-txt">

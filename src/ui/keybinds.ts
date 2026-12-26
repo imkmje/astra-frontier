@@ -125,6 +125,15 @@ export function keyName(code: string | null): string {
   return code;
 }
 
+const SHORT: Record<string, string> = {
+  Space: '스페이스', Backspace: '⌫', Enter: '⏎', NumpadEnter: 'N⏎', NumpadAdd: 'N+', NumpadSubtract: 'N-', NumpadMultiply: 'N*', NumpadDivide: 'N/', NumpadDecimal: 'N.',
+  PageUp: 'PgU', PageDown: 'PgD', Insert: 'Ins', Delete: 'Del', Home: 'Hm', End: 'End',
+};
+/** 5.121 버튼 구석에 넣을 짧은 키 이름. 길면 비용·이름 글자를 덮는다 */
+export function keyShort(code: string): string {
+  return SHORT[code] ?? (code.startsWith('Numpad') ? `N${code.slice(6)}` : keyName(code));
+}
+
 // 앱 전체에서 같은 지도를 쓰도록 한곳에 둔다
 let current: KeyMap | null = null;
 export function keys(): KeyMap { return (current ??= loadKeys()); }

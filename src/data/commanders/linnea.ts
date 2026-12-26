@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'lin_warden', count: 5 }, { unitId: 'lin_mender', count: 1 }],
   ultimate: {
     name: '얼음 성채',
-    description: '고른 곳에 얼음 성벽(반지름 240)이 25초 동안 솟습니다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 9000) 지나갈 수 있습니다. 솟을 때 안의 아군은 체력 450을 회복하고 25초 동안 받는 피해 -30%. 얼음 수호상 2기가 함께 솟아 25초 동안 싸웁니다.',
+    description: '고른 곳에 얼음 성벽(반경 240)이 25초 동안 솟습니다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 9000) 지나갈 수 있습니다. 솟을 때 안의 아군은 체력 450을 회복하고 25초 동안 받는 피해가 30% 줄어듭니다. 얼음 수호상 2기가 함께 솟아 25초 동안 싸웁니다.',
     targeting: { type: 'point', previewRadius: 240 },
     effects: [
       { kind: 'barrier', radius: 240, hp: 9000, duration: 25 },
@@ -45,16 +45,16 @@ const commander: CommanderDef = {
   passive: {
     id: 'lin_breath',
     name: '서리 숨결',
-    description: '모든 아군 병력이 초당 최대 체력의 0.6%를 되찾습니다. 린네아의 병력은 받는 피해가 10% 줄어듭니다.',
+    description: '모든 아군 병력이 초당 최대 체력의 0.6%를 회복합니다. 린네아의 병력은 받는 피해가 10% 줄어듭니다.',
     modifiers: [{ stat: 'regen', op: 'add', value: 0.006 }, { stat: 'damageTaken', op: 'mul', value: -0.1, filter: LIN }],
   },
   doctrines: [
     // 셋 다 수정자가 없다: 서리 숨결이 꺼지고 엔진이 얼음 성소 규칙을 바꾼다 (src/engine/linneaDoc.ts)
     { id: 'lin_docBulwark', name: '얼음 요새 교리', unlockLevel: 6,
-      description: '서리 숨결 대신: 얼음 성소가 닫히지 않습니다. 한 번 세우면 그 자리에 계속 서 있고, 충전이 다시 차면 다른 곳으로 옮겨 세울 수 있습니다(옮길 때 옛 자리에 남은 적은 2초 동안 얼어붙음). 그 대신 성소가 약해집니다: 받는 피해 -35% → -30%, 회복 초당 3% → 2%, 적은 20% → 15% 느려짐. 지킬 곳에 요새를 세우세요.',
+      description: '서리 숨결 대신: 얼음 성소가 닫히지 않습니다. 한 번 세우면 그 자리에 계속 남아 있고, 충전이 다시 차면 다른 곳으로 옮겨 세울 수 있습니다(옮길 때 옛 자리에 남은 적은 2초 동안 얼어붙음). 그 대신 성소가 약해집니다: 받는 피해 -35% → -30%, 회복 초당 3% → 2%, 적은 20% → 15% 느려짐. 지킬 곳에 요새를 세우세요.',
       modifiers: [] },
     { id: 'lin_docSpring', name: '행진 성소 교리', unlockLevel: 10,
-      description: '서리 숨결 대신: 얼음 성소가 10초 → 14초 동안 서고, 곁의 내 병력 무리(싸우는 병력 쪽으로 더) 한가운데를 따라 천천히 걸어갑니다(초당 60). 성소 안의 내 병력은 공격 속도도 +18%이고, 성소가 서 있는 동안에도 충전이 찹니다. 밀고 나가도 성소가 함께 갑니다. 그 대신 성소가 닫힐 때 안에 남은 적이 얼어붙지 않습니다.',
+      description: '서리 숨결 대신: 얼음 성소가 10초 → 14초 동안 유지되고, 곁의 내 병력 무리(싸우는 병력 쪽으로 더) 한가운데를 따라 천천히 걸어갑니다(초당 60). 성소 안의 내 병력은 공격 속도도 +18%이고, 성소가 남아 있는 동안에도 충전이 찹니다. 밀고 나가도 성소가 함께 갑니다. 그 대신 성소가 닫힐 때 안에 남은 적이 얼어붙지 않습니다.',
       modifiers: [] },
     { id: 'lin_docAurora', name: '서리 갑옷 교리', unlockLevel: 15,
       description: '서리 숨결 대신: 초당 회복이 없습니다. 그 대신 체력이 가득 찬 내 병력에게 넘친 회복(성소·치유 드론·해빙의 숨결·얼음 성채)이 2배 얼음 갑옷으로 쌓입니다(최대 체력의 40%까지). 얼음 갑옷은 보호막보다 먼저 피해를 막습니다. 싸우기 전에 갑옷을 채워 두세요.',
@@ -79,7 +79,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_mender',
       name: '치유 드론',
-      description: '서리 안개를 뿌려 둘레의 아군을 천천히 치료하는 드론. 공격은 약합니다.',
+      description: '서리 안개를 뿌려 주변의 아군을 천천히 치료하는 드론. 공격은 약합니다.',
       side: 'player',
       tags: ['drone', 'light'],
       cost: { alloy: 85, ether: 10 },
@@ -110,7 +110,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_spire',
       name: '성소 수호상',
-      description: '천천히 걷는 거대한 얼음 수호상. 둘레 아군이 받는 피해를 줄이고, 멀리 얼음 포탄을 쏩니다. 한 번에 하나만.',
+      description: '천천히 걷는 거대한 얼음 수호상. 주변 아군이 받는 피해를 줄이고, 멀리 얼음 포탄을 쏩니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 290, ether: 60 },
@@ -129,7 +129,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_iceWard',
       name: '얼음 보호막',
-      description: '지정 구역(170) 안의 내 병력이 6초 동안 받는 피해 -40%.',
+      description: '지정 구역(170) 안의 내 병력이 6초 동안 받는 피해가 40% 줄어듭니다.',
       cooldown: 32,
       etherCost: 25,
       unlockLevel: 1,
@@ -153,7 +153,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_glacier',
       name: '빙하 감옥',
-      description: '지정한 곳에 빙하가 솟아 둘레(120)에 피해 50, 그 자리 적은 5초 동안 90% 느려집니다.',
+      description: '지정한 곳에 빙하가 솟아 주변(120)에 피해 50, 그 자리 적은 5초 동안 90% 느려집니다.',
       cooldown: 60,
       etherCost: 40,
       unlockLevel: 4,
@@ -170,13 +170,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'lin_deputyBreath',
       name: '옅은 서리 숨결',
-      description: '모든 아군 병력이 초당 최대 체력의 0.4%를 되찾습니다.',
+      description: '모든 아군 병력이 초당 최대 체력의 0.4%를 회복합니다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }],
     },
     skill: {
       id: 'lin_deputyWard',
       name: '얼음 보호막',
-      description: '지정 구역(150) 안의 내 병력이 5초 동안 받는 피해 -35%.',
+      description: '지정 구역(150) 안의 내 병력이 5초 동안 받는 피해가 35% 줄어듭니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

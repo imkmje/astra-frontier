@@ -28,14 +28,14 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: '넋의 거인 카론',
-      description: '뼈판과 재로 된 넋의 거인. 느리지만 단단하고, 멀리서 넋 덩이를 던져 맞은 자리 둘레까지 태웁니다. 곁에서 내 병력이 쓰러질 때마다 넋을 거두어 몸이 커지고 세집니다(최대 20). 쓰러지면 넋 절반을 잃고, 잠시 뒤 기지에서 다시 일어납니다.',
+      description: '뼈판과 재로 된 넋의 거인. 느리지만 단단하고, 멀리서 넋 덩이를 던져 맞은 자리 주변까지 태웁니다. 곁에서 내 병력이 쓰러질 때마다 넋을 거두어 몸이 커지고 강해집니다(최대 20). 쓰러지면 넋 절반을 잃고, 잠시 뒤 기지에서 다시 일어납니다.',
       side: 'player',
       tags: ['mech', 'heavy'],
       cost: { alloy: 0, ether: 0 },
       buildTime: 0,
       unlockLevel: 1,
       deployMode: 'factory',
-      // 4.68 지팡이를 든 강령술사 모습에 맞게: 가까이 쓸어 치기 → 멀리서 넋 덩이를 던져 맞은 자리 둘레까지 태운다
+      // 4.68 지팡이를 든 강령술사 모습에 맞게: 가까이 쓸어 치기 → 멀리서 넋 덩이를 던져 맞은 자리 주변까지 태운다
       stats: { maxHp: 1900, armor: 4, moveSpeed: 58, attackDamage: 32, attackCooldown: 1.2, attackRange: 190, sightRange: 340 },
       projectile: { style: 'tracer', speed: 520, color: ASH, trailLength: 26, splashRadius: 52 },
       visual: { hull: 'hexagon', size: 15, locomotion: 'hover' },
@@ -66,7 +66,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '망자의 행진',
-    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 16기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸웁니다. 끝날 때 저마다 최대 체력의 30%만큼 잔향 파동을 터뜨리고, 그 넋은 카론이 거둡니다. 카론이 살아 있어야 쓸 수 있습니다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 내 편을 데려옵니다)',
+    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 16기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸웁니다. 끝날 때 각각 최대 체력의 30%에 해당하는 잔향 파동을 터뜨리고, 그 넋은 카론이 거둡니다. 카론이 살아 있어야 쓸 수 있습니다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 아군을 데려옵니다)',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -76,7 +76,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'soulHarvest',
     name: '영혼 수확',
-    description: '충전이 차면(22초) 카론 곁(420 안)의 한 곳을 누릅니다. 그 둘레(반지름 130)의 내 병력 가운데 체력이 적은 것부터 4기를 바칩니다: 바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력의 35%만큼 회복하며, 하나마다 넋 탄환(피해 110)이 가장 가까운 적에게 날아갑니다. 따로, 카론 곁(480 안)에서 내 잔향 파동이 터질 때마다 넋 하나를 거두어 커집니다(넋 하나에 체력 +3%·공격력 +2.5%, 최대 20).',
+    description: '충전이 차면(22초) 카론 곁(420 안)의 한 곳을 누릅니다. 그 주변(반경 130)의 내 병력 가운데 체력이 적은 것부터 4기를 바칩니다: 바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력의 35%만큼 회복하며, 바친 병력마다 넋 탄환(피해 110)이 가장 가까운 적에게 날아갑니다. 따로, 카론 곁(480 안)에서 내 잔향 파동이 터질 때마다 넋 하나를 거두어 커집니다(넋 하나에 체력 +3%·공격력 +2.5%, 최대 20).',
     heroId: HERO,
     recharge: 22,
     radius: 130,
@@ -94,7 +94,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'cha_weight',
     name: '망자의 무게',
-    description: '카론 병력의 잔향 파동 +10%(최대 체력 비율), 카론 공격력 +8%.',
+    description: '카론 병력의 잔향 파동 +10%(최대 체력 비율), 카론의 공격력이 8% 늘어납니다.',
     modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }],
   },
   doctrines: [
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
       description: '망자의 무게 대신: 곁에서 잔향 파동이 터져도 카론이 넋을 거두어 커지지 않습니다. 그 대신 그 자리에서 수행 망령 하나가 일어나 8초 동안 함께 싸웁니다(한 번에 6기까지). 카론은 늘 처음 크기 그대로입니다.',
       modifiers: [] },
     { id: 'cha_docBone', name: '넋 쏟기 교리', unlockLevel: 10,
-      description: '망자의 무게 대신: 영혼 수확이 내 병력을 바치지 않습니다. 그 대신 거둔 넋을 모두 쏟아, 누른 곳 둘레(240)의 적에게 넋 하나마다 넋 탄환(피해 70)을 날리고 카론은 넋 하나마다 최대 체력 2%를 되찾습니다. 넋이 3개 이상 있어야 하고, 쏟은 만큼 카론은 작아집니다. 충전 22초 → 18초. 잔향 파동 +10%는 그대로.',
+      description: '망자의 무게 대신: 영혼 수확이 내 병력을 바치지 않습니다. 그 대신 거둔 넋을 모두 쏟아, 누른 곳 주변(240)의 적에게 넋 하나마다 넋 탄환(피해 70)을 날리고 카론은 넋 하나마다 최대 체력 2%를 회복합니다. 넋이 3개 이상 있어야 하고, 쏟은 만큼 카론은 작아집니다. 충전 22초 → 18초. 잔향 파동 +10%는 그대로.',
       modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }] },
     { id: 'cha_docToll', name: '꺼지지 않는 넋 교리', unlockLevel: 15,
       description: '망자의 무게 대신: 카론 곁(320)의 내 병력은 넋 하나마다 받는 피해가 0.75% 줄어듭니다(최대 15%). 카론이 쓰러질 피해를 받을 때 넋이 4개 이상이면 쓰러지지 않고 넋을 모두 태워, 넋 하나마다 최대 체력 5%로 다시 일어서고 곁(200)의 적에게 넋 하나마다 14 피해(15초에 한 번). 그 대신 정말 쓰러지면 넋을 모두 잃습니다. 잔향 파동 +10%는 그대로.',
@@ -160,7 +160,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_toll',
       name: '조종 울림',
-      description: '카론이 가슴 속 넋들을 울립니다. 고른 곳(반지름 150)에 0.5초 뒤 피해 130.',
+      description: '카론이 가슴 속 넋들을 울립니다. 고른 곳(반경 150)에 0.5초 뒤 피해 130.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -172,7 +172,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_chains',
       name: '넋 사슬',
-      description: '고른 곳(반지름 120)의 적을 넋 사슬로 1.6초 묶고(보스는 짧게) 피해 60.',
+      description: '고른 곳(반경 120)의 적을 넋 사슬로 1.6초 묶고(보스는 더 짧게) 피해 60.',
       cooldown: 24,
       etherCost: 30,
       unlockLevel: 3,
@@ -198,7 +198,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'cha_deputyWeight',
       name: '거두는 손',
-      description: '모든 아군 보병의 최대 체력 +8%.',
+      description: '모든 아군 보병의 최대 체력이 8% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['infantry'] } }],
     },
     skill: {
