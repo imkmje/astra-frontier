@@ -2047,7 +2047,7 @@ export interface ArenaLog {
   /** 걸린 시간(초) · 처치 · 쓰러짐 · 도움 · 레벨 */
   t: number; k: number; d: number; s: number; l: number;
   /** 난이도 (0.2.0 부터. 없으면 보통) */
-  g?: 'easy' | 'normal' | 'hard';
+  g?: 'easy' | 'normal' | 'firm' | 'hard';
   /** 판 안에서 해낸 일 (0.25.0 부터: src/arena/mastery.ts 의 Feat) */
   x?: string[];
   /** 특별 규칙 (0.27.0 부터: src/arena/modes.ts. 없으면 정규전) */

@@ -31,7 +31,7 @@ import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
 import { DARK, STILL } from './ground';
-import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, isLevel, type ArenaState, type HeroSt, type Level } from './rules';
 import { BEYOND, LAYER, MARCH, REFUGE, SIEGE, sieged } from './phase';
 import { coachOn, homeWise } from './coach';
 import { GRADE_NOTE, GradeMarks, BuySetting, CoachSetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
@@ -179,7 +179,7 @@ const goalOf = (map: MapId, rule: RuleKey): string => (RULES[rule].kills ? `적 
 const goalMet = (a: ArenaState): number => { const n = RULES[a.rule].kills; return n && a.winner && killsOf(a, a.winner) >= n ? n : 0; };
 const WAY_KEY = 'astra-arena.way';
 const savedWay = (): Way => { try { const v = localStorage.getItem(WAY_KEY); return v === 'gate' || v === 'today' ? v : 'one'; } catch { return 'one'; } };
-const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return v === 'easy' || v === 'hard' ? v : 'normal'; } catch { return 'normal'; } };
+const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return isLevel(v) ? v : 'normal'; } catch { return 'normal'; } };
 
 /** 지금 하는 판. run: 적어 두었다가 되살린 판 */
 interface Game { hero: HeroKey; level: Level; map: MapId; rule: RuleKey; practice: boolean; /** 무작위로 뽑은 전장. 다시 하면 새로 뽑는다 */ any?: boolean; run?: { a: ArenaState; id: string }; /** 관문 돌파의 관문 */ gate?: GateRun }

@@ -35,7 +35,7 @@ export function Setup({ way, setWay, map, setMap, rule, setRule, level, setLevel
         <h3 id="su-rule">규칙</h3>
         <div className="ar-opts two" role="radiogroup" aria-labelledby="su-rule">{RULE_KEYS.map((r) => <button key={r} role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}><b>{RULES[r].name}</b><small>{RULES[r].note}</small></button>)}</div></>}
         <h3 id="su-level">난이도</h3>
-        <div className="ar-opts three" role="radiogroup" aria-labelledby="su-level">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} onClick={say(() => setLevel(l))}><b>{LEVELS[l].name}</b><small>{LEVELS[l].note}</small></button>)}</div>
+        <div className="ar-opts four" role="radiogroup" aria-labelledby="su-level">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} onClick={say(() => setLevel(l))}><b>{LEVELS[l].name}</b><small>{LEVELS[l].note}</small></button>)}</div>
         {way === 'one' && rule !== 'std' && <p className="ar-setup-note">특별 규칙 판은 숙련 점수를 7할만 주고, 도전 과제는 「규칙이 바뀌어도」만 셉니다.</p>}
       </div>
       <div className="ar-row"><button className="ar-btn main" onClick={onClose}>정하기</button></div>

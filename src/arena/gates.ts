@@ -14,7 +14,7 @@ import { GATES, GATE_COUNT, kitOf, type GateKind, type GatePlan, type GateStart,
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { itemById } from './items';
 import { MAPS, MAP_IDS, type MapId } from './map';
-import type { ArenaState, Level } from './rules';
+import { isLevel, type ArenaState, type Level } from './rules';
 import { whyOf, type Why } from './gatewhy';
 
 export interface GateRun {
@@ -115,7 +115,7 @@ export function readRun(text: string | null): GateRun | null {
   try {
     const r = JSON.parse(text ?? 'null') as GateRun | null; if (!r || typeof r.id !== 'string' || !['ready', 'play', 'pick', 'over', 'clear'].includes(r.stage)) return null;
     const hero = (k: unknown) => typeof k === 'string' && k in HEROES, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
-    if (!hero(r.hero) || !list(r.mates) || r.mates.length !== 2 || !r.mates.every(hero) || !['easy', 'normal', 'hard'].includes(r.level) || !num(r.n) || r.n < 1 || r.n > GATE_COUNT || !num(r.falls) || !num(r.seed)) return null;
+    if (!hero(r.hero) || !list(r.mates) || r.mates.length !== 2 || !r.mates.every(hero) || !isLevel(r.level) || !num(r.n) || r.n < 1 || r.n > GATE_COUNT || !num(r.falls) || !num(r.seed)) return null;
     if (!list(r.plans) || r.plans.length !== GATE_COUNT || !r.plans.every((p) => p.kind in GATES && MAP_IDS.includes(p.map) && p.foes.length === 3 && p.foes.every(hero) && num(p.seed) && num(p.pick))) return null;
     if (!list(r.log) || !list(r.kit) || !r.sum || ![r.sum.t, r.sum.k, r.sum.d, r.sum.s, r.sum.l].every(num)) return null;
     const out = { ...r, boons: (r.boons ?? []).filter((b) => b in BOONS), offer: (r.offer ?? []).filter((b) => b in BOONS), kit: r.kit.map((k) => ({ items: k.items.filter((x) => itemById.has(x)), gold: num(k.gold) ? k.gold : 0, ...(list(k.ups) ? { ups: validPicks(k.ups) } : {}) })) };

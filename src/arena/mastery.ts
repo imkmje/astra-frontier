@@ -10,7 +10,7 @@ import { RULES } from './modes';
 
 /* ───────────── 숙련도 ───────────── */
 
-const GRADE = { easy: 0.7, normal: 1, hard: 1.3 };
+const GRADE = { easy: 0.7, normal: 1, firm: 1.15, hard: 1.3 };
 /** 관문 돌파의 숙련 점수: 1분에 5점쯤(30분까지), 깬 관문마다 8점, 다 깨면 30점. 같은 시간을 정규전에 쓴 만큼과 비슷하다 */
 const gatePoints = (l: ArenaLog): number => Math.min(30, l.t / 60) * 5 + (l.q?.n ?? 0) * 8 + (l.w ? 30 : 0);
 /** 한 판에 얻는 숙련 점수. 특별 규칙 판은 짧거나 쉬워서 7할만 준다 */

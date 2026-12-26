@@ -12,7 +12,7 @@ export const ARENA_REVIEWS = 20, ARENA_REVIEW_MAX = 900;
 export function sanitizeArenaLog(v: unknown): ArenaLog[] {
   if (!Array.isArray(v)) return [];
   const ok = (l: any): l is ArenaLog => !!l && typeof l === 'object' && ['at', 'm', 'c'].every((k) => typeof l[k] === 'string' && l[k])
-    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0) && (l.g === undefined || ['easy', 'normal', 'hard'].includes(l.g)) && (l.r === undefined || (typeof l.r === 'string' && l.r.length <= 16)) && (l.x === undefined || (Array.isArray(l.x) && l.x.length <= 12 && l.x.every((k: unknown) => typeof k === 'string' && k.length <= 16)))
+    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0) && (l.g === undefined || ['easy', 'normal', 'firm', 'hard'].includes(l.g)) && (l.r === undefined || (typeof l.r === 'string' && l.r.length <= 16)) && (l.x === undefined || (Array.isArray(l.x) && l.x.length <= 12 && l.x.every((k: unknown) => typeof k === 'string' && k.length <= 16)))
     && (l.q === undefined || (!!l.q && typeof l.q === 'object' && Number.isInteger(l.q.n) && l.q.n >= 0 && l.q.n <= 9 && (l.q.day === undefined || (typeof l.q.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(l.q.day))) && (l.q.b === undefined || (Array.isArray(l.q.b) && l.q.b.length <= 9 && l.q.b.every((k: unknown) => typeof k === 'string' && k.length <= 16)))));
   // 돌아보기가 깨졌으면 그것만 버리고 전적은 살린다
   return mergeArenaLogs(v.filter(ok).map((l) => (l.v === undefined || (typeof l.v === 'string' && l.v.length <= ARENA_REVIEW_MAX) ? l : bare(l))));
