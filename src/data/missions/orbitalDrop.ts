@@ -33,7 +33,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 420, y: 900 }, radius: 110, label: '잠깬터 마을 방벽', hp: 7200, turret: { damage: 40, cooldown: 0.8, range: 270 } },
-      { id: 'beacon', kind: 'relay', pos: { x: 2150, y: 900 }, radius: 90, label: '강하 유도 비컨', captureTime: 14,
+      { id: 'beacon', kind: 'relay', post: 'signal', pos: { x: 2150, y: 900 }, radius: 90, label: '강하 유도 비컨', captureTime: 14,
         garrison: [{ unitId: 'un_shield', count: 3 }, { unitId: 'un_rifle', count: 8 }, { unitId: 'un_walker', count: 1 }, { unitId: 'un_spotter', count: 1 }] },
       { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1750, y: 260 }, radius: 75, label: '연합 궤도 레이더', captureTime: 12 },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 700, y: 400 }, radius: 60, label: '마을 뒤 광맥', captureTime: 6, alloyPerSecond: 2 },

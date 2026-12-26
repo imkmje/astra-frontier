@@ -41,10 +41,10 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 250, y: 800 }, radius: 100, label: '광장 진지', hp: 13000, turret: { damage: 74, cooldown: 0.8, range: 300 } },
       { id: 'cvStart', kind: 'waypoint', pos: { x: 440, y: 820 }, radius: 40, label: '등불 수레' },
-      { id: 'cross1', kind: 'relay', pos: { x: 1000, y: 850 }, radius: 70, label: '첫 네거리', captureTime: 8,
+      { id: 'cross1', kind: 'relay', post: 'gate', pos: { x: 1000, y: 850 }, radius: 70, label: '첫 네거리', captureTime: 8,
         garrison: [{ unitId: 'en_hollowGuard', count: 3 }, { unitId: 'en_hollowArcher', count: 3 }] },
       { id: 'cvW1', kind: 'waypoint', pos: { x: 1560, y: 930 }, radius: 40 },
-      { id: 'cross2', kind: 'relay', pos: { x: 1900, y: 940 }, radius: 70, label: '성문 앞 네거리', captureTime: 10,
+      { id: 'cross2', kind: 'relay', post: 'gate', pos: { x: 1900, y: 940 }, radius: 70, label: '성문 앞 네거리', captureTime: 10,
         garrison: [{ unitId: 'en_hollowGuard', count: 4 }, { unitId: 'en_hollowArcher', count: 4 }, { unitId: 'en_hollowRider', count: 1 }] },
       { id: 'cvW2', kind: 'waypoint', pos: { x: 2320, y: 930 }, radius: 40 },
       { id: 'altar', kind: 'waypoint', prop: 'deadSun', pos: { x: 2830, y: 800 }, radius: 130, label: '해의 제단' },

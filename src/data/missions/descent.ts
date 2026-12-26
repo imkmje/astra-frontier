@@ -45,13 +45,13 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '굴 어귀 진지', hp: 7800, turret: { damage: 52, cooldown: 0.8, range: 280 } },
-      { id: 'g1', kind: 'relay', pos: { x: 780, y: 600 }, radius: 85, label: '첫째 굴 문', captureTime: 12,
+      { id: 'g1', kind: 'relay', post: 'tunnel', pos: { x: 780, y: 600 }, radius: 85, label: '첫째 굴 문', captureTime: 12,
         garrison: [{ unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_worm', count: 6 }] },
-      { id: 'g2', kind: 'relay', pos: { x: 1680, y: 1250 }, radius: 85, label: '둘째 굴 문', captureTime: 14,
+      { id: 'g2', kind: 'relay', post: 'tunnel', pos: { x: 1680, y: 1250 }, radius: 85, label: '둘째 굴 문', captureTime: 14,
         garrison: [{ unitId: 'cd_digger', count: 1 }, { unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_spitter', count: 3 }] },
-      { id: 'g3', kind: 'relay', pos: { x: 2400, y: 420 }, radius: 85, label: '셋째 굴 문', captureTime: 14,
+      { id: 'g3', kind: 'relay', post: 'tunnel', pos: { x: 2400, y: 420 }, radius: 85, label: '셋째 굴 문', captureTime: 14,
         garrison: [{ unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_thrower', count: 3 }] },
-      { id: 'g4', kind: 'relay', pos: { x: 2950, y: 1150 }, radius: 95, label: '오드라의 굴 문', captureTime: 20,
+      { id: 'g4', kind: 'relay', post: 'tunnel', pos: { x: 2950, y: 1150 }, radius: 95, label: '오드라의 굴 문', captureTime: 20,
         garrison: [{ unitId: 'cd_bog', count: 1 }, { unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4 }, { unitId: 'cd_inker', count: 3 }] },
       // 뿌리 마디: 구역마다 하나, 벽 끝을 돌아가는 길목에도
       { id: 'root1', kind: 'waypoint', pos: { x: 1480, y: 850 }, radius: 20, garrison: [{ unitId: 'cd_rootNode', count: 1 }] },

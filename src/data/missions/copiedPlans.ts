@@ -31,9 +31,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 전진 기지', hp: 6400, turret: { damage: 38, cooldown: 0.8, range: 260 } },
-      { id: 'term1', kind: 'relay', pos: { x: 1650, y: 420 }, radius: 85, label: '북쪽 기록 단말', captureTime: 16,
+      { id: 'term1', kind: 'relay', post: 'terminal', pos: { x: 1650, y: 420 }, radius: 85, label: '북쪽 기록 단말', captureTime: 16,
         garrison: [{ unitId: 'un_rifle', count: 8 }, { unitId: 'un_shield', count: 3 }, { unitId: 'un_walker', count: 1 }] },
-      { id: 'term2', kind: 'relay', pos: { x: 1650, y: 1380 }, radius: 85, label: '남쪽 기록 단말', captureTime: 16,
+      { id: 'term2', kind: 'relay', post: 'terminal', pos: { x: 1650, y: 1380 }, radius: 85, label: '남쪽 기록 단말', captureTime: 16,
         garrison: [{ unitId: 'un_rifle', count: 6 }, { unitId: 'un_shield', count: 2 }, { unitId: 'un_walker', count: 1 }, { unitId: 'un_howitzer', count: 2 }] },
       { id: 'archive', kind: 'waypoint', pos: { x: 1900, y: 900 }, radius: 60, label: '외곽 기록실' },
       { id: 'lz', kind: 'waypoint', pos: { x: 2650, y: 1520 }, radius: 40, label: '철수 지점' },

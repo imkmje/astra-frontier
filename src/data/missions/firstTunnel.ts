@@ -40,9 +40,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '잠깬터 북쪽 진지', hp: 7200, turret: { damage: 44, cooldown: 0.8, range: 270 } },
-      { id: 'mouthA', kind: 'relay', pos: { x: 1200, y: 420 }, radius: 85, label: '윗굴 입구', captureTime: 14,
+      { id: 'mouthA', kind: 'relay', post: 'tunnel', pos: { x: 1200, y: 420 }, radius: 85, label: '윗굴 입구', captureTime: 14,
         garrison: [{ unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_worm', count: 6 }, { unitId: 'cd_spitter', count: 2 }] },
-      { id: 'mouthB', kind: 'relay', pos: { x: 1200, y: 1050 }, radius: 85, label: '아랫굴 입구', captureTime: 14,
+      { id: 'mouthB', kind: 'relay', post: 'tunnel', pos: { x: 1200, y: 1050 }, radius: 85, label: '아랫굴 입구', captureTime: 14,
         garrison: [{ unitId: 'cd_digger', count: 1 }, { unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_thrower', count: 3 }] },
       // 뿌리 마디 셋 (마디는 웨이브 n1~n3 이 이 자리에 세운다)
       { id: 'node1', kind: 'waypoint', pos: { x: 2350, y: 330 }, radius: 70, label: '뿌리 마디',

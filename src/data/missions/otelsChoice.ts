@@ -32,7 +32,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 계곡 기지', hp: 6600, turret: { damage: 38, cooldown: 0.8, range: 260 } },
-      { id: 'cordon', kind: 'relay', pos: { x: 1500, y: 900 }, radius: 95, label: '총독파 포위선', captureTime: 16,
+      { id: 'cordon', kind: 'relay', post: 'outpost', pos: { x: 1500, y: 900 }, radius: 95, label: '총독파 포위선', captureTime: 16,
         garrison: [{ unitId: 'un_shield', count: 4 }, { unitId: 'un_rifle', count: 8 }, { unitId: 'un_walker', count: 2 }, { unitId: 'un_howitzer', count: 1 }] },
       { id: 'otelCamp', kind: 'waypoint', pos: { x: 1900, y: 900 }, radius: 60, label: '오텔 부대' },
       { id: 'defect', kind: 'waypoint', pos: { x: 2450, y: 1550 }, radius: 50, label: '추격대 한 분대' },

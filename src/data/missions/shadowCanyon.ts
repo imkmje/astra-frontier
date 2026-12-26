@@ -25,9 +25,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 230, y: 750 }, radius: 95, label: '협곡 입구 기지', hp: 4400, turret: { damage: 28, cooldown: 0.85, range: 240 } },
-      { id: 'sigA', kind: 'relay', pos: { x: 1000, y: 620 }, radius: 85, label: '구조 신호기 1', captureTime: 14,
+      { id: 'sigA', kind: 'relay', post: 'signal', pos: { x: 1000, y: 620 }, radius: 85, label: '구조 신호기 1', captureTime: 14,
         garrison: [{ unitId: 'en_spitter', count: 3 }, { unitId: 'en_mite', count: 8 }] },
-      { id: 'sigB', kind: 'relay', pos: { x: 2000, y: 860 }, radius: 85, label: '구조 신호기 2', captureTime: 16,
+      { id: 'sigB', kind: 'relay', post: 'signal', pos: { x: 2000, y: 860 }, radius: 85, label: '구조 신호기 2', captureTime: 16,
         garrison: [{ unitId: 'en_carapace', count: 2 }, { unitId: 'en_spitter', count: 2 }, { unitId: 'en_wraith', count: 3 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 520, y: 520 }, radius: 60, label: '입구 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherC', kind: 'etherNode', pos: { x: 1450, y: 950 }, radius: 55, label: '협곡 결정', captureTime: 7, etherPerSecond: 1.5 },

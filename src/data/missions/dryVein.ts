@@ -31,7 +31,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '잠깬터', hp: 6400, turret: { damage: 38, cooldown: 0.8, range: 260 } },
-      { id: 'pump', kind: 'relay', pos: { x: 850, y: 1250 }, radius: 85, label: '마을 광맥 펌프장', captureTime: 12,
+      { id: 'pump', kind: 'relay', post: 'pump', pos: { x: 850, y: 1250 }, radius: 85, label: '마을 광맥 펌프장', captureTime: 12,
         garrison: [{ unitId: 'un_rifle', count: 8 }, { unitId: 'un_shield', count: 3 }, { unitId: 'un_walker', count: 1 }] },
       // 첫 수송차: 펌프장에서 남쪽 길을 따라 동쪽 출구로
       { id: 'r1a', kind: 'waypoint', pos: { x: 1000, y: 1380 }, radius: 30 },
@@ -40,7 +40,7 @@ const mission: MissionDef = {
       { id: 'r1d', kind: 'waypoint', pos: { x: 2820, y: 1240 }, radius: 30 },
       { id: 'exit1', kind: 'waypoint', pos: { x: 3150, y: 1040 }, radius: 40, label: '남동 출구' },
       // 둘째 수송차: 북쪽 갱에서 북쪽 길로
-      { id: 'shaft', kind: 'relay', pos: { x: 820, y: 330 }, radius: 80, label: '북쪽 갱 펌프', captureTime: 12,
+      { id: 'shaft', kind: 'relay', post: 'pump', pos: { x: 820, y: 330 }, radius: 80, label: '북쪽 갱 펌프', captureTime: 12,
         garrison: [{ unitId: 'un_rifle', count: 6 }, { unitId: 'un_shield', count: 3 }, { unitId: 'un_walker', count: 1 }, { unitId: 'un_howitzer', count: 1 }] },
       { id: 'r2a', kind: 'waypoint', pos: { x: 1050, y: 430 }, radius: 30 },
       { id: 'r2b', kind: 'waypoint', pos: { x: 1600, y: 260 }, radius: 30 },

@@ -44,7 +44,7 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 최전선 기지', hp: 8600, turret: { damage: 50, cooldown: 0.8, range: 280 } },
       { id: 'otelCamp', kind: 'waypoint', pos: { x: 560, y: 1500 }, radius: 60, label: '오텔 부대 야영지' },
-      { id: 'ringFoot', kind: 'relay', pos: { x: 1450, y: 900 }, radius: 95, label: '고리 발치 진지', captureTime: 18,
+      { id: 'ringFoot', kind: 'relay', post: 'outpost', pos: { x: 1450, y: 900 }, radius: 95, label: '고리 발치 진지', captureTime: 18,
         garrison: [{ unitId: 'hg_tentacle', count: 1 }, { unitId: 'ug_shield', count: 2 }, { unitId: 'ug_guard', count: 8 }] },
       { id: 'flagDeck', kind: 'waypoint', pos: { x: 2550, y: 480 }, radius: 120, label: '기함 「세베린호」 주포 갑판' },
       { id: 'gateFoot', kind: 'waypoint', pos: { x: 2650, y: 1200 }, radius: 120, label: '하늘문 아래 개문 기관' },

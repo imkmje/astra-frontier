@@ -43,6 +43,9 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
+import { spawnFoe } from '../data/foeKind';
+import { buildBreach, type BreachKit } from './field/breach';
+import { buildPost, postFacing } from './field/posts';
 import { buildExtractor, buildRadar, buildFlag, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
@@ -211,6 +214,7 @@ export class Battle3D {
   readonly L: LookDef;
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
+  private breaches: Array<{ kit: BreachKit; x: number; y: number; r: number; k: number }> = [];
   private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
   private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D | null; kit?: TowerKit; up: number; run: number; clock: number; light: THREE.PointLight | null }> = [];
   private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
@@ -410,6 +414,7 @@ export class Battle3D {
     for (const c of b.cores) b.scene.add(c.root);
     for (const h of b.homes) { b.scene.add(h.body); if (h.live) b.scene.add(h.live); }
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
+    for (const q of b.breaches) b.scene.add(q.kit.root);
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
     if (hasWorks(mission)) {
@@ -688,8 +693,8 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'flag' ? buildFlag() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth', 'flag'].includes(p.relic) ? 0 : p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? (p.post ? buildPost(p.post, Math.round(p.pos.x + p.pos.y)) : buildRelay()) : p.relic === 'flag' ? buildFlag() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.post ? postFacing(p.post, p.pos.x) : p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth', 'flag'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.lamps.add(light); }
@@ -740,6 +745,16 @@ export class Battle3D {
     this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.8 + 1.5 * k); this.hemi.color.setHex(this.bio.hemi.sky).lerp(DAY_GOLD.setHex(0xffc4a0), k * 0.8);
     this.fog.color.setHex(this.bio.fog).lerp(DAY_GOLD.setHex(0x8a4a3a), a * 0.75).lerp(DAY_GOLD.setHex(0xf0c494), b * 0.85);
     this.renderer.toneMappingExposure = this.bio.exposure * this.L.exposure * (1 + 0.22 * b);
+  }
+
+  /** 5.143 적이 쏟아져 나오는 동안 그 자리의 빛이 세차게 뛴다 */
+  private updateBreaches(state: BattleState, t: number, dt: number): void {
+    for (const b of this.breaches) {
+      const on = state.units.some((u) => u.side === 'enemy' && Math.abs(u.pos.x - b.x) < b.r && Math.abs(u.pos.y - b.y) < b.r);
+      b.k += Math.max(-dt * 0.8, Math.min(dt * 3, (on ? 1 : 0) - b.k));
+      b.kit.glow.emissiveIntensity = 0.6 + Math.sin(t * 1.5 + b.x) * 0.15 + b.k * (1.1 + Math.sin(t * 9) * 0.35);
+      b.kit.pose?.(t, b.k);
+    }
   }
 
   private updateNodes(state: BattleState, t: number, dt: number): void {
@@ -1089,7 +1104,14 @@ export class Battle3D {
         if (this.Q.smallLights) { const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.lamps.add(l); }
       } else if (p.kind === 'alloyNode') {
         const w = M.buildWreck(); w.position.set(x, y - 0.3, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
-      } else if (p.kind === 'spawn' && !this.dress) {
+      } else if (p.kind === 'spawn' && this.dress) {
+        // 5.143 적이 나오는 자리: 세력마다 다르게. 전장 안쪽을 바라본다 (파수대·적 공세가 없는 자리는 dress 의 선돌)
+        const foe = spawnFoe(this.mission, p.id); if (!foe || foe === 'sentinel') continue;
+        const kit = buildBreach(foe, Math.round(p.pos.x + p.pos.y)), m = this.mission.map;
+        kit.root.scale.setScalar(Math.max(5.5, p.radius * S * 1.1)); kit.root.position.set(x, y - 0.05, z); 
+        const face = -Math.atan2(m.height / 2 - p.pos.y, m.width / 2 - p.pos.x); kit.root.rotation.y = foe === 'agwi' ? -Math.PI / 2 + Math.cos(face) * 0.5 : face; // 찢긴 틈은 납작해서 늘 화면 쪽을 본다
+        this.breaches.push({ kit, x: p.pos.x, y: p.pos.y, r: Math.max(80, p.radius * 1.3), k: 0 });
+      } else if (p.kind === 'spawn') {
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + 0.4, r = p.radius * S + 3 + (i % 3) * 3;
           const fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r;
@@ -1312,6 +1334,7 @@ export class Battle3D {
     this.placeCamera(cam, vp, jx, jy);
     if (this.beacons.length) this.updateBeacons(state, realTime);
     if (this.towers.length) this.updateTowers(state, realTime, dt);
+    if (this.breaches.length) this.updateBreaches(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
     if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt); else if (this.bio.plain) this.updateDawn(state, dt);

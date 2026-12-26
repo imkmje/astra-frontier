@@ -33,10 +33,10 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 260, y: 900 }, radius: 100, label: '잠깬터 피난소', hp: 6800, turret: { damage: 42, cooldown: 0.8, range: 270 } },
       { id: 'cvStart', kind: 'waypoint', pos: { x: 480, y: 980 }, radius: 40, label: '잠깬터 동문' },
-      { id: 'pass1', kind: 'relay', pos: { x: 1150, y: 1000 }, radius: 75, label: '얼어붙은 다리목', captureTime: 10,
+      { id: 'pass1', kind: 'relay', post: 'outpost', pos: { x: 1150, y: 1000 }, radius: 75, label: '얼어붙은 다리목', captureTime: 10,
         garrison: [{ unitId: 'un_rifle', count: 8 }, { unitId: 'un_spotter', count: 1 }, { unitId: 'un_walker', count: 1 }] },
       { id: 'cvW1', kind: 'waypoint', pos: { x: 1550, y: 900 }, radius: 40 },
-      { id: 'pass2', kind: 'relay', pos: { x: 1950, y: 720 }, radius: 75, label: '고원 오르막', captureTime: 12,
+      { id: 'pass2', kind: 'relay', post: 'outpost', pos: { x: 1950, y: 720 }, radius: 75, label: '고원 오르막', captureTime: 12,
         garrison: [{ unitId: 'ug_shield', count: 2 }, { unitId: 'ug_guard', count: 6 }, { unitId: 'un_howitzer', count: 2 }, { unitId: 'un_spotter', count: 1 }] },
       { id: 'cvW2', kind: 'waypoint', pos: { x: 2400, y: 620 }, radius: 40 },
       { id: 'garden', kind: 'waypoint', pos: { x: 2800, y: 520 }, radius: 90, label: '고원 정원' },
