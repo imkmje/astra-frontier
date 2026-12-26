@@ -343,7 +343,7 @@
 .ar-drill { position: absolute; top: calc(94px + var(--mini-h) + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: var(--mini-w); box-sizing: border-box; display: grid; gap: 2px; padding: 4px 10px 10px; background: rgba(14, 16, 19, 0.86); border-radius: 6px; z-index: 3; }
 .ar-drill.shut { padding-bottom: 4px; }
 .ar-drill { max-height: calc(100vh - 276px - var(--mini-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; }
-@media (max-height: 800px) {
+@media (max-height: 899px) {
   .ar-drill { top: calc(84px + var(--mini-h) + env(safe-area-inset-top)); gap: 0; padding-bottom: 6px; max-height: calc(100vh - 262px - var(--mini-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .ar-drill dl { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; } .ar-drill dl div { display: flex; align-items: baseline; gap: 6px; } .ar-drill dd { font-size: 16px; }
   .ar-drill-do { gap: 4px; } .ar-match .ar-drill .ar-drill-again { margin-top: 0; }

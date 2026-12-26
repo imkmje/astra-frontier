@@ -26,7 +26,7 @@ export function Honors({ logs, top, table, foot, face, onClose }: { logs: ArenaL
       <div className="ar-scroll" key={tab}>{/* 갈래를 바꾸면 맨 위부터 보인다 */}
         {tab === 'logs' && top}
         {tab === 'logs' && <LastDiaryRow />}
-        {tab === 'logs' && (logs.some((l) => !isGateLog(l)) ? table : <p>아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.</p>)}
+        {tab === 'logs' && (logs.some((l) => !isGateLog(l)) ? table : <p>{logs.some(isGateLog) ? '끝까지 치른 한 판이 아직 없습니다. 한 판을 마치면 여기에 적힙니다. 관문 돌파의 기록은 위의 「관문」 갈래에 있습니다.' : '아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.'}</p>)}
         {tab === 'gates' && <GateLogs logs={logs} />}
         {tab === 'mastery' && <><p>판을 마칠 때마다 그 영웅의 숙련도가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p><ul className="ar-ranks">{heroes.map(({ k, m, n }) => <li key={k} className={n ? '' : 'none'}><img src={face(k)} alt="" /><div><strong>{HEROES[k].name}</strong><MasteryBar m={m}>{n ? undefined : '아직 쓰지 않았습니다'}</MasteryBar></div></li>)}</ul></>}
         {tab === 'deeds' && <ul className="ar-deeds">{[...CHALLENGES].sort((a, b) => +done.has(b.id) - +done.has(a.id)).map((c) => { const ok = done.has(c.id), have = Math.min(c.goal, c.have(logs)); return <li key={c.id} className={ok ? 'ok' : ''}><span aria-hidden>{ok ? '✓' : ''}</span><div><strong>{c.name}</strong><small>{c.note}</small></div>{!ok && c.goal > 1 && <b>{have} / {c.goal}</b>}{ok && <b>이룸</b>}</li>; })}</ul>}
