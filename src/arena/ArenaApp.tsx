@@ -378,6 +378,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
           <Pad key={`p${grip}`} view={view} pc={pc} />
           {!pc && !shop && !menu && !a.winner && <Errand a={a} onShop={flip} onHome={home} />}
+          {!shop && !menu && <Siege a={a} view={view} />}
           <Notes a={a} view={view} />
           <Dead h={a.heroes[0]} a={a} pc={pc} />
           <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
@@ -627,6 +628,18 @@ function Errand({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHo
   );
 }
 
+/** 적 포탑이나 본진이 내 사거리에 들어오면 뜨는 단추 (siege.ts). 누르면 손을 떼도 그 건물만 친다 */
+function Siege({ a, view }: { a: ArenaState; view: ArenaView }) {
+  const t = view.work; if (!t || a.winner || !bodyOf(a, a.heroes[0])) return null;
+  const name = kindOf(a, t) === 'core' ? '본진' : '포탑';
+  return (
+    <button className={`ar-siege${view.siege ? ' on' : ''}`} aria-pressed={view.siege} aria-label={`${name}부터 치기`} onPointerDown={() => { sfx.ui('select'); view.pressSiege(); }}>
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 4v3h2V5h2v2h2V5h2v2h2V4M7 7l1 4h8l1-4M8.5 11L7 20h10l-1.5-9M10.5 20v-4h3v4" /></svg>
+      {view.siege ? '치는 중' : name}<kbd>T</kbd>
+    </button>
+  );
+}
+
 function Feed({ a }: { a: ArenaState }) {
   return <ul className="ar-feed" aria-live="polite">{a.feed.slice(-3).map((f) => <li key={f.key} className={f.side ?? ''}>{f.text}</li>)}</ul>;
 }
@@ -772,7 +785,7 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['귀환과 상점', '스킬 왼쪽 단추 누르기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['동료에게 신호', '스킬 위쪽 신호 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['포탑부터 치기', '포탑 곁에서 포탑 단추 누르기'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['귀환과 상점', '스킬 왼쪽 단추 누르기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['동료에게 신호', '스킬 위쪽 신호 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
 const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;

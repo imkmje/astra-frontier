@@ -60,6 +60,7 @@ import { roveWord, smoked } from './rove';
 import { RoveFx } from './rovefx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { Letterer, type Lettering } from './lettering';
+import { workNear } from './siege';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 카논이 적은 증거와 다가오는 판결 */
@@ -261,8 +262,10 @@ export class ArenaView {
     this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
-  goHome(): boolean { this.walkTo = null; this.prey = null; return recall(this.a, this.a.heroes[0]); }
-  pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.attackUntil = this.a.b.time + 0.35; }
+  /** 포탑부터 치기 (siege.ts). work: 지금 칠 수 있는 건물, siege: 그 건물을 치는 중 */ work: UnitState | null = null; siege = false;
+  pressSiege(): void { this.siege = !this.siege && !!this.work; if (this.siege) { this.walkTo = null; this.prey = null; } }
+  goHome(): boolean { this.walkTo = null; this.prey = null; this.siege = false; return recall(this.a, this.a.heroes[0]); }
+  pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.siege = false; if (on) this.attackUntil = this.a.b.time + 0.35; }
 
   /** 짧게 누르면 알아서 적을 노린다 */
   quickCast(i: number): boolean {
@@ -312,7 +315,7 @@ export class ArenaView {
   }
   /** 오른쪽 클릭: 적이면 다가가 치고, 땅이면 그리로 걷는다. drag: 누른 채 끄는 중 */
   order(drag = false): void {
-    if (!bodyOf(this.a, this.a.heroes[0]) || !this.mouse) return;
+    if (!bodyOf(this.a, this.a.heroes[0]) || !this.mouse) return; this.siege = false;
     if (drag && this.prey !== null) return;
     const t = drag ? null : this.under(); this.prey = t?.uid ?? null; this.walkTo = t ? null : this.worldAt(this.mouse);
     if (this.walkTo && !drag) this.ping = { ...this.walkTo, at: this.real };
@@ -332,8 +335,13 @@ export class ArenaView {
   /** 컴퓨터 조작을 조이스틱 값으로 바꾼다 */
   private steer(): { move: Vec2; attack: boolean } {
     const a = this.a, me = a.heroes[0], u = bodyOf(a, me), attack = this.attackHeld || a.b.time < this.attackUntil, move = { ...this.stick };
-    me.focus = null;
+    me.focus = null; this.work = workNear(a, me, this.work?.uid ?? null); if (!this.work) this.siege = false;
     if (!u) { this.walkTo = null; this.prey = null; return { move, attack }; }
+    if (this.siege && this.work) {
+      const t = this.work; if (inReach(u, t)) { me.focus = t.uid; return { move, attack: true }; }
+      if (move.x || move.y) return { move, attack: false };
+      const d = dist(t.pos, u.pos) || 1; return { move: { x: (t.pos.x - u.pos.x) / d, y: (t.pos.y - u.pos.y) / d }, attack: false }; // 사거리 끝에서 살짝 밀려났으면 다시 다가선다
+    }
     if (move.x || move.y) { this.walkTo = null; if (!attack) this.prey = null; }
     if (this.prey !== null) {
       const t = unitOf(a, this.prey); if (!t || guarded(a, t) || !seen(a, 'player', t)) { this.prey = null; return { move, attack }; }
@@ -617,7 +625,7 @@ export class ArenaView {
 
   private drawAim(u: UnitState | null): void {
     const age = (this.real - this.ping.at) / 0.45; if (age < 1 && this.circle(this.ping, 26 * (1 - age * 0.7))) { this.top.strokeStyle = `rgba(123,224,138,${1 - age})`; this.top.lineWidth = 3; this.top.stroke(); }
-    const eye = this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
+    const eye = this.siege ? this.work : this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
     if (!this.aim || !u) return;
     const A = this.a, h = A.heroes[0], s = skillNow(A, h, this.aim.slot), ok = canCast(A, h, this.aim.slot) && !this.aim.cancel;
     if (this.circle(u.pos, s.range)) this.ink('rgba(240,234,218,0.8)', 2.5, 'rgba(255,255,255,0.045)');
