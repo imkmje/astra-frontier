@@ -25,9 +25,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 240, y: 800 }, radius: 100, label: '전방 지휘소', hp: 5000, turret: { damage: 30, cooldown: 0.8, range: 250 } },
-      { id: 'nestN', kind: 'core', pos: { x: 1250, y: 260 }, radius: 90, label: '북쪽 보조 둥지', hp: 5200,
+      { id: 'nestN', kind: 'core', look: 'hive', pos: { x: 1250, y: 260 }, radius: 90, label: '북쪽 보조 둥지', hp: 5200,
         garrison: [{ unitId: 'en_carapace', count: 2 }, { unitId: 'en_spitter', count: 3 }, { unitId: 'en_mite', count: 8 }] },
-      { id: 'nestS', kind: 'core', pos: { x: 1250, y: 1340 }, radius: 90, label: '남쪽 보조 둥지', hp: 5200,
+      { id: 'nestS', kind: 'core', look: 'hive', pos: { x: 1250, y: 1340 }, radius: 90, label: '남쪽 보조 둥지', hp: 5200,
         garrison: [{ unitId: 'en_carapace', count: 1 }, { unitId: 'en_wraith', count: 4 }, { unitId: 'en_spitter', count: 2 }, { unitId: 'en_mite', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 560, y: 420 }, radius: 60, label: '서북 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 560, y: 1180 }, radius: 60, label: '서남 결정', captureTime: 6, etherPerSecond: 1.4 },

@@ -34,7 +34,7 @@ const mission: MissionDef = {
       { id: 'alloy1', kind: 'alloyNode', pos: { x: 380, y: 260 }, radius: 60, label: '자재 광맥 1', captureTime: 6, alloyPerSecond: 1.5 },
       { id: 'alloy2', kind: 'alloyNode', pos: { x: 950, y: 700 }, radius: 60, label: '자재 광맥 2', captureTime: 8, alloyPerSecond: 2.5 },
       { id: 'ether2', kind: 'etherNode', pos: { x: 1450, y: 260 }, radius: 60, label: '에테르 노드 2', captureTime: 8, etherPerSecond: 1.5 },
-      { id: 'enemyCore', kind: 'core', pos: { x: 2200, y: 700 }, radius: 110, label: '적 중추 코어', hp: 6000,
+      { id: 'enemyCore', kind: 'core', look: 'fort', pos: { x: 2200, y: 700 }, radius: 110, label: '적 중추 코어', hp: 6000,
         garrison: [{ unitId: 'en_crusher', count: 2 }, { unitId: 'en_infantry', count: 4 }] },
       { id: 'spN', kind: 'spawn', pos: { x: 1300, y: 60 }, radius: 50, direction: 'north' },
       { id: 'spNE', kind: 'spawn', pos: { x: 2200, y: 120 }, radius: 50, direction: 'northEast' },

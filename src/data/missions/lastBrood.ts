@@ -35,7 +35,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 900, y: 900 }, radius: 110, label: '오드라의 마지막 둥지', hp: 7600, turret: { damage: 46, cooldown: 0.8, range: 280 } },
-      { id: 'mouthE', kind: 'core', pos: { x: 2700, y: 900 }, radius: 95, label: '동쪽 먹힌 굴 입구', hp: 7000,
+      { id: 'mouthE', kind: 'core', look: 'burrow', pos: { x: 2700, y: 900 }, radius: 95, label: '동쪽 먹힌 굴 입구', hp: 7000,
         garrison: [{ unitId: 'cd_tentacle', count: 2 }, { unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4 }, { unitId: 'cd_spitter', count: 3 }] },
       { id: 'rootE', kind: 'waypoint', pos: { x: 2450, y: 1050 }, radius: 20, garrison: [{ unitId: 'cd_rootNode', count: 1 }] },
       { id: 'rootNE', kind: 'waypoint', pos: { x: 2200, y: 400 }, radius: 20, garrison: [{ unitId: 'cd_rootNode', count: 1 }] },

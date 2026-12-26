@@ -1365,6 +1365,9 @@ export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'all
 /** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 · 5.47 기록석(이야기와 지원군) · 붙드는 자리(strain) */
 export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold' | 'hearth' | 'flag';
 
+/** 5.138 부숴야 하는 목표물의 생김새: 둥지·알집·뿌리·굴·봉화탑·송신탑·격납고·포대·요새·발전기·개문 기관 */
+export type TargetLook = 'hive' | 'sac' | 'roots' | 'burrow' | 'beacon' | 'mast' | 'hangar' | 'battery' | 'fort' | 'generator' | 'engine';
+
 export interface MapPointDef {
   id: Id;
   kind: MapPointKind;
@@ -1387,6 +1390,8 @@ export interface MapPointDef {
   relic?: RelicKind;
   /** 5.46 지점에 세우는 큰 조형물 (꺼진 해) */
   prop?: 'deadSun' | 'gate';
+  /** kind 'core' 의 생김새. 없으면 부서진 전함 */
+  look?: TargetLook;
   /** 기지·핵 모형과 빛기둥을 세우지 않는다 (외전 아레나는 본진을 따로 만들어 세운다) */
   bare?: boolean;
   /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */

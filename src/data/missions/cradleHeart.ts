@@ -34,7 +34,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'en_crusher', count: 1 }, { unitId: 'en_hullguard', count: 3 }, { unitId: 'en_rammer', count: 2 }] },
       { id: 'conduitS', kind: 'relay', pos: { x: 1450, y: 1400 }, radius: 85, label: '남쪽 동력 도관', captureTime: 14,
         garrison: [{ unitId: 'en_hullguard', count: 3 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_mender', count: 1 }] },
-      { id: 'shell', kind: 'core', pos: { x: 2500, y: 900 }, radius: 105, label: '요람 외피 발전기', hp: 9000,
+      { id: 'shell', kind: 'core', look: 'generator', pos: { x: 2500, y: 900 }, radius: 105, label: '요람 외피 발전기', hp: 9000,
         garrison: [{ unitId: 'en_crusher', count: 2 }, { unitId: 'en_hullguard', count: 4 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_mender', count: 1 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 600, y: 420 }, radius: 60, label: '본기지 북쪽 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 600, y: 1380 }, radius: 60, label: '본기지 남쪽 에테르', captureTime: 6, etherPerSecond: 1.4 },

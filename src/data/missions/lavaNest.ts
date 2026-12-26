@@ -30,7 +30,7 @@ const mission: MissionDef = {
       { id: 'relic_turretControl', kind: 'relic', relic: 'turretControl', pos: { x: 1350, y: 1180 }, radius: 75, label: '자동 포탑 제어소', captureTime: 12 },
       { id: 'duct', kind: 'relay', pos: { x: 1500, y: 800 }, radius: 95, label: '용암 통로', captureTime: 16,
         garrison: [{ unitId: 'en_carapace', count: 1 }, { unitId: 'en_maw', count: 1 }, { unitId: 'en_spitter', count: 3 }, { unitId: 'en_leech', count: 8 }] },
-      { id: 'heart', kind: 'core', pos: { x: 2500, y: 800 }, radius: 100, label: '둥지 심장', hp: 9000,
+      { id: 'heart', kind: 'core', look: 'hive', pos: { x: 2500, y: 800 }, radius: 100, label: '둥지 심장', hp: 9000,
         garrison: [{ unitId: 'en_brood', count: 1 }, { unitId: 'en_carapace', count: 1 }, { unitId: 'en_spitter', count: 3 }, { unitId: 'en_leech', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 560, y: 340 }, radius: 60, label: '검은 유리 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 560, y: 1260 }, radius: 60, label: '유황 에테르', captureTime: 6, etherPerSecond: 1.4 },

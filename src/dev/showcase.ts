@@ -82,6 +82,11 @@ if (origin) {
     const root = 'group' in om ? om.group : om.vehicle.root; F.shadeModel(root); return root;
   }] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?targets=1 : 부숴야 하는 목표물 (5.138)
+if (q.get('targets')) {
+  const { buildTarget } = await import('../render3d/field/targets');
+  items.splice(0, items.length, ...(['hive', 'sac', 'roots', 'burrow', 'beacon', 'mast', 'hangar', 'battery', 'fort', 'generator', 'engine'] as const).map((k, i) => [k, () => { const m = buildTarget(k, i * 31 + 7); m.pose(1.3, 1); m.root.scale.setScalar(6); const g = new THREE.Group(); g.add(m.root); return g; }] as [string, (ph?: number) => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다
