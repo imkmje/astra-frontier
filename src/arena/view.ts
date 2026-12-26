@@ -225,7 +225,7 @@ export class ArenaView {
       if (now - this.last < 1000 / 70) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
-      const t0 = performance.now(); this.tick(dt); this.spend(dt, performance.now() - t0);
+      this.spend(dt, this.took); const t0 = performance.now(); this.tick(dt); this.took = performance.now() - t0; // 선명도를 바꾸면 그림판이 지워지므로, 꼭 그리기 전에 바꾼다
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -243,8 +243,9 @@ export class ArenaView {
 
   /** 느린 기기의 단계적 절약 (thrift.ts) */
   private thrift = new Thrift();
+  private took = 0;
   private spend(dt: number, ms: number): void {
-    const s = this.b3d?.status; if (!s || this.paused || this.a.winner) return;
+    const s = this.b3d?.status; if (!s || !ms || this.paused || this.a.winner) return;
     if (this.thrift.step(dt, s.fps, s.stuck)) { applyThrift(this.thrift.level, this.b3d); this.resize(); }
     noteFrame(ms, s.scale, this.thrift.level);
   }
@@ -852,8 +853,9 @@ export class ArenaView {
     if (u.side === 'enemy') { const H0 = this.a.heroes[0], me = bodyOf(this.a, H0); if (me && me.hp > 0 && dist(me.pos, u.pos) < me.stats.attackRange + me.radius + u.radius + FINISH.near && finishing(this.a, H0, me, u)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.strokeRect(bx - w / 2 - 2.5, by - 8.5, w + 5, 9); } } // 막타감: 금빛 테
     if (named) {
       const base = g.globalAlpha; let seat: { name: number; gain: number } | undefined = this.fade.get(u.uid); if (!seat) this.fade.set(u.uid, seat = { name: 1, gain: 1 });
+      let clear = true; // 이름이 가리면 설명도 함께 물러난다 (누구 이야기인지 모르게 되지 않게)
       for (const [key, t, L, y] of [['name', named.name, A, by - 28], ['gain', gain, B, by - 12]] as const) {
-        const q = this.letters.width(t, L, dpr) / 2, free = !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표, 위쪽 알림 줄 밑에 깔리는 줄은 옅어지며 물러난다
+        const q = this.letters.width(t, L, dpr) / 2, free = clear = clear && !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표, 위쪽 알림 줄 밑에 깔리는 줄은 옅어지며 물러난다
         seat[key] = Math.max(0, Math.min(1, seat[key] + (free ? 0.08 : -0.16))); if (seat[key] <= 0) continue;
         g.globalAlpha = base * seat[key]; this.letters.put(g, t, L, dpr, tx, y); if (free) this.notes.push({ x0: tx - q, x1: tx + q, y0: y - 9, y1: y + 9 });
       }

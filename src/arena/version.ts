@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.6.1', date: '2026-12-26', title: '깜빡임과 겹친 글',
+    changes: [
+      { category: '수정', text: '느린 기기에서 선명도를 바꾸는 순간 이름표와 체력 칸이 한 장면씩 사라지던 것을 고쳤습니다.' },
+      { category: '수정', text: '괴수의 이름과 설명이 위쪽 알림이나 동료 얼굴 칸과 겹치던 것을 고쳤습니다. 영웅 이름표도 작은 지도를 피합니다.' },
+      { category: '변경', text: '낱말 풀이에 빠져 있던 열다섯 가지를 더했습니다. 서리 갑주, 공성 모드, 행군, 저편, 고치 같은 말입니다.' },
+      { category: '수정', text: '첫판 안내에서 같은 번호가 되풀이되던 것과, 스킬이 저절로 강화되는 듯 적힌 설명을 바로잡았습니다.' },
+      { category: '수정', text: '같은 판의 걸린 시간이 결과 창과 전적에서 1~2초 다르게 나오던 것을 맞췄습니다.' },
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-12-26', title: '막타',
     changes: [
       { category: '신규', text: '평타 한 대면 쓰러질 적 병사의 체력 칸에 금빛 테가 뜹니다. 내가 쓰러뜨려야 골드를 다 받습니다.' },
