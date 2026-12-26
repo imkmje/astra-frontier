@@ -12,6 +12,8 @@ import { HoldButton } from './HoldButton';
 import { SkillIcon } from './SkillIcon';
 import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
+import { KeyHint } from './KeyHint';
+import { goalMarch } from '../engine/goalMarch';
 import { bonusProgress, objectiveStatus } from '../engine/objectives';
 import type { SkillDef, UnitDef, UnitState, WaveForecast } from '../engine/types';
 
@@ -181,6 +183,23 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
 const MARK = { active: 'goal', done: 'check', failed: 'close' } as const;
 
 const OBJ_KEY = 'astra.objectiveOpen';
+
+/** 5.134 목표 아래 줄: 목표 자리 보기 · 쉬는 병력 보내기. 갈 곳이 없는 목표(버티기 등)에서는 나오지 않는다 */
+export function GoalRow({ loop, onLook, onSend }: { loop: GameLoop; onLook: () => void; onSend: () => void }) {
+  const m = goalMarch(loop.state, loop.ctx);
+  if (!m) return null;
+  const n = m.units.length;
+  return (
+    <div style={S.goalRow}>
+      <button type="button" className="cbtn cut" style={S.goalBtn} onClick={onLook}>목표 보기<KeyHint action="seeGoal" style={{ position: 'static' }} /></button>
+      {m.spot.send && (
+        <button type="button" className="cbtn cut" style={{ ...S.goalBtn, flex: 1.5, ...(n ? { color: '#f0b45a' } : { color: 'var(--ink-dim)' }) }} disabled={!n} onClick={onSend}>
+          {n ? `병력 ${n}기 보내기` : '쉬는 병력 없음'}<KeyHint action="toGoal" style={{ position: 'static' }} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** 4.4: 평소에는 한 줄(목표 + 진행 막대)만. 누르면 설명과 보너스 목록을 펼친다.
  *  목표가 바뀌면 6초 동안 저절로 펼쳐 새 목표를 알려 준다. 펼침 여부는 기억한다. */
@@ -407,5 +426,7 @@ const S = {
   },
   info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
+  goalRow: { display: 'flex', gap: 4, padding: '0 6px 6px', pointerEvents: 'auto' },
+  goalBtn: { position: 'relative', flex: 1, minWidth: 0, minHeight: 44, padding: '0 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 13, whiteSpace: 'nowrap' },
   obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', minHeight: 48, pointerEvents: 'auto', color: 'var(--ink)', font: 'inherit' },
 } satisfies Record<string, CSSProperties>;

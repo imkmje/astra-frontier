@@ -9,6 +9,7 @@ import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
 import { commandDodge } from '../engine/dodge';
+import { commandGoal, goalMarch } from '../engine/goalMarch';
 import { BaseAlarm, StrikeAlarm } from './BaseAlarm';
 import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
@@ -80,7 +81,7 @@ import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
 import { Portrait } from './Portrait';
-import { ComboMeter, type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
+import { ComboMeter, GoalRow, type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
 
@@ -465,6 +466,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     setToast(n ? `병력 ${n}기가 붉은 원 밖으로 피합니다. 포격이 끝나면 하던 일로 돌아갑니다.` : '지금은 피할 포격이 없습니다.');
     rerender();
   };
+  const onSeeGoal = () => {
+    const at = goalMarch(s, loop.ctx)?.spot.pos;
+    if (at) loop.setCamera({ ...loop.camera, x: at.x, y: at.y });
+    else setToast('지금 목표에는 정해진 자리가 없습니다.');
+    rerender();
+  };
+  const onToGoal = () => {
+    const n = commandGoal(s, loop.ctx);
+    setToast(n ? `쉬던 병력 ${n}기가 싸우며 목표로 갑니다.` : '지금 보낼 병력이 없습니다.');
+    rerender();
+  };
   const onRally = () => {
     setAimingSlot(null);
     setAttackMoving(false);
@@ -536,6 +548,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'defendBase': onDefendBase(); return;
       case 'defendSome': onDefendBase(true); return;
       case 'dodge': onDodge(); return;
+      case 'toGoal': onToGoal(); return;
+      case 'seeGoal': onSeeGoal(); return;
       case 'rally': onRally(); return;
       case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
@@ -674,6 +688,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <CommanderTag id={loadout.mainCommanderId} />
           <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
           <ObjectiveTracker loop={loop} />
+          {!result && <GoalRow loop={loop} onLook={onSeeGoal} onSend={onToGoal} />}
         </div>
         <ComboMeter loop={loop} />
         <AllyButton state={s} onToast={setToast} onChanged={rerender} />
