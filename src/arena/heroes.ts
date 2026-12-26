@@ -154,7 +154,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   exmachina: {
     key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '수호 전사', cls: 'support', color: '#ffd77a',
     blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 고칩니다. 「함께 걷는 빛」: 곁에 우리 영웅이 하나 있을 때마다 자신이 받는 피해가 4%씩 줄어듭니다.',
-    melee: true, hp: 1120, hpUp: 123, atk: 69, atkUp: 6.2, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
+    melee: true, hp: 1080, hpUp: 123, atk: 67, atkUp: 6.2, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
     skills: [
       { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
       { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 채우고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 18, dmg: 0 },
@@ -308,7 +308,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ruen: {
     key: 'ruen', unitId: 'ru_hero', born: { style: 'bullet', speed: 700, trail: 8 }, name: '루엔', role: '정원사', cls: 'support', color: '#8fd468',
     blurb: '싸움터에 정원을 가꿉니다. 싹은 우리 편을 아물게 하고, 덤불은 적의 발을 붙잡고, 나무는 열매를 던집니다. 「서두르지 않는 걸음」: 1.5초 넘게 제자리에 서 있으면 받는 피해가 8% 줄어듭니다.',
-    melee: false, hp: 1050, hpUp: 111, atk: 62, atkUp: 5.8, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1090, hpUp: 111, atk: 64, atkUp: 5.8, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'seed', use: 'plant', icon: 'mech_ruen', name: '씨앗 심기', desc: '고른 자리에 씨앗을 심습니다. 싹(4초)은 둘레의 우리 영웅을 고치고, 덤불(6초)은 둘레의 적을 찌르며 30% 느리게 하고, 나무(10초)는 2초마다 열매를 던집니다. 셋까지 심을 수 있고, 적이 부술 수 있습니다.', aim: 'point', range: 300, size: 150, cd: 9, dmg: 60 },
       { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 90 },
@@ -319,7 +319,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   vespa: {
     key: 'vespa', unitId: 'ves_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '베스파', role: '기생 군락의 여왕', cls: 'hunter', color: '#ff6fb5',
     blurb: '붙어서 빨아먹으며 버팁니다. 포식 광란으로 우리 편에게도 흡혈을 나눠 주고, 적 병사를 빼앗아 제 편으로 삼습니다. 「기생 흡수」: 준 피해의 12%만큼 체력을 되찾습니다. 유충이 준 피해는 치지 않습니다.',
-    melee: false, hp: 885, hpUp: 92, atk: 59, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
+    melee: false, hp: 920, hpUp: 92, atk: 61, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
       { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적을 계속 다치게 합니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 50 },
       { id: 'feast', use: 'buff', icon: 'ves_feast', name: '포식 광란', desc: '5초 동안 자신과 곁의 우리 영웅이 준 피해의 12%를 더 되찾고, 공격이 15% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -330,7 +330,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
-    melee: true, hp: 1575, hpUp: 169, atk: 82, atkUp: 7.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1610, hpUp: 169, atk: 82, atkUp: 7.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
@@ -352,7 +352,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ironclad: {
     key: 'ironclad', unitId: 'icl_hero', born: { style: 'bullet', speed: 640, trail: 16 }, name: '아이언클레드', role: '공성 기갑 사령관', cls: 'marksman', color: '#f0a03c',
     blurb: '자리를 잡고 멀리서 부숩니다. 걸음은 느리지만 공성 모드로 서면 사거리가 가장 깁니다. 평타는 맞은 곳 둘레로 번집니다. 「공성 교리」: 포탑과 본진에 주는 피해가 20% 늘어납니다.',
-    melee: false, hp: 1065, hpUp: 113, atk: 80, atkUp: 7.4, armor: 36, armorUp: 4, speed: 114, range: 212, atkCd: 1.2, lifesteal: 0, splash: 45, body: 11,
+    melee: false, hp: 1100, hpUp: 113, atk: 82, atkUp: 7.4, armor: 36, armorUp: 4, speed: 114, range: 212, atkCd: 1.2, lifesteal: 0, splash: 45, body: 11,
     skills: [
       { id: 'volley', icon: 'icl_siegeVolley', name: '일제 사격', desc: '고른 자리에 강화 포탄을 쏩니다. 잠깐 뒤 떨어져 넓게 터지고, 맞은 적은 느려집니다. 공성 모드에서는 피해가 25% 늘어납니다.', aim: 'point', range: 420, size: 95, cd: 8, dmg: 135 },
       { id: 'siege', use: 'buff', icon: 'mech_ironclad', name: '공성 모드', desc: '그 자리에 몸을 고정합니다. 걷지 못하는 대신 사거리 +40%, 공격력 +18%, 방어력 +20을 얻습니다. 다시 누르면 풀리고, 10초가 지나면 저절로 풀립니다.', aim: 'self', range: 0, size: 60, cd: 2, dmg: 0 },
@@ -594,7 +594,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   magna: {
     key: 'magna', unitId: 'amag_hero', born: { style: 'tracer', speed: 0 }, name: '마그나', role: '거대 자석의 고물상', cls: 'controller', color: '#ffcf5a',
     blurb: '커다란 말굽자석을 끌고 다니는 유랑단 고물상들의 우두머리. 「고물상 장부」: 반경 300 안에서 적이 쓰러지면 쇳조각이 마그나 둘레에 붙어 돕니다. 병사와 괴수는 하나, 영웅은 셋이며 여섯 개까지 모입니다. 쇳조각 하나마다 받는 피해가 2% 줄어듭니다. 쓰러지면 모두 잃습니다.',
-    melee: true, hp: 1235, hpUp: 132, atk: 76, atkUp: 6.9, armor: 33, armorUp: 3.7, speed: 118, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1285, hpUp: 132, atk: 76, atkUp: 6.9, armor: 33, armorUp: 3.7, speed: 118, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'magnetfield', use: 'hold', icon: 'mag_field', name: '자기장 덫', desc: '고른 자리에 4초 동안 자기장을 깝니다. 안의 적은 45% 느려지고 0.5초마다 피해를 입습니다. 처음 닿은 영웅과 병사는 0.6초 동안 묶입니다.', aim: 'point', range: 300, size: 110, cd: 13, dmg: 18, hits: 8 },
       { id: 'scrapdrop', icon: 'mag_drop', name: '고철 낙하', desc: '고철 덩어리 네 개를 고른 자리에 차례로 떨어뜨립니다. 마그나의 자기장 안에 떨어진 덩이는 피해를 30% 더 줍니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 44, hits: 4 },
