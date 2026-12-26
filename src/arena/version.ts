@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.5.9', date: '2026-12-26', title: '더 가벼운 전장',
+    changes: [
+      { category: '변경', text: '난전에서 그리는 모양의 양을 스텔라 브리지는 약 23%, 실반 크로스는 약 16% 줄였습니다. 바위와 병사, 괴수의 그림자를 더 단순하게 그리고, 화면 밖의 바위와 나무는 덜 그립니다. 보이는 모습은 그대로입니다.' },
+      { category: '변경', text: '여러 방법으로 줄여도 느린 기기에서는 화면의 선명도를 조금 더 낮춰 움직임을 부드럽게 합니다. 빨라지면 되돌립니다.' },
+    ],
+  },
+  {
     version: '1.5.8', date: '2026-12-26', title: '싸움 조언',
     changes: [
       { category: '신규', text: '다친 채로 둘레가 조용하면 귀환 단추가 초록빛으로 빛납니다. 살 물건의 골드가 모였을 때는 덜 다쳤어도 빛납니다.' },
