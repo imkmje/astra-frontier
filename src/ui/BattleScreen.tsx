@@ -241,6 +241,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
   const lastSpeed = useRef<GameSpeed>(1);
   const [slowHint, setSlowHint] = useState(false);
+  // 5.141 한 번 읽으면 되는 안내라 15초 뒤에 스스로 닫힌다
+  useEffect(() => { if (!slowHint) return; const t = setTimeout(() => setSlowHint(false), 15000); return () => clearTimeout(t); }, [slowHint]);
   const [rallyMode, setRallyMode] = useState(false);
   const [attackMoving, setAttackMoving] = useState(false);
   useEffect(() => { if (aimingSlot !== null) setAttackMoving(false); }, [aimingSlot]);

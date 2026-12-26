@@ -39,6 +39,8 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
   // 4.58: 오른쪽 아래 구석(오른손 엄지 자리)의 둥근 버튼. 테두리 고리가 충전만큼 찬다
   const R = 46, C = 2 * Math.PI * R;
   const art = paintedIcon(`ult_${st.commanderId}`);
+  // 5.141 이름이 두 줄이면 아래 글자가 테두리에 닿으므로 그림을 줄여 자리를 만든다
+  const long = ult.name.replace(/\s/g, '').length >= 7;
   return (
     <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate" keyHintStyle={{ top: 9, left: '50%', transform: 'translateX(-50%)' }}
       ariaLabel={`궁극기 ${ult.name}: ${ready ? '준비됨' : `충전 ${Math.floor(st.charge * 100)}%`}. 길게 누르면 설명`}
@@ -50,9 +52,9 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
       </svg>
       {art
         // 5.0.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
-        ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
+        ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, ...(long ? { width: 22, height: 22, marginBottom: 0 } : null), filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
         : <span style={{ fontSize: 12, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
-      <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '72%' }}>{ult.name}</span>
+      <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', textWrap: 'balance', maxWidth: '72%' }}>{ult.name}</span>
       <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
   );

@@ -105,7 +105,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
   const next = forecast[0];
   const after = forecast[1];
   if (!next) {
-    return <div className="cut" style={{ ...S.threat, color: 'var(--ink-dim)' }}>예고된 공세가 없습니다</div>;
+    return <div className="cut hud-panel" style={{ ...S.threat, flex: 'none', minHeight: 44, padding: '4px 16px', color: 'var(--ink-dim)' }}>예고된 공세가 없습니다</div>;
   }
   const dir = next.direction ? DIR[next.direction] : undefined;
   const urgent = next.secondsUntil <= URGENT;
