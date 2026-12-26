@@ -9,6 +9,7 @@ const mission: MissionDef = {
   id: 'lastBrood',
   name: '마지막 둥지',
   chapter: 14,
+  markedWaveGap: 45,
   enemyBoost: { hp: 0.15, damage: 0.08 },
   briefing:
     '굴 맨 아래, 아직 뿌리에 먹히지 않은 오드라의 마지막 둥지에 닿았다. 둥지에는 알이 가득하다. 둥지를 우리 진지 삼아 지켜라. 미친 무리는 둥지 둘레 땅을 무너뜨려 구멍에서 솟고, 먹힌 굴을 타고 북쪽·남쪽에서 기습한다. 먼저 버텨라. 그다음 동쪽의 먹힌 굴 입구를 무너뜨려 기습 길을 끊고, 마지막 무리를 막아라.',

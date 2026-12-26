@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'urs_tendril', count: 5 }, { unitId: 'urs_inker', count: 2 }],
   ultimate: {
     name: '심연의 손아귀',
-    description: '고른 큰 구역(반지름 300)에 심연 촉수 6개가 10초 동안 솟습니다. 촉수마다 곁의 서로 다른 큰 적을 4초 감아 묶고 둘레를 휘두릅니다. 구역 안의 땅은 진창이 되어 적이 30% 느려지고 0.5초마다 피해 10을 받습니다.',
+    description: '고른 큰 구역(반경 300)에 심연 촉수 6개가 10초 동안 솟습니다. 촉수마다 곁에 있는 서로 다른 큰 적을 4초 동안 감아 묶고 주변을 후려칩니다. 구역 안의 땅은 진창이 되어 적이 30% 느려지고 0.5초마다 피해 10을 받습니다.',
     targeting: { type: 'point', previewRadius: 300 },
     effects: [{ kind: 'zone', radius: 300, duration: 10, tickInterval: 0.5, damagePerTick: 10, slow: 0.3 }],
     special: { kind: 'tentacles', count: 6, radius: 300, life: 10 },
@@ -29,7 +29,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'tentacle',
     name: '심연 촉수',
-    description: '충전(50초)이 차면 아군 곁(600 안)의 땅에서 거대 촉수가 솟아 20초 동안 제자리에서 둘레(130)를 휘두릅니다(체력 2000). 솟는 순간 곁(220)의 가장 큰 적 하나를 감아 4초 묶습니다(보스는 짧게).',
+    description: '충전(50초)이 차면 아군 곁(600 안)의 땅에서 거대 촉수가 솟아 20초 동안 제자리에서 주변(130)을 후려칩니다(체력 2000). 솟는 순간 곁(220)의 가장 큰 적 1기를 감아 4초 묶습니다(보스는 더 짧게).',
     unitId: 'urs_tentacle',
     recharge: 50,
     maxDistance: 600,
@@ -39,7 +39,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'urs_grip',
     name: '붙잡힘',
-    description: '우르샤의 병력은 느려졌거나 묶인 적에게 피해 +25%.',
+    description: '우르샤의 병력은 느려졌거나 묶인 적에게 주는 피해가 25% 늘어납니다.',
     modifiers: [{ stat: 'shatter', op: 'add', value: 0.25, filter: URS }],
   },
   doctrines: [
@@ -51,7 +51,7 @@ const commander: CommanderDef = {
       description: '붙잡힘 대신: 우르샤 병력에게 맞은 적이 친 병력 쪽으로 22만큼 끌려옵니다(큰 적은 절반, 보스·시설은 끌리지 않음, 한 적은 0.4초에 한 번). 느려진 적에게 더 주는 피해는 없습니다. 뒤에 숨은 적을 앞으로 끌어내세요.',
       modifiers: [] },
     { id: 'urs_docCrush', name: '떠도는 촉수 교리', unlockLevel: 15,
-      description: '붙잡힘 대신: 심연 촉수가 감은 적이 쓰러지거나 풀리면 1초 뒤 땅속으로 들어가, 둘레 450 안의 다른 큰 적 곁에 다시 솟아 3초(보스는 1.2초) 감습니다(촉수가 사라질 때까지 계속, 궁극기 촉수도). 느려진 적에게 더 주는 피해는 없습니다.',
+      description: '붙잡힘 대신: 심연 촉수가 감은 적이 쓰러지거나 풀리면 1초 뒤 땅속으로 들어가, 반경 450 안의 다른 큰 적 곁에 다시 솟아 3초(보스는 1.2초) 감습니다(촉수가 사라질 때까지 계속, 궁극기 촉수도). 느려진 적에게 더 주는 피해는 없습니다.',
       modifiers: [] },
   ],
   units: [
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_inker',
       name: '묵액 사출충',
-      description: '먹주머니에서 솟은 세 갈래 관으로 짙은 먹물을 멀리 뿜는 생물. 맞은 자리 둘레의 적이 2초 동안 20% 느려집니다.',
+      description: '먹주머니에서 솟은 세 갈래 관으로 짙은 먹물을 멀리 뿜는 생물. 맞은 자리 주변의 적이 2초 동안 20% 느려집니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 85, ether: 0 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_bog',
       name: '늪 거수',
-      description: '겹겹이 처진 외투막에 진흙과 점액을 두른 거대한 존재. 내리치는 자리 둘레(70)가 진창이 되어 적이 2초 동안 40% 느려집니다.',
+      description: '겹겹이 처진 외투막에 진흙과 점액을 두른 거대한 존재. 내리치는 자리 주변(70)이 진창이 되어 적이 2초 동안 40% 느려집니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 190, ether: 20 },
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_eye',
       name: '심해 감시안',
-      description: '끊어진 고리에 싸여 떠다니는 검은 구슬. 세로로 갈라진 빛이 눈입니다. 싸우지 않지만 멀리 보고, 곁(220)의 우르샤 병력이 멀리서 붙잡을 수 있게 사거리 +15%. 한 번에 3기까지.',
+      description: '끊어진 고리에 싸여 떠다니는 검은 구슬. 세로로 갈라진 빛이 눈입니다. 싸우지 않지만 멀리 보고, 곁(220)의 우르샤 병력이 멀리서 붙잡을 수 있게 사거리가 15% 늘어납니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 70, ether: 10 },
@@ -134,7 +134,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_drag',
       name: '끌어당기기',
-      description: '고른 곳 둘레(160)의 적을 촉수로 가운데로 끌어당기고 0.6초 묶습니다(보스·시설은 끌려오지 않고 짧게 묶임).',
+      description: '고른 곳 주변(160)의 적을 촉수로 가운데로 끌어당기고 0.6초 묶습니다(보스·시설은 끌려오지 않고 짧게 묶임).',
       cooldown: 34,
       etherCost: 25,
       unlockLevel: 3,
@@ -146,7 +146,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_coil',
       name: '휘감기',
-      description: '고른 곳(140)의 적을 촉수가 휘감아 2초 동안 움직이지도 쏘지도 못하게 합니다(보스는 짧게).',
+      description: '고른 곳(140)의 적을 촉수가 휘감아 2초 동안 움직이지도 쏘지도 못하게 합니다(보스는 더 짧게).',
       cooldown: 45,
       etherCost: 35,
       unlockLevel: 4,
@@ -160,13 +160,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'urs_deputyGrip',
       name: '심연의 손길',
-      description: '모든 아군 병력이 느려졌거나 묶인 적에게 피해 +10%.',
+      description: '모든 아군 병력이 느려졌거나 묶인 적에게 주는 피해가 10% 늘어납니다.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.1 }],
     },
     skill: {
       id: 'urs_deputyCoil',
       name: '휘감기',
-      description: '고른 곳(120)의 적을 촉수가 휘감아 1.5초 동안 움직이지도 쏘지도 못하게 합니다(보스는 짧게).',
+      description: '고른 곳(120)의 적을 촉수가 휘감아 1.5초 동안 움직이지도 쏘지도 못하게 합니다(보스는 더 짧게).',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 1,

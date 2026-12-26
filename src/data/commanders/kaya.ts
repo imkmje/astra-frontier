@@ -48,7 +48,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '길들인 총열', description: '사거리가 12% 늘고 공격 간격이 10% 짧아집니다.',
         modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.12 }, { stat: 'attackCooldown', op: 'mul', value: -0.1 }] },
-      { atTier: 3, name: '이름난 사냥꾼', description: '공격력 +15%, 이동 속도 +12%.',
+      { atTier: 3, name: '이름난 사냥꾼', description: '공격력이 15% 늘고 이동 속도가 12% 빨라집니다.',
         modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.15 }, { stat: 'moveSpeed', op: 'mul', value: 0.12 }] },
     ],
     lines: {
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '정오의 여섯 발',
-    description: '해가 머리 위에 멈추고, 카야 둘레(620) 적의 움직임이 60% 느려집니다. 1.3초 뒤 카야가 그 안의 가장 튼튼한 적부터 여섯에게 한 발씩 쏩니다. 한 발은 피해 420에 잃은 체력의 40%를 더하고 장갑을 무시합니다(보스는 60%). 겨눈 적이 먼저 쓰러지면 다음 적을 쏘고, 적이 여섯보다 적으면 남은 적을 거듭 쏩니다. 그동안 카야는 다치지 않으며, 쓰러뜨린 적의 현상금은 두 배입니다. 카야가 살아 있어야 쓸 수 있습니다.',
+    description: '해가 머리 위에 멈추고, 카야 주변(620) 적의 움직임이 60% 느려집니다. 1.3초 뒤 카야가 그 안의 가장 튼튼한 적부터 여섯에게 한 발씩 쏩니다. 한 발은 피해 420에 잃은 체력의 40%를 더하고 장갑을 무시합니다(보스는 60%). 겨눈 적이 먼저 쓰러지면 다음 적을 쏘고, 적이 여섯보다 적으면 남은 적을 거듭 쏩니다. 그동안 카야는 다치지 않으며, 쓰러뜨린 적의 현상금은 두 배입니다. 카야가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -77,7 +77,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'deadeye',
     name: '정조준',
-    description: '충전(18초)이 차면 카야 곁(620 안)의 적 하나를 누릅니다. 1초 동안 겨눈 뒤 피해 260에 잃은 체력의 35%를 더한 한 발을 쏩니다. 장갑을 무시하고, 카야의 공격력이 오르면 함께 세집니다. 그 한 발로 쓰러뜨리면 5초 안에 충전 없이 다음 적을 겨눌 수 있고, 여섯 발까지 이어집니다. 못 쓰러뜨리면 처음부터 다시 충전합니다. 겨누는 사이 다른 아군이 먼저 쓰러뜨리면 총알은 남습니다. 쏠 수 있을 때는 한 발에 쓰러질 큰 적 위에 금빛 과녁이 뜹니다. 보스에게는 피해가 60%입니다.',
+    description: '충전(18초)이 차면 카야 곁(620 안)의 적 하나를 누릅니다. 1초 동안 겨눈 뒤 피해 260에 잃은 체력의 35%를 더한 한 발을 쏩니다. 장갑을 무시하고, 카야의 공격력이 오르면 함께 강해집니다. 그 한 발로 쓰러뜨리면 5초 안에 충전 없이 다음 적을 겨눌 수 있고, 여섯 발까지 이어집니다. 못 쓰러뜨리면 처음부터 다시 충전합니다. 겨누는 사이 다른 아군이 먼저 쓰러뜨리면 총알은 남습니다. 쏠 수 있을 때는 한 발에 쓰러질 큰 적 위에 금빛 과녁이 뜹니다. 보스에게는 피해가 60%입니다.',
     recharge: 18,
     maxDistance: 620,
     pickRadius: 90,
@@ -91,12 +91,12 @@ const commander: CommanderDef = {
   passive: {
     id: 'ky_bounty',
     name: '현상금',
-    description: '카야가 직접 쓰러뜨린 적마다 자재를 받습니다: 보통 4, 정예 20, 보스 120. 카야 공격력 +5%.',
+    description: '카야가 직접 쓰러뜨린 적마다 자재를 받습니다: 보통 4, 정예 20, 보스 120. 카야의 공격력이 5% 늘어납니다.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05, filter: ME }],
   },
   doctrines: [
     { id: 'ky_docTwin', name: '짧은 총열 교리', unlockLevel: 6,
-      description: '현상금 대신: 장총의 총열을 짧은 것으로 갈아 끼웁니다. 카야의 사거리가 45% 짧아지는 대신 공격 간격 -45%, 이동 속도 +20%, 최대 체력 +25%. 정조준은 420 안에서만 할 수 있습니다. 앞에서 빠르게 싸우고 싶을 때 고르세요.',
+      description: '현상금 대신: 장총의 총열을 짧은 것으로 갈아 끼웁니다. 카야의 사거리가 45% 짧아지는 대신 공격 간격이 45% 짧아지고 이동 속도가 20% 빨라지고 최대 체력이 25% 늘어납니다. 정조준은 420 안에서만 할 수 있습니다. 앞에서 빠르게 싸우고 싶을 때 고르세요.',
       modifiers: [{ stat: 'attackRange', op: 'mul', value: -0.45, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.45, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.2, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.25, filter: ME }] },
     { id: 'ky_docLine', name: '꿰뚫는 탄 교리', unlockLevel: 10,
       description: '현상금 대신: 정조준이 겨눈 적을 지나 620 끝까지 꿰뚫고 나가, 길(폭 60) 위의 적을 모두 맞힙니다. 그 대신 피해가 75%가 되고 이어 쏘기는 세 발까지입니다. 하나라도 쓰러뜨리면 이어집니다. 줄지어 오는 적이 많을 때 고르세요.',
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     {
       id: 'ky_lasso',
       name: '올가미 던지기',
-      description: '지정한 곳(반지름 105)에 큰 올가미를 던집니다. 안의 적은 피해 60을 받고 가운데로 끌려와 1.6초 동안 묶입니다. 보스·시설은 피해만 받습니다.',
+      description: '지정한 곳(반경 105)에 큰 올가미를 던집니다. 안의 적은 피해 60을 받고 가운데로 끌려와 1.6초 동안 묶입니다. 보스·시설은 피해만 받습니다.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -183,7 +183,7 @@ const commander: CommanderDef = {
     {
       id: 'ky_roll',
       name: '연막 구르기',
-      description: '카야가 가장 가까운 적의 반대쪽으로 170만큼 구릅니다. 구르는 동안에는 맞지 않습니다. 있던 자리에는 5초 동안 연막(반지름 130)이 남아 안의 적은 사거리가 40% 짧아집니다. 정조준 충전도 30% 찹니다.',
+      description: '카야가 가장 가까운 적의 반대쪽으로 170만큼 구릅니다. 구르는 동안에는 맞지 않습니다. 있던 자리에는 5초 동안 연막(반경 130)이 남아 안의 적은 사거리가 40% 짧아집니다. 정조준 충전도 30% 찹니다.',
       cooldown: 18,
       etherCost: 15,
       unlockLevel: 3,
@@ -196,7 +196,7 @@ const commander: CommanderDef = {
     {
       id: 'ky_posse',
       name: '같이 잡자',
-      description: '카야가 가리킨 곳(반지름 150)에서 가장 튼튼한 적 하나가 8초 동안 피해를 25% 더 받습니다. 그동안 내 병력 모두의 공격 속도가 15% 빨라집니다.',
+      description: '카야가 가리킨 곳(반경 150)에서 가장 튼튼한 적 1기가 8초 동안 피해를 25% 더 받습니다. 그동안 내 병력 모두의 공격 속도가 15% 빨라집니다.',
       cooldown: 28,
       etherCost: 30,
       unlockLevel: 4,
@@ -210,13 +210,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'ky_deputyEye',
       name: '먼 눈',
-      description: '모든 아군의 사거리 +4%.',
+      description: '모든 아군의 사거리가 4% 늘어납니다.',
       modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }],
     },
     skill: {
       id: 'ky_deputyShot',
       name: '멀리서 한 발',
-      description: '카야가 멀리서 한 발을 쏩니다. 지정한 곳(반지름 150)에서 가장 튼튼한 적 하나가 장갑을 무시하는 피해 340을 받습니다(보스는 절반). 쓰러뜨리면 자재 40을 받습니다.',
+      description: '카야가 멀리서 한 발을 쏩니다. 지정한 곳(반경 150)에서 가장 튼튼한 적 1기가 장갑을 무시하는 피해 340을 받습니다(보스는 절반). 쓰러뜨리면 자재 40을 받습니다.',
       cooldown: 36,
       etherCost: 25,
       unlockLevel: 1,

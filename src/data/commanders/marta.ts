@@ -48,7 +48,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '덧댄 철판', description: '문짝에 철판을 덧대 받는 피해가 12% 줄어듭니다.',
         modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.12 }] },
-      { atTier: 3, name: '닳지 않는 문', description: '초당 최대 체력의 0.8%를 되찾고, 공격력 +15%.',
+      { atTier: 3, name: '닳지 않는 문', description: '초당 최대 체력의 0.8%를 회복하고, 공격력이 15% 늘어납니다.',
         modifiers: [{ stat: 'regen', op: 'add', value: 0.008 }, { stat: 'attackDamage', op: 'mul', value: 0.15 }] },
     ],
     lines: {
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '열하루째',
-    description: '10초 동안 마르타 곁(300)의 아군은 아무리 맞아도 체력이 1 아래로 내려가지 않습니다(마르타 자신도). 끝날 때 문을 밀어젖히는 충격파가 둘레의 적에게 피해 350을 주고 밀쳐 냅니다. 곁에 버틴 아군이 많을수록 넓고 세집니다(1기마다 피해 +60, 12기까지. 보스는 60%). 마르타가 살아 있어야 쓸 수 있습니다.',
+    description: '10초 동안 마르타 곁(300)의 아군은 아무리 맞아도 체력이 1 아래로 내려가지 않습니다(마르타 자신도). 끝날 때 문을 밀어젖히는 충격파가 주변의 적에게 피해 350을 주고 밀쳐 냅니다. 곁에 버틴 아군이 많을수록 넓고 강해집니다(1기마다 피해 +60, 12기까지. 보스는 60%). 마르타가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -90,18 +90,18 @@ const commander: CommanderDef = {
   passive: {
     id: 'mta_behind',
     name: '내 뒤로',
-    description: '마르타의 등 뒤 가까이(200)에 있는 아군은 받는 피해 -12%. 마르타 최대 체력 +8%.',
+    description: '마르타의 등 뒤 가까이(200)에 있는 아군은 받는 피해가 12% 줄어듭니다. 마르타의 최대 체력이 8% 늘어납니다.',
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }],
   },
   doctrines: [
     { id: 'mta_docHold', name: '굳게 닫힌 문 교리', unlockLevel: 6,
-      description: '내 뒤로 대신: 격벽이 16초 동안 서 있고, 벽 뒤(200)의 아군과 마르타가 1초마다 최대 체력의 3%를 되찾습니다. 그 대신 벽째 밀고 나가지 않고, 시간이 다 되거나 버튼을 다시 누르면 그대로 거둡니다. 한자리를 오래 지킬 때 고르세요.',
+      description: '내 뒤로 대신: 격벽이 16초 동안 유지되고, 벽 뒤(200)의 아군과 마르타가 1초마다 최대 체력의 3%를 회복합니다. 그 대신 벽째 밀고 나가지 않고, 시간이 다 되거나 버튼을 다시 누르면 그대로 거둡니다. 한자리를 오래 지킬 때 고르세요.',
       modifiers: [] },
     { id: 'mta_docQuick', name: '빠른 여닫이 교리', unlockLevel: 10,
-      description: '내 뒤로 대신: 격벽 충전이 절반(14초)으로 줄어듭니다. 그 대신 벽 폭이 160, 서 있는 시간이 5초로 줄고 밀고 나가는 피해가 90%가 됩니다. 자주 막고 자주 밀칠 때 고르세요.',
+      description: '내 뒤로 대신: 격벽 충전이 절반(14초)으로 줄어듭니다. 그 대신 벽 폭이 160, 유지 시간이 5초로 줄고 밀고 나가는 피해가 90%가 됩니다. 자주 막고 자주 밀칠 때 고르세요.',
       modifiers: [] },
     { id: 'mta_docBare', name: '떼어 낸 문짝 교리', unlockLevel: 15,
-      description: '내 뒤로 대신: 벽을 세우지 않고 문짝을 누른 쪽으로 던져(거리 420, 폭 110) 길 위의 적에게 피해 170을 주고 밀쳐 냅니다. 충전은 절반(14초). 홀가분해진 마르타는 이동 속도 +25%, 공격 간격 -12%, 공격력 +5%가 되고 준 피해의 3%만큼 체력을 되찾습니다.',
+      description: '내 뒤로 대신: 벽을 세우지 않고 문짝을 누른 쪽으로 던져(거리 420, 폭 110) 길 위의 적에게 피해 170을 주고 밀쳐 냅니다. 충전은 절반(14초). 홀가분해진 마르타는 이동 속도 +25%, 공격 간격 -12%, 공격력 +5%가 되고 준 피해의 3%만큼 체력을 회복합니다.',
       modifiers: [] },
   ],
   units: [
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'mta_welder',
       name: '용접공',
-      description: '용접 불꽃으로 갑옷과 상처를 함께 때우는 지원병. 가까운 아군을 꾸준히 고칩니다.',
+      description: '용접 불꽃으로 갑옷과 상처를 함께 때우는 지원병. 가까운 아군을 꾸준히 회복시킵니다.',
       side: 'player',
       tags: ['infantry', 'light', 'support'],
       cost: { alloy: 80, ether: 15 },
@@ -197,7 +197,7 @@ const commander: CommanderDef = {
     {
       id: 'mta_carry',
       name: '업어 나르기',
-      description: '가까이(700 안)에서 가장 크게 다친 아군 셋을 마르타 등 뒤로 데려와 최대 체력의 35%를 회복시킵니다. 체력이 70% 아래인 아군만 데려옵니다.',
+      description: '가까이(700 안)에서 가장 크게 다친 아군 3기를 마르타 등 뒤로 데려와 최대 체력의 35%를 회복시킵니다. 체력이 70% 아래인 아군만 데려옵니다.',
       cooldown: 32,
       etherCost: 30,
       unlockLevel: 4,
@@ -212,7 +212,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'mta_deputyRations',
       name: '밥은 먹었냐',
-      description: '모든 아군의 최대 체력 +4%.',
+      description: '모든 아군의 최대 체력이 4% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }],
     },
     skill: {

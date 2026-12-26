@@ -138,7 +138,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_inker',
     name: '미친 묵액 사출충',
-    description: '핏빛이 섞인 먹물을 멀리 뿜습니다. 맞은 자리 둘레가 2초 동안 느려집니다.',
+    description: '핏빛이 섞인 먹물을 멀리 뿜습니다. 맞은 자리 주변이 2초 동안 느려집니다.',
     side: 'enemy', tags: [...CD, 'light'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 270, armor: 1, moveSpeed: 62, attackDamage: 22, attackCooldown: 1.1, attackRange: 240, sightRange: 280 },
     projectile: { style: 'grenade', speed: 560, color: '#6a1a2a', trailLength: 10, splashRadius: 30, slow: { factor: 0.8, duration: 2 } },
@@ -149,7 +149,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_bog',
     name: '미친 늪 거수',
-    description: '썩은 진흙을 두른 거수. 내리치는 자리 둘레가 진창이 되어 병력이 느려집니다.',
+    description: '썩은 진흙을 두른 거수. 내리치는 자리 주변이 진창이 되어 병력이 느려집니다.',
     side: 'enemy', tags: [...CD, 'heavy', 'armored'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 1600, armor: 4, moveSpeed: 50, attackDamage: 26, attackCooldown: 1.3, attackRange: 120, sightRange: 260 },
     projectile: { style: 'grenade', speed: 520, color: '#5a2a2a', trailLength: 8, splashRadius: 70, slow: { factor: 0.6, duration: 2 } },
@@ -172,7 +172,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_tentacle',
     name: '먹힌 심연 촉수',
-    description: '뿌리가 감아 올린 심연 촉수. 움직이지 않지만 둘레를 크게 내리쳐 모두 때리고, 때린 만큼 회복합니다. 멀리서 쏘십시오.',
+    description: '뿌리가 감아 올린 심연 촉수. 움직이지 않지만 주변을 크게 내리쳐 모두 때리고, 때린 만큼 회복합니다. 멀리서 쏘십시오.',
     side: 'enemy', tags: [...CD, 'heavy'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 1500, armor: 3, moveSpeed: 0, attackDamage: 40, attackCooldown: 1.6, attackRange: 125, sightRange: 230, lifesteal: 0.25 },
     projectile: { style: 'tracer', speed: 0, color: '#ff6a5a', cleave: { radius: 125, arc: 160, delay: 0.25, slam: true } },
@@ -185,7 +185,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_rootNode',
     name: '뿌리 마디',
-    description: '굶주림의 뿌리가 땅 위로 내민 마디. 둘레(240)에 검붉은 뿌리를 번지게 합니다. 그 위의 우리 병력은 초당 최대 체력의 2%를 잃고, 미친 무리는 회복합니다. 부수면 번짐이 서서히 걷힙니다.',
+    description: '굶주림의 뿌리가 땅 위로 내민 마디. 주변(240)에 검붉은 뿌리를 번지게 합니다. 그 위의 우리 병력은 초당 최대 체력의 2%를 잃고, 미친 무리는 회복합니다. 부수면 번짐이 서서히 걷힙니다.',
     side: 'enemy', tags: ['corrupted', 'structure', 'bio'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 1100, armor: 3, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 200 },
     projectile: { style: 'bullet', speed: 600, color: BLOOD, trailLength: 0 },
@@ -197,7 +197,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_rootCluster',
     name: '뿌리 군락',
-    description: '굵은 뿌리가 엉켜 솟은 큰 마디. 둘레(340)를 넓게 덮고, 25초마다 곁에 뿌리 마디를 새로 내뻗습니다(최대 3). 단단합니다.',
+    description: '굵은 뿌리가 엉켜 솟은 큰 마디. 주변(340)을 넓게 덮고, 25초마다 곁에 뿌리 마디를 새로 내뻗습니다(최대 3). 단단합니다.',
     side: 'enemy', tags: ['corrupted', 'structure', 'bio', 'heavy'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 3400, armor: 4, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 260 },
     projectile: { style: 'bullet', speed: 600, color: BLOOD, trailLength: 0 },
@@ -212,7 +212,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_swallower',
     name: '뿌리 먹은 굴벌레 「삼킴」',
-    description: '굶주림의 뿌리에 먹힌 거대한 굴벌레. 마을 광맥을 갉아먹고 굴 깊은 곳으로 달아납니다. 몇 초마다 땅속으로 잠겨(그동안은 노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨립니다. 솟은 뒤에는 6초 동안 제자리에서 숨을 고릅니다 — 붉은 원에서 떨어져 있다가 그때 치십시오. 체력 50% 아래에서 더 자주 잠깁니다.',
+    description: '굶주림의 뿌리에 먹힌 거대한 굴벌레. 마을 광맥을 갉아먹고 굴 깊은 곳으로 달아납니다. 몇 초마다 땅속으로 잠겨(그동안은 노릴 수 없다) 나아가다, 솟을 때 주변을 무너뜨립니다. 솟은 뒤에는 6초 동안 제자리에서 숨을 고릅니다 — 붉은 원에서 떨어져 있다가 그때 치십시오. 체력 50% 아래에서 더 자주 잠깁니다.',
     side: 'enemy', tags: ['boss', 'bio', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     tunneler: true,
     stats: { maxHp: 9000, armor: 4, moveSpeed: 50, attackDamage: 42, attackCooldown: 1.5, attackRange: 130, sightRange: 260 },
@@ -229,7 +229,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_blackMother',
     name: '미친 굴의 어미 「검은 젖줄」',
-    description: '오드라의 자매였던 굴의 어미. 뿌리에 먹혀 핏빛 알집을 낳고 미친 굴벌레를 끝없이 뿜습니다. 체력이 66%·33% 아래로 떨어질 때마다 둘레에 뿌리 번짐이 넓어집니다. 새끼를 끊으며 번짐 밖에서 싸우십시오.',
+    description: '오드라의 자매였던 굴의 어미. 뿌리에 먹혀 핏빛 알집을 낳고 미친 굴벌레를 끝없이 뿜습니다. 체력이 66%·33% 아래로 떨어질 때마다 주변에 뿌리 번짐이 넓어집니다. 새끼를 끊으며 번짐 밖에서 싸우십시오.',
     side: 'enemy', tags: ['boss', 'bio', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 9500, armor: 4, moveSpeed: 26, attackDamage: 40, attackCooldown: 1.6, attackRange: 260, sightRange: 320, targets: ['ground', 'structure'] },
     projectile: { style: 'grenade', speed: 540, color: BLOOD, trailLength: 10, splashRadius: 50, armorPierce: 1 },
@@ -247,7 +247,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_tangle',
     name: '뿌리 군락 「얽힘」',
-    description: '움직이지 않는 거대한 뿌리 덤불. 둘레(520)를 넓게 뿌리로 덮고, 다가오는 것을 뿌리 채찍으로 때려 느리게 합니다. 30초마다, 그리고 체력이 80·60·40·20% 아래로 떨어질 때마다 뿌리 마디를 사방에 내뻗습니다. 마디를 끊어 번짐을 줄이며 본체를 부수십시오.',
+    description: '움직이지 않는 거대한 뿌리 덤불. 주변(520)을 넓게 뿌리로 덮고, 다가오는 것을 뿌리 채찍으로 때려 느리게 합니다. 30초마다, 그리고 체력이 80·60·40·20% 아래로 떨어질 때마다 뿌리 마디를 사방에 내뻗습니다. 마디를 끊어 번짐을 줄이며 본체를 부수십시오.',
     side: 'enemy', tags: ['boss', 'bio', 'structure', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 12000, armor: 5, moveSpeed: 0, attackDamage: 38, attackCooldown: 1.3, attackRange: 300, sightRange: 340, lifesteal: 0.1 },
     projectile: { style: 'beam', speed: 2000, color: '#ff4a3a', slow: { factor: 0.7, duration: 1.5 } },
@@ -263,7 +263,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_rootHeart',
     name: '굶주림의 뿌리 심장',
-    description: '선주의 방을 향해 뻗던 굶주림의 뿌리가 모이는 심장. 움직이지 않고, 둘레(500)를 뿌리로 덮으며, 11초마다 크게 부풀어 2.2초 뒤 둘레(420)의 병력을 맥동으로 칩니다. 체력 66%·33% 아래에서 뿌리 마디를 내뻗고 맥동이 빨라집니다. 맥동 전에 원 밖으로 물러났다가 다시 붙으십시오.',
+    description: '선주의 방을 향해 뻗던 굶주림의 뿌리가 모이는 심장. 움직이지 않고, 주변(500)을 뿌리로 덮으며, 11초마다 크게 부풀어 2.2초 뒤 주변(420)의 병력을 맥동으로 칩니다. 체력 66%·33% 아래에서 뿌리 마디를 내뻗고 맥동이 빨라집니다. 맥동 전에 원 밖으로 물러났다가 다시 붙으십시오.',
     side: 'enemy', tags: ['boss', 'bio', 'structure', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 12000, armor: 6, moveSpeed: 0, attackDamage: 60, attackCooldown: 2.2, attackRange: 380, sightRange: 420, targets: ['ground', 'structure'] },
     projectile: { style: 'shell', speed: 620, color: BLOOD, splashRadius: 60, arc: true, trailLength: 12 },

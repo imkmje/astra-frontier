@@ -12,7 +12,7 @@ const commander: CommanderDef = {
   name: '아르케',
   title: '군체 모체',
   origin: '공생',
-  description: '군체의 어미 개체와 신경을 이은 지휘관. 전장 곳곳에 살아 있는 둥지를 심어, 그 둘레를 점막으로 덮고 끝없이 새끼를 쏟아냅니다.',
+  description: '군체의 어미 개체와 신경을 이은 지휘관. 전장 곳곳에 살아 있는 둥지를 심어, 그 주변을 점막으로 덮고 끝없이 새끼를 쏟아냅니다.',
   themeColor: '#b8e05a',
   order: 11,
   startingSquad: [{ unitId: 'arc_hornbug', count: 4 }, { unitId: 'arc_swarmling', count: 4 }],
@@ -32,7 +32,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'spawnNest',
     name: '산란 둥지',
-    description: '충전이 차면 아군 곁(380 안)에 살아 있는 둥지를 심습니다(최대 2개, 넘으면 가장 오래된 둥지가 시듭니다). 둥지는 7초마다 새끼 산란충을 낳고(둥지마다 3마리까지), 새로 뽑은 생체 병력은 가장 새 둥지에서 태어납니다. 둥지 둘레 점막(처음 150, 60초 동안 320까지 점점 넓어짐) 위의 내 병력은 이동 속도 +20%, 초당 최대 체력의 1.5%씩 회복합니다. 둥지는 적이 부술 수 있고 150초 뒤 시듭니다.',
+    description: '충전이 차면 아군 곁(380 안)에 살아 있는 둥지를 심습니다(최대 2개, 넘으면 가장 오래된 둥지가 시듭니다). 둥지는 7초마다 새끼 산란충을 낳고(둥지마다 3마리까지), 새로 뽑은 생체 병력은 가장 새 둥지에서 태어납니다. 둥지 주변 점막(처음 150, 60초 동안 320까지 점점 넓어짐) 위의 내 병력은 이동 속도 +20%, 초당 최대 체력의 1.5%씩 회복합니다. 둥지는 적이 부술 수 있고 150초 뒤 시듭니다.',
     nestId: 'arc_nest',
     broodId: 'arc_spawnling',
     recharge: 35,
@@ -60,7 +60,7 @@ const commander: CommanderDef = {
       description: '왕성한 번식 대신: 쓰러진 생체 병력(새끼·소환물 제외)이 그 자리에 알을 남깁니다. 8초 뒤 새끼 산란충 2마리가 깨어납니다 (알은 한 번에 6개, 알에서 깬 새끼는 10마리까지).',
       modifiers: [] },
     { id: 'arc_docCarapace', name: '점막 전진', unlockLevel: 10,
-      description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도 +18%.',
+      description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도가 18% 빨라집니다.',
       modifiers: [] },
     { id: 'arc_docBloom', name: '여왕 개체', unlockLevel: 15,
       description: '왕성한 번식 대신: 낳을 수 있는 병력이 30% 줄어듭니다. 병력 상한 60 → 42기(산란충 떼도 셉니다), 둥지마다 새끼 3 → 2마리. 그 대신 생체 병력이 1.5배 크게 태어나고 최대 체력·공격력이 12% 늘어납니다.',
@@ -86,7 +86,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_hornbug',
       name: '산성 뿔벌레',
-      description: '활처럼 휜 엄니 사이에 모은 산을 멀리 쏘는 후열 생체 병력. 산이 장갑 7을 녹여 무시하고, 맞은 자리 둘레에도 튑니다.',
+      description: '활처럼 휜 엄니 사이에 모은 산을 멀리 쏘는 후열 생체 병력. 산이 장갑 7을 녹여 무시하고, 맞은 자리 주변에도 튑니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 85, ether: 10 },
@@ -118,7 +118,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_mother',
       name: '거대 모체',
-      description: '군체의 어미. 거대한 몸으로 주변 적을 내리찍고, 10초마다 새끼 산란충 2마리를 낳습니다(6마리까지). 한 번에 하나만 둘 수 있습니다.',
+      description: '군체의 어미. 거대한 몸으로 주변 적을 내리찍고, 10초마다 새끼 산란충 2마리를 낳습니다(6마리까지). 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 280, ether: 50 },
@@ -137,7 +137,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_acidRain',
       name: '산성 비',
-      description: '지정 구역에 산성 덩어리 10발을 흩뿌립니다. 한 발마다 둘레 40에 피해 30.',
+      description: '지정 구역에 산성 덩어리 10발을 흩뿌립니다. 한 발마다 반경 40 안에 피해 30.',
       cooldown: 38,
       etherCost: 30,
       unlockLevel: 1,
@@ -161,7 +161,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_hiveMind',
       name: '군체 의식',
-      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도 +33%, 받는 피해 -15%. 10초 지속.',
+      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도가 33% 빨라지고 받는 피해가 15% 줄어듭니다. 10초 지속.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

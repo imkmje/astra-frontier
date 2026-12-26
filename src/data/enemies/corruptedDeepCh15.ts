@@ -31,7 +31,7 @@ const units: UnitDef[] = [
   {
     id: 'cd15_bog',
     name: '뿌리 짐승 「진창」',
-    description: '썩은 진흙과 뿌리를 몸에 두른 늪 거수. 내리치는 자리 둘레를 진창으로 만들어 병력을 느리게 하고, 몸에서 미친 촉수 유생을 떨궈 냅니다. 체력 66%·33% 아래에서 유생이 더 쏟아집니다.',
+    description: '썩은 진흙과 뿌리를 몸에 두른 늪 거수. 내리치는 자리 주변을 진창으로 만들어 병력을 느리게 하고, 몸에서 미친 촉수 유생을 떨궈 냅니다. 체력 66%·33% 아래에서 유생이 더 쏟아집니다.',
     side: 'enemy', tags: [...BOSS], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 9200, armor: 5, moveSpeed: 40, attackDamage: 48, attackCooldown: 1.4, attackRange: 200, sightRange: 300, targets: ['ground', 'structure'] },
     projectile: { style: 'grenade', speed: 520, color: '#5a2a2a', trailLength: 10, splashRadius: 90, slow: { factor: 0.6, duration: 2.5 } },
@@ -47,7 +47,7 @@ const units: UnitDef[] = [
   {
     id: 'cd15_digger',
     name: '뿌리 짐승 「뚫개」',
-    description: '뿌리에 먹힌 굴착 거수. 바위에 막히지 않고, 14초마다 땅속으로 잠겼다가(그동안은 노릴 수 없다) 솟을 때 둘레를 무너뜨립니다. 촉수 바로 곁에서 솟으면 촉수도 다칩니다. 체력 50% 아래에서 더 단단해집니다.',
+    description: '뿌리에 먹힌 굴착 거수. 바위에 막히지 않고, 14초마다 땅속으로 잠겼다가(그동안은 노릴 수 없다) 솟을 때 주변을 무너뜨립니다. 촉수 바로 곁에서 솟으면 촉수도 다칩니다. 체력 50% 아래에서 더 단단해집니다.',
     side: 'enemy', tags: [...BOSS], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     tunneler: true,
     stats: { maxHp: 10000, armor: 6, moveSpeed: 48, attackDamage: 64, attackCooldown: 1.3, attackRange: 130, sightRange: 280, targets: ['ground', 'structure'] },
@@ -65,7 +65,7 @@ const units: UnitDef[] = [
   {
     id: 'cd15_core',
     name: '뿌리 군락의 핵',
-    description: '심장으로 가는 굵은 뿌리들이 엉켜 굳은 핵. 움직이지 않고, 둘레(420)를 뿌리로 덮으며, 30초마다 그리고 체력 66%·33% 아래에서 뿌리 마디를 내뻗습니다. 다가오는 것을 뿌리 채찍으로 때려 느리게 합니다.',
+    description: '심장으로 가는 굵은 뿌리들이 엉켜 굳은 핵. 움직이지 않고, 주변(420)을 뿌리로 덮으며, 30초마다 그리고 체력 66%·33% 아래에서 뿌리 마디를 내뻗습니다. 다가오는 것을 뿌리 채찍으로 때려 느리게 합니다.',
     side: 'enemy', tags: [...BOSS, 'structure'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 9000, armor: 5, moveSpeed: 0, attackDamage: 40, attackCooldown: 1.3, attackRange: 300, sightRange: 340, lifesteal: 0.1 },
     projectile: { style: 'beam', speed: 2000, color: '#ff4a3a', slow: { factor: 0.7, duration: 1.5 } },
@@ -81,7 +81,7 @@ const units: UnitDef[] = [
   {
     id: 'cd15_colossus',
     name: '뿌리에 먹힌 굴의 거수',
-    description: '심층족 가운데 가장 큰 굴의 거수였던 것. 몸 곳곳에 뿌리가 박혀 미쳐 버렸습니다. 둘레를 크게 내리쳐 모두 때리고, 몸에서 미친 굴벌레를 쏟아 냅니다. 체력 66%·33% 아래에서 더 사나워집니다.',
+    description: '심층족 가운데 가장 큰 굴의 거수였던 것. 몸 곳곳에 뿌리가 박혀 미쳐 버렸습니다. 주변을 크게 내리쳐 모두 때리고, 몸에서 미친 굴벌레를 쏟아 냅니다. 체력 66%·33% 아래에서 더 사나워집니다.',
     side: 'enemy', tags: [...BOSS], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     tunneler: true,
     stats: { maxHp: 9000, armor: 6, moveSpeed: 40, attackDamage: 80, attackCooldown: 1.6, attackRange: 140, sightRange: 300, targets: ['ground', 'structure'] },

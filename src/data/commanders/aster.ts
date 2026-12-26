@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ast_spotter', count: 3 }, { unitId: 'ast_warden', count: 3 }],
   ultimate: {
     name: '트와일라잇 주포',
-    description: '고른 곳(반지름 210)에 트와일라잇이 6초 동안 포탄 30발을 퍼붓습니다(한 발 피해 60). 쏟아지는 도중 3초째에 주포가 한 번(피해 300), 6.4초째에 마지막 주포가 한 번(피해 520) 떨어집니다. 주포는 시설에 1.5배이고, 둘레의 적을 바깥으로 밀쳐 묶습니다. 떨어질 자리가 미리 표시됩니다.',
+    description: '고른 곳(반경 210)에 트와일라잇이 6초 동안 포탄 30발을 퍼붓습니다(한 발 피해 60). 쏟아지는 도중 3초째에 주포가 한 번(피해 300), 6.4초째에 마지막 주포가 한 번(피해 520) 떨어집니다. 주포는 시설에 1.5배이고, 주변의 적을 바깥으로 밀쳐 묶습니다. 떨어질 자리가 미리 표시됩니다.',
     targeting: { type: 'point', previewRadius: 210 },
     effects: [
       // 4.72 더 오래 퍼붓도록: 10발(1.4초) → 30발(6초), 주포는 중간 한 번 + 마지막 한 번
@@ -35,7 +35,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'orbitalShip',
     name: '트와일라잇 동력',
-    description: '하늘의 트와일라잇이 전투 내내 떠 있습니다. 함선 동력(최대 100)이 초당 1.5씩 차고, 내 병력이 적과 맞붙어 있으면 초당 1.5 더 찹니다. 버튼을 누르고 쓸 지원을 고른 뒤 지도를 누릅니다. 궤도 포격(동력 35): 어디든 1.6초 뒤 포탄 7발(한 발 둘레 55, 피해 55). 보급 투하(동력 30): 아군 곁에 상자가 떨어져 둘레(150)의 내 병력 체력 140 회복, 자재 40·에테르 10. 방어막(동력 45): 아군 곁에 10초 동안 방벽 돔(반지름 140, 내구 900)을 씌웁니다.',
+    description: '하늘의 트와일라잇이 전투 내내 떠 있습니다. 함선 동력(최대 100)이 초당 1.5씩 차고, 내 병력이 적과 맞붙어 있으면 초당 1.5 더 찹니다. 버튼을 누르고 쓸 지원을 고른 뒤 지도를 누릅니다. 궤도 포격(동력 35): 어디든 1.6초 뒤 포탄 7발(한 발 반경 55, 피해 55). 보급 투하(동력 30): 아군 곁에 상자가 떨어져 주변(150)의 내 병력 체력 140 회복, 자재 40·에테르 10. 방어막(동력 45): 아군 곁에 10초 동안 방벽 돔(반경 140, 내구 900)을 씌웁니다.',
     maxPower: 100,
     rate: 1.5,
     combatRate: 1.5,
@@ -53,10 +53,10 @@ const commander: CommanderDef = {
   doctrines: [
     // 교리 규칙은 엔진 src/engine/asterDoc.ts (id 로 갈라 넣는다). 셋 다 동력을 저절로 쓰는 곳을 정한다
     { id: 'ast_docGunnery', name: '긴급 차폐 교리', unlockLevel: 6,
-      description: '궤도 엄호 대신: 내 병력이 체력 35% 아래로 떨어지면 트와일라잇이 동력 6을 저절로 써서 그 병력에게 최대 체력 40%만큼 보호막을 6초 동안 씌웁니다. 한 병력은 25초에 한 번. 동력이 모자라면 씌우지 못합니다.',
+      description: '궤도 엄호 대신: 내 병력이 체력 35% 아래로 떨어지면 트와일라잇이 동력 6을 자동으로 써서 그 병력에게 최대 체력 40%만큼 보호막을 6초 동안 씌웁니다. 병력마다 25초에 한 번만 받을 수 있고, 동력이 모자라면 발동하지 않습니다.',
       modifiers: [] },
     { id: 'ast_docHull', name: '전면 포격 교리', unlockLevel: 10,
-      description: '궤도 엄호 대신: 내 병력 곁(380)에 적이 있으면 트와일라잇이 2초마다 동력 6을 저절로 써서, 적이 가장 많이 모인 곳에 포탄 한 발(둘레 65, 피해 75)을 떨어뜨립니다. 그 대신 싸우는 동안에는 동력이 거의 모이지 않습니다.',
+      description: '궤도 엄호 대신: 내 병력 곁(380)에 적이 있으면 트와일라잇이 2초마다 동력 6을 자동으로 써서, 적이 가장 많이 모인 곳에 포탄 한 발(반경 65, 피해 75)을 떨어뜨립니다. 그 대신 싸우는 동안에는 동력이 거의 모이지 않습니다.',
       modifiers: [] },
     { id: 'ast_docFleet', name: '함선 증원 교리', unlockLevel: 15,
       description: '궤도 엄호 대신: 동력이 가득 차면(100) 트와일라잇이 동력을 모두 써서 싸우는 병력 곁에 방패 기체 2기·관측기 1기·함상 박격포 1기를 내려보냅니다(45초 동안 싸우고 돌아감). 그 대신 싸울 때 동력이 절반만 더 빨리 찹니다.',
@@ -96,7 +96,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_mortar',
       name: '함상 박격포',
-      description: '함선에서 떼어 온 무거운 포. 포탄이 둘레(50)를 함께 때립니다. 가까운 적에는 약합니다.',
+      description: '함선에서 떼어 온 무거운 포. 포탄이 주변(50)을 함께 때립니다. 가까운 적에는 약합니다.',
       side: 'player',
       tags: ['mech', 'siege'],
       cost: { alloy: 160, ether: 20 },
@@ -111,7 +111,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_escort',
       name: '강하 호위정',
-      description: '트와일라잇에서 내려온 작은 호위 함정. 두꺼운 선체에 쌍포를 얹었습니다. 한 번에 하나만.',
+      description: '트와일라잇에서 내려온 작은 호위 함정. 두꺼운 선체에 쌍포를 얹었습니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 370, ether: 55 },
@@ -129,7 +129,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_salvo',
       name: '함포 일제사',
-      description: '지정한 곳에 1.2초 뒤 함포 포탄이 떨어져, 둘레(110)에 피해 110.',
+      description: '지정한 곳에 1.2초 뒤 함포 포탄이 떨어져, 주변(110)에 피해 110.',
       cooldown: 36,
       etherCost: 30,
       unlockLevel: 1,
@@ -156,7 +156,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_concussion',
       name: '충격 포탄',
-      description: '지정한 곳에 0.9초 뒤 무거운 포탄이 떨어져 둘레(120)에 피해 90을 주고, 적을 바깥으로 밀쳐 0.8초 묶습니다.',
+      description: '지정한 곳에 0.9초 뒤 무거운 포탄이 떨어져 주변(120)에 피해 90을 주고, 적을 바깥으로 밀쳐 0.8초 묶습니다.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 4,
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ast_deputySalvo',
       name: '함포 일제사',
-      description: '지정한 곳에 1.2초 뒤 포탄이 떨어져, 둘레(100)에 피해 85.',
+      description: '지정한 곳에 1.2초 뒤 포탄이 떨어져, 주변(100)에 피해 85.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 1,

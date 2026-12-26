@@ -34,7 +34,7 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall }: Props)
     );
   }
   const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : `재출격 ${left}초`;
-  const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(둘레 원 안)에서만 쓸 수 있습니다. `
+  const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(주변 원 안)에서만 쓸 수 있습니다. `
     + (next !== undefined ? `전과 ${next}점이면 ${st.rank + 1}단계 (지금 ${Math.floor(st.xp)}점). 직접 잡으면 1점(정예 3·보스 8), ${nm} 곁에서 아군이 잡으면 1/3점.` : `최고 단계입니다 (전과 ${Math.floor(st.xp)}점).`);
   // 4.82 귀환: 곧장 기지 앞으로 돌아와 몇 초 동안 체력이 조금씩 찬다
   const rc = heroRecallCheck(s, ctx);

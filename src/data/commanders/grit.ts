@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'grt_scrapper', count: 6 }],
   ultimate: {
     name: '고철 거인',
-    description: '지도 위 잔해를 모두 끌어모아 고른 곳에 거대한 고철 거인 1기를 세웁니다. 잔해가 많을수록 크고 단단하고 세집니다(잔해 하나마다 체력 +25%·공격력 +10%, 20개까지). 거인은 35초 동안 싸우고 무너집니다. 잔해가 하나도 없어도 기본 크기 거인은 섭니다.',
+    description: '지도 위 잔해를 모두 끌어모아 고른 곳에 거대한 고철 거인 1기를 세웁니다. 잔해가 많을수록 크고 단단하고 강해집니다(잔해 하나마다 체력 +25%·공격력 +10%, 20개까지). 거인은 35초 동안 싸우고 무너집니다. 잔해가 하나도 없어도 기본 크기의 거인을 세웁니다.',
     targeting: { type: 'point', previewRadius: 120 },
     effects: [],
     special: { kind: 'scrapGiant', unitId: 'grt_hulk', life: 35, maxWrecks: 20, hpPer: 0.25, dmgPer: 0.1, sizePer: 0.04 },
@@ -45,13 +45,13 @@ const commander: CommanderDef = {
   doctrines: [
     // 교리 개편: 수치 대신 잔해를 쓰는 방식이 바뀐다 (규칙은 engine/gritDoc.ts, id 로 갈라 넣는다)
     { id: 'grt_docSalvage', name: '고철 껴입기 교리', unlockLevel: 6,
-      description: '덧댄 장갑 대신: 내 병력이 쓰러지면 곁(150)의 병력 가운데 가장 다친 하나가 쓸 만한 판을 떼어 덧대 입습니다. 최대 체력의 35%를 되찾고 장갑 +1(한 병력에 +4까지, 쓰러질 때까지). 잔해는 그대로 남습니다. 뭉쳐 싸울수록 질겨집니다.',
+      description: '덧댄 장갑 대신: 내 병력이 쓰러지면 곁(150)의 병력 가운데 가장 다친 하나가 쓸 만한 판을 떼어 덧대 입습니다. 최대 체력의 35%를 회복하고 장갑 +1(한 병력에 +4까지, 쓰러질 때까지). 잔해는 그대로 남습니다. 뭉쳐 싸울수록 질겨집니다.',
       modifiers: [] },
     { id: 'grt_docOverbuilt', name: '고철 지뢰 교리', unlockLevel: 10,
-      description: '덧댄 장갑 대신: 쓰러진 병력의 잔해에 적이 다가오면 0.6초 뒤 터집니다. 둘레(90)의 적에게 80 + 그 병력 자재 값의 80% 피해(고철 돌격병 124, 고철 거인 256, 보스는 절반). 터진 잔해는 사라져 재조립에 쓸 수 없습니다. 물러서며 적을 잔해 위로 끌어들이세요.',
+      description: '덧댄 장갑 대신: 쓰러진 병력의 잔해에 적이 다가오면 0.6초 뒤 터집니다. 주변(90)의 적에게 80 + 그 병력 자재 값의 80% 피해(고철 돌격병 124, 고철 거인 256, 보스는 절반). 터진 잔해는 사라져 재조립에 쓸 수 없습니다. 물러서며 적을 잔해 위로 끌어들이세요.',
       modifiers: [] },
     { id: 'grt_docRivet', name: '재기동 교리', unlockLevel: 15,
-      description: '덧댄 장갑 대신: 쓰러진 병력은 잔해로 남았다가 5초 뒤 그 자리에서 체력 30%로 저절로 다시 일어섭니다. 한 번 일어선 병력은 다시 일어서지 않습니다. 그 대신 재조립 충전이 35초에서 70초로 느려집니다.',
+      description: '덧댄 장갑 대신: 쓰러진 병력은 잔해로 남았다가 5초 뒤 그 자리에서 체력 30%로 자동으로 다시 일어섭니다. 한 번 일어선 병력은 다시 일어서지 않습니다. 그 대신 재조립 충전이 35초에서 70초로 느려집니다.',
       modifiers: [] },
   ],
   units: [
@@ -132,7 +132,7 @@ const commander: CommanderDef = {
     {
       id: 'grt_fieldWeld',
       name: '현장 용접',
-      description: '지정 구역 안의 아군 기계 병력을 즉시 250 고칩니다.',
+      description: '지정 구역 안의 아군 기계 병력을 즉시 250 회복시킵니다.',
       cooldown: 50,
       etherCost: 35,
       unlockLevel: 3,

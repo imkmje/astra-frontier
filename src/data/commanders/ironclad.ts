@@ -11,7 +11,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'icl_scoutCar', count: 5 }],
   ultimate: {
     name: '전 포열 동시 사격',
-    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 섭니다. 그리고 고른 넓은 구역(반지름 260)에 10초 동안 포탄 30발이 쏟아집니다.',
+    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 바뀝니다. 그리고 고른 넓은 구역(반경 260)에 10초 동안 포탄 30발이 쏟아집니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [
       { kind: 'bombardment', shells: 30, interval: 0.33, spread: 260, shellRadius: 70, damagePerShell: 110 },
@@ -36,13 +36,13 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'ic_docArtillery', name: '관측 사격', unlockLevel: 6,
-      description: '공성 교리 대신: 경장갑 정찰차가 둘레 300의 적을 관측합니다. 공성 모드로 선 포대는 관측된 적을 사거리보다 140 더 멀리까지 쏩니다. 그 대신 정찰차 공격력 -40%(관측에 매달립니다).',
+      description: '공성 교리 대신: 경장갑 정찰차가 반경 300 안의 적을 관측합니다. 공성 모드인 포대는 관측된 적을 사거리보다 140 더 멀리까지 쏩니다. 그 대신 정찰차 공격력 -40%(관측에 매달립니다).',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: -0.4, filter: { unitIds: ['icl_scoutCar'] } }] },
     { id: 'ic_docMobile', name: '급속 전개', unlockLevel: 10,
-      description: '공성 교리 대신: 공성 모드를 4배 빨리 펴고 접습니다. 다 펴면 곧바로 쏘고 그 첫 탄은 피해가 2배, 다 접으면 3초 동안 이동 속도 +50%. 그 대신 공성 모드의 사거리 보너스가 절반입니다.',
+      description: '공성 교리 대신: 공성 모드를 4배 빨리 펴고 접습니다. 다 펴면 곧바로 쏘고 그 첫 탄은 피해가 2배, 다 접으면 3초 동안 이동 속도가 50% 빨라집니다. 그 대신 공성 모드의 사거리 보너스가 절반입니다.',
       modifiers: [] },
     { id: 'ic_docBastion', name: '탄막 사격', unlockLevel: 15,
-      description: '공성 교리 대신: 공성 모드로 선 포대(공성 보행기갑·레일건 전차)의 포탄이 떨어진 자리에 3초 동안 포연 지대(반지름 60)가 남아, 적을 30% 느리게 하고 0.5초마다 6 피해를 줍니다. 그 대신 공성 모드의 공격력 보너스가 없습니다.',
+      description: '공성 교리 대신: 공성 모드인 포대(공성 보행기갑·레일건 전차)의 포탄이 떨어진 자리에 3초 동안 포연 지대(반경 60)가 남아, 적을 30% 느리게 하고 0.5초마다 6 피해를 줍니다. 그 대신 공성 모드의 공격력 보너스가 없습니다.',
       modifiers: [] },
   ],
   units: [

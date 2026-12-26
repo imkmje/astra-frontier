@@ -9,7 +9,8 @@ const mission: MissionDef = {
   id: 'flagshipFall',
   name: '기함 강하',
   chapter: 12,
-  enemyBoost: { hp: 0.95, damage: 0.62 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.55, damage: 0.35 },
   briefing:
     '기함 「세베린호」가 하늘문 바로 아래에 내려앉았다. 기함을 지키는 포대 진지 둘과 방벽을 부숴라. 그다음 기함 갑판 입구를 쥐고, 모르간 공병대가 갑판 문을 여는 동안 버텨라. 기함 포대가 붉은 원을 떨어뜨린다 — 흩어져라. 관측병을 잡으면 포격이 뜸해지고, 버려진 궤도 레이더를 쥐면 예고가 길어진다.',
   order: 40,

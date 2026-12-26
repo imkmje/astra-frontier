@@ -18,13 +18,13 @@ const commander: CommanderDef = {
   name: '나디르',
   title: '거꾸로 걷는 이',
   origin: '위상',
-  description: '“저만 거꾸로예요? 저는 다들 거꾸로인 줄 알았는데.” 위아래가 뒤집힌 채 태어난 위상 종족. 적 무리를 공중에 띄운 뒤 원하는 곳에 떨어뜨립니다. 많이 띄울수록 무겁게 떨어지고, 다른 적 무리 위에 떨어뜨리면 양쪽이 함께 다칩니다.',
+  description: '“저만 거꾸로예요? 저는 다들 거꾸로인 줄 알았는데.” 위아래가 뒤집힌 채 태어난 위상 종족. 적 무리를 공중에 띄운 뒤 원하는 곳에 떨어뜨립니다. 많이 띄울수록 무겁게 떨어지고, 다른 적 무리 위에 떨어뜨리면 양쪽 모두 피해를 받습니다.',
   themeColor: '#8fb4ff',
   order: 56,
   startingSquad: [{ unitId: 'nd_plumb', count: 3 }, { unitId: 'nd_slinger', count: 2 }],
   ultimate: {
     name: '세 번 뒤집히는 하늘',
-    description: '누른 곳 둘레(310)의 위아래가 1.5초마다 한 번씩, 세 번 뒤집힙니다. 뒤집힐 때마다 적이 떠올랐다가 땅에 처박혀 170 피해를 입고, 마지막에는 300 피해를 입습니다. 떠 있는 동안에는 움직이지도 쏘지도 못합니다. 보스는 뜨지 않고 느려지며, 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(310)의 위아래가 1.5초마다 한 번씩, 세 번 뒤집힙니다. 뒤집힐 때마다 적이 떠올랐다가 땅에 처박혀 170 피해를 입고, 마지막에는 300 피해를 입습니다. 떠 있는 동안에는 움직이지도 쏘지도 못합니다. 보스는 뜨지 않고 느려지며, 피해를 절반만 받습니다.',
     targeting: { type: 'point', previewRadius: 310 },
     effects: [],
     special: { kind: 'threeFalls', falls: 3, every: 1.5, reach: 310, damage: 170, last: 300, bossMul: 0.5 },
@@ -33,7 +33,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'gravity',
     name: '들어 올리기',
-    description: '15초마다 한 번 쓸 수 있고, 두 번까지 모아 둡니다. 버튼을 누른 뒤 내 병력 곁(420 안)의 적을 누르면 그 둘레(반지름 115)의 적이 4초 동안 공중에 뜹니다. 뜬 적은 움직이지도 쏘지도 못합니다. 그동안 버튼을 다시 누르고 360 안의 땅을 고르면 뜬 적을 모두 그리로 던집니다. 기본 피해 60에 무게 하나마다 14가 더해집니다(보병 1·장갑 2·중장 3, 합쳐서 14까지). 던지지 않으면 제자리에 떨어지고 피해는 60%입니다. 보스는 뜨지 않고 느려집니다.',
+    description: '15초마다 1회씩 충전되며, 최대 2회까지 쌓입니다. 버튼을 누른 뒤 내 병력 곁(420 안)의 적을 누르면 그 주변(반경 115)의 적이 4초 동안 공중에 뜹니다. 뜬 적은 움직이지도 쏘지도 못합니다. 그동안 버튼을 다시 누르고 360 안의 땅을 고르면 뜬 적을 모두 그리로 던집니다. 기본 피해는 60이고, 띄운 적의 무게 1마다 14씩 늘어납니다(보병 1·장갑 2·중장 3, 합계 14까지). 던지지 않으면 제자리에 떨어지고 피해는 60%입니다. 보스는 뜨지 않고 느려집니다.',
     recharge: 15, maxCharges: 2, maxDistance: 420, radius: 115, hang: 4, reach: 360, base: 60, perMass: 14, maxMass: 14,
   },
   passive: {
@@ -45,10 +45,10 @@ const commander: CommanderDef = {
   doctrines: [
     // 수치가 아니라 떨어지는 규칙이 바뀐다 (규칙은 engine/weight.ts, id 로 갈라 넣는다)
     { id: 'nd_docWell', name: '깊은 우물 교리', unlockLevel: 6,
-      description: '남은 무게 대신: 적을 떨어뜨린 자리가 움푹 꺼지며 둘레(260)의 적을 가운데로 끌어당깁니다. 떨어뜨린 곳에 적이 한데 뭉쳐, 다음에 들어 올리기 좋아집니다.',
+      description: '남은 무게 대신: 적을 떨어뜨린 자리가 움푹 꺼지며 주변(260)의 적을 가운데로 끌어당깁니다. 떨어뜨린 곳에 적이 한데 뭉쳐, 다음에 들어 올리기 좋아집니다.',
       modifiers: [] },
     { id: 'nd_docLight', name: '가벼운 발 교리', unlockLevel: 10,
-      description: '남은 무게 대신: 적을 들어 올리는 순간 둘레(300)의 아군도 가벼워집니다. 7초 동안 이동 속도가 25%, 공격 속도가 18% 빨라집니다.',
+      description: '남은 무게 대신: 적을 들어 올리는 순간 주변(300)의 아군도 가벼워집니다. 7초 동안 이동 속도가 25%, 공격 속도가 18% 빨라집니다.',
       modifiers: [] },
     { id: 'nd_docSkip', name: '물수제비 교리', unlockLevel: 15,
       description: '남은 무게 대신: 던진 적이 떨어진 자리에서 던진 방향으로 140만큼 한 번 더 튑니다. 두 번째로 떨어질 때도 70%의 피해를 줍니다. 멀리 던질수록 줄지어 선 적을 여럿 맞힙니다.',
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'nd_slinger',
       name: '낙하 사수',
-      description: '머리 위로 떨어지는 돌을 붙들었다가 던지는 병사. 멀리서(225) 쏘고, 떨어진 곳 둘레(34)를 함께 칩니다.',
+      description: '머리 위로 떨어지는 돌을 붙들었다가 던지는 병사. 멀리서(225) 쏘고, 떨어진 곳 주변(34)을 함께 칩니다.',
       side: 'player',
       tags: ['infantry'],
       cost: { alloy: 100, ether: 12 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'nd_spire',
       name: '거꾸로 선 탑',
-      description: '뒤집힌 채 떠다니는 탑. 뾰족한 끝으로 땅을 찍고, 둘레(110)의 적을 늘 20% 느리게 합니다. 동시에 넷까지 둘 수 있습니다.',
+      description: '뒤집힌 채 떠다니는 탑. 뾰족한 끝으로 땅을 찍고, 주변(110)의 적을 늘 20% 느리게 합니다. 동시에 4기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['heavy', 'armored'],
       cost: { alloy: 215, ether: 45 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'nd_press',
       name: '짓누르기',
-      description: '지정한 곳(반지름 125)의 적에게 100 피해를 주고 3초 동안 45% 느리게 합니다. 공중에 뜬 적에게는 1.8배로 아픕니다.',
+      description: '지정한 곳(반경 125)의 적에게 100 피해를 주고 3초 동안 45% 느리게 합니다. 공중에 뜬 적에게는 1.8배의 피해를 줍니다.',
       cooldown: 18,
       etherCost: 25,
       unlockLevel: 1,
@@ -119,7 +119,7 @@ const commander: CommanderDef = {
     {
       id: 'nd_gather',
       name: '한데 모으기',
-      description: '지정한 곳(반지름 230)의 적에게 40 피해를 주고 1.2초 동안 가운데로 끌어당깁니다. 뭉친 적을 들어 올리면 더 무겁게 떨어집니다.',
+      description: '지정한 곳(반경 230)의 적에게 40 피해를 주고 1.2초 동안 가운데로 끌어당깁니다. 뭉친 적을 들어 올리면 더 무겁게 떨어집니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 3,
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'nd_float',
       name: '가벼운 몸',
-      description: '지정한 곳(반지름 180)의 아군이 6초 동안 이동 속도가 30% 빨라지고, 받는 피해가 20% 줄어듭니다.',
+      description: '지정한 곳(반경 180)의 아군이 6초 동안 이동 속도가 30% 빨라지고, 받는 피해가 20% 줄어듭니다.',
       cooldown: 24,
       etherCost: 20,
       unlockLevel: 4,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'nd_deputyPress',
       name: '짓누르기',
-      description: '지정한 곳(반지름 115)의 적에게 110 피해를 주고 3초 동안 45% 느리게 합니다.',
+      description: '지정한 곳(반경 115)의 적에게 110 피해를 주고 3초 동안 45% 느리게 합니다.',
       cooldown: 30,
       etherCost: 25,
       unlockLevel: 1,

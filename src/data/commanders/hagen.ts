@@ -18,13 +18,13 @@ const commander: CommanderDef = {
   name: '하겐',
   title: '이름을 외우는 교관',
   origin: '강철',
-  description: '“번호 말고 이름을 대라. 그래야 내가 외운다.” 신병 훈련소의 늙은 교관. 훈장을 모아 두었다가 병사를 골라 진급시킵니다. 진급한 병사는 체력을 되찾고 계급마다 강해지며, 상사가 되면 둘레의 전우까지 빨라집니다.',
+  description: '“번호 말고 이름을 대라. 그래야 내가 외운다.” 신병 훈련소의 늙은 교관. 훈장을 모아 두었다가 병사를 골라 진급시킵니다. 진급한 병사는 체력을 회복하고 계급마다 강해지며, 상사가 되면 주변의 전우까지 빨라집니다.',
   themeColor: '#d9a94a',
   order: 57,
   startingSquad: [{ unitId: 'hg_recruit', count: 3 }, { unitId: 'hg_drill', count: 2 }],
   ultimate: {
     name: '전원 차렷',
-    description: '전장의 아군 모두가 최대 체력의 30%를 되찾고, 내 병사는 한 계급씩 오릅니다. 14초 동안 공격력이 25%, 공격 속도가 20% 오르고 받는 피해가 20% 줄어듭니다. 그동안 쓰러질 만한 피해를 입어도 저마다 한 번은 체력 30%로 버팁니다.',
+    description: '전장의 아군 모두가 최대 체력의 30%를 회복하고, 내 병사는 한 계급씩 오릅니다. 14초 동안 공격력이 25%, 공격 속도가 20% 오르고 받는 피해가 20% 줄어듭니다. 그동안 쓰러질 만큼 피해를 받아도 병사마다 한 번은 체력 30%로 버팁니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'rollCall', duration: 14, heal: 0.3, attack: 0.25, haste: 0.2, guard: 0.2 },
@@ -33,13 +33,13 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'medals',
     name: '훈장 수여',
-    description: '10초마다 훈장이 하나 생기고, 셋까지 모아 둡니다. 버튼을 누른 뒤 내 병사를 누르면(70 안에서 가장 가까운 병사) 한 계급 오릅니다. 상병, 하사, 상사까지 세 번 오릅니다. 오르는 순간 최대 체력의 40%를 되찾고, 계급마다 공격력 18%, 최대 체력 15%가 늘고 받는 피해가 6% 줄어듭니다. 상사 둘레(140)의 전우는 공격 속도가 12% 빨라집니다.',
+    description: '훈장은 10초마다 1개씩 충전되며, 최대 3개까지 쌓입니다. 버튼을 누른 뒤 내 병사를 누르면(70 안에서 가장 가까운 병사) 한 계급 진급합니다. 상병, 하사, 상사까지 세 번 진급할 수 있습니다. 진급하는 순간 최대 체력의 40%를 회복하고, 계급마다 공격력 18%, 최대 체력 15%가 늘고 받는 피해가 6% 줄어듭니다. 상사 주변(140)의 전우는 공격 속도가 12% 빨라집니다.',
     recharge: 10, maxCharges: 3, radius: 70, maxRank: 3, attack: 0.18, hp: 0.15, guard: 0.06, heal: 0.4, aura: 140, haste: 0.12,
   },
   passive: {
     id: 'hg_names',
     name: '끝까지 부르는 이름',
-    description: '진급한 병사가 쓰러지면 둘레(220)의 아군 공격력이 6초 동안 20% 오르고, 쓰러진 병사의 계급마다 훈장이 35%씩 찹니다.',
+    description: '진급한 병사가 쓰러지면 주변(220)의 아군 공격력이 6초 동안 20% 오르고, 쓰러진 병사의 계급 하나마다 훈장이 35%씩 충전됩니다.',
     modifiers: [],
   },
   doctrines: [
@@ -48,7 +48,7 @@ const commander: CommanderDef = {
       description: '끝까지 부르는 이름 대신: 훈장을 주면 그 병사와 가장 가까운(170 안) 전우도 함께 한 계급 오릅니다. 함께 오르는 전우는 하사까지만 오릅니다.',
       modifiers: [] },
     { id: 'hg_docField', name: '야전 진급 교리', unlockLevel: 10,
-      description: '끝까지 부르는 이름 대신: 적 여섯을 쓰러뜨린 병사는 훈장 없이도 한 계급 오릅니다. 이렇게는 하사까지 오릅니다.',
+      description: '끝까지 부르는 이름 대신: 적 6기를 쓰러뜨린 병사는 훈장 없이도 한 계급 진급합니다. 이 방법으로는 하사까지만 진급합니다.',
       modifiers: [] },
     { id: 'hg_docRoll', name: '마지막 점호 교리', unlockLevel: 15,
       description: '끝까지 부르는 이름 대신: 진급한 병사는 쓰러질 만한 피해를 입어도 한 번은 체력 30%로 버티고, 1.5초 동안 피해를 받지 않습니다.',
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'hg_carrier',
       name: '교관 장갑차',
-      description: '확성기를 단 장갑차. 포로 먼 곳(250)을 쏘아 둘레(40)를 함께 치고, 곁(150)의 아군 공격 속도를 8% 올립니다. 동시에 셋까지 둘 수 있습니다.',
+      description: '확성기를 단 장갑차. 포로 먼 곳(250)을 쏘아 주변(40)을 함께 치고, 곁(150)의 아군 공격 속도를 8% 올립니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['heavy', 'armored'],
       cost: { alloy: 220, ether: 40 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'hg_order',
       name: '구령',
-      description: '지정한 곳(반지름 190)의 아군이 6초 동안 이동 속도 25%, 공격 속도 18%가 빨라집니다.',
+      description: '지정한 곳(반경 190)의 아군이 6초 동안 이동 속도 25%, 공격 속도 18%가 빨라집니다.',
       cooldown: 22,
       etherCost: 20,
       unlockLevel: 1,
@@ -119,7 +119,7 @@ const commander: CommanderDef = {
     {
       id: 'hg_volley',
       name: '집중 사격',
-      description: '지정한 곳(반지름 115)에 모두가 한꺼번에 쏘아 80 피해를 줍니다. 싸우는 병사들의 계급을 더한 만큼(12까지) 하나에 14씩 더 아픕니다.',
+      description: '지정한 곳(반경 115)에 모두가 함께 쏘아 80 피해를 줍니다. 싸우는 병사들의 계급을 모두 더해 1계급마다 피해가 14씩 늘어납니다(12계급까지).',
       cooldown: 20,
       etherCost: 25,
       unlockLevel: 3,
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'hg_kit',
       name: '응급 처치',
-      description: '지정한 곳(반지름 170)의 아군이 최대 체력의 16%를 되찾습니다. 진급한 병사는 두 배로 낫습니다.',
+      description: '지정한 곳(반경 170)의 아군이 최대 체력의 16%를 회복합니다. 진급한 병사는 두 배로 낫습니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 4,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'hg_deputyOrder',
       name: '구령',
-      description: '지정한 곳(반지름 175)의 아군이 6초 동안 이동 속도 20%, 공격 속도 15%가 빨라집니다.',
+      description: '지정한 곳(반경 175)의 아군이 6초 동안 이동 속도 20%, 공격 속도 15%가 빨라집니다.',
       cooldown: 32,
       etherCost: 20,
       unlockLevel: 1,

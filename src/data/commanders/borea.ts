@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'bor_rifle', count: 5 }, { unitId: 'bor_lancer', count: 1 }],
   ultimate: {
     name: '빙하기',
-    description: '고른 곳 둘레 아주 넓게 10초 동안 혹한이 몰아쳐 적이 절반 속도로 느려지며 얼어 들어가고(0.5초마다 피해 14), 끝날 때 아직 안에 있는 적은 모두 4초 얼어붙습니다(보스는 짧게).',
+    description: '고른 곳 주변 아주 넓게 10초 동안 혹한이 몰아쳐 적이 이동 속도가 절반으로 떨어지고 0.5초마다 14 피해를 받으며, 끝날 때 안에 남은 적은 모두 4초 동안 얼어붙습니다(보스는 더 짧게).',
     targeting: { type: 'point', previewRadius: 400 },
     effects: [
       { kind: 'zone', radius: 400, duration: 10, tickInterval: 0.5, damagePerTick: 14, slow: 0.5 },
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'blizzard',
     name: '눈보라',
-    description: '충전이 차면 아군 곁(380 안)에 반경 200의 눈보라를 10초 동안 부릅니다. 안의 적은 이동 속도가 절반으로 떨어지고 공격이 20% 굼떠집니다. 눈보라가 끝날 때 아직 안에 남은 적은 1.5초 동안 얼어붙습니다(움직이지도 쏘지도 못함). 눈보라가 끝나야 다시 충전됩니다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 200의 눈보라를 10초 동안 부릅니다. 안의 적은 이동 속도가 절반으로 떨어지고 공격 속도가 20% 느려집니다. 눈보라가 끝날 때 아직 안에 남은 적은 1.5초 동안 얼어붙습니다(움직이지도 쏘지도 못함). 눈보라가 끝나야 다시 충전됩니다.',
     radius: 200,
     recharge: 26,
     duration: 10,
@@ -48,13 +48,13 @@ const commander: CommanderDef = {
   doctrines: [
     // 수정자는 눈보라 행군의 반지름 줄임뿐: 규칙은 엔진에 있다 (src/engine/boreaDoc.ts)
     { id: 'bor_docDeep', name: '얼음 참호 교리', unlockLevel: 6,
-      description: '혹한 단련 대신: 보레아의 병력이 2초 넘게 제자리에 서 있으면 발밑이 얼어붙어 장갑 +2, 사거리 +10%. 그 대신 참호에서 움직이기 시작하면 언 발을 빼느라 1.2초 동안 이동 속도 -40%. 자리를 잡고 버티세요.',
+      description: '혹한 단련 대신: 보레아의 병력이 2초 넘게 제자리에 서 있으면 발밑이 얼어붙어 장갑이 2, 사거리가 10% 늘어납니다. 그 대신 참호에서 움직이기 시작하면 언 발을 빼느라 1.2초 동안 이동 속도가 40% 느려집니다. 자리를 잡고 버티세요.',
       modifiers: [] },
     { id: 'bor_docWinter', name: '얼려 부수기 교리', unlockLevel: 10,
       description: '혹한 단련 대신: 보레아의 병력이 냉기가 가득 찬(30% 느려진) 적을 맞히면 그 적이 1.2초 얼어붙습니다(같은 적은 6초에 한 번, 보스 제외). 얼어붙은 적을 직접 맞히면 얼음이 깨지며 피해가 2배가 되고 얼음은 풀립니다. 그 대신 눈보라가 끝날 때 적이 얼어붙지 않습니다.',
       modifiers: [] },
     { id: 'bor_docAvalanche', name: '눈보라 행군 교리', unlockLevel: 15,
-      description: '혹한 단련 대신: 눈보라가 곁(450)의 내 병력 무리를 따라 움직이며(초당 80) 맞붙은 적 무리(병력에서 350 안)를 덮고, 1.5배 오래 갑니다(15초). 그 대신 눈보라 반지름이 20% 작고 끝날 때 적이 얼어붙지 않습니다. 눈보라를 앞세워 밀고 나가세요.',
+      description: '혹한 단련 대신: 눈보라가 곁(450)의 내 병력 무리를 따라 움직이며(초당 80) 맞붙은 적 무리(병력에서 350 안)를 덮고, 1.5배 오래 갑니다(15초). 그 대신 눈보라 반경이 20% 작고 끝날 때 적이 얼어붙지 않습니다. 눈보라를 앞세워 밀고 나가세요.',
       modifiers: [{ stat: 'mechArea', op: 'mul', value: -0.2 }] },
   ],
   units: [
@@ -91,7 +91,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_mortar',
       name: '한파 박격포',
-      description: '얼음 포탄을 높이 쏘아 뭉친 적 둘레(50)를 함께 맞힙니다. 맞은 적 모두가 냉기에 걸립니다.',
+      description: '얼음 포탄을 높이 쏘아 뭉친 적 주변(50)을 함께 맞힙니다. 맞은 적 모두가 냉기에 걸립니다.',
       side: 'player',
       tags: ['vehicle', 'siege'],
       cost: { alloy: 125, ether: 20 },
@@ -106,7 +106,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_colossus',
       name: '빙하 거상',
-      description: '빙하를 깎아 두른 거대 보행 기체. 맞은 자리에 얼음 파편을 흩뿌려 둘레(45)를 함께 칩니다. 한 번에 하나만.',
+      description: '빙하를 깎아 두른 거대 보행 기체. 맞은 자리에 얼음 파편을 흩뿌려 주변(45)을 함께 칩니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 55 },
@@ -124,7 +124,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_iceShard',
       name: '빙창 낙하',
-      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(90)에 피해 80, 맞은 적은 3초 동안 40% 느려집니다.',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 주변(90)에 피해 80, 맞은 적은 3초 동안 40% 느려집니다.',
       cooldown: 32,
       etherCost: 30,
       unlockLevel: 1,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_hail',
       name: '우박 폭풍',
-      description: '지정 구역에 얼음덩이 10개가 쏟아집니다. 한 덩이마다 둘레 40에 피해 40.',
+      description: '지정 구역에 얼음덩이 10개가 쏟아집니다. 한 덩이마다 반경 40 안에 피해 40.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'bor_deputyShard',
       name: '빙창 낙하',
-      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(80)에 피해 65, 맞은 적은 3초 동안 40% 느려집니다.',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 주변(80)에 피해 65, 맞은 적은 3초 동안 40% 느려집니다.',
       cooldown: 42,
       etherCost: 25,
       unlockLevel: 1,

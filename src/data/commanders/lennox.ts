@@ -69,7 +69,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'overdrive',
     name: '과부하 폭주',
-    description: '강화복 출력 막대가 저절로 찹니다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 저절로 쏩니다. 끝나면 5초 과열(느려짐).',
+    description: '강화복 출력 막대가 자동으로 찹니다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 자동으로 쏩니다. 끝나면 5초 과열(느려짐).',
     heroId: HERO,
     idleTime: 70,
     combatTime: 22,
@@ -92,19 +92,19 @@ const commander: CommanderDef = {
   passive: {
     id: 'lnx_arcReactor',
     name: '가슴 반응로',
-    description: '강화복이 초당 최대 체력의 0.6%를 스스로 고치고, 모든 스킬 재사용 -8%.',
+    description: '강화복이 초당 최대 체력의 0.6%를 스스로 회복하고, 모든 스킬 재사용 -8%.',
     modifiers: [{ stat: 'regen', op: 'add', value: 0.006, filter: ME }, { stat: 'skillCooldown', op: 'mul', value: -0.08 }],
   },
   doctrines: [
     // 교리 규칙은 엔진 src/engine/lennoxDoc.ts (id 로 갈라 넣는다)
     { id: 'lnx_docSquad', name: '과열 운전 교리', unlockLevel: 6,
-      description: '가슴 반응로 대신: 과부하 폭주가 저절로 끝나지 않습니다. 켜 둔 16초 동안 열이 차며 폭주 세기가 0.6배에서 1.7배까지 커집니다(공격력·공격 속도). 다시 누르면 식히며, 찬 열만큼 체력을 고치고(최대 20%) 열만큼만 과열됩니다(최대 5초). 열이 가득 차면 3초 멈춰 선 뒤 5초 과열됩니다.',
+      description: '가슴 반응로 대신: 과부하 폭주가 스스로 끝나지 않습니다. 켜 둔 16초 동안 열이 차며 폭주 세기가 0.6배에서 1.7배까지 커집니다(공격력·공격 속도). 다시 누르면 열을 식히며, 쌓인 열만큼 체력을 회복하고(최대 20%) 열만큼만 과열됩니다(최대 5초). 열이 가득 차면 3초 멈춰 선 뒤 5초 과열됩니다.',
       modifiers: [] },
     { id: 'lnx_docShowoff', name: '무인 편대 교리', unlockLevel: 10,
       description: '가슴 반응로 대신: 강화복 곁을 무인기 4기가 따라다니며 강화복이 노리는 적을 함께 쏩니다(1기당 1초에 5 피해, 장갑 3 무시). 과부하 폭주 동안은 4기가 더 붙습니다.',
       modifiers: [] },
     { id: 'lnx_docTeam', name: '낙하 충격 교리', unlockLevel: 15,
-      description: '가슴 반응로 대신: 강화복이 내려앉을 때(추진 강하·귀환·다시 출격) 둘레 120을 내려찍어 90 피해를 주고 조금 밀쳐내며 0.8초 묶습니다(보스는 피해만). 내려앉은 뒤 3초 동안 강화복이 받는 피해 -40%. 다시 출격할 때는 기지가 아니라 싸우고 있는 병력 곁으로 곧장 떨어집니다.',
+      description: '가슴 반응로 대신: 강화복이 내려앉을 때(추진 강하·귀환·다시 출격) 반경 120을 내려찍어 90 피해를 주고 조금 밀쳐내며 0.8초 묶습니다(보스는 피해만). 내려앉은 뒤 3초 동안 강화복이 받는 피해가 40% 줄어듭니다. 다시 출격할 때는 기지가 아니라 싸우고 있는 병력 곁으로 곧장 떨어집니다.',
       modifiers: [] },
   ],
   units: [
@@ -126,7 +126,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_drone',
       name: '정비 드론',
-      description: '강화복을 따라다니며 고쳐 주는 작은 드론. 레녹스가 이름을 하나씩 붙여 줬습니다.',
+      description: '강화복을 따라다니며 수리해 주는 작은 드론. 레녹스가 이름을 하나씩 붙여 줬습니다.',
       side: 'player',
       tags: ['drone', 'light', 'support'],
       cost: { alloy: 75, ether: 15 },
@@ -199,7 +199,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'lnx_deputyPatch',
       name: '원격 펌웨어 갱신',
-      description: '모든 아군 기계·드론 병력의 공격 속도 +8%.',
+      description: '모든 아군 기계·드론 병력의 공격 속도가 8% 빨라집니다.',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { tagsAny: ['mech', 'drone'] } }],
     },
     skill: {

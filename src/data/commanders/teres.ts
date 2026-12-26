@@ -49,7 +49,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '고른 숨', description: '숨을 고르는 틈이 짧아집니다(공격 속도 +14%).',
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.12 }] },
-      { atTier: 3, name: '땅의 귀', description: '말뚝 곁의 적에게 40 더 멀리 닿고(모두 120), 공격력 +10%.',
+      { atTier: 3, name: '땅의 귀', description: '말뚝 곁의 적에게 40 더 멀리 닿고(모두 120), 공격력이 10% 늘어납니다.',
         modifiers: [{ stat: 'stakeReach', op: 'add', value: 40 }, { stat: 'attackDamage', op: 'mul', value: 0.1 }] },
     ],
     lines: {
@@ -77,7 +77,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'echoStake',
     name: '울림 말뚝',
-    description: '충전(20초)이 차면 아군 곁(600 안)에 뼈 말뚝을 박습니다(최대 3개, 넘치면 가장 오래된 말뚝이 무너짐). 말뚝 둘레(200)의 적은 받는 피해가 20% 늘고 숨지 못합니다: 잠복·은신이 풀리고, 땅속에 잠긴 보스도 솟아오릅니다. 테레스는 말뚝 곁의 적을 노릴 때 사거리가 80 더 닿습니다. 말뚝(체력 500)은 적에게 부서질 수 있습니다.',
+    description: '충전(20초)이 차면 아군 곁(600 안)에 뼈 말뚝을 박습니다(최대 3개, 넘으면 가장 오래된 말뚝이 무너짐). 말뚝 주변(200)의 적은 받는 피해가 20% 늘고 숨지 못합니다: 잠복·은신이 풀리고, 땅속에 잠긴 보스도 솟아오릅니다. 테레스는 말뚝 곁의 적을 노릴 때 사거리가 80 더 닿습니다. 말뚝(체력 500)은 적에게 부서질 수 있습니다.',
     stakeId: 'tr_stake',
     recharge: 20,
     maxDistance: 600,
@@ -88,19 +88,19 @@ const commander: CommanderDef = {
   passive: {
     id: 'tr_hunt',
     name: '굴 사냥법',
-    description: '테레스 공격력 +10%, 테레스 병력의 사거리 +8%.',
+    description: '테레스의 공격력이 10%, 테레스 병력의 사거리가 8% 늘어납니다.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: MINE }],
   },
   doctrines: [
     // 교리 개편: 수치 대신 울림 말뚝과 꿰뚫는 집중을 쓰는 방식이 바뀐다 (규칙은 engine/teresDoc.ts, id 로 갈라 넣는다)
     { id: 'tr_docBurrow', name: '말뚝 울타리 교리', unlockLevel: 6,
-      description: '굴 사냥법 대신: 말뚝을 4개까지 박습니다. 말뚝 둘레의 적은 더 아프게 맞지 않는 대신 35% 느려집니다(보스는 절반). 말뚝 둘레의 내 병력은 받는 피해 -15%. 지킬 길목에 말뚝을 박으세요.',
+      description: '굴 사냥법 대신: 말뚝을 4개까지 박습니다. 말뚝 주변의 적은 받는 피해가 늘지 않는 대신 35% 느려집니다(보스는 절반). 말뚝 주변의 내 병력은 받는 피해가 15% 줄어듭니다. 지킬 길목에 말뚝을 박으세요.',
       modifiers: [] },
     { id: 'tr_docSilence', name: '사냥감 몰이 교리', unlockLevel: 10,
-      description: '굴 사냥법 대신: 테레스가 같은 적을 두 번 잇달아 맞히면 그 적이 사냥감이 됩니다. 곁의 내 병력이 모두 사냥감에게 달려들고, 사냥감은 받는 피해 +15%. 사냥감이 쓰러지면 테레스의 꿰뚫는 집중이 처음으로 돌아가지 않고 다음 적에게 이어집니다.',
+      description: '굴 사냥법 대신: 테레스가 같은 적을 두 번 잇달아 맞히면 그 적이 사냥감이 됩니다. 곁의 내 병력이 모두 사냥감에게 달려들고, 사냥감은 받는 피해가 15% 늘어납니다. 사냥감이 쓰러지면 테레스의 꿰뚫는 집중이 처음으로 돌아가지 않고 다음 적에게 이어집니다.',
       modifiers: [] },
     { id: 'tr_docPack', name: '짐승 굴 교리', unlockLevel: 15,
-      description: '굴 사냥법 대신: 말뚝마다 울림 사냥짐승 한 마리가 굴에서 나와 말뚝 곁(200)을 스스로 지킵니다(명령은 받지 않고, 병력 상한에 들지 않음). 쓰러지면 14초 뒤 다시 나오고, 말뚝이 무너지면 함께 돌아갑니다. 그 대신 말뚝 둘레의 적이 더 아프게 맞지 않습니다.',
+      description: '굴 사냥법 대신: 말뚝마다 울림 사냥짐승 한 마리가 굴에서 나와 말뚝 곁(200)을 스스로 지킵니다(명령은 받지 않고, 병력 상한에 들지 않음). 쓰러지면 14초 뒤 다시 나오고, 말뚝이 무너지면 함께 돌아갑니다. 그 대신 말뚝 주변의 적이 받는 피해가 늘지 않습니다.',
       modifiers: [] },
   ],
   units: [
@@ -194,7 +194,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'tr_deputyEar',
       name: '땅에 귀 대기',
-      description: '모든 아군의 사거리 +4%.',
+      description: '모든 아군의 사거리가 4% 늘어납니다.',
       modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }],
     },
     skill: {

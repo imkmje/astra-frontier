@@ -17,13 +17,13 @@ const commander: CommanderDef = {
   name: '실라',
   title: '신경 직조자',
   origin: '공생',
-  description: '거미를 닮은 군체 개체. 군체의 신경을 비단실처럼 자아내며, 실라 자신이 곧 군체의 연락망입니다. 곁의 병력끼리 가는 진주빛 신경 실로 이어져 서로의 아픔을 나눠 지고, 신호 한 번에 모든 실이 번개로 타오릅니다. "다 이어져 있어. 너도."',
+  description: '거미를 닮은 군체 개체. 군체의 신경을 비단실처럼 자아내며, 실라 자신이 곧 군체의 연락망입니다. 곁의 병력끼리 가는 진주빛 신경 실로 이어져 서로의 피해를 나눠 받고, 신호 한 번에 모든 실이 번개로 타오릅니다. "다 이어져 있어. 너도."',
   themeColor: PEARL,
   order: 40,
   startingSquad: [{ unitId: 'sl_spinner', count: 4 }, { unitId: 'sl_webber', count: 2 }],
   ultimate: {
     name: '전 군체 동기화',
-    description: '15초 동안 내 병력이 거리와 상관없이 모두 한 신경망으로 이어집니다. 모든 병력이 실 4가닥을 다 이은 것처럼 덜 맞고, 저마다 가장 가까운 둘과 이어진 실이 모두 번개가 되어 실 위의 적에게 번개 그물의 두 배 피해(초당 80)를 줍니다.',
+    description: '15초 동안 내 병력이 거리와 상관없이 모두 한 신경망으로 이어집니다. 모든 병력이 실 4가닥을 다 이은 것처럼 덜 맞고, 각각 가장 가까운 둘과 이어진 실이 모두 번개가 되어 실 위의 적에게 번개 그물의 두 배 피해(초당 80)를 줍니다.',
     targeting: { type: 'global' },
     effects: [{ kind: 'hiveSync', duration: 15, mul: 2 }],
     fx: { shake: 0.3, flash: true, particles: 'energy', color: GOLD },
@@ -40,16 +40,16 @@ const commander: CommanderDef = {
   passive: {
     id: 'sl_nerveThread',
     name: '신경 실',
-    description: '서로 160 안에 있는 내 병력은 저절로 가는 신경 실로 이어집니다. 실 한 가닥마다 받는 피해가 4% 줄어듭니다(4가닥까지, 최대 -16%). 거대 직조충의 실은 260까지 닿습니다.',
+    description: '서로 160 안에 있는 내 병력은 자동으로 가는 신경 실로 이어집니다. 실 한 가닥마다 받는 피해가 4% 줄어듭니다(4가닥까지, 최대 -16%). 거대 직조충의 실은 260까지 닿습니다.',
     modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }],
   },
   doctrines: [
     // 셋 다 실은 그대로 잇고, 실이 하는 일이 바뀐다 (src/engine/sillaDoc.ts)
     { id: 'sl_docWide', name: '아픔 나누기 교리', unlockLevel: 6,
-      description: '신경 실 대신: 실 가닥마다 덜 맞는 효과가 없습니다. 그 대신 실로 이어진 병력이 맞으면 피해의 절반을 실 건너 곁의 병력들이 나눠 받고, 실을 건너는 동안 그 몫의 4분의 1이 사라집니다(체력 30% 아래인 병력은 나눠 받지 않음). 한 병력에 몰린 공격을 무리가 함께 버팁니다.',
+      description: '신경 실 대신: 실 가닥마다 받는 피해가 줄어드는 효과가 없습니다. 그 대신 실로 이어진 병력이 맞으면 피해의 절반을 실 건너 곁의 병력들이 나눠 받고, 실을 건너는 동안 그 몫의 4분의 1이 사라집니다(체력 30% 아래인 병력은 나눠 받지 않음). 한 병력에 몰린 공격을 무리가 함께 버팁니다.',
       modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }] },
     { id: 'sl_docThick', name: '얽어매기 교리', unlockLevel: 10,
-      description: '신경 실 대신: 실 가닥마다 덜 맞는 효과가 없습니다. 그 대신 실라의 병력이 공격한 적에게 실이 3초 걸립니다. 서로 다른 병력의 실이 한 가닥 걸릴 때마다 그 적은 누구에게 맞든 피해 +6%, 이동 속도 -8%(5가닥까지, 피해 +30%·이동 -40%). 한 적을 여럿이 함께 노리세요.',
+      description: '신경 실 대신: 실 가닥마다 받는 피해가 줄어드는 효과가 없습니다. 그 대신 실라의 병력이 공격한 적에게 실이 3초 걸립니다. 서로 다른 병력의 실이 한 가닥 걸릴 때마다 그 적은 누구에게 맞든 피해 +6%, 이동 속도 -8%(5가닥까지, 피해 +30%·이동 -40%). 한 적을 여럿이 함께 노리세요.',
       modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }] },
     { id: 'sl_docPulse', name: '번개 실 교리', unlockLevel: 15,
       description: '신경 실 대신: 실에 늘 약한 번개가 흘러 실 위를 지나거나 걸친 적이 초당 10 피해를 받습니다(장갑 4 무시). 실이 60 더 멀리(220) 닿지만, 실 한 가닥마다 받는 피해는 2%만 줄어듭니다(최대 -8%). 병력을 넓게 펼쳐 울타리를 치세요.',
@@ -104,7 +104,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_weaver',
       name: '거대 직조충',
-      description: '군체의 신경망을 짜는, 세 다리로 선 거대한 생물. 등에 솟은 두 뼈 기둥 사이에 베틀처럼 건 실을 뽑아 둘레 병력을 260 거리까지 이어 주고, 육중한 다리로 곁의 적을 한꺼번에 내리찍습니다.',
+      description: '군체의 신경망을 짜는, 세 다리로 선 거대한 생물. 등에 솟은 두 뼈 기둥 사이에 베틀처럼 건 실을 뽑아 주변 병력을 260 거리까지 이어 주고, 육중한 다리로 곁의 적을 한꺼번에 내리찍습니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 340, ether: 80 },
@@ -121,7 +121,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_webThrow',
       name: '거미줄 투척',
-      description: '지정한 곳(반지름 110)에 커다란 거미줄을 던집니다. 안의 적은 2초 동안 그 자리에 묶여 움직이지 못합니다(공격은 합니다, 보스는 0.8초).',
+      description: '지정한 곳(반경 110)에 커다란 거미줄을 던집니다. 안의 적은 2초 동안 그 자리에 묶여 움직이지 못합니다(공격은 합니다, 보스는 0.8초).',
       cooldown: 28,
       etherCost: 25,
       unlockLevel: 1,
@@ -145,7 +145,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_cocoonWrap',
       name: '고치 감싸기',
-      description: '체력이 가장 낮은 내 병력 다섯을 실 고치로 감쌉니다. 저마다 최대 체력의 40%만큼 보호막을 8초 동안 두릅니다.',
+      description: '체력이 가장 낮은 내 병력 5기를 실 고치로 감쌉니다. 각각 최대 체력의 40%만큼 보호막을 8초 동안 두릅니다.',
       cooldown: 40,
       etherCost: 30,
       unlockLevel: 4,
@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'sl_deputyWeb',
       name: '거미줄 투척',
-      description: '지정한 곳(반지름 90)에 거미줄을 던집니다. 안의 적은 1.5초 동안 그 자리에 묶입니다(보스는 0.6초).',
+      description: '지정한 곳(반경 90)에 거미줄을 던집니다. 안의 적은 1.5초 동안 그 자리에 묶입니다(보스는 0.6초).',
       cooldown: 36,
       etherCost: 25,
       unlockLevel: 1,

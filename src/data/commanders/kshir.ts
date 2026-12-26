@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ksh_jaw', count: 5 }, { unitId: 'ksh_thrower', count: 2 }],
   ultimate: {
     name: '혈흔 추적',
-    description: '고른 곳 둘레(반지름 300)의 적 모두에게 15초 동안 피 냄새 표식을 붙입니다. 표식 붙은 적은 30% 느려지고 숨지 못합니다. 크쉬르 병력은 표식 붙은 적에게 50% 빨리 달려들고 피해가 60% 더 셉니다. 표식 붙은 적을 잡은 병력은 그 자리에서 곧바로 다시 땅속에 숨어, 다음 공격도 매복 일격이 됩니다.',
+    description: '고른 곳 주변(반경 300)의 적 모두에게 15초 동안 피 냄새 표식을 붙입니다. 표식 붙은 적은 30% 느려지고 숨지 못합니다. 크쉬르 병력은 표식이 붙은 적에게 50% 빨리 달려들고 60% 더 큰 피해를 줍니다. 표식 붙은 적을 잡은 병력은 그 자리에서 곧바로 다시 땅속에 숨어, 다음 공격도 매복 일격이 됩니다.',
     targeting: { type: 'point', previewRadius: 300 },
     effects: [],
     special: { kind: 'bloodTrail', radius: 300, duration: 15, slow: 0.3, haste: 0.5, damage: 0.6 },
@@ -29,7 +29,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'ambushMark',
     name: '매복 표식',
-    description: '충전(45초)이 차면 아군 곁(600 안)의 구역(반경 170)을 고릅니다. 그 안의 내 병력이 곧바로 멈춰 땅속에 숨고, 숨은 채 하는 첫 공격 피해가 80% 더 세지며 맞은 적은 1.5초 겁에 질려 굳습니다. 움직이면 표식이 풀립니다.',
+    description: '충전(45초)이 차면 아군 곁(600 안)의 구역(반경 170)을 고릅니다. 그 안의 내 병력이 곧바로 멈춰 땅속에 숨고, 숨은 채 하는 첫 공격 피해가 80% 더 강해지며 맞은 적은 1.5초 겁에 질려 굳습니다. 움직이면 표식이 풀립니다.',
     radius: 170,
     recharge: 45,
     maxDistance: 600,
@@ -51,7 +51,7 @@ const commander: CommanderDef = {
       description: '덮침 대신: 크쉬르 병력이 적을 쓰러뜨리면 그 자리에서 곧바로 다시 땅속에 숨고, 6초 안의 다음 공격은 움직여 드러났더라도 매복 일격이 됩니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 약한 적부터 끊어 먹으며 숨은 채 사냥을 잇습니다.',
       modifiers: [] },
     { id: 'ksh_docDeep', name: '사냥터 교리', unlockLevel: 15,
-      description: '덮침 대신: 매복 표식 자리가 20초 동안 사냥터(반지름 230)로 남습니다. 사냥터 안의 크쉬르 병력은 0.6초만 멈춰도 숨고, 공격한 뒤에도 곧 다시 숨어 거듭 매복 일격을 합니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 적을 사냥터로 끌어들이세요.',
+      description: '덮침 대신: 매복 표식 자리가 20초 동안 사냥터(반경 230)로 남습니다. 사냥터 안의 크쉬르 병력은 0.6초만 멈춰도 숨고, 공격한 뒤에도 곧 다시 숨어 거듭 매복 일격을 합니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 적을 사냥터로 끌어들이세요.',
       modifiers: [] },
   ],
   units: [
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_maw',
       name: '대턱 거수',
-      description: '집채만 한 턱을 가진 거수. 큰 적 하나를 물고 흔들어 장갑째 씹고 잠깐 묶습니다. 한 번에 하나만.',
+      description: '집채만 한 턱을 가진 거수. 큰 적 하나를 물고 흔들어 장갑째 씹고 잠깐 묶습니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 260, ether: 50 },
@@ -121,7 +121,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_rend',
       name: '땅 가르기',
-      description: '고른 방향으로 땅을 가르며 무언가 솟구쳐 달립니다. 길(길이 420, 폭 70) 위의 적에게 피해 80.',
+      description: '고른 방향으로 땅을 가르며 무언가 솟구쳐 달립니다. 길(길이 420, 폭 70) 위의 적에게 80 피해를 줍니다.',
       cooldown: 26,
       etherCost: 25,
       unlockLevel: 1,
@@ -133,7 +133,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_lure',
       name: '미끼 울음',
-      description: '고른 곳에서 먹잇감 울음이 퍼져 둘레(220)의 적이 가운데로 끌려옵니다(보스·시설은 끌려오지 않음). 매복 표식 앞에 쓰면 좋습니다.',
+      description: '고른 곳에서 먹잇감 울음이 퍼져 주변(220)의 적이 가운데로 끌려옵니다(보스·시설은 끌려오지 않음). 매복 표식 앞에 쓰면 좋습니다.',
       cooldown: 40,
       etherCost: 30,
       unlockLevel: 3,
@@ -162,13 +162,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'ksh_deputyPatience',
       name: '사냥꾼의 인내',
-      description: '모든 아군 병력이 진형을 지키는 동안(제자리에 멈춰 있을 때) 공격력 +6%.',
+      description: '모든 아군 병력이 진형을 지키는 동안(제자리에 멈춰 있을 때) 공격력이 6% 늘어납니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, whenHolding: true }],
     },
     skill: {
       id: 'ksh_deputyLure',
       name: '미끼 울음',
-      description: '고른 곳에서 먹잇감 울음이 퍼져 둘레(180)의 적이 가운데로 끌려옵니다(보스·시설은 끌려오지 않음).',
+      description: '고른 곳에서 먹잇감 울음이 퍼져 주변(180)의 적이 가운데로 끌려옵니다(보스·시설은 끌려오지 않음).',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 1,

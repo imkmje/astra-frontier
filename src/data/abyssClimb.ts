@@ -75,7 +75,7 @@ export const ABYSS_RELICS: AbyssRelic[] = [
     mods: [{ stat: 'baseDamageTaken', op: 'mul', value: -0.2 }] },
   { id: 'ar_mason', name: '석공의 망치', glyph: '⌂', short: '방어 시설 비용 -20%', text: '방어 시설을 짓는 값이 20% 싸집니다.',
     mods: [{ stat: 'defenseCost', op: 'mul', value: -0.2 }] },
-  { id: 'ar_oath', name: '피의 서약', glyph: '♥', short: '처치 시 곁의 병력 회복', text: '적이 쓰러지면 그 곁의 내 병력이 최대 체력의 3%를 되찾습니다.',
+  { id: 'ar_oath', name: '피의 서약', glyph: '♥', short: '처치 시 곁의 병력 회복', text: '적이 쓰러지면 그 곁의 내 병력이 최대 체력의 3%를 회복합니다.',
     mods: [{ stat: 'killHeal', op: 'add', value: 0.03 }] },
   { id: 'ar_nerve', name: '질주 신경', glyph: '»', short: '이동 속도 +12%', text: '모든 병력의 이동 속도가 12% 빨라집니다.',
     mods: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: P }] },
@@ -93,7 +93,7 @@ export const ABYSS_RELICS: AbyssRelic[] = [
     mods: [{ stat: 'regen', op: 'add', value: 0.004, filter: P }] },
   { id: 'ar_veil', name: '위상 막', glyph: '◯', short: '보호막 +25', text: '모든 병력이 보호막 25를 두르고, 1초마다 2씩 다시 채웁니다.',
     mods: [{ stat: 'maxShield', op: 'add', value: 25, filter: P }, { stat: 'shieldRegen', op: 'add', value: 2, filter: P }] },
-  { id: 'ar_repair', name: '수리반 호출', glyph: '✦', short: '기지 +40%, 병력 회복', text: '지금 바로 기지 내구를 40% 고치고, 데려가는 병력의 체력을 모두 채웁니다. 여러 번 고를 수 있습니다.', repeat: true,
+  { id: 'ar_repair', name: '수리반 호출', glyph: '✦', short: '기지 +40%, 병력 회복', text: '지금 바로 기지 내구도를 40% 회복시키고, 데려가는 병력의 체력을 모두 채웁니다. 여러 번 고를 수 있습니다.', repeat: true,
     mend: { baseHp: 0.4, unitsHp: 1 } },
 ];
 export const abyssRelicById = new Map(ABYSS_RELICS.map((r) => [r.id, r]));

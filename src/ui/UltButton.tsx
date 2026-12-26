@@ -40,7 +40,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
   const R = 46, C = 2 * Math.PI * R;
   const art = paintedIcon(`ult_${st.commanderId}`);
   return (
-    <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate" keyHintStyle={{ top: 'auto', left: '50%', bottom: 10, transform: 'translateX(-50%)' }}
+    <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate" keyHintStyle={{ top: 9, left: '50%', transform: 'translateX(-50%)' }}
       ariaLabel={`궁극기 ${ult.name}: ${ready ? '준비됨' : `충전 ${Math.floor(st.charge * 100)}%`}. 길게 누르면 설명`}
       style={{ ...S.btn, opacity: ready ? 1 : 0.9 }} state={aiming ? 'aim' : undefined}>
       <svg viewBox="-50 -50 100 100" aria-hidden style={S.ring}>

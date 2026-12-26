@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   name: '아우레아',
   title: '저울지기',
   origin: '천인',
-  description: '“모든 빚은 갚아진다. 나는 그 무게를 달 뿐.” 하늘 너머 성소에서 천칭을 맡은 천인. 내 병력이 받은 피해와 내 편이 준 피해를 두 접시에 달아 두었다가, 접시가 차면 그 무게를 돌려줍니다. 받은 만큼 아군을 고치고, 준 만큼 가장 무거운 적을 칩니다.',
+  description: '“모든 빚은 갚아진다. 나는 그 무게를 달 뿐.” 하늘 너머 성소에서 천칭을 맡은 천인. 내 병력이 받은 피해와 아군이 준 피해를 두 접시에 달아 두었다가, 접시가 차면 그 무게를 돌려줍니다. 받은 만큼 아군을 고치고, 준 만큼 가장 무거운 적을 칩니다.',
   themeColor: GOLD,
   order: 36,
   startingSquad: [{ unitId: 'au_scribe', count: 4 }, { unitId: 'au_weight', count: 1 }],
@@ -35,7 +35,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'scales',
     name: '천칭',
-    description: '내 병력이 받은 피해는 왼쪽 접시에, 내 편이 준 피해는 오른쪽 접시에 쌓입니다(저마다 2600까지). 가득 찬 접시는 버튼을 눌러 비웁니다. 왼쪽: 내 병력 모두 최대 체력의 25%를 되찾고 10% 보호막을 10초 두릅니다. 오른쪽: 최대 체력이 가장 큰 적 셋에게 빛을 내려 저마다 피해 600(보스 70%). 비운 접시는 8초 동안 흔들려 쌓이지 않습니다.',
+    description: '내 병력이 받은 피해는 왼쪽 접시에, 아군이 준 피해는 오른쪽 접시에 쌓입니다(각각 2600까지). 가득 찬 접시는 버튼을 눌러 비웁니다. 왼쪽: 내 병력 모두 최대 체력의 25%를 회복하고 10% 보호막을 10초 두릅니다. 오른쪽: 최대 체력이 가장 큰 적 셋에게 빛을 내려 각각 피해 600(보스 70%). 비운 접시는 8초 동안 흔들려 쌓이지 않습니다.',
     capacity: 2600,
     heal: 0.25,
     shield: 0.1,
@@ -48,26 +48,26 @@ const commander: CommanderDef = {
   passive: {
     id: 'au_equity',
     name: '공정한 무게',
-    description: '아우레아의 병력 최대 체력 +6%.',
+    description: '아우레아의 병력의 최대 체력이 6% 늘어납니다.',
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: MINE }],
   },
   doctrines: [
     // 교리 개편: 수치 대신 천칭을 굴리는 방식이 바뀐다 (규칙은 engine/aurea.ts · aureaDoc.ts, id 로 갈라 넣는다)
     { id: 'au_docLedger', name: '짐 나눠 지기', unlockLevel: 6,
-      description: '공정한 무게 대신: 내 병력이 받는 피해의 30%를 곁(170)의 가장 가까운 저울추 수호기가 대신 받습니다(그 수호기 체력이 40% 넘을 때). 대신 진 피해는 왼쪽 접시에 한 번 더 쌓이고, 저울추 수호기 최대 체력이 25% 늘어납니다. 그 대신 수호기가 다 쓰러지면 아무도 짐을 받아 주지 않습니다.',
+      description: '공정한 무게 대신: 내 병력이 받는 피해의 30%를 곁(170)의 가장 가까운 저울추 수호기가 대신 받습니다(그 수호기 체력이 40% 넘을 때). 대신 진 피해는 왼쪽 접시에 한 번 더 쌓이고, 저울추 수호기의 최대 체력이 25% 늘어납니다. 그 대신 수호기가 다 쓰러지면 아무도 짐을 받아 주지 않습니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.25, filter: { unitIds: ['au_weight'] } }] },
     { id: 'au_docMercy', name: '빚 받아 내기', unlockLevel: 10,
       description: '공정한 무게 대신: 왼쪽 접시를 비우면 회복·보호막 대신, 접시가 차는 동안 내 병력을 친 적들에게 접시 무게의 1.1배를 친 만큼 나눠 빛으로 돌려줍니다(그 적이 준 피해의 1.75배까지, 보스 70%). 많이 친 적일수록 크게 맞습니다.',
       modifiers: [] },
     { id: 'au_docVerdict', name: '무게 싣기', unlockLevel: 15,
-      description: '공정한 무게 대신: 천칭 접시를 비울 수 없고(정산만 됩니다), 찬 만큼 내 병력에 실립니다. 오른쪽이 가득이면 공격력 +30%, 왼쪽이 가득이면 받는 피해 -25%. 접시는 초마다 4%씩 빠지니 쉬지 않고 싸워야 합니다.',
+      description: '공정한 무게 대신: 천칭 접시를 비울 수 없고(정산만 됩니다), 찬 만큼 내 병력에 실립니다. 오른쪽이 가득 차면 공격력이 30% 늘고, 왼쪽이 가득 차면 받는 피해가 25% 줄어듭니다. 접시는 초마다 4%씩 빠지니 쉬지 않고 싸워야 합니다.',
       modifiers: [] },
   ],
   units: [
     {
       id: 'au_weight',
       name: '저울추 수호기',
-      description: '저울추 모양의 무거운 도자기 몸을 앞세운 수호 기계. 앞줄을 막아섭니다. 곁(170)의 내 편이 다칠수록(체력 60% 아래 하나마다) 받는 피해가 6%씩, 최대 30%까지 줄어듭니다.',
+      description: '저울추 모양의 무거운 도자기 몸을 앞세운 수호 기계. 앞줄을 막아섭니다. 곁(170)의 아군이 다칠수록(체력이 60% 아래인 아군 1기마다) 받는 피해가 6%씩, 최대 30%까지 줄어듭니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 170, ether: 20 },
@@ -83,7 +83,7 @@ const commander: CommanderDef = {
     {
       id: 'au_scribe',
       name: '빛의 서기',
-      description: '빛의 깃펜으로 장부를 적는 천인 서기. 멀리서 빛줄기를 쏘고, 쏠 때마다 곁(150)에서 가장 많이 다친 내 편 하나가 체력 8을 되찾습니다.',
+      description: '빛의 깃펜으로 장부를 적는 천인 서기. 멀리서 빛줄기를 쏘고, 쏠 때마다 곁(150)에서 가장 많이 다친 아군 1기의 체력을 8 회복시킵니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 90, ether: 0 },
@@ -115,7 +115,7 @@ const commander: CommanderDef = {
     {
       id: 'au_shift',
       name: '무게 옮기기',
-      description: '지정 구역(160) 안 내 병력의 체력을 고르게 나눕니다. 많이 다친 병력은 멀쩡한 병력에게서 체력을 나눠 받고, 모두 최대 체력의 6%를 더 되찾습니다.',
+      description: '지정 구역(160) 안 내 병력의 체력을 고르게 나눕니다. 많이 다친 병력은 멀쩡한 병력에게서 체력을 나눠 받고, 모두가 최대 체력의 6%를 더 회복합니다.',
       cooldown: 26,
       etherCost: 25,
       unlockLevel: 1,
@@ -153,13 +153,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'au_deputyBalance',
       name: '먼 저울',
-      description: '모든 아군 병력의 받는 피해 -3%, 공격력 +2%.',
+      description: '모든 아군 병력의 받는 피해가 3% 줄고 공격력이 2% 늘어납니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.02 }],
     },
     skill: {
       id: 'au_deputyShift',
       name: '무게 옮기기',
-      description: '지정 구역(130) 안 내 병력의 체력을 고르게 나누고, 모두 최대 체력의 4%를 더 되찾습니다.',
+      description: '지정 구역(130) 안 내 병력의 체력을 고르게 나누고, 모두 최대 체력의 4%를 더 회복합니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

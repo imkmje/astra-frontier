@@ -134,7 +134,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
     command: { name: '부르는 소리', describe: (n) => `넋을 거두는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, radius: m.radius * (1 + 0.04 * n) } : m) },
-    signature: { name: '큰 장송', describe: (n) => `동시에 서 있는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
+    signature: { name: '큰 장송', describe: (n) => `동시에 유지하는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, maxUnits: m.maxUnits + Math.floor(n / 3) } : m) },
   },
   magna: {

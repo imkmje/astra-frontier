@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'nb_porter', count: 3 }, { unitId: 'nb_blower', count: 2 }],
   ultimate: {
     name: '하늘 가득한 답장',
-    description: '누른 곳(반지름 250)에 9초 동안 홀씨가 눈처럼 내립니다. 안의 적은 1초마다 42 피해를 받고 30% 느려지며(보스는 15%), 그동안 전장의 모든 아군이 1초마다 최대 체력의 2.4%를 되찾습니다. 끝나면 커다란 홀씨 송이가 피어 안의 적이 240 피해를 받고, 홀씨 떼의 꽃가루가 가득 찹니다.',
+    description: '누른 곳(반경 250)에 9초 동안 홀씨가 눈처럼 내립니다. 안의 적은 1초마다 42 피해를 받고 30% 느려지며(보스는 15%), 그동안 전장의 모든 아군이 1초마다 최대 체력의 2.4%를 회복합니다. 끝나면 커다란 홀씨 송이가 피어 안의 적이 240 피해를 받고, 홀씨 떼의 꽃가루가 가득 찹니다.',
     targeting: { type: 'point', previewRadius: 250 },
     effects: [],
     special: { kind: 'replySky', radius: 250, duration: 9, dps: 42, heal: 0.024, burst: 240 },
@@ -33,7 +33,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'sporeFlock',
     name: '홀씨 떼',
-    description: '빛 홀씨 떼(반지름 115)가 늘 전장에 떠 있습니다. 버튼을 누른 뒤 지도를 누르면(내 병력이나 거점에서 560 안) 그곳으로 날아갑니다. 적 위에서는 안의 적에게 1초마다 15 피해를 주고 15% 느리게 하며, 준 피해만큼 꽃가루를 모읍니다(600까지). 적이 없는 아군 곁에서는 1초마다 꽃가루 60을 풀어 다친 아군을 고칩니다. 가득 찬 떼를 110 넘게 떨어진 아군에게 부르면 한꺼번에 쏟아져, 안의 아군이 최대 체력의 16%를 되찾고 8초 동안 공격력이 20% 오릅니다.',
+    description: '빛 홀씨 떼(반경 115)가 늘 전장에 떠 있습니다. 버튼을 누른 뒤 지도를 누르면(내 병력이나 거점에서 560 안) 그곳으로 날아갑니다. 적 위에서는 안의 적에게 1초마다 15 피해를 주고 15% 느리게 하며, 준 피해만큼 꽃가루를 모읍니다(600까지). 적이 없는 아군 곁에서는 1초마다 꽃가루 60을 풀어 다친 아군을 회복시킵니다. 가득 찬 떼를 110 넘게 떨어진 아군에게 부르면 한꺼번에 쏟아져, 안의 아군이 최대 체력의 16%를 회복하고 8초 동안 공격력이 20% 오릅니다.',
     maxDistance: 560, speed: 270, radius: 115, dps: 15, slow: 0.15, capacity: 600, heal: 60, burstHeal: 0.16, burstAttack: 0.2, burstSec: 8,
   },
   passive: {
@@ -45,10 +45,10 @@ const commander: CommanderDef = {
   doctrines: [
     // 수치가 아니라 떼의 규칙이 바뀐다 (규칙은 engine/flock.ts, id 로 갈라 넣는다)
     { id: 'nb_docTwin', name: '두 갈래 배달 교리', unlockLevel: 6,
-      description: '받는 이 표시 대신: 홀씨 떼가 둘로 나뉘어 번갈아 명령을 따릅니다. 떼 하나의 피해와 배달 회복은 68%, 담는 꽃가루는 60%입니다.',
+      description: '받는 이 표시 대신: 홀씨 떼가 둘로 나뉘어 번갈아 명령을 따릅니다. 한 떼의 피해와 배달 회복은 68%, 담는 꽃가루는 60%입니다.',
       modifiers: [] },
     { id: 'nb_docSeed', name: '남기고 가는 씨앗 교리', unlockLevel: 10,
-      description: '받는 이 표시 대신: 홀씨 떼 안에서 쓰러진 적의 자리에 씨앗이 남습니다. 씨앗은 1.2초 뒤에 터져 둘레(80)의 적에게 90 피해를 줍니다.',
+      description: '받는 이 표시 대신: 홀씨 떼 안에서 쓰러진 적의 자리에 씨앗이 남습니다. 씨앗은 1.2초 뒤에 터져 주변(80)의 적에게 90 피해를 줍니다.',
       modifiers: [] },
     { id: 'nb_docExpress', name: '빠른 등기 교리', unlockLevel: 15,
       description: '받는 이 표시 대신: 홀씨 떼가 60% 빨리 날고, 날아가는 길에 스친 적마다 60 피해를 줍니다(한 번 날 때마다 적 하나에 한 번).',
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_blower',
       name: '홀씨 사수',
-      description: '키만 한 대롱으로 단단한 홀씨를 불어 쏩니다. 맞은 자리 둘레(26)로 홀씨가 튀어 함께 다칩니다.',
+      description: '키만 한 대롱으로 단단한 홀씨를 불어 쏩니다. 맞은 자리 주변(26)에도 홀씨가 튀어 함께 피해를 줍니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 100, ether: 10 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_wagon',
       name: '홀씨 마차',
-      description: '집채만 한 홀씨 송이에 매달려 떠다니는 우편 마차. 소포를 멀리 던져 둘레(60)를 함께 칩니다. 동시에 셋까지 둘 수 있습니다.',
+      description: '집채만 한 홀씨 송이에 매달려 떠다니는 우편 마차. 소포를 멀리 던져 주변(60)을 함께 칩니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['vehicle', 'heavy', 'bio'],
       cost: { alloy: 215, ether: 45 },
@@ -106,7 +106,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_pod',
       name: '씨앗 소포',
-      description: '하늘에서 커다란 씨앗 소포가 떨어집니다. 둘레(105)의 적에게 150 피해를 주고, 그 자리에 싹이 돋아 5초 동안 1초마다 20 피해를 주며 30% 느리게 합니다(보스는 15%).',
+      description: '하늘에서 커다란 씨앗 소포가 떨어집니다. 주변(105)의 적에게 150 피해를 주고, 그 자리에 싹이 돋아 5초 동안 1초마다 20 피해를 주며 30% 느리게 합니다(보스는 15%).',
       cooldown: 19,
       etherCost: 25,
       unlockLevel: 1,
@@ -118,7 +118,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_wind',
       name: '순풍',
-      description: '지정한 곳(반지름 190)의 아군이 7초 동안 이동 속도 35%, 공격 속도 14%가 오릅니다. 그동안 홀씨 떼는 어디에 있든 40% 빨리 날고 꽃가루를 두 배로 모읍니다.',
+      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 35%, 공격 속도가 14% 오릅니다. 그동안 홀씨 떼는 어디에 있든 40% 빨리 날고 꽃가루를 두 배로 모읍니다.',
       cooldown: 24,
       etherCost: 20,
       unlockLevel: 3,
@@ -130,7 +130,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_sneeze',
       name: '재채기 가루',
-      description: '지정한 곳(반지름 150)의 적이 가루를 들이마십니다. 1.4초마다 한 번씩 네 번 재채기하며, 할 때마다 16 피해를 받고 0.55초 동안 아무것도 하지 못합니다(보스는 느려지기만 합니다).',
+      description: '지정한 곳(반경 150)의 적이 가루를 들이마십니다. 1.4초마다 한 번씩 네 번 재채기하며, 할 때마다 16 피해를 받고 0.55초 동안 아무것도 하지 못합니다(보스는 느려지기만 합니다).',
       cooldown: 25,
       etherCost: 25,
       unlockLevel: 4,
@@ -150,7 +150,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'nb_deputyPod',
       name: '씨앗 소포',
-      description: '하늘에서 커다란 씨앗 소포가 떨어집니다. 둘레(100)의 적에게 130 피해를 주고, 그 자리에 싹이 돋아 4초 동안 1초마다 18 피해를 주며 30% 느리게 합니다(보스는 15%).',
+      description: '하늘에서 커다란 씨앗 소포가 떨어집니다. 주변(100)의 적에게 130 피해를 주고, 그 자리에 싹이 돋아 4초 동안 1초마다 18 피해를 주며 30% 느리게 합니다(보스는 15%).',
       cooldown: 34,
       etherCost: 25,
       unlockLevel: 1,

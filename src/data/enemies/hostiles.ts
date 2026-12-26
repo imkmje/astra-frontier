@@ -121,7 +121,7 @@ const units: UnitDef[] = [
     // 외전 「열차 강도」 마지막 손님: 장갑 열차 앞뒤에 붙어 멀리서 포탄을 날린다
     id: 'en_turretCar',
     name: '포탑 객차',
-    description: '장갑 열차에 이어 붙인 포대 객차. 지붕의 곡사포로 먼 곳의 병력을 노리고, 맞은 자리 둘레에도 피해를 줍니다.',
+    description: '장갑 열차에 이어 붙인 포대 객차. 지붕의 곡사포로 먼 곳의 병력을 노리고, 맞은 자리 주변에도 피해를 줍니다.',
     side: 'enemy',
     tags: ['vehicle', 'train', 'armored'],
     cost: { alloy: 0, ether: 0 },

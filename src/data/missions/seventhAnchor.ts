@@ -10,7 +10,8 @@ const mission: MissionDef = {
   id: 'seventhAnchor',
   name: '일곱째 닻',
   chapter: 11,
-  enemyBoost: { hp: 1.05, damage: 0.72 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.7, damage: 0.45 },
   briefing:
     '좌표 7은 하늘문 고리를 붙잡는 일곱 닻 가운데 일곱째, 봉인이 가장 약한 곳이다. 연합이 닻 둘레에 굴착기를 세웠다. 굴착 지점 셋을 빼앗아 굴착을 멈추고, 그다음 닻을 지켜라. 닻 둘레 땅이 갈라지면 붉은 원에서 굶주림의 촉수가 솟는다. 촉수는 우리와 연합을 가리지 않는다 — 원을 피하고, 연합이 그 안에 있으면 내버려 두어라.',
   order: 36,

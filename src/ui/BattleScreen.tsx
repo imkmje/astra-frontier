@@ -487,7 +487,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const objective = objectiveStatus(s, loop.ctx);
   const produce = (id: string) => {
     const r = commandProduce(s, id);
-    if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${armyCap(s)}기)` }[r.reason]);
+    if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 1기만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${armyCap(s)}기)` }[r.reason]);
     rerender();
   };
   /** 4.46 키보드 단축키: 버튼과 같은 처리로 보낸다 */
@@ -675,7 +675,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0 }}>
             <b style={{ color: 'var(--accent)' }}>악장 바꾸기 · 지금 {MOVEMENT_LABEL[movementOf(s, 'player')]}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>{s.loadout.doctrineId === 'tn_docAccent' ? '알레그로로 고정됩니다(점점 빠르게 교리). 포르티시모만 울릴 수 있습니다'
-              : s.loadout.doctrineId === 'tn_docForte' ? '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 적을 쓰러뜨려 채우면 저절로 울립니다' : '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 막대가 다 차야 울립니다'}</span>
+              : s.loadout.doctrineId === 'tn_docForte' ? '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 적을 쓰러뜨려 채우면 자동으로 울립니다' : '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 막대가 다 차야 울립니다'}</span>
           </span>
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'stretch' }}>
             {(['allegro', 'adagio', 'fortissimo'] as const).map((k) => {
@@ -739,14 +739,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'phaseGate' ? '전선 관문을 세울 곳을 누르세요 (아군 근처만). 기지 앞 관문과 이어집니다'
                 : mech.type === 'reassemble' ? '다시 세울 잔해가 모인 곳을 누르세요 (주황 표시)'
                 : mech.type === 'solarLens' ? '빛을 비출 곳을 누르세요 (아군 근처만). 원 안의 내 병력이 강해집니다'
-                : mech.type === 'magnet' ? '자석을 내릴 곳을 누르세요. 노란 테의 쇳덩이로 고철 포탑·벽을 세우고, 둘레의 적 중장갑을 끌어옵니다'
+                : mech.type === 'magnet' ? '자석을 내릴 곳을 누르세요. 노란 테의 쇳덩이로 고철 포탑·벽을 세우고, 주변의 적 중장갑을 끌어옵니다'
                 : mech.type === 'eclipse' ? '어둠을 드리울 곳을 누르세요 (아군 근처만). 안의 적은 사거리가 짧아지고 내 병력은 숨습니다'
                 : mech.type === 'blizzard' ? `눈보라를 부를 곳을 누르세요 (아군 근처만). 안의 적은 느려지고, ${s.loadout.doctrineId === 'bor_docAvalanche' ? '내 병력을 따라다니며 맞붙은 적을 덮습니다' : s.loadout.doctrineId === 'bor_docWinter' ? '공격도 굼떠집니다' : '끝날 때 남은 적은 얼어붙습니다'}`
                 : mech.type === 'frostSanctum' ? '성소를 세울 곳을 누르세요 (아군 근처만). 안의 내 병력은 덜 다치고 회복합니다'
                 : mech.type === 'tideSpring' ? '샘을 터뜨릴 곳을 누르세요 (아군 근처만). 안의 내 병력은 빨라지고, 적은 물보라에 밀려납니다'
-                : mech.type === 'furnace' ? '용광로를 세울 곳을 누르세요 (아군 근처만). 둘레 내 병력은 화상을 더 쌓고, 적은 열기에 달아오릅니다'
+                : mech.type === 'furnace' ? '용광로를 세울 곳을 누르세요 (아군 근처만). 주변 내 병력은 화상을 더 쌓고, 적은 열기에 달아오릅니다'
                 : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다. 멀면 걸어가서 내달립니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다. 멀면 걸어가서 건너뜁니다')
-                : mech.type === 'descent' ? '내려앉을 곳을 누르세요 (엑스마키나 곁의 빛 원 안). 둘레의 적은 멈추고 아군은 회복합니다'
+                : mech.type === 'descent' ? '내려앉을 곳을 누르세요 (엑스마키나 곁의 빛 원 안). 주변의 적은 멈추고 아군은 회복합니다'
                 : mech.type === 'soulHarvest' ? (s.loadout.doctrineId === 'cha_docBone' ? '넋을 쏟을 적 무리를 누르세요 (카론 곁만). 거둔 넋이 모두 넋 탄환이 되어 날아가고, 카론은 작아집니다' : `바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 ${mech.maxUnits}기가 넋이 되어 카론을 채우고 적에게 날아갑니다`)
                 : mech.type === 'hostTakeover' ? '빼앗을 적이 모인 곳을 누르세요 (아군 근처만). 큰 적부터 잠시 내 병력이 됩니다'
                 : mech.type === 'iceHunt' ? '얼음판을 깔 곳을 누르세요 (아군 근처만). 위의 내 병력은 빨라지고 적은 느려집니다'
@@ -754,14 +754,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'spawnNest' ? '둥지를 심을 곳을 누르세요 (아군 근처만). 점막 위의 내 병력이 빨라지고 회복합니다'
                 : mech.type === 'echoClone' ? '분신을 불러낼 내 병력이 모인 곳을 누르세요'
                 : mech.type === 'burrowNet' ? '굴 입구를 팔 곳을 누르세요 (내 병력 곁만). 입구가 둘 이상이면 병력이 땅속으로 오갑니다'
-                : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 세집니다'
+                : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 강해집니다'
                 : mech.type === 'axeThrow' ? '도끼를 꽂을 곳을 누르세요 (시구르 곁의 빛 원 안). 적 무리 너머에 꽂으면 돌아올 때 많이 벱니다'
-                : mech.type === 'bulkhead' ? '벽을 세울 곳을 누르세요 (마르타 곁의 빛 원 안). 벽은 적 쪽을 보고 섭니다'
-                : mech.type === 'echoStake' ? `말뚝을 박을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxStakes}개). 둘레의 적은 더 아프게 맞고 숨지 못합니다`
+                : mech.type === 'bulkhead' ? '벽을 세울 곳을 누르세요 (마르타 곁의 빛 원 안). 벽은 적이 있는 쪽을 막습니다'
+                : mech.type === 'echoStake' ? `말뚝을 박을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxStakes}개). 주변의 적은 더 큰 피해를 받고 숨지 못합니다`
                 : mech.type === 'riftTrap' ? (s.mechanic.riftExitMode
                   ? `출구를 놓을 곳을 누르세요. 삼킨 적이 여기로 굴러 나와 ${mech.daze}초 어지럽습니다. 옮기면 ${mech.lock}초 잠깁니다`
                   : `덫을 놓을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxTraps}개). 적이 지나갈 길목이 좋습니다`)
-                : mech.type === 'wailingBell' ? `종을 세울 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxBells}개). 세운 종을 누르면 울려 둘레의 적이 달아납니다`
+                : mech.type === 'wailingBell' ? `종을 세울 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxBells}개). 세운 종을 누르면 울려 주변의 적이 달아납니다`
                 : mech.type === 'tentacle' ? '촉수를 솟게 할 곳을 누르세요 (내 병력 곁만). 곁의 가장 큰 적을 감아 묶습니다'
                 : mech.type === 'railway' ? (s.mechanic.railFrom
                   ? `선로가 끝날 곳을 누르세요 (${Math.round(mech.maxLength)}까지, 더 멀면 잘림). 무장 열차가 그 사이를 오갑니다`
@@ -770,16 +770,16 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
                 : mech.type === 'deadeye' ? (s.mechanic.deadeye?.aim ? '겨누는 중…' : deadeyeOpen(s) ? `한 발 더! 다음 적을 누르세요 (남은 총알 ${s.mechanic.deadeye!.left}, ${Math.max(0, s.mechanic.deadeye!.openUntil - s.time).toFixed(1)}초)` : '쏠 적을 누르세요. 과녁 표시가 뜬 적은 한 발에 쓰러지고, 쓰러뜨리면 이어서 쏠 수 있습니다')
                 : mech.type === 'sporeFlock' ? '홀씨 떼를 보낼 곳을 누르세요. 적 위에서 꽃가루를 모으고, 아군에게 부르면 나눠 줍니다'
-                : mech.type === 'aurora' ? `내 병력과 적 사이를 누르세요. 장막이 저절로 적 쪽을 가로막고 섭니다 (오로라 ${auroraCharges(s)}개)`
+                : mech.type === 'aurora' ? `내 병력과 적 사이를 누르세요. 장막이 자동으로 적 쪽을 가로막습니다 (오로라 ${auroraCharges(s)}개)`
                 : mech.type === 'pilgrimage' ? `걸어갈 곳을 누르세요. 가장 가까운 무리가 싸우지 않고 그곳까지 걸어갑니다 (이정표 ${wayCharges(s)}개)`
-                : mech.type === 'medals' ? `진급시킬 내 병사를 누르세요. 다친 병사는 체력도 되찾습니다 (훈장 ${medalCount(s)}개)`
-                : mech.type === 'gravity' ? (heldOf(s) ? '떨어뜨릴 곳을 누르세요. 다른 적 무리 위라면 양쪽이 함께 다칩니다' : `띄울 적 무리를 누르세요. 많이 띄울수록 무겁게 떨어집니다 (남은 횟수 ${gravCharges(s)})`)
+                : mech.type === 'medals' ? `진급시킬 내 병사를 누르세요. 다친 병사는 체력도 회복합니다 (훈장 ${medalCount(s)}개)`
+                : mech.type === 'gravity' ? (heldOf(s) ? '떨어뜨릴 곳을 누르세요. 다른 적 무리 위라면 양쪽 모두 피해를 받습니다' : `띄울 적 무리를 누르세요. 많이 띄울수록 무겁게 떨어집니다 (남은 횟수 ${gravCharges(s)})`)
                 : mech.type === 'sundial' ? (dialOf(s) ? `해시계 안을 누르면 볕이 그쪽에 멈추고, 밖을 누르면 해시계를 옮깁니다 (남은 볕 ${dialCharges(s)})` : `해시계를 세울 땅을 누르세요. 볕이 시곗바늘처럼 돌며 적을 태웁니다 (남은 볕 ${dialCharges(s)})`)
                 : mech.type === 'lullaby' ? `적이 모인 땅을 누르세요. 자장가 안에 1초 머문 적이 잠듭니다 (남은 자장가 ${songCharges(s)})`
                 : mech.type === 'vents' ? `빈 땅을 누르면 화구가 트이고(남은 힘 ${ventCharges(s)}), 튼 화구를 누르면 터집니다${ventsOf(s).length ? ` (압력 ${ventsOf(s).map((v) => `${Math.floor(v.p * 100)}%`).join(', ')})` : ''}`
                 : mech.type === 'stars' ? `별을 띄울 곳을 누르세요 (내 병력 곁, 남은 별 ${starCharges(s)}, 뜬 별 ${starsOf(s).length}/${maxStars(s, mech, 'player')}). 싸움터를 세 별로 감싸면 별자리가 이어집니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
-                : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`
+                : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 회복시키고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`
                 : mech.type === 'avalanche' ? `눈덩이를 굴릴 쪽을 누르세요 (남은 눈덩이 ${snowCharges(s)}${s.mechanic.snowSplit ? ', 경보: 셋으로 갈라짐' : ''}). 그쪽에 가장 가까운 내 병력 앞에서 ${Math.round(gdReach(s, 'player', mech.reach))}까지 굴러가며 커집니다. 적이 몰린 길로 굴리세요`
                 : mech.type === 'verdict' ? `판결을 쓸 적을 누르세요 (내 병력 곁만, 남은 판결 ${verdictCharges(s)}). ${mech.duration}초 뒤 최대 체력의 ${Math.round(mech.pct * 100)}%를 잃습니다. 체력 많은 적에게 쓰세요`
                 : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`

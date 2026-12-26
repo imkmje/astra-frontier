@@ -10,6 +10,7 @@ const mission: MissionDef = {
   id: 'truthConvoy',
   name: '이백 년의 진실',
   chapter: 7,
+  markedWaveGap: 45,
   enemyBoost: { hp: 0.6, damage: 0.4 },
   briefing:
     '깨어난 요람호 승무원 412명을 수송대에 태워 서쪽 본기지로 옮긴다. 허기 무리는 사람의 체온을 따라 몰려온다. 수송대는 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 길목을 치우며 함께 가고, 본기지에 닿으면 모두 들어갈 때까지 지켜라. 뒤에 남은 요람호 거점도 잃으면 안 된다.',
@@ -69,8 +70,8 @@ const mission: MissionDef = {
   waves: [
     { id: 't01', label: '체온을 맡은 유충 떼', trigger: { type: 'time', at: 55 }, spawnPointId: 'spN', targetPointId: 'cvW1', warningLead: 15,
       groups: [{ unitId: 'en_leech', count: 12, spawnInterval: 0.3 }, { unitId: 'en_siphon', count: 2, spawnInterval: 1 }] },
-    { id: 't02', label: '거점 뒤쪽 습격', trigger: { type: 'time', at: 150 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18,
-      groups: [{ unitId: 'en_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'en_leech', count: 8, spawnInterval: 0.3 }] },
+    { id: 't02', label: '거점 뒤쪽 습격', trigger: { type: 'time', at: 165 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18,
+      groups: [{ unitId: 'en_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'en_leech', count: 6, spawnInterval: 0.3 }] },
     { id: 't03', label: '남쪽 무리', trigger: { type: 'time', at: 230 }, spawnPointId: 'spS', targetPointId: 'cvW1', warningLead: 16, tactic: 'flank',
       groups: [{ unitId: 'en_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'en_voice', count: 2, spawnInterval: 1 }, { unitId: 'en_leech', count: 8, spawnInterval: 0.3 }] },
     { id: 't04', label: '도관 위 매복', trigger: { type: 'time', at: 340 }, spawnPointId: 'spN', targetPointId: 'cvW2', warningLead: 16,
@@ -111,7 +112,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bTcFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bTcBase', type: 'baseHpAbove', ratio: 0.7, label: '요람호 거점 내구도 70% 이상 지키며 승리', reward: { commanderExp: 150, frontierData: 24 } },
-    { id: 'bTcKills', type: 'kills', count: 90, label: '적 90기 처치', reward: { commanderExp: 160, frontierData: 27 } },
+    { id: 'bTcKills', type: 'kills', count: 85, label: '적 85기 처치', reward: { commanderExp: 160, frontierData: 27 } },
   ],
   rewards: {
     commanderExp: 1900,

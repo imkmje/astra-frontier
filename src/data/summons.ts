@@ -80,7 +80,7 @@ export const summons: UnitDef[] = [
   {
     id: 'cv_ember',
     name: '불씨를 든 기사 「카르 오르덴」',
-    description: '20장 「불씨의 길」에서 해의 불씨를 들고 엎드린 해에게 걸어가는 태양족 기사. 곁에 내 병력이 있어야 걷고, 가까이 적이 있으면 멈춰 서서 대검으로 막습니다. 불씨 둘레는 늘 따뜻합니다.',
+    description: '20장 「불씨의 길」에서 해의 불씨를 들고 엎드린 해에게 걸어가는 태양족 기사. 곁에 내 병력이 있어야 걷고, 가까이 적이 있으면 멈춰 서서 대검으로 막습니다. 불씨 주변은 늘 따뜻합니다.',
     side: 'player',
     tags: ['infantry', 'armored', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -194,7 +194,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mrg_depot',
     name: '야전 수리소',
-    description: '모르간의 「야전 수리소」 교리로 공병이 지은 정비 거점. 쏘지 않는 대신 둘레의 아군 병력과 시설을 계속 고칩니다. 최대 2개 (셋째를 지으면 가장 오래된 것이 해체됩니다).',
+    description: '모르간의 「야전 수리소」 교리로 공병이 지은 정비 거점. 쏘지 않는 대신 주변의 아군 병력과 시설을 계속 회복시킵니다. 최대 2개 (셋째를 지으면 가장 오래된 것이 해체됩니다).',
     side: 'player',
     tags: ['structure', 'armored', 'support'],
     cost: { alloy: 0, ether: 0 },
@@ -240,7 +240,7 @@ export const summons: UnitDef[] = [
   {
     id: 'oy_bell',
     name: '흐느끼는 종',
-    description: '오연이 세운 금 간 청동 장례 종. 누르면 울려 둘레(160)의 적을 공포에 질리게 합니다. 스스로 싸우지 않으며, 적에게 부서질 수 있습니다.',
+    description: '오연이 세운 금 간 청동 장례 종. 누르면 울려 주변(160)의 적을 공포에 질리게 합니다. 스스로 싸우지 않으며, 적에게 부서질 수 있습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -254,7 +254,7 @@ export const summons: UnitDef[] = [
   {
     id: 'tr_stake',
     name: '울림 말뚝',
-    description: '테레스가 땅에 박은 뼈 말뚝. 땅의 떨림을 모아 둘레(200)의 적을 드러내고 받는 피해를 20% 늘립니다. 땅속에 잠긴 것도 숨지 못합니다. 반쯤 묻혀 있어 적이 160 안에 와야 보이고, 스스로 싸우지 않으며, 적에게 부서질 수 있습니다.',
+    description: '테레스가 땅에 박은 뼈 말뚝. 땅의 떨림을 모아 주변(200)의 적을 드러내고 받는 피해를 20% 늘립니다. 땅속에 잠긴 것도 숨지 못합니다. 반쯤 묻혀 있어 적이 160 안에 와야 보이고, 스스로 싸우지 않으며, 적에게 부서질 수 있습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -269,7 +269,7 @@ export const summons: UnitDef[] = [
   {
     id: 'kt_husk',
     name: '허물',
-    description: '케흐트의 병력이 벗어 놓은 빈 껍질. 둘레(150)의 적은 이 허물을 먼저 칩니다(보스 제외). 스스로 싸우지 않으며, 깨지면 둘레(100)에 독 가루가 4초 동안 퍼집니다(초당 20). 시간이 지나면 조용히 바스러집니다.',
+    description: '케흐트의 병력이 벗어 놓은 빈 껍질. 주변(150)의 적은 이 허물을 먼저 칩니다(보스 제외). 스스로 싸우지 않으며, 깨지면 주변(100)에 독 가루가 4초 동안 퍼집니다(초당 20). 시간이 지나면 조용히 바스러집니다.',
     side: 'player',
     tags: ['structure', 'bio'],
     cost: { alloy: 0, ether: 0 },
@@ -311,7 +311,7 @@ export const summons: UnitDef[] = [
   {
     id: 'vk_swarm',
     name: '드론 떼 구조체',
-    description: '볼코바의 드론이 한 곳에 모여 이룬 거대한 구조체. 작은 각진 판 수천 장이 맞물려 한 몸처럼 움직이며, 몸 곳곳에서 레이저를 모아 쏩니다. 드론이 많을수록 크고 셉니다. 잠시 뒤 다시 흩어져 병력에게 돌아갑니다.',
+    description: '볼코바의 드론이 한 곳에 모여 이룬 거대한 구조체. 작은 각진 판 수천 장이 맞물려 한 몸처럼 움직이며, 몸 곳곳에서 레이저를 모아 쏩니다. 드론이 많을수록 크고 강합니다. 잠시 뒤 다시 흩어져 병력에게 돌아갑니다.',
     side: 'player',
     tags: ['mech', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -353,7 +353,7 @@ export const summons: UnitDef[] = [
   {
     id: 'urs_tentacle',
     name: '심연 촉수',
-    description: '우르샤가 땅에서 끌어올린 거대한 촉수. 제자리에서 둘레(130)를 휘둘러 모두 때립니다. 20초 뒤 땅속으로 돌아갑니다.',
+    description: '우르샤가 땅에서 끌어올린 거대한 촉수. 제자리에서 주변(130)을 휘둘러 모두 때립니다. 20초 뒤 땅속으로 돌아갑니다.',
     side: 'player',
     tags: ['bio', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -368,7 +368,7 @@ export const summons: UnitDef[] = [
   {
     id: 'arc_nest',
     name: '산란 둥지',
-    description: '아르케가 심는 살아 있는 둥지. 새끼 산란충을 낳고, 둘레 점막 위의 아군을 빠르게 하고 치료합니다. 가시를 쏘아 스스로를 지킵니다. 150초 뒤 시듭니다.',
+    description: '아르케가 심는 살아 있는 둥지. 새끼 산란충을 낳고, 주변 점막 위의 아군을 빠르게 하고 치료합니다. 가시를 쏘아 스스로를 지킵니다. 150초 뒤 시듭니다.',
     side: 'player',
     tags: ['structure', 'bio'],
     cost: { alloy: 0, ether: 0 },
@@ -428,7 +428,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mag_golem',
     name: '고철 거인',
-    description: '고물 게 5기가 한데 엉겨 붙은 거인. 느리지만 두껍고, 큰 집게로 둘레(45)의 적을 한꺼번에 내리찍습니다. 체력은 합쳐진 게들의 평균 체력 비율로 시작합니다.',
+    description: '고물 게 5기가 한데 엉겨 붙은 거인. 느리지만 두껍고, 큰 집게로 주변(45)의 적을 한꺼번에 내리찍습니다. 체력은 합쳐진 게들의 평균 체력 비율로 시작합니다.',
     side: 'player',
     tags: ['mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -473,7 +473,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mrg_sapper',
     name: '모르간 공병대',
-    description: '모르간이 이끄는 공병. 연합 기록실에서 빼낸 원본 도면을 품고 철수 지점으로 갑니다. 싸움은 서툴지만 서로를 조금씩 고칩니다.',
+    description: '모르간이 이끄는 공병. 연합 기록실에서 빼낸 원본 도면을 품고 철수 지점으로 갑니다. 싸움은 서툴지만 서로를 조금씩 회복시킵니다.',
     side: 'player',
     tags: ['infantry', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -530,7 +530,7 @@ export const summons: UnitDef[] = [
   {
     id: 'cc_mirror',
     name: '거울판',
-    description: '세실리아가 땅에 세운 키 큰 은빛 거울판(금테). 둘레(90) 안의 내 편을 노린 적 원거리 공격을 대신 받아 쏜 적에게 되돌리고, 근접으로 친 적은 눈부시게 합니다. 내 편 원거리 공격이 거울판 곁의 적을 맞히면 더 세고 다른 적에게 한 번 튑니다. 금이 다섯 번 가면 깨집니다. 스스로 싸우지 않습니다.',
+    description: '세실리아가 땅에 세운 키 큰 은빛 거울판(금테). 주변(90) 안의 아군을 노린 적 원거리 공격을 대신 받아 쏜 적에게 되돌리고, 근접으로 친 적은 눈부시게 합니다. 아군 원거리 공격이 거울판 곁의 적을 맞히면 더 세고 다른 적에게 한 번 튑니다. 금이 다섯 번 가면 깨집니다. 스스로 싸우지 않습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -545,7 +545,7 @@ export const summons: UnitDef[] = [
   {
     id: 'ru_sprout',
     name: '싹',
-    description: '루엔이 심은 씨앗에서 막 돋은 싹. 둘레(160)의 아군이 초당 최대 체력의 1.5%를 되찾습니다. 10초 뒤 덤불이 됩니다. 스스로 싸우지 않고, 적에게 꺾일 수 있습니다.',
+    description: '루엔이 심은 씨앗에서 막 돋은 싹. 주변(160)의 아군이 초당 최대 체력의 1.5%를 회복합니다. 10초 뒤 덤불이 됩니다. 스스로 싸우지 않고, 적에게 꺾일 수 있습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -561,7 +561,7 @@ export const summons: UnitDef[] = [
   {
     id: 'ru_bush',
     name: '덤불',
-    description: '가시가 돋은 덤불. 둘레(180)의 적은 30% 느려지고 초당 10 가시 피해를 받습니다. 10초 뒤 나무가 됩니다. 적에게 꺾일 수 있습니다.',
+    description: '가시가 돋은 덤불. 주변(180)의 적은 30% 느려지고 초당 10 가시 피해를 받습니다. 10초 뒤 나무가 됩니다. 적에게 꺾일 수 있습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -577,7 +577,7 @@ export const summons: UnitDef[] = [
   {
     id: 'ru_tree',
     name: '나무',
-    description: '호박빛 열매가 달린 작은 나무. 2초마다 320 안의 적에게 열매를 던져 45 피해(둘레 60)를 주고, 둘레(160)의 아군을 초당 1% 아물게 합니다. 40초 뒤 시들어 사라집니다. 적에게 꺾일 수 있습니다.',
+    description: '호박빛 열매가 달린 작은 나무. 2초마다 320 안의 적에게 열매를 던져 45 피해(반경 60)를 주고, 주변(160)의 아군을 초당 1% 회복시킵니다. 40초 뒤 시들어 사라집니다. 적에게 꺾일 수 있습니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },

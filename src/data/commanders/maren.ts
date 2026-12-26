@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'mar_diver', count: 6 }],
   ultimate: {
     name: '격류',
-    description: '고른 곳(반지름 260)에 큰 물 소용돌이가 7초 동안 돕니다. 안의 적은 가운데로 끌려 들어가며 0.25초마다 피해 16(초당 64)을 받고 절반 속도로 느려집니다. 끝날 때 가운데서 물기둥이 솟아 둘레(170)에 피해 260을 주고, 적을 바깥으로 튕겨 내 1.2초 동안 묶습니다. 보스는 끌려가지 않고 피해는 절반입니다.',
+    description: '고른 곳(반경 260)에 큰 물 소용돌이가 7초 동안 돕니다. 안의 적은 가운데로 끌려 들어가며 0.25초마다 피해 16(초당 64)을 받고 절반 속도로 느려집니다. 끝날 때 가운데서 물기둥이 솟아 주변(170)에 피해 260을 주고, 적을 바깥으로 튕겨 내 1.2초 동안 묶습니다. 보스는 끌려가지 않고 피해는 절반입니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [],
     special: { kind: 'maelstrom', radius: 260, duration: 7, interval: 0.25, damage: 16, pull: 70, slow: 0.5, burstRadius: 170, burstDamage: 260, throwDist: 70, stun: 1.2 },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'tideSpring',
     name: '물보라 샘',
-    description: '충전이 차면 아군 곁(400 안)에 반지름 190의 물보라 샘을 10초 동안 터뜨립니다. 안의 내 병력은 이동 +25%, 공격 속도 +25%. 안의 적은 25% 느려지고, 2.5초마다 물보라가 터져 피해 55를 받고 바깥으로 밀려납니다. 끝나야 다시 충전됩니다.',
+    description: '충전이 차면 아군 곁(400 안)에 반경 190의 물보라 샘을 10초 동안 터뜨립니다. 안의 내 병력은 이동 속도가 25%, 공격 속도가 25% 빨라집니다. 안의 적은 25% 느려지고, 2.5초마다 물보라가 터져 피해 55를 받고 바깥으로 밀려납니다. 끝나야 다시 충전됩니다.',
     radius: 190,
     recharge: 20,
     duration: 10,
@@ -45,13 +45,13 @@ const commander: CommanderDef = {
   passive: {
     id: 'mar_ripple',
     name: '물장구 박자',
-    description: '마렌의 병력이 이동 속도 +12%, 공격 속도 +9%. 신나게 몰아칩니다.',
+    description: '마렌의 병력은 이동 속도가 12%, 공격 속도가 9% 빨라집니다. 신나게 몰아칩니다.',
     modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: MAR }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MAR }],
   },
   doctrines: [
     // 수정자는 물길의 샘 충전 느려짐뿐: 규칙은 엔진이 물보라 샘에 붙인다 (src/engine/marenDoc.ts)
     { id: 'mar_docCurrent', name: '맑은 샘 교리', unlockLevel: 6,
-      description: '물장구 박자 대신: 물보라 샘의 물보라가 적을 치고 밀어내는 대신 안의 내 병력을 고칩니다(2.5초마다 최대 체력의 6%). 안의 적이 느려지고 내 병력이 빨라지는 것은 그대로입니다. 그 대신 물보라에 피해와 밀어내기가 없습니다. 샘을 쉼터 삼아 버티세요.',
+      description: '물장구 박자 대신: 물보라 샘의 물보라가 적을 치고 밀어내는 대신 안의 내 병력을 회복시킵니다(2.5초마다 최대 체력의 6%). 안의 적이 느려지고 내 병력이 빨라지는 것은 그대로입니다. 그 대신 물보라에 피해와 밀어내기가 없습니다. 샘을 쉼터 삼아 버티세요.',
       modifiers: [] },
     { id: 'mar_docTide', name: '소용돌이 교리', unlockLevel: 10,
       description: '물장구 박자 대신: 물보라가 적을 바깥으로 밀어내지 않고 가운데로 끌어당기며(45), 피해가 40% 큽니다(77). 그 대신 샘 안의 내 병력이 빨라지지 않습니다. 적을 한데 모아 물기둥 포격으로 쓸어 내세요.',
@@ -109,7 +109,7 @@ const commander: CommanderDef = {
     {
       id: 'mar_serpent',
       name: '수룡 기갑',
-      description: '긴 몸을 물결처럼 꿈틀대며 나아가는 거대한 수룡형 기갑. 고압 물줄기로 꿰뚫고, 둘레 아군의 공격 박자를 높입니다. 한 번에 하나만.',
+      description: '긴 몸을 물결처럼 꿈틀대며 나아가는 거대한 수룡형 기갑. 고압 물줄기로 꿰뚫고, 주변 아군의 공격 박자를 높입니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 270, ether: 50 },
@@ -140,7 +140,7 @@ const commander: CommanderDef = {
     {
       id: 'mar_bubble',
       name: '물방울 방패',
-      description: '지정 구역(170) 안의 내 병력이 물방울 막에 싸여 6초 동안 받는 피해 -30%, 이동 +15%.',
+      description: '지정 구역(170) 안의 내 병력이 물방울 막에 싸여 6초 동안 받는 피해가 30% 줄고 이동 속도가 15% 빨라집니다.',
       cooldown: 34,
       etherCost: 30,
       unlockLevel: 3,
@@ -152,7 +152,7 @@ const commander: CommanderDef = {
     {
       id: 'mar_wave',
       name: '큰 물결',
-      description: '지정한 곳에 물결이 덮쳐 둘레(150)에 피해 70, 적을 멀리 밀어내고 1초 묶습니다. 젖은 적은 4초 동안 40% 느려집니다.',
+      description: '지정한 곳에 물결이 덮쳐 주변(150)에 피해 70, 적을 멀리 밀어내고 1초 묶습니다. 젖은 적은 4초 동안 40% 느려집니다.',
       cooldown: 45,
       etherCost: 40,
       unlockLevel: 4,
@@ -170,7 +170,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'mar_deputyRipple',
       name: '옅은 물장구',
-      description: '모든 아군 병력 이동 속도 +6%.',
+      description: '모든 아군 병력의 이동 속도가 6% 빨라집니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
     },
     skill: {

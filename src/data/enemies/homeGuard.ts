@@ -58,7 +58,7 @@ const units: UnitDef[] = [
   {
     id: 'un_drill',
     name: '연합 굴착기',
-    description: '닻 둘레 땅에 박아 둔 연합의 굴착 장비. 움직이지 않지만 단단하고, 다가오는 것에 기관포를 쏩니다. 부숴야 굴착 지점을 쥘 수 있습니다.',
+    description: '닻 주변 땅에 박아 둔 연합의 굴착 장비. 움직이지 않지만 단단하고, 다가오는 것에 기관포를 쏩니다. 부숴야 굴착 지점을 쥘 수 있습니다.',
     side: 'enemy',
     tags: ['mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -73,7 +73,7 @@ const units: UnitDef[] = [
   {
     id: 'un_deckBattery',
     name: '기함 방어 포대',
-    description: '내려앉은 기함 둘레에 내린 고정 포대. 멀리까지 포탄을 떨어뜨립니다. 가까이 붙으면 약합니다.',
+    description: '내려앉은 기함 주변에 내린 고정 포대. 멀리까지 포탄을 떨어뜨립니다. 가까이 붙으면 약합니다.',
     side: 'enemy',
     tags: ['vehicle', 'siege', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -88,7 +88,7 @@ const units: UnitDef[] = [
   {
     id: 'hg_tentacle',
     name: '굶주림의 촉수',
-    description: '닻 둘레 땅을 뚫고 올라온 촉수. 움직이지 않지만 둘레를 크게 내리쳐 앞에 있는 것을 모두 때리고, 때린 만큼 회복합니다. 멀리서 쏘십시오.',
+    description: '닻 주변 땅을 뚫고 올라온 촉수. 움직이지 않지만 주변을 크게 내리쳐 앞에 있는 것을 모두 때리고, 때린 만큼 회복합니다. 멀리서 쏘십시오.',
     side: 'enemy',
     tags: ['bio', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -197,7 +197,7 @@ const units: UnitDef[] = [
   {
     id: 'un_gateEngine',
     name: '개문 기관',
-    description: '하늘문 고리의 닻을 억지로 벌리는 연합의 거대한 장치. 이제 굶주림의 촉수가 감겨 장치를 제 몸처럼 쓰고 있습니다. 움직이지 않고, 멀리서 온기를 빨아들이며, 둘레 땅에서 촉수를 끝없이 올려 보냅니다. 촉수부터 끊고 장치를 부수십시오.',
+    description: '하늘문 고리의 닻을 억지로 벌리는 연합의 거대한 장치. 이제 굶주림의 촉수가 감겨 장치를 제 몸처럼 쓰고 있습니다. 움직이지 않고, 멀리서 온기를 빨아들이며, 주변 땅에서 촉수를 끝없이 올려 보냅니다. 촉수부터 끊고 장치를 부수십시오.',
     side: 'enemy',
     tags: ['boss', 'mech', 'bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -221,7 +221,7 @@ const units: UnitDef[] = [
   {
     id: 'un_governor',
     name: '강화 기갑 「총독」',
-    description: '세베린 총독이 직접 모는 강화 기갑. 문틈에서 흘러나온 굶주림이 갑옷 틈으로 파고들어, 때린 만큼 회복하고 허기 유충을 끌고 다닙니다. 체력 60% 아래에서 굶주림이 더 깊이 파고들어 흡혈이 세지고, 30% 아래에서는 빨라집니다.',
+    description: '세베린 총독이 직접 모는 강화 기갑. 문틈에서 흘러나온 굶주림이 갑옷 틈으로 파고들어, 때린 만큼 회복하고 허기 유충을 끌고 다닙니다. 체력 60% 아래에서 굶주림이 더 깊이 파고들어 흡혈이 강해지고, 30% 아래에서는 빨라집니다.',
     side: 'enemy',
     tags: ['boss', 'mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

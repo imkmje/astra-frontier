@@ -10,7 +10,8 @@ const mission: MissionDef = {
   id: 'orbitalDrop',
   name: '궤도 낙하',
   chapter: 10,
-  enemyBoost: { hp: 1.05, damage: 0.72 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.5, damage: 0.33 },
   briefing:
     '굴착탑을 잃은 총독파가 마을에 보복한다. 하늘에서 강하 포드가 마을 둘레 아무 데나 떨어지고, 궤도 포격이 쉴 새 없이 내린다. 마을에는 요람호 사람 412명이 산다. 마을을 지켜라. 붉은 원이 보이면 흩어져라. 누군가 연합 무전에 포격 좌표를 몰래 섞어 보내고 있어 예고가 평소보다 조금 길다. 버티다 보면 포드를 부르는 유도 비컨이 드러난다. 그것을 빼앗고 마지막 강하를 막아라.',
   order: 33,

@@ -9,7 +9,8 @@ const mission: MissionDef = {
   id: 'northWorks',
   name: '북쪽 공사장',
   chapter: 8,
-  enemyBoost: { hp: 1.2, damage: 0.78 },
+  markedWaveGap: 45,
+  enemyBoost: { hp: 0.75, damage: 0.45 },
   briefing:
     '연합이 하늘문 고리 앞에 조사 기지를 짓는다. 모르간 공병대와 함께 기초 기둥 셋을 박아라. 문 근처가 다시 아파진 결정 군체가 공사장을 노린다. 셋을 모두 박으면 골조가 서는 동안 공사장을 지켜라. 공사장이 무너지면 끝이다.',
   order: 26,

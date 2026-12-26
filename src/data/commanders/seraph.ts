@@ -39,7 +39,7 @@ const commander: CommanderDef = {
   doctrines: [
     // 교리 규칙은 엔진 src/engine/seraphDoc.ts (id 로 갈라 넣는다)
     { id: 'sr_docCarrier', name: '교대 비행 교리', unlockLevel: 6,
-      description: '제공권 대신: 비행 병력이 체력 35% 아래로 떨어지면 싸움에서 빠져 급유선 곁(떠 있으면)이나 기지로 돌아갑니다. 돌아가는 동안 50% 빨라지고 받는 피해가 30% 줄며, 닿으면 초당 최대 체력의 10%씩 고친 뒤 편대로 다시 날아갑니다. 하늘정원과 급유선은 빠지지 않습니다.',
+      description: '제공권 대신: 비행 병력이 체력 35% 아래로 떨어지면 싸움에서 빠져 급유선 곁(떠 있으면)이나 기지로 돌아갑니다. 돌아가는 동안 50% 빨라지고 받는 피해가 30% 줄며, 도착하면 초당 최대 체력의 10%씩 회복한 뒤 편대로 다시 날아갑니다. 하늘정원과 급유선은 빠지지 않습니다.',
       modifiers: [] },
     { id: 'sr_docCombined', name: '후방 타격 교리', unlockLevel: 10,
       description: '제공권 대신: 비행 병력이 앞의 적을 넘어 뒤에서 쏘는 적(사거리 200 이상·고치는 적, 보스와 시설 빼고)을 먼저 노리고, 그런 적에게 주는 피해가 30% 늘어납니다. 그 대신 비행 병력이 받는 피해가 10% 늘어납니다.',
@@ -97,7 +97,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_carrier',
       name: '공중 모함 「하늘정원」',
-      description: '드론을 품은 거대 비행 모함. 기관포를 쉬지 않고 쏘며, 두꺼운 방어막으로 편대의 중심을 잡습니다. 전장에 하나만.',
+      description: '드론을 품은 거대 비행 모함. 기관포를 쉬지 않고 쏘며, 두꺼운 방어막으로 편대의 중심을 잡습니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['air', 'heavy', 'armored'],
       cost: { alloy: 360, ether: 110 },
