@@ -331,11 +331,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
-    melee: true, hp: 1610, hpUp: 169, atk: 82, atkUp: 7.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1610, hpUp: 169, atk: 88, atkUp: 7.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
-      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 32, hits: 8 },
+      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 37, hits: 8 },
       { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 되찾고 4초 동안 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루가 2배로 아픕니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
     ],
   },
@@ -463,7 +463,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
     blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 다칩니다.',
-    melee: true, hp: 1340, hpUp: 145, atk: 85, atkUp: 7.5, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1340, hpUp: 145, atk: 90, atkUp: 7.5, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 다치게 하고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 40, hits: 5 },
       { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
@@ -485,10 +485,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   morgan: {
     key: 'morgan', unitId: 'mrg_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '모르간', role: '야전 공병 사령관', cls: 'controller', color: '#7ee08a',
     blurb: '포탑과 지뢰로 싸움터에 진지를 짓는 공병 지휘관. 「야전 축성」: 반경 350 안의 우리 포탑과 본진이 3초 동안 공격받지 않으면 천천히 고쳐집니다. 직접 세운 자동 포탑은 받는 피해가 25% 줄어듭니다.',
-    melee: false, hp: 1115, hpUp: 121, atk: 65, atkUp: 6.1, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1160, hpUp: 121, atk: 69, atkUp: 6.1, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 적에게는 가까이에서만 보입니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다. 지뢰는 한 번 터지면 사라집니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 80, hits: 6 },
-      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다. 영웅에게는 덜 아픕니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 33 },
+      { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 적에게는 가까이에서만 보입니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다. 지뢰는 한 번 터지면 사라집니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 88, hits: 6 },
+      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다. 영웅에게는 덜 아픕니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 37 },
       { id: 'overclock', use: 'buff', icon: 'mrg_overclock', name: '진지 과부하', desc: '5초 동안 직접 세운 자동 포탑이 60% 빨리 쏩니다. 둘레에 있던 우리 영웅도 공격 속도가 20% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'fortress', use: 'mass', icon: 'ult_morgan', name: '요새화', desc: '고른 자리에 10초 동안 자동 포탑 세 개와 낮은 방벽, 지뢰 여섯 개가 한꺼번에 내려옵니다. 방벽을 넘는 적은 40% 느려집니다. 이 포탑은 두 개까지인 자동 포탑과 따로 셉니다.', aim: 'point', range: 360, size: 170, cd: 90, dmg: 80, hits: 6 },
     ],
@@ -672,10 +672,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   nadir: {
     key: 'nadir', unitId: 'anad_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '나디르', role: '거꾸로 걷는 이', cls: 'controller', color: '#8fb4ff',
     blurb: '위아래가 뒤집힌 채 태어난 위상 종족. 적을 하늘로 떨어뜨렸다가 원하는 곳에 내려놓습니다. 「남은 무게」: 나디르가 띄웠다 떨어뜨린 적은 3초 동안 25% 느려지고 받는 피해가 6% 늘어납니다.',
-    melee: false, hp: 940, hpUp: 113, atk: 60, atkUp: 6.8, armor: 26, armorUp: 3.4, speed: 122, range: 170, atkCd: 1.0, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 980, hpUp: 113, atk: 60, atkUp: 6.8, armor: 26, armorUp: 3.4, speed: 122, range: 170, atkCd: 1.0, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'liftup', use: 'hold', icon: 'mech_nadir', name: '들어 올리기', desc: '0.35초 뒤 고른 자리의 적 영웅과 병사를 1.1초 동안 공중에 띄웁니다. 뜬 적은 움직이지도 공격하지도 못합니다. 그동안 다시 쓰면 뜬 적을 모두 고른 자리(띄운 곳에서 260 안)로 던져, 떨어진 자리 둘레 100 안의 적까지 함께 다치게 합니다. 던진 적 하나마다 피해가 10%씩, 40%까지 늘어납니다. 던지지 않으면 제자리에 떨어져 피해의 60%만 입습니다. 괴수와 건물은 뜨지 않습니다.', aim: 'point', range: 320, size: 100, cd: 17, dmg: 80 },
-      { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 70 },
+      { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 78 },
       { id: 'gathering', icon: 'nd_gather', name: '한데 모으기', desc: '고른 자리의 적을 조금 다치게 하고 0.8초에 걸쳐 가운데로 110만큼 끌어당깁니다. 괴수와 건물은 끌려오지 않습니다.', aim: 'point', range: 330, size: 180, cd: 16, dmg: 40 },
       { id: 'threefalls', use: 'mass', icon: 'ult_nadir', name: '세 번 뒤집히는 하늘', desc: '고른 자리의 위아래가 0.6초 뒤부터 1.2초마다 세 번 뒤집힙니다. 뒤집힐 때마다 안의 적 영웅과 병사가 0.4초 동안 떠올랐다가 땅에 처박혀 다칩니다. 세 번째에는 피해가 60% 더 큽니다. 괴수와 건물은 뜨지 않고 피해만 입습니다.', aim: 'point', range: 400, size: 220, cd: 100, dmg: 50, hits: 3 },
     ],
