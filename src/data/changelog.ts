@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.126.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '길목을 지키는 아군',
+    changes: [
+      { category: '수정', text: '「크쉬르의 허기」에서 덩치 큰 적 무리가 길 가운데서 서로 밀치며 맴돌아 작전이 끝나지 않던 문제를 고쳤습니다.' },
+      { category: '수정', text: '「보급로 차단」에서 화물차들이 선로가 꺾이는 곳에 엉켜 작전이 끝나지 않던 문제를 고쳤습니다.' },
+      { category: '변경', text: '적을 막아야 하는 작전에서 AI 아군이 기지 앞에만 서 있지 않습니다. 길목에 먼저 나가 막고, 지나친 적은 쫓아갑니다.' },
+      { category: '변경', text: '「첫 굴」의 뿌리 마디처럼 제자리에 선 목표는 AI 아군이 6기 이상 모이면 찾아가서 부숩니다.' },
+    ],
+  },
+  {
     version: '5.125.0',
     date: '2026-12-26',
     kind: 'minor',

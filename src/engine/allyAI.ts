@@ -11,6 +11,7 @@
  * - 스킬은 자동 스킬과 같은 판단(planSkill)으로 1초마다 하나씩 쓴다. 자원 지급 스킬은 쓰지 않는다.
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
+import { interceptSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
 import { bossRushInfo, chaseInfo } from './goals';
@@ -205,6 +206,7 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
  * - 철수: 철수 지점으로 가서 지점을 지킨다 (AI 아군은 빠져나가지 않고 내 병력이 빠질 때까지 엄호)
  * - 추격: 도주 표적을 집중 공격 (아직 안 나왔으면 출구 쪽에서 기다린다)
  * - 보스 연전: 보스가 나와 있으면 보스에게
+ * - 막기: 길목이나 제자리 표적으로 (interceptAI.ts)
  */
 function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean {
   const ob = ctx.mission.objectives[s.objectiveIndex];
@@ -225,6 +227,11 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
       u.order = { type: 'attack', targetUid: c.unit.uid };
     }
     return true;
+  }
+  // 5.126 막기: 지나가는 적은 길목에서, 제자리 표적은 찾아가서 (기지로 오는 적은 기지 앞에서)
+  if (ob.type === 'intercept') {
+    const at = interceptSpot(s, ctx, centroid(mine));
+    if (at && (at.kind !== 'still' || mine.length >= 6)) { moveAll(s, mine, at.pos); return true; }
   }
   if (ob.type === 'bossRush') {
     const b = bossRushInfo(s, ob);

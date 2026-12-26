@@ -11,6 +11,7 @@ import { autoUnsiege, planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
 import { aiHeroRecall } from '../src/engine/hero';
 import { darkMirrors, looseHolds } from '../src/engine/fieldWorks';
+import { interceptSpot } from '../src/engine/interceptAI';
 import { bossRushInfo, chaseInfo } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
@@ -43,6 +44,15 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
   return { s, ctx };
 }
 
+/** 5.126 막기 목표에서 설 자리 (AI 아군과 같은 규칙) */
+function holdSpot(s: BattleState, ctx: BattleCtx) {
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+  if (!mine.length) return null;
+  const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
+  const at = interceptSpot(s, ctx, c);
+  return at && (at.kind !== 'still' || mine.length >= 6) ? at.pos : null;
+}
+
 function orderTarget(s: BattleState, ctx: BattleCtx) {
   const obj = ctx.mission.objectives[s.objectiveIndex];
   // 5.47 문의 힘이 반 아래로 빠지면 빼앗긴 자리부터 되찾는다
@@ -64,6 +74,7 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
     if (c.unit) return c.unit.pos;
     if (c.exit) return c.exit;
   }
+  if (obj?.type === 'intercept') { const at = holdSpot(s, ctx); if (at) return at; }
   if (obj?.type === 'bossRush') {
     const b = bossRushInfo(s, obj).boss;
     if (b) return b.pos;
@@ -92,6 +103,9 @@ function baseThreat(s: BattleState, ctx: BattleCtx): { pos: { x: number; y: numb
   const base = ctx.mission.map.points.find((x) => x.kind === 'playerBase');
   if (!base) return null;
   const r = base.radius + 420;
+  // 길목이 기지 곁이면 기지로 물러서지 않고 길목에서 막는다
+  const hold = holdSpot(s, ctx);
+  if (hold && (hold.x - base.pos.x) ** 2 + (hold.y - base.pos.y) ** 2 < r * r) return null;
   const n = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - base.pos.x) ** 2 + (e.pos.y - base.pos.y) ** 2 < r * r).length;
   return { pos: base.pos, n };
 }
