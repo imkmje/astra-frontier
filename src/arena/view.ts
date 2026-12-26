@@ -26,6 +26,7 @@ import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
 import { dangers, gapTo, type Zone } from './danger';
 import { deck, inView, shy, topBar, type Rect } from './shy';
 import { Nudge } from './nudge';
+import { FINISH, finishing } from './finish';
 import { Numbers } from './numbers';
 import { SLIM } from './hero/lean';
 import { rehearse, type Act, type Pins } from './rehearse';
@@ -845,6 +846,7 @@ export class ArenaView {
     }
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(bx - w / 2 - 1, by - 7, w + 2, 6);
     this.fill(u, bx - w / 2, by - 6, w, 4, r, color);
+    if (u.side === 'enemy') { const H0 = this.a.heroes[0], me = bodyOf(this.a, H0); if (me && me.hp > 0 && dist(me.pos, u.pos) < me.stats.attackRange + me.radius + u.radius + FINISH.near && finishing(this.a, H0, me, u)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.strokeRect(bx - w / 2 - 2.5, by - 8.5, w + 5, 9); } } // 막타감: 금빛 테
     if (named) {
       const base = g.globalAlpha; let seat: { name: number; gain: number } | undefined = this.fade.get(u.uid); if (!seat) this.fade.set(u.uid, seat = { name: 1, gain: 1 });
       for (const [key, t, L, y] of [['name', named.name, A, by - 28], ['gain', gain, B, by - 12]] as const) {

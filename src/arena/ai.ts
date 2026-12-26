@@ -3,6 +3,7 @@
  * 0.2초마다 한 번씩 정한다: 물러날까 → 바닥 예고를 피할까 → 싸울까 → 포탑을 칠까 → 병사를 잡을까 → 줄을 따라갈까.
  * 사람처럼 틈이 있도록 스킬은 생각한 뒤 조금 늦게 쓰고, 예고를 늘 피하지는 못한다.
  */
+import { FINISH, finishing } from './finish';
 import { clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import { plantsOf, segD2 } from './ground';
@@ -671,7 +672,7 @@ export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number
       const left = t.hp * (100 + (a.info.get(t.uid)?.armor ?? 0)) / 100 / Math.max(1, u.stats.attackDamage), v = Math.min(60, left) * 10 + Math.max(0, gap) * 0.8 - (h.attack && t.uid === u.targetUid ? 20 : 0);
       if (v < score) { score = v; best = t; } continue;
     }
-    const s = (foe ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않는다
+    const s = (foe ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (!h.ai && gap <= 0 && finishing(a, h, u, t) ? FINISH.pull : h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않되, 사람의 손은 한 대면 쓰러질 병사를 먼저 친다
     if (s < score) { score = s; best = t; }
   }
   return best;

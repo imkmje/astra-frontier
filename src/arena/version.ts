@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.6.0', date: '2026-12-26', title: '막타',
+    changes: [
+      { category: '신규', text: '평타 한 대면 쓰러질 적 병사의 체력 칸에 금빛 테가 뜹니다. 내가 쓰러뜨려야 골드를 다 받습니다.' },
+      { category: '변경', text: '공격 단추를 누르고 있으면 때리던 병사보다 금빛 테가 뜬 병사를 먼저 칩니다. 닿는 곳에 적 영웅이 있으면 영웅이 먼저입니다.' },
+    ],
+  },
+  {
     version: '1.5.9', date: '2026-12-26', title: '더 가벼운 전장',
     changes: [
       { category: '변경', text: '난전에서 그리는 모양의 양을 스텔라 브리지는 약 23%, 실반 크로스는 약 16% 줄였습니다. 바위와 병사, 괴수의 그림자를 더 단순하게 그리고, 화면 밖의 바위와 나무는 덜 그립니다. 보이는 모습은 그대로입니다.' },

@@ -871,7 +871,7 @@ const SHOT: Record<string, SoundKind> = {
 
 /** 병사의 탄 빠르기: 모습은 편마다 달라도 탄은 똑같이 난다 (원작 수치대로면 적 병사의 탄이 거의 두 배 빨리 닿는다) */
 export const TROOP_SHOT = 700;
-const isTroop = (k: Kind): boolean => k === 'melee' || k === 'ranged' || k === 'siege';
+export const isTroop = (k: Kind): boolean => k === 'melee' || k === 'ranged' || k === 'siege';
 /** 휘두르거나 쏜다. 쏠 수 없으면 false */
 export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const def = unitById.get(u.defId), b = a.b, i = a.info.get(u.uid);
