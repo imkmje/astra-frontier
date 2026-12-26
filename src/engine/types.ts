@@ -2174,6 +2174,8 @@ export type UnitOrder =
   | { type: 'followPath'; pathId: Id; index: number; /** 경로 이동 속도(px/초). 지정하면 웨이브 속도 대신 (추격 표적) */ speed?: number };
 
 export interface UnitState {
+  /** 5.132 포격을 피하는 중: until 에 back 명령으로 돌아간다 (to 는 피하는 이동 명령) */
+  dodge?: { until: number; to: UnitOrder; back: UnitOrder };
   /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
   leapFrom?: Vec2;
   leapAt?: number;

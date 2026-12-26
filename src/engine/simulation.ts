@@ -15,6 +15,7 @@ import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
+import { updateDodge } from './dodge';
 import { updateHungerSeep, updateReinforcements } from './phase2Rules';
 import { arriveByTunnel, navNow, updatePhase3 } from './phase3Rules';
 import { pairOf } from '../data/pairs';
@@ -1335,6 +1336,7 @@ function separate(s: BattleState): void {
     for (const j of near) {
       const b = us[j];
       if (b.hp <= 0) continue;
+      if (!a.dodge !== !b.dodge && a.side === b.side) continue; // 5.132 포격을 피하는 병력은 서 있는 아군 사이로 빠져나간다
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
       const min = (br[i] + br[j]) * 0.85;
@@ -1507,6 +1509,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateRelics(s, ctx);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
+  updateDodge(s, ctx);
   updateSideOps(s, ctx, STEP);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);

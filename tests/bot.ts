@@ -9,6 +9,7 @@ import { commandMove, createBattle, step } from '../src/engine/simulation';
 import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
 import { autoUnsiege, planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
+import { commandDodge, pendingStrikes } from '../src/engine/dodge';
 import { aiHeroRecall } from '../src/engine/hero';
 import { darkMirrors, looseHolds } from '../src/engine/fieldWorks';
 import { haulPlan, isLootTrain } from '../src/engine/haulAI';
@@ -117,11 +118,15 @@ function baseThreat(s: BattleState, ctx: BattleCtx): { pos: { x: number; y: numb
  * seconds 동안 진행. 10초마다 목표로 공격 이동.
  * 3.13: 3초마다 기지 근처 적이 4기 이상이면 병력을 기지로 돌린다(적이 2기 이하로 줄면 다시 목표로).
  */
-export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean; noDefend?: boolean; useUlt?: boolean } = {}): void {
+export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean; noDefend?: boolean; noDodge?: boolean; useUlt?: boolean } = {}): void {
   const steps = Math.round(seconds * 30);
   let defending = false;
   for (let i = 0; i < steps && s.outcome === 'running'; i++) {
-    if (!opts.noDefend && i % 90 === 45) {
+    // 5.132 붉은 예고 원을 보고 1초쯤 뒤 [피하기]를 누른다. 피하는 동안에는 다른 이동 명령을 내리지 않는다
+    const strikes = opts.noDodge ? [] : pendingStrikes(s);
+    if (strikes.some((k) => k.fx.elapsed >= 1)) commandDodge(s, ctx);
+    const dodging = strikes.length > 0 && s.units.some((u) => u.dodge && u.controller === 'player');
+    if (!opts.noDefend && !dodging && i % 90 === 45) {
       const th = baseThreat(s, ctx);
       const want = !!th && (defending ? th.n > 2 : th.n >= 4);
       if (want !== defending) {
@@ -131,7 +136,7 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
       }
     }
     // 움직이는 표적(추격·보스)은 2초마다 다시 쫓는다
-    if ((i % 300 === 0 || (i % 60 === 0 && movingGoal(s, ctx))) && !defending) {
+    if (!dodging && (i % 300 === 0 || (i % 60 === 0 && movingGoal(s, ctx))) && !defending) {
       // 공성 전개 중이고 적이 가까우면 그대로 둔다 (이동 명령은 전개를 풀어 버린다)
       const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
       commandMove(s, uids, orderTarget(s, ctx), true);

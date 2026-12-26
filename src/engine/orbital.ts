@@ -38,7 +38,7 @@ export function updateOrbital(s: BattleState, ctx: BattleCtx): void {
   const radar = playerHasRadar(s, ctx);
   const warn = (o.warn ?? ORBITAL_WARN) + (radar ? RADAR_WARN_BONUS : 0);
   startEffect(s, { kind: 'damageArea', radius: o.radius, damage: o.damage, delay: warn, siegeMultiplier: STRUCTURE_MUL }, 'enemy', at, 0, 1);
-  radioOnce(s, 'orbital_first', '관제', `궤도 포격 예고! 붉은 원 안의 병력은 ${warn}초 안에 흩어지십시오.${o.spotterUnitId ? ' 궤도 관측병이 살아 있으면 포격이 더 자주 옵니다.' : ''}`, 'warn');
+  radioOnce(s, 'orbital_first', '관제', `궤도 포격 예고! 붉은 원 안의 병력은 ${warn}초 안에 흩어지십시오. 위쪽의 「피하기」를 누르면 한꺼번에 물러납니다.${o.spotterUnitId ? ' 궤도 관측병이 살아 있으면 포격이 더 자주 옵니다.' : ''}`, 'warn');
   if (radar) radioOnce(s, 'orbital_radar', '관제', '궤도 레이더로 포격 궤적을 먼저 잡고 있습니다. 예고가 길어집니다.', 'good');
   else if (spot) radioOnce(s, 'orbital_spot', '하나', '관측병이 좌표를 부르고 있어요. 저 사람부터 막아야 해요!', 'warn');
 }

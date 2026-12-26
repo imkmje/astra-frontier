@@ -8,7 +8,8 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
-import { BaseAlarm } from './BaseAlarm';
+import { commandDodge } from '../engine/dodge';
+import { BaseAlarm, StrikeAlarm } from './BaseAlarm';
 import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
@@ -459,6 +460,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     setToast(n ? `병력 ${n}기가 기지를 지키러 돌아갑니다.` : '돌려보낼 병력이 없습니다.');
     rerender();
   };
+  const onDodge = () => {
+    const n = commandDodge(s, loop.ctx);
+    setToast(n ? `병력 ${n}기가 붉은 원 밖으로 피합니다. 포격이 끝나면 하던 일로 돌아갑니다.` : '지금은 피할 포격이 없습니다.');
+    rerender();
+  };
   const onRally = () => {
     setAimingSlot(null);
     setAttackMoving(false);
@@ -529,6 +535,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'retreat': onRetreat(); return;
       case 'defendBase': onDefendBase(); return;
       case 'defendSome': onDefendBase(true); return;
+      case 'dodge': onDodge(); return;
       case 'rally': onRally(); return;
       case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
@@ -876,6 +883,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
         {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
+        {!result && <StrikeAlarm state={s} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDodge={onDodge} />}
         {/* 5.129: 다른 안내 상자 뒤에 겹쳐 가려지던 것을 같은 줄에 차례로 세운다 */}
         {slowHint && !result && (
           <button className="cbtn cut" style={S.slow} onClick={() => setSlowHint(false)}>
