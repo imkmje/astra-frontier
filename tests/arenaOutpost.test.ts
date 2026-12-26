@@ -32,7 +32,7 @@ const shoot = (a: ArenaState, u: Parameters<typeof strike>[1], t: Parameters<typ
 
 describe('로건', () => {
   it('철벽 진형: 평타를 맞힐 때마다 겹이 쌓여 200 안의 우리 영웅이 덜 다치고, 걸어도 이어지다 4초 뒤 풀린다', () => {
-    const { a, h, u, v, mates, s, foe } = duo('logan'); mates[0].pos = { x: s.x - 150, y: s.y }; const base = hurt(a, mates[0], 50, from(foe)), far = hurt(a, mates[1], 50, from(foe)), punch = () => { v.pos = { x: u.pos.x + 40, y: u.pos.y }; expect(shoot(a, u, v)).toBe(true); };
+    const { a, h, u, v, mates, s, foe } = duo('logan'); mates[0].pos = { x: s.x - 150, y: s.y }; const base = hurt(a, mates[0], 50, from(foe)), far = hurt(a, mates[1], 50, from(foe)), punch = () => { v.pos = { x: u.pos.x + 40, y: u.pos.y }; expect(shoot(a, u, v)).toBe(true); run(a, 0.6); };
     expect(firm(a, h)).toBe(0); punch(); expect(firm(a, h)).toBe(1); expect(outpostWord(a, u)).toBe('철벽 진형 1'); expect(hurt(a, mates[0], 50, from(foe)) / base).toBeCloseTo(1 - FIRM.taken, 5);
     for (let i = 0; i < 4; i++) punch(); expect(firm(a, h)).toBe(FIRM.max); expect(hurt(a, mates[0], 50, from(foe)) / base).toBeCloseTo(1 - FIRM.taken * FIRM.max, 5); expect(hurt(a, mates[1], 50, from(foe))).toBeCloseTo(far, 5);
     v.pos = { x: s.x + 900, y: s.y }; h.move = { x: -1, y: 0 }; run(a, 1); expect(firm(a, h)).toBe(FIRM.max); run(a, FIRM.sec); expect(firm(a, h)).toBe(0);
