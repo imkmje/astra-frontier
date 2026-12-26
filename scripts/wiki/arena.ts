@@ -31,6 +31,7 @@ import { BLIGHT, CHAIN, MARCHING, NADE, RAISE, REBUILD, SCRAP, SOUL, SPORES, TIT
 import { BREATH, JET, LEDGER, LUMP, POLE, SANCTUM, SPRING, WHIRL } from '../../src/arena/tide';
 import { DOUBLE, ECHO, GUNS, SALVO, SHROUD, SUPPLY, WATCH } from '../../src/arena/orbit';
 import { AXE, BOUNTY, CHOP, EYE, MASK, NOON, REVEL, RINGS, VERVE } from '../../src/arena/rove';
+import { FLIP, LIFT, MARCH as ROAD, POST, PRESS, PULL, STEPS, WEIGHT } from '../../src/arena/trek';
 
 const e = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/%(?=[가-힣])/g, '%\u2060');
 const LV = [1, 5, MAX_LEVEL], n = (v: number) => String(+v.toFixed(2)), at = (b: number, up: number, l: number) => Math.round(b + up * (l - 1));
@@ -62,6 +63,8 @@ const skill = (s: ArenaSkill, i: number) => `<li>${icon(s.icon)}<div><h4>${e(s.n
 const pc = (v: number) => `${Math.round(v * 100)}%`;
 /** 그 영웅에게만 있는 규칙. 영웅 문서 안에 둔다 */
 const OWN: Partial<Record<string, [string, string[]]>> = {
+  viator: ['걸음과 길', [`걸음은 ${STEPS.per}만큼 걸을 때마다 하나씩, ${STEPS.max}개까지 쌓입니다. 한 번에 훌쩍 옮겨진 거리는 세지 않습니다.`, `${STEPS.keep}초 동안 걷지 않으면 ${STEPS.drop}초마다 하나씩 사라지고, 쓰러지면 모두 사라집니다.`, `이정표는 ${POST.sec}초 동안 서 있고 하나만 둘 수 있습니다. ${POST.reach} 안으로 걸어 들어가야 닿은 것이고, 닿지 못하면 아무 일 없이 사라집니다.`, `행렬의 길은 ${ROAD.sec}초 동안 열리고 ${ROAD.every}초마다 한 번씩 다치게 합니다. 포탑과 본진은 다치지 않습니다.`]],
+  nadir: ['뜬 것과 떨어진 것', ['영웅과 병사만 뜨고 끌려옵니다. 괴수와 건물은 뜨지도 끌려오지도 않고 피해만 입습니다.', `뜬 적은 ${LIFT.sec}초 동안 움직이지도 공격하지도 못합니다. 그동안 다시 누르면 ${LIFT.far} 안의 고른 자리로 던지고, 떨어진 자리 반경 ${LIFT.land} 안의 다른 적도 함께 다칩니다.`, `던지지 않으면 제자리에 떨어져 ${pc(LIFT.drop)}의 피해만 줍니다.`, `한꺼번에 띄운 적 하나마다 던지는 피해가 ${pc(LIFT.more)}씩, ${pc(LIFT.top)}까지 늘어납니다.`, `떨어진 적에게는 「남은 무게」가 ${WEIGHT.sec}초 걸립니다.`, `짓누르기는 뜬 적에게 ${pc(PRESS.up)} 더 아픕니다. 한데 모으기는 ${PULL.sec}초 동안 ${PULL.by}까지 끕니다.`, `세 번 뒤집히는 하늘은 ${FLIP.every}초마다 한 번씩 ${FLIP.n}번 뒤집히고, 마지막에는 ${pc(FLIP.last)} 더 아픕니다.`]],
   loco: ['선로', [`${RAIL.sec}초 동안 남고, 위에 선 우리 편 영웅과 병사가 ${pc(RAIL.speed)} 빨리 걷습니다.`, '적과 괴수에게는 아무 일도 없습니다.', '하나만 둘 수 있어 새로 깔면 옛것은 걷힙니다.']],
   janu: ['두 층', [`빛의 층은 앞에서 싸우며 공격력 +${pc(LAYER.atk)}, 방어력 +${LAYER.armor}입니다. 그늘의 층은 사거리 ${LAYER.range}입니다.`, `두 세계의 행군 ${MARCH.sec}초 동안은 두 층의 이로움을 모두 얻고 공격력이 ${pc(MARCH.atk)} 더 오르며, 평타가 ${pc(MARCH.twin)} 피해로 한 번 더 때립니다.`, `피신은 ${REFUGE.sec}초입니다.`]],
   ironclad: ['공성 모드', [`최대 ${SIEGE.sec}초이고 그동안 걷지 못합니다.`, `사거리 +${pc(SIEGE.range)}, 공격력 +${pc(SIEGE.atk)}, 방어력 +${SIEGE.armor}입니다.`]],

@@ -5,9 +5,10 @@
  * 에코·에반·그리트의 넋과 망령·잠식·고철과 거인 규칙은 relic.ts 에 있다.
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
+ * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -319,7 +320,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   vespa: {
     key: 'vespa', unitId: 'ves_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '베스파', role: '기생 군락의 여왕', cls: 'hunter', color: '#ff6fb5',
     blurb: '붙어서 빨아먹으며 버팁니다. 포식 광란으로 우리 편에게도 흡혈을 나눠 주고, 적 병사를 빼앗아 제 편으로 삼습니다. 「기생 흡수」: 준 피해의 12%만큼 체력을 되찾습니다. 유충이 준 피해는 치지 않습니다.',
-    melee: false, hp: 920, hpUp: 92, atk: 61, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
+    melee: false, hp: 940, hpUp: 92, atk: 61, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
       { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적을 계속 다치게 합니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 50 },
       { id: 'feast', use: 'buff', icon: 'ves_feast', name: '포식 광란', desc: '5초 동안 자신과 곁의 우리 영웅이 준 피해의 12%를 더 되찾고, 공격이 15% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -655,6 +656,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'chop', icon: 'sg_chop', name: '장작 패기', desc: '앞을 내려찍습니다. 얼거나 묶인 적은 40% 더 다칩니다. 도끼가 꽂혀 있으면 그 자리에서도 얼음이 솟아 반경 95 안의 적을 피해의 70%만큼 다치게 하고 0.7초 동안 얼립니다.', aim: 'dir', range: 135, size: 55, cone: true, cd: 8, dmg: 130 },
       { id: 'timber', use: 'hold', icon: 'sg_timber', name: '나무 쓰러뜨리기', desc: '0.6초 뒤 앞으로 언 나무가 쓰러져 깔린 적을 다치게 하고 0.9초 동안 얼립니다. 쓰러진 나무는 5초 동안 남아 그 위의 적을 35% 느리게 합니다.', aim: 'dir', range: 300, size: 70, cd: 14, dmg: 100 },
       { id: 'greattree', use: 'mass', icon: 'ult_sigur', name: '천년목', desc: '고른 쪽으로 도끼질을 세 번 한 뒤, 1.6초에 거대한 나무가 길고 넓게 쓰러집니다. 깔린 적은 크게 다치고 1.5초 동안 얼어붙습니다. 찍는 동안 나무가 쓰러질 자리가 적에게도 보이고, 시구르는 움직일 수 없습니다.', aim: 'dir', range: 620, size: 140, cd: 92, dmg: 300 },
+    ],
+  },
+  viator: {
+    key: 'viator', unitId: 'avia_hero', born: { style: 'tracer', speed: 0 }, name: '비아토르', role: '순례 인도자', cls: 'vanguard', color: '#d98a5c',
+    blurb: '하늘을 나는 대신 땅을 걷기로 한 천인. 긴 지팡이를 짚고 맨 앞에서 길을 엽니다. 「걸음」: 120만큼 걸을 때마다 걸음이 하나씩 여덟까지 쌓입니다. 하나마다 공격력이 2% 오르고 받는 피해가 1% 줄어듭니다. 4초 동안 걷지 않으면 1.5초마다 하나씩 사라집니다.',
+    melee: true, hp: 1180, hpUp: 138, atk: 76, atkUp: 7.4, armor: 32, armorUp: 4, speed: 127, range: 88, atkCd: 1.0, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'staffdown', icon: 'wa_staff', name: '지팡이 내리치기', desc: '0.4초 뒤 고른 자리에 지팡이를 내리꽂아 피해를 주고 0.7초 동안 묶습니다. 쌓인 걸음 하나마다 피해가 5% 늘어납니다.', aim: 'point', range: 210, size: 95, cd: 9, dmg: 100 },
+      { id: 'waypost', use: 'dash', icon: 'mech_viator', name: '순례길', desc: '고른 자리에 이정표를 세웁니다. 5초 동안 걸음이 35% 빨라지고 받는 피해가 10% 줄어듭니다. 그 안에 이정표에 닿으면 걸음이 가득 차고 최대 체력의 6%를 되찾으며, 이정표가 빛나 둘레 140 안의 적을 다치게 하고 1.5초 동안 30% 느리게 합니다. 닿지 못하면 이정표는 그냥 사라집니다.', aim: 'point', range: 480, size: 140, cd: 14, dmg: 80 },
+      { id: 'leadlight', use: 'buff', icon: 'wa_light', name: '앞장서는 빛', desc: '등불을 들어 올립니다. 반경 250 안의 우리 영웅은 5초 동안 걸음이 20%, 공격 속도가 15% 빨라지고, 비아토르는 걸음을 셋 얻습니다.', aim: 'self', range: 250, size: 250, cd: 15, dmg: 0 },
+      { id: 'endlessmarch', use: 'mass', icon: 'ult_viator', name: '끝없는 행렬', desc: '고른 쪽으로 길이 760, 폭 180의 길이 열리고 앞서 걸어간 순례자들의 행렬이 7초 동안 지나갑니다. 길 위의 적은 0.5초마다 다치고 35% 느려집니다. 길 위의 우리 영웅은 1초마다 최대 체력의 2%를 되찾고, 비아토르는 길 위에 있는 동안 1초마다 걸음을 하나 얻습니다.', aim: 'dir', range: 760, size: 180, cd: 90, dmg: 22, hits: 14 },
+    ],
+  },
+  nadir: {
+    key: 'nadir', unitId: 'anad_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '나디르', role: '거꾸로 걷는 이', cls: 'controller', color: '#8fb4ff',
+    blurb: '위아래가 뒤집힌 채 태어난 위상 종족. 적을 하늘로 떨어뜨렸다가 원하는 곳에 내려놓습니다. 「남은 무게」: 나디르가 띄웠다 떨어뜨린 적은 3초 동안 25% 느려지고 받는 피해가 6% 늘어납니다.',
+    melee: false, hp: 940, hpUp: 113, atk: 60, atkUp: 6.8, armor: 26, armorUp: 3.4, speed: 122, range: 170, atkCd: 1.0, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'liftup', use: 'hold', icon: 'mech_nadir', name: '들어 올리기', desc: '0.35초 뒤 고른 자리의 적 영웅과 병사를 1.1초 동안 공중에 띄웁니다. 뜬 적은 움직이지도 공격하지도 못합니다. 그동안 다시 쓰면 뜬 적을 모두 고른 자리(띄운 곳에서 260 안)로 던져, 떨어진 자리 둘레 100 안의 적까지 함께 다치게 합니다. 던진 적 하나마다 피해가 10%씩, 40%까지 늘어납니다. 던지지 않으면 제자리에 떨어져 피해의 60%만 입습니다. 괴수와 건물은 뜨지 않습니다.', aim: 'point', range: 320, size: 100, cd: 17, dmg: 80 },
+      { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 70 },
+      { id: 'gathering', icon: 'nd_gather', name: '한데 모으기', desc: '고른 자리의 적을 조금 다치게 하고 0.8초에 걸쳐 가운데로 110만큼 끌어당깁니다. 괴수와 건물은 끌려오지 않습니다.', aim: 'point', range: 330, size: 180, cd: 16, dmg: 40 },
+      { id: 'threefalls', use: 'mass', icon: 'ult_nadir', name: '세 번 뒤집히는 하늘', desc: '고른 자리의 위아래가 0.6초 뒤부터 1.2초마다 세 번 뒤집힙니다. 뒤집힐 때마다 안의 적 영웅과 병사가 0.4초 동안 떠올랐다가 땅에 처박혀 다칩니다. 세 번째에는 피해가 60% 더 큽니다. 괴수와 건물은 뜨지 않고 피해만 입습니다.', aim: 'point', range: 400, size: 220, cd: 100, dmg: 50, hits: 3 },
     ],
   },
 };

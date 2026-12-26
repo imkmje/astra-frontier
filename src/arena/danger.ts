@@ -6,6 +6,7 @@ import type { Side, Vec2 } from '../engine/types';
 import { inView } from './groundfx';
 import { segD2 } from './ground';
 import { coming, isLine, type Rove } from './rove';
+import { coming as nearing } from './trek';
 import type { ArenaState } from './rules';
 
 export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
@@ -32,6 +33,13 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
   for (const p of a.roves) {
     if (p.side !== 'enemy' || p.gone || !(LONG.has(p.kind) || SOON.has(p.kind) && coming(a, p)) || p.kind === 'toss' && p.face === 2) continue;
     const l = isLine(p.kind), k = Math.min(1, (now - p.born) / DANGER.in, ((LONG.has(p.kind) ? p.until : p.at) - now) / DANGER.out); if (k > 0 && inView(a, l ? p : { ...p, to: undefined })) out.push(l ? { pos: p.pos, r: p.r, k, to: p.to, wide: p.wide } : { pos: p.pos, r: p.r, k });
+  }
+  // 비아토르·나디르의 것: 떨어지기 전의 지팡이·들어 올리기·짓누르기·모으기, 열려 있는 길과 뒤집히는 하늘
+  for (const p of a.treks) {
+    const long = p.kind === 'road' || p.kind === 'flip', soon = p.kind === 'staff' || p.kind === 'lift' || p.kind === 'press' || p.kind === 'pull' || p.kind === 'drop';
+    if (p.side !== 'enemy' || p.gone || !(long || soon && nearing(a, p))) continue; const end = long ? p.until : p.at;
+    const k = Math.min(1, (now - p.born) / DANGER.in, (end - now) / DANGER.out); if (k <= 0) continue;
+    if (p.kind === 'road') { if (inView(a, p)) out.push({ pos: p.pos, r: p.r, k, to: p.to, wide: p.wide }); } else if (inView(a, { ...p, to: undefined })) out.push({ pos: p.pos, r: p.r, k });
   }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;

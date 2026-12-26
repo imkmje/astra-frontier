@@ -277,6 +277,16 @@ export const SKILL_SOUND: Record<string, Def> = {
   chop: S((k, t, v, f) => { f('swingHeavy', t + 0.1, 0.6 * v, 0.7); f('dieWood', t + 0.35, 0.7 * v, 0.8); f('hitCrystal', t + 0.37, 0.34 * v, 0.9); k.tone('sine', 120, 38, t + 0.35, 0.34, 0.55 * v); }),
   timber: S((k, t, v, f) => { f('dieWood', t + 0.05, 0.5 * v, 0.6); k.hiss('lowpass', 420, 1300, t + 0.1, 0.5, 0.3 * v); f('boomSmall', t + 0.6, 0.7 * v, 0.7); f('dieWood', t + 0.62, 0.6 * v, 0.5); f('hitCrystalBig', t + 0.64, 0.5 * v, 0.8); k.tone('sine', 88, 30, t + 0.6, 0.7, 0.6 * v); }, 0.5),
   greattree: S((k, t, v, f) => { for (const s of [0.4, 0.8, 1.2]) { f('swingHeavy', t + s - 0.16, 0.5 * v, 0.6); f('dieWood', t + s, 0.75 * v, 0.6); k.tone('sine', 104, 42, t + s, 0.3, 0.5 * v); } k.hiss('lowpass', 260, 1100, t + 1.15, 0.5, 0.42 * v); f('boomBig', t + 1.6, v, 0.55); f('dieWood', t + 1.62, 0.8 * v, 0.4); f('hitCrystalBig', t + 1.66, 0.8 * v, 0.6); k.tone('sine', 62, 22, t + 1.6, 1.4, 0.85 * v); }, 0.7),
+  // 비아토르: 지팡이가 땅을 치는 소리, 이정표의 종, 등불, 수많은 발소리가 지나가는 행렬
+  staffdown: S((k, t, v, f) => { f('swingHeavy', t + 0.18, 0.5 * v, 0.75); f('dieWood', t + 0.4, 0.6 * v, 0.8); f('hitStone', t + 0.41, 0.6 * v, 0.7); k.tone('sine', 96, 40, t + 0.4, 0.35, 0.5 * v); }),
+  waypost: S((k, t, v, f) => { f('dieWood', t, 0.4 * v, 1.1); k.tone('sine', 660, 655, t + 0.05, 0.9, 0.16 * v); k.tone('sine', 990, 984, t + 0.05, 0.7, 0.07 * v); f('layBlunt', t + 0.02, 0.4 * v, 0.9); }),
+  leadlight: S((k, t, v) => { for (const [i, n] of [392, 494, 587].entries()) k.tone('sine', n, n * 1.005, t + i * 0.1, 0.9, 0.13 * v); k.hiss('bandpass', 1800, 3600, t, 0.5, 0.06 * v, 1.4); }),
+  endlessmarch: S((k, t, v, f) => { k.tone('sine', 196, 194, t, 2.4, 0.2 * v, undefined, 0.3); k.tone('sine', 294, 292, t + 0.2, 2.2, 0.12 * v, undefined, 0.3); for (let i = 0; i < 9; i++) f('drum', t + 0.5 + i * 0.25, (0.22 + 0.03 * i) * v, 0.7); f('boomBig', t + 0.5, 0.5 * v, 0.6); }, 0.6),
+  // 나디르: 무게가 사라지는 떨림, 내리누르는 낮은 울림, 빨려드는 바람, 세 번 뒤집히는 하늘
+  liftup: S((k, t, v) => { k.tone('sine', 110, 330, t + 0.1, 0.5, 0.22 * v); k.tone('triangle', 220, 660, t + 0.3, 0.4, 0.08 * v); k.hiss('bandpass', 400, 2400, t + 0.1, 0.5, 0.1 * v, 1.6); }),
+  pressdown: S((k, t, v, f) => { k.tone('sine', 300, 60, t, 0.42, 0.25 * v); f('boomSmall', t + 0.4, 0.7 * v, 0.6); k.tone('sine', 58, 26, t + 0.4, 0.6, 0.6 * v); f('hitStone', t + 0.42, 0.5 * v, 0.6); }),
+  gathering: S((k, t, v) => { k.hiss('bandpass', 2600, 300, t + 0.1, 0.9, 0.2 * v, 1.8); k.tone('sine', 240, 80, t + 0.2, 0.8, 0.2 * v); }),
+  threefalls: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { const s = t + 0.6 + i * 1.2; k.tone('sine', 100, 360, s, 0.55, 0.2 * v); k.hiss('bandpass', 400, 2600, s, 0.5, 0.1 * v, 1.6); f(i === 2 ? 'boomBig' : 'boomSmall', s + 0.6, (i === 2 ? 0.9 : 0.6) * v, 0.6); k.tone('sine', 60, 24, s + 0.6, 0.7, 0.6 * v); } }, 0.6),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {

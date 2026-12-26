@@ -57,6 +57,8 @@ import { sigur, sigurMoves, sigurShape } from './sigur';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
+import { viator, viatorMoves, viatorShape } from './viator';
+import { nadir, nadirMoves, nadirShape } from './nadir';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -236,6 +238,12 @@ export const DESIGNS: Record<string, Design> = {
   // 시구르: 무리에서 머리 하나가 더 큰 거구
   sg_hero: { frame: {}, build: sigur, moves: sigurMoves, tall: 13,
     shape: sigurShape, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
+  // 비아토르: 걷기로 한 천인. 키가 크고 팔다리가 길며, 지팡이를 세워 짚고 조금 굽은 어깨로 걷는다
+  avia_hero: { frame: { bones: { thigh: [1.1, 0.95], calf: [1.12, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.07, 0.92], neck_01: [1.15, 0.9] } }, build: viator, moves: viatorMoves, tall: 12.3,
+    shape: viatorShape, habit: { hunch: 0.05, spread: -0.04 }, stand: { calm: 'idle', breath: 0.8, shift: 0.3 } },
+  // 나디르: 위상 종족. 가늘고 긴 몸이 망토에 싸여 땅에서 떠 있다
+  anad_hero: { frame: { hand: 'open', bones: { upperarm: [1.05, 0.92], lowerarm: [1.1, 0.9], neck_01: [1.2, 0.85] } }, build: nadir, moves: nadirMoves, tall: 11.2,
+    shape: nadirShape, habit: { arms: 0.05 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

@@ -40,6 +40,8 @@ import { sigurHome } from './sigur';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
+import { viatorHome } from './viator';
+import { nadirHome } from './nadir';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -625,6 +627,29 @@ export const HOMES: Record<string, Home> = {
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
     // 등 뒤에 위상 관문이 열리고, 그 속으로 스며든 뒤 틈으로 닫힌다
     build: (g) => { const G = phaseGate(0x9a80ff, 0.56); G.root.position.z = -0.3; g.add(G.root); return (t, B) => { G.update(t, S(0.5, 1.7, t) * (1 - S(4.75, 5.4, t)), S(4.1, 4.6, t) * (1 - S(4.7, 5.1, t))); if (t > 1.6 && t < 4.7 && B.tick(5)) { const q = rnd(t * 9) * 6.3; B.puff('spark', [Math.sin(q) * 0.36, 0.62 + Math.cos(q) * 0.55, -0.26], 0.3); } }; },
+  },
+  /* 비아토르: 발치에 이정표 돌탑이 한 층씩 쌓이고, 등불빛이 번져 그 빛 속으로 걸어 들어가듯 사라진다 */
+  avia_hero: {
+    turn: -1.57, act: viatorHome,
+    body: (t) => ({ melt: S(4.4, 4.9, t), flash: 0.5 * S(3.4, 4.4, t) }),
+    build: (g) => {
+      const rock = solid(0x8d8474, 0.92), pale = solid(0xb3a995, 0.9), stones = Array.from({ length: 6 }, (_, i) => { const r = 0.2 - 0.026 * i; return { o: mesh(g, chunk(r, i + 3), i % 2 ? pale : rock, [0.62 + 0.015 * Math.sin(i * 2.1), 0, 0.3 + 0.015 * Math.cos(i * 1.7)], [0, i * 1.3, 0]), y: 0.07 + i * 0.165 - 0.011 * i * i, at: 0.5 + i * 0.42 }; });
+      const pool = mesh(g, pond(1.15, 0.05), fading(light(0xffc46a, 0.5, 1.5)), [0, Y, 0]), ray = mesh(g, beam(0.5, 0.75, 3.2), beamMat(0xffd28a, 0.6)), lamp = mesh(g, new THREE.SphereGeometry(0.06, 12, 8), light(0xffd9a0, 0.95, 2), [0.62, 1.1, 0.3]);
+      return (t, B) => { const end = S(4.9, 5.6, t); for (const s of stones) { const k = S(s.at, s.at + 0.22, t); s.o.visible = k > 0.01; s.o.position.y = s.y + 0.5 * (1 - k) ** 2; s.o.scale.set(1.15 * k, 0.62 * k, 1.05 * k); if (B.hit(s.at + 0.2)) B.puff('smoke', [0.62, s.y, 0.3], 0.18); }
+        size(pool, S(1, 3, t) * (1 - end)); size(ray, S(3, 4.2, t) * (1 - end), S(3, 4.4, t) * (1 - end)); size(lamp, S(3, 3.4, t) * (1 + 0.15 * Math.sin(t * 7)) * (1 - end)); if (t > 3.2 && t < 4.8 && B.tick(6)) { const q = rnd(t * 7) * 6.3; B.puff('spark', [Math.sin(q) * 0.4, 0.3 + rnd(t * 3) * 1.2, Math.cos(q) * 0.4], 0.25); } };
+    },
+  },
+  /* 나디르: 몸이 떠올라 거꾸로 뒤집히고, 발밑의 그림자를 남긴 채 하늘로 떨어진다 */
+  anad_hero: {
+    turn: -1.57, act: nadirHome,
+    body: (t) => ({ up: 1.16 * S(0.4, 2.2, t) + 7 * S(3.6, 4.7, t) ** 2, tip: PI * S(0.7, 2.2, t), melt: S(4.35, 4.8, t) }),
+    build: (g) => {
+      const shade = mesh(g, pond(0.9, 0.1), fading(veil(0x05060c, 0.6)), [0, Y, 0]), rim = mesh(g, flat(0.86, 0.8), light(0x7fe4ff, 0.7, 1.4), [0, Y * 2, 0]), dark = solid(0x10131b, 0.2, 0.2, { emissive: 0x2a8fb0, emissiveIntensity: 0.5 });
+      const bits = Array.from({ length: 14 }, (_, i) => ({ o: mesh(g, chunk(0.035 + 0.04 * rnd(i), i + 9), dark), a: i * 2.4, r: 0.25 + 0.6 * rnd(i + 3), at: 0.6 + 2.6 * rnd(i + 5), v: 0.5 + 0.9 * rnd(i + 7) }));
+      return (t, B) => { const end = S(4.8, 5.6, t); size(shade, S(0.2, 1.4, t) * (1 - end)); size(rim, (0.4 + 0.6 * S(0.4, 2.2, t)) * (1 - end)); rim.visible = t > 0.4 && end < 1; rim.rotation.y = -t * 0.8;
+        for (const q of bits) { const e = t - q.at; q.o.visible = e > 0 && end < 1; if (e <= 0) continue; const up = q.v * e + 1.6 * Math.max(0, t - 3.6) ** 2 * 3; q.o.position.set(Math.cos(q.a + t * 0.5) * q.r, 0.03 + up, Math.sin(q.a + t * 0.5) * q.r); q.o.rotation.set(e * 1.3 + q.a, e * 0.9, q.a); q.o.scale.setScalar(Math.max(0.001, S(0, 0.3, e) * (1 - end))); }
+        if (B.hit(3.62)) for (let i = 0; i < 6; i++) B.puff('spark', [Math.cos(i) * 0.3, 1.2 + 0.2 * i, Math.sin(i) * 0.3], 0.4); };
+    },
   },
   /* 마르타 */
   amta_hero: {

@@ -14,6 +14,7 @@ import { BASH, CLOSE, HIVE, HOLD, MOTHER, NEST, OVERLOAD, SCAN } from './hatch';
 import { RAISE, REBUILD, SPINNING, TITAN } from './relic';
 import { FIELD, JAIL, POLE, RAMPART, SANCTUM, THAW, TUG } from './tide';
 import { DOUBLE, GUNS, SHOCK, SUPPLY } from './orbit';
+import { LEAD, LIFT, MARCH as ROAD, POST, PRESS, STAFF } from './trek';
 import { AXE, CHOP, LASSO, REVEL, SMOKE, TIMBER, TOSS, TREE, TURN } from './rove';
 import { BROOD, HUSK } from './brood';
 import { DARK, GARDEN, RAIL, SEASON } from './ground';
@@ -61,6 +62,8 @@ export const GROWS: Record<string, Grow[]> = {
   lasso: [hold(LASSO.stun)], smoke: [{ k: 's', label: '연막이 남는 시간', v: SMOKE.sec }],
   mask: [{ k: 's', label: '검은 탈로 묶는 시간', v: TURN.stun }, { k: 'p', label: '흰 탈의 회복(최대 체력)', v: TURN.heal }], toss: [{ k: 's', label: '검은 탈로 묶는 시간', v: TOSS.stun }, { k: 'p', label: '흰 탈의 회복(최대 체력)', v: TOSS.heal }], revel: [hold(REVEL.stun), mend(REVEL.heal)],
   axe: [ice(AXE.freeze)], chop: [{ k: 's', label: '솟은 얼음이 얼리는 시간', v: CHOP.freeze }], timber: [ice(TIMBER.freeze), { k: 's', label: '나무가 남는 시간', v: TIMBER.sec }], greattree: [ice(TREE.freeze)],
+  staffdown: [hold(STAFF.stun)], waypost: [last(POST.sec), mend(POST.heal), drag(POST.slowFor)], leadlight: [last(LEAD.sec)], endlessmarch: [{ k: 'p', label: '1초마다 회복(최대 체력)', v: ROAD.heal }],
+  liftup: [{ k: 's', label: '떠 있는 시간', v: LIFT.sec }], pressdown: [drag(PRESS.slowFor)],
 };
 
 /** 설명 창의 한 줄: 지금 값과 다음 단계의 값 */
