@@ -8,6 +8,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
+import { endDot } from './endDot';
 import { commandDodge } from '../engine/dodge';
 import { commandGoal, goalMarch } from '../engine/goalMarch';
 import { BaseAlarm, StrikeAlarm } from './BaseAlarm';
@@ -896,7 +897,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
         {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
-        {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
+        {toast && <div className="cut" style={S.toast} role="alert">{endDot(toast.text)}</div>}
         {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
         {!result && <StrikeAlarm state={s} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDodge={onDodge} />}
         {/* 5.129: 다른 안내 상자 뒤에 겹쳐 가려지던 것을 같은 줄에 차례로 세운다 */}

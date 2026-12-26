@@ -24,6 +24,7 @@
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
  */
+import { endDot } from './endDot';
 import { doctrineNote } from './doctrineText';
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
@@ -505,7 +506,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     ready = true;
     title = canTrap ? '덫 놓기' : '출구 옮기기';
-    const tag = ` · 덫 ${t.open}/${t.total}${t.held ? ` · 틈 속 ${t.held}` : ''}`;
+    const tag = `${t.total ? ` · 열린 덫 ${t.open}/${t.total}` : ''}${t.held ? ` · 틈 속 ${t.held}` : ''}`;
     sub = canTrap ? `놓을 수 있음${tag}` : exitLocked(s) ? `출구 잠김${tag}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${tag}`;
     onClick = () => {
       s.mechanic.riftExitMode = !canTrap;
@@ -728,7 +729,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     pips = { n, max: m.maxCharges, color: '#ffd27a' };
     ready = n >= 1;
     fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
-    sub = noon > 0 ? `정오 ${Math.ceil(noon)}초` : n < 1 ? `볕 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%` : d ? '볕을 멈출 쪽 고르기' : '세울 곳을 고르세요';
+    sub = noon > 0 ? `정오 ${Math.ceil(noon)}초` : n < 1 ? `볕 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%` : d ? '볕을 멈출 쪽 고르기' : '세울 곳 고르기';
     onClick = () => { if (!ready) { onToast(`다음 볕을 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'lullaby') {
     // 5.104 레테 자장가: 모아 둔 자장가 칸 + 다음까지의 충전 막대 + 지금 잠든 적 수
@@ -736,7 +737,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     pips = { n, max: m.maxCharges, color: '#b8c4ff' };
     ready = n >= 1;
     fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
-    sub = z ? `잠든 적 ${z}` : n >= 1 ? '부를 곳을 고르세요' : `목 고르는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = z ? `잠든 적 ${z}` : n >= 1 ? '부를 곳 고르기' : `목 고르는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => { if (!ready) { onToast(`다음 자장가를 준비하는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'vents') {
     // 5.103 벨켄 화구: 틀 힘 칸(모아 둔 수) + 다음 힘까지의 충전 막대 + 튼 화구마다 지금 압력
@@ -744,7 +745,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     pips = { n, max: m.maxCharges, color: '#ff9a4a' };
     ready = ventReady(s, 'player');
     fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
-    sub = vs.length ? `압력 ${vs.map((v) => Math.floor(v.p * 100)).join(' · ')}%` : n >= 1 ? '틀 곳을 고르세요' : `힘 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = vs.length ? `압력 ${vs.map((v) => Math.floor(v.p * 100)).join(' · ')}%` : n >= 1 ? '화구 열 곳 고르기' : `힘 모으는 중 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (!ready) { onToast(vs.length ? '화구가 아직 덜 찼습니다 (압력이 4분의 1 이상 차야 터뜨릴 수 있습니다)' : `화구를 틀 힘을 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
@@ -888,6 +889,19 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     })}
   </span>
   );
+  // 5.135 칸이 넷 이상이면 그림을 넘어 이름을 가리므로 상태 글 아래 줄에 놓는다
+  const pipRow = art && pips && pips.max > 3 ? (
+    <span aria-hidden style={{ display: 'flex', gap: 4, padding: '2px 1px 3px' }}>
+      {pips.max > 6 ? ( // 시구르의 나이테처럼 여섯을 넘으면 막대로
+        <span style={{ width: 84, height: 5, margin: '1px 0', background: 'rgba(255,255,255,0.14)' }}>
+          <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${(pips.n / pips.max) * 100}%`, background: pips.color ?? '#f2d27a' }} />
+        </span>
+      ) : Array.from({ length: pips.max }, (_, i) => (
+        <span key={i} style={{ ...S.pip, width: 6, height: 6, background: i < pips!.n ? (pips!.color ?? '#f2d27a') : 'transparent' }} />
+      ))}
+    </span>
+  ) : null;
+
   return (
     <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onHold} keyId="mechanic" keyHintStyle={{ top: 'auto', bottom: 5 }} ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 ${m.type === 'forge' ? '알아서 벼리기' : '설명'}`}
       style={{
@@ -904,6 +918,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
             <span style={{ fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
             <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
             {handRow}
+            {pipRow}
           </span>
         </span>
       ) : (<>
@@ -912,7 +927,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
         {handRow}
       </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
-      {pips && (
+      {pips && !pipRow && (
         // 5.31 판결 칸: 모아 둔 판결은 금빛으로 찬 마름모, 빈 칸은 테두리만
         <span aria-hidden style={S.pips}>
           {Array.from({ length: pips.max }, (_, i) => (
@@ -977,9 +992,9 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   const m = mechanicOf(s);
   const c = commanderById.get(s.loadout.mainCommanderId);
   if (!m) return null;
-  const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 싸우고 있는 망령 수가 표시됩니다'
-    : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
-    : m.type === 'duel' ? `벨로 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
+  const how = m.type === 'raiseDead' ? '누르지 않아도 자동으로 작동합니다. 버튼에는 지금 싸우고 있는 망령 수가 표시됩니다'
+    : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 자리를 잡고, 다시 누르면 풀립니다'
+    : m.type === 'duel' ? `벨로 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 동안 결투합니다 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'brawl' ? `자르칸 곁(${m.grabRange} 안)에 적이 있을 때 누르면 가장 큰 적을 붙잡아 적이 가장 많이 모인 쪽으로 던집니다 (조준 없음). 보스는 메칩니다. 버튼의 투지 숫자는 주먹으로 맞힐 때마다 오르고, 궁극기 대맥동을 세게 만듭니다`
     : m.type === 'scrapGrab' ? `막대가 다 차고 거신 곁(${m.pickRadius} 안)에 고철 더미가 있으면 누릅니다 (조준 없음). 버튼의 숫자는 지금 끌어올 수 있는 고철 무게입니다`
     : m.type === 'tanker' ? `막대가 다 차면 눌러서 급유선을 띄웁니다 (조준 없음). 비행 편대 한가운데에 떠서 ${m.duration}초 동안 따라다닙니다`
@@ -1018,8 +1033,8 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'droneSwarm' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 한 곳을 누릅니다. 모든 병력의 드론이 그곳에 모여 ${m.duration}초 동안 구조체로 싸웁니다. 드론이 많을수록 크고 강합니다(적어도 드론 ${m.minDrones}기 크기). 모여 있는 동안 병력의 드론은 쏘지 않고, 구조체가 흩어지거나 부서지면 돌아옵니다. 버튼의 숫자는 지금 병력에 붙은 드론 수입니다`
     : m.type === 'riftTrap' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 길목을 눌러 덫을 놓습니다(최대 ${m.maxTraps}개). 밟은 적은 삼켜져 출구로 굴러 나와 ${m.daze}초 어지럽습니다(덫마다 ${m.capacity}마리, 다 차면 ${m.reopen}초 닫힘). 큰 적·보스·정해진 길의 적은 느려지기만 합니다. 충전 중에 버튼을 누르거나 조준 띠의 [출구 옮기기]로 출구를 옮깁니다(${m.lock}초 잠김). 출구는 집결지의 사격장에 두세요`
     : m.type === 'wailingBell' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 종을 세웁니다(최대 ${m.maxBells}개). 세운 종을 지도에서 직접 누르거나, 충전 중에 버튼을 누르면 종이 울려 주변(${m.radius})의 적이 ${m.fear}초 동안 달아납니다. 종마다 ${m.ringCooldown}초 쉽니다`
-    : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
-    : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`
-    : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
-  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: [m.description, doctrineNote(s)].filter(Boolean).join('\n\n'), how, ...(auto !== undefined ? { auto } : {}) };
+    : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르세요. 충전 없이 언제든 바꿀 수 있습니다'
+    : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만 쓸 수 있습니다`
+    : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르세요';
+  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: [m.description, doctrineNote(s)].filter(Boolean).join('\n\n'), how: endDot(how), ...(auto !== undefined ? { auto } : {}) };
 }

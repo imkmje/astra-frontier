@@ -3,6 +3,7 @@
  * 문서 흐름 밖(position: fixed)이라 알림이 떠도 아래 버튼이 밀려 내려가지 않는다 → 같은 버튼을 연타할 수 있다.
  */
 import { useEffect, useState } from 'react';
+import { endDot } from './endDot';
 
 export interface ToastMsg { text: string; id: number; tone?: 'ok' | 'bad' }
 
@@ -24,7 +25,7 @@ export function Toast({ msg, onDone, ms = 2400 }: { msg: ToastMsg | null; onDone
   return (
     <div className="toast-wrap" aria-live="polite">
       <button key={msg.id} type="button" role="status" className={`toast ${msg.tone ?? 'ok'}${leaving ? ' out' : ''}`} onClick={onDone}>
-        {msg.text}
+        {endDot(msg.text)}
       </button>
     </div>
   );

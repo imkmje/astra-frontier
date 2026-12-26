@@ -3,6 +3,7 @@
  * 사령관마다 처음 출격할 때, 고유 장치를 쓸 때가 되면 아래에 카드를 띄우고 버튼을 깜빡여 가리킨다.
  * 기다리는 단계(충전 중 등)는 10초만 보여 주고 접는다. 한 번 써 보거나 [안내 끄기]를 누르면 그 사령관은 끝.
  */
+import { endDot } from './endDot';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BattleState } from '../engine/types';
 import { markMechanicTried, mechanicHint, triedMechanics } from './mechanicHint';
@@ -26,7 +27,7 @@ export function MechanicCoach({ title, text, now, onClose }: { title: string; te
   return (
     <div className="cut" style={{ ...S.box, boxShadow: `inset 0 0 0 ${now ? 2 : 1}px var(--accent)` }} role="status" aria-live="polite">
       <b style={{ fontSize: 16, color: 'var(--accent)' }}>{title}</b>
-      <p style={S.p}>{text}</p>
+      <p style={S.p}>{endDot(text)}</p>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button className="cbtn" style={S.btn} onClick={onClose}>안내 끄기</button>
       </div>

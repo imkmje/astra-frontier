@@ -63,12 +63,12 @@ export function ultInfo(s: BattleState): { kind: 'mechanic'; title: string; body
   const ult = ultDefOf(s, 'player');
   const c = commanderById.get(s.loadout.mainCommanderId);
   if (!ult) return null;
-  const how = ult.atHero ? '게이지가 가득 차면 누르는 즉시 사령관 자리에서 (조준 없음)'
-    : ult.targeting.type === 'global' ? '게이지가 가득 차면 누르는 즉시 (조준 없음)'
-    : '게이지가 가득 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
+  const how = ult.atHero ? '게이지가 가득 차면 누르세요. 조준 없이 사령관이 서 있는 자리에서 바로 씁니다.'
+    : ult.targeting.type === 'global' ? '게이지가 가득 차면 누르세요. 조준 없이 바로 씁니다.'
+    : '게이지가 가득 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르세요.';
   return {
     kind: 'mechanic', title: `${c?.name ?? ''}의 궁극기 · ${ult.name}`,
-    body: `${ult.description} ${ultPowerNote(ult, s.ult?.player?.level ?? ULT_UNLOCK)} 게이지는 시간이 지나면 조금씩, 적을 잡을 때마다 더 찹니다. (${ULT_UNLOCK}레벨에 열림)`,
+    body: `${ult.description} ${ultPowerNote(ult, s.ult?.player?.level ?? ULT_UNLOCK)} 게이지는 시간이 지나면 조금씩, 적을 잡을 때마다 더 찹니다. (${ULT_UNLOCK}레벨에 열립니다)`,
     how,
   };
 }

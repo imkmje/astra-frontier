@@ -9,6 +9,7 @@ import type { BattleCtx } from '../engine/combat';
 import type { BattleState } from '../engine/types';
 import { HoldButton } from './HoldButton';
 import { josa } from '../engine/josa';
+import { Portrait } from './Portrait';
 
 interface Props { state: BattleState; ctx: BattleCtx; onFocus: (uid: number) => void; onToast: (msg: string, ms?: number) => void; onRecall: () => void }
 
@@ -62,7 +63,9 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall }: Props)
     <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${josa(nm, '으로/로')} 이동, 길게 누르면 설명`}
       onTap={() => { if (h) onFocus(h.uid); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}
       onHold={() => onToast(info, 5200)}
-      style={{ ...S.btn, opacity: h ? 1 : 0.75 }} state={h ? undefined : 'aim'}>
+      style={{ ...S.btn, ...S.withFace, opacity: h ? 1 : 0.85 }} state={h ? undefined : 'aim'}>
+      {/* 5.136 얼굴: 어느 단추가 사령관인지 글자를 읽지 않고도 보이게. 쓰러지면 흐려진다 */}
+      <span aria-hidden style={{ ...S.face, filter: h ? undefined : 'grayscale(1) brightness(0.6)' }}><Portrait id={s.loadout.mainCommanderId} color="var(--accent)" size={38} /></span>
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{h ? nm : `${nm} ${def.downWord ?? (def.callName ? '쓰러짐' : '수리 중')}`}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       <span className="hud-bar" style={{ ...S.bar, width: `${(fill ?? 1 - left / Math.max(1, def.respawnSec)) * 100}%`, background: h && fill! < 0.3 ? '#ff6b5c' : 'var(--accent)' }} />
@@ -77,6 +80,8 @@ const S = {
     flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
     gap: 1, minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px',
   },
+  withFace: { gridTemplateColumns: 'auto auto', columnGap: 8, justifyItems: 'start', padding: '0 10px 0 7px' },
+  face: { gridRow: '1 / span 2', alignSelf: 'center', lineHeight: 0 },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3 },
   recall: {
     flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
