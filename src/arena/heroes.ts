@@ -472,8 +472,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   logan: {
     key: 'logan', unitId: 'lgn_hero', born: { style: 'tracer', speed: 0 }, name: '로건', role: '수호 결전 사령관', cls: 'bulwark', color: '#8ea8ff',
-    blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 평타를 맞힐 때마다 4초 동안 진형이 한 겹씩 세 겹까지 쌓입니다. 한 겹마다 자신과 반경 200 안의 우리 영웅이 받는 피해가 4% 줄어듭니다. 움직이며 싸워도 풀리지 않습니다.',
-    melee: true, hp: 1740, hpUp: 187, atk: 93, atkUp: 8.4, armor: 43, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
+    blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 평타를 맞힐 때마다 4초 동안 진형이 한 겹씩 세 겹까지 쌓입니다. 한 겹마다 자신과 반경 200 안의 우리 영웅이 받는 피해가 5% 줄어듭니다. 움직이며 싸워도 풀리지 않습니다.',
+    melee: true, hp: 1800, hpUp: 192, atk: 95, atkUp: 8.4, armor: 43, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'ironrain', icon: 'lgn_ironBarrage', name: '철갑탄 포격', desc: '어깨 대포로 고른 자리에 무거운 철갑탄 세 발을 차례로 떨어뜨립니다.', aim: 'point', range: 320, size: 85, cd: 8, dmg: 79, hits: 3 },
       { id: 'guardwall', use: 'buff', icon: 'lgn_guardWall', name: '수호 방벽 전개', desc: '제자리에 5초 동안 둥근 방벽을 세웁니다. 방벽은 적 영웅과 병사가 밖에서 쏜 평타를 막고, 안에 있는 우리 영웅은 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 150, size: 150, cd: 14, dmg: 0 },

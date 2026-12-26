@@ -16,7 +16,7 @@ import { helpless } from './dread';
 import { addUnit, blast, bodyOf, boost, cdOf, d2, dist, guarded, hurt, inReach, inSky, kindOf, preyOf, seen, slow, strike, stun, towersOf, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 철벽 진형: 평타를 맞힐 때마다 한 겹(max 까지) 쌓여 sec 초 이어진다. 한 겹마다 반경 안의 우리 영웅이 taken 만큼 덜 다친다 */
-export const FIRM = { sec: 4, r: 200, taken: 0.04, max: 3 };
+export const FIRM = { sec: 4, r: 200, taken: 0.05, max: 3 };
 /** 철갑탄 포격: 어깨 대포가 불을 뿜는 때와, 떨어지기까지 걸리는 시간 */
 export const RAIN = { shots: [0.36, 0.66, 0.96], fall: 0.45 };
 export const DOME = { late: 0.42, sec: 5, taken: 0.15 };
