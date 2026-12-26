@@ -11,12 +11,6 @@ export function PassiveIcon({ k, size }: { k: HeroKey; size: number }) {
   return paintedName(id) ? <SkillIcon id={id} size={size} /> : <img className="ar-pas-face" src={face(k)} alt="" width={size} height={size} draggable={false} />;
 }
 
-/** 영웅 고르기 화면: 스킬 목록 맨 위의 한 줄 */
-export function PassiveRow({ h }: { h: ArenaHero }) {
-  const p = passiveOf(h);
-  return <li><div><PassiveIcon k={h.key} size={52} /><span className="ar-sk"><b>{p.name}</b><small>고유 패시브</small><span>{p.text}</span></span></div></li>;
-}
-
 /** 전투 화면: 스킬 묶음 곁의 작은 칸. 누르고 있거나 마우스를 올리면 설명이 뜬다 */
 export function PassiveSlot({ h, pc }: { h: ArenaHero; pc: boolean }) {
   const p = passiveOf(h), [hint, on] = useHint<'passive'>();

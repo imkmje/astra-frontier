@@ -23,6 +23,6 @@
 .ar-tip dl.ar-grow div { justify-content: space-between; }
 .ar-grow i { margin: 0 8px; font-style: normal; font-weight: 400; color: var(--ink-mid); } .ar-grow b { color: var(--accent); }
 .ar-tip .ar-grow-end { margin: 0 0 8px; font-size: 14px; color: var(--ink-mid); }
-.ar-info .ar-grade-note { margin: 12px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink-mid); }
+.ar-say .ar-grade-note { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); flex: none; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
 @media (prefers-reduced-motion: reduce) { .ar-pad .ar-up { animation: none; } .g-grade .ar-pad .ar-up { animation: none; outline: 4px solid var(--accent); } .ar-lit { animation-duration: 0.01s; } }
 .ar-match .ar-drill-do button.wide { grid-column: 1 / -1; }
