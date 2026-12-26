@@ -10,7 +10,7 @@
 import { loadTapAttack, tapIsAttack } from './movePrefs';
 import { useEffect, useRef, useState } from 'react';
 import { BattleLoading } from './BattleLoading';
-import { skillById, unitById } from '../data/registry';
+import { commanderById, skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
 import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
 import { dist2 } from '../engine/combat';
@@ -111,7 +111,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
     else {
       loop.hold = true;
       void import('../render3d/battle3d').then(async ({ Battle3D }) => {
-        const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
+        const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', true, true, commanderById.get(loop.state.loadout.mainCommanderId)?.origin);
         if (!alive) { b.dispose(); return; }
         glCanvas = b.canvas;
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });

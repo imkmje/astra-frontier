@@ -523,6 +523,9 @@ const haloSanctum: Build = (ph) => {
   return g;
 };
 
+/** 기원마다의 재질. 기지(field/bases.ts)도 같은 색을 쓴다 */
+export const ORIGIN_MATS = { solar, echo, scrap, frost, bio, deep, celestial, phase: () => phaseMats(0x5fe0d0), bellGeo };
+
 export const DEFENSE_MODELS: Record<string, Build> = {
   df_solarFocus: solarFocus,
   df_beacon: beacon,

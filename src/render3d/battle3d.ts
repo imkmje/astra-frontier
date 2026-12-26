@@ -58,6 +58,7 @@ import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
 import { buildTarget, type TargetKit } from './field/targets';
+import { buildOriginBase } from './field/bases';
 import { ShadowKinds } from './shadowKinds';
 import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
@@ -65,7 +66,7 @@ import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
-import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+import type { BattleState, Camera, MapPointDef, MissionDef, Origin, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
 leanSetup(); // 재질이 하나라도 만들어지기 전에. 예전에는 생성자 안에서 불러, 첫 판에서만 궁극기 연출의 재질이 두 번씩 그려지고 셰이더도 두 벌씩 만들어졌다
 /** 이 묶음에 지금 그릴 것이 하나라도 있나 */
@@ -199,6 +200,8 @@ export class Battle3D {
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
   private lamps: LampPool;
+  /** 5.139 본기지에서 움직이는 조각 */
+  private homes: Array<{ g: THREE.Group; pose?: (t: number) => void }> = [];
   /** (3.28) 적 핵심(둥지·전초 기지): 부서지면 무너진 잔해로 바꾼다. 그래서 고정 장식 합치기에서 뺀다 */
   private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean; kit?: TargetKit; /** 무너진 정도 0~1 과 처음 자리 */ fall?: number; y0?: number; s0?: number; ry?: number; r: number }> = [];
   /** 화면 방향 (그래픽 개편 시안) */
@@ -374,7 +377,7 @@ export class Battle3D {
   }
 
   /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다. early: 셰이더를 여기서 준비하나. 만든 뒤에 조명을 더 다는 쪽(아레나)은 끈다: 조명 수가 바뀌면 여기서 만든 셰이더를 모두 버리고 다시 만든다. old: 보행 기계·비행 기체 모델도 받나. 새 모형이 대신 서는 쪽(아레나)은 끄고, 필요해지면 loadOld 로 받는다 */
-  static async create(mission: MissionDef, quality: Quality3D, early = true, old = true): Promise<Battle3D> {
+  static async create(mission: MissionDef, quality: Quality3D, early = true, old = true, origin?: Origin): Promise<Battle3D> {
     const bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const rich = !!bio.dress && LOOKS[currentLook()].towers && !new URLSearchParams(location.search).has('oldfield'); // ?oldfield: 예전 모습과 비교
     const hf = new Heightfield(mission, rich);
@@ -398,10 +401,11 @@ export class Battle3D {
     if (rich) {
       b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality], tex.mean[1]);
     } else b.scatterRocks(...await Promise.all([loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk')]));
-    b.placePoints();
+    b.placePoints(origin);
     b.placeRails();
     b.mergeStatics(from);
     for (const c of b.cores) b.scene.add(c.root);
+    for (const h of b.homes) b.scene.add(h.g);
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
@@ -1011,13 +1015,15 @@ export class Battle3D {
     this.crateMesh!.count = c; this.crateMesh!.instanceMatrix.needsUpdate = true;
   }
 
-  private placePoints(): void {
+  private placePoints(origin?: Origin): void {
     const fit = (o: THREE.Object3D, r: number, span: number) => { o.scale.setScalar((r * S * 2) / span); };
     for (const p of this.mission.map.points) {
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
       if (p.bare) continue;
       if (p.kind === 'playerBase') {
-        const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
+        const own = this.L.towers ? buildOriginBase(origin) : null; // 5.139 기원마다 다른 기지 (강철은 전부터 쓰던 군사 기지)
+        const kit = own ?? (this.L.towers ? F.buildBase() : M.buildBase()); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
+        if (own?.live) { const g = new THREE.Group(); g.copy(kit.root, false); g.add(own.live); this.homes.push({ g, pose: own.pose }); } // 움직이는 조각은 합치기 뒤에 넣는다
       } else if (p.kind === 'core') {
         const kit = p.look ? buildTarget(p.look, Math.round(p.pos.x + p.pos.y * 3)) : undefined;
         const h = kit?.root ?? M.buildHive(); fit(h, p.radius, kit ? 2 : 26); h.position.set(x, y, z);
@@ -1342,6 +1348,7 @@ export class Battle3D {
     this.updateGates(state, realTime);
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.updateCores(state, realTime, dt);
+    for (const h of this.homes) h.pose?.(realTime);
     this.updateHeavy(dt);
     this.fx.update(dt);
     if (this.shelf.length) for (const g of this.shelf.filter(drawn)) { this.shelf.splice(this.shelf.indexOf(g), 1); this.scene.add(g); }

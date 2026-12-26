@@ -87,6 +87,11 @@ if (q.get('targets')) {
   const { buildTarget } = await import('../render3d/field/targets');
   items.splice(0, items.length, ...(['hive', 'sac', 'roots', 'burrow', 'beacon', 'mast', 'hangar', 'battery', 'fort', 'generator', 'engine'] as const).map((k, i) => [k, () => { const m = buildTarget(k, i * 31 + 7); m.pose(1.3, 1); m.root.scale.setScalar(6); const g = new THREE.Group(); g.add(m.root); return g; }] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?bases=1 : 기원마다의 본기지 (5.139)
+if (q.get('bases')) {
+  const { buildOriginBase, BASE_ORIGINS } = await import('../render3d/field/bases');
+  items.splice(0, items.length, ...BASE_ORIGINS.map((o) => [o, () => { const k = buildOriginBase(o)!, g = new THREE.Group(); k.pose?.(1.3); g.add(k.root); if (k.live) g.add(k.live); g.rotation.y = 0.5; return g; }] as [string, () => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다
