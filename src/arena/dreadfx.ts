@@ -181,7 +181,7 @@ export class DreadFx {
 /** 화면에 띄울 상태 글 (없으면 빈 글) */
 export function dreadWord(a: ArenaState, u: Parameters<typeof heroOf>[1]): string {
   const h = heroOf(a, u), now = a.b.time; if (!h) return ''; const d = h.dread;
-  return feared(a, u) ? '공포' : vowed(a, u) ? '배웅' : d.ray ? '집광' : d.form ? (d.form.woke ? '대변이' : '고치') : now < d.mutUntil ? '변이' : now < (a.info.get(u.uid)?.cowUntil ?? 0) ? '겁먹음' : '';
+  return feared(a, u) ? '공포' : vowed(a, u) ? '배웅' : d.ray ? '집광' : d.form ? (d.form.woke ? '대변이' : '고치') : h.boosts.some((x) => x.id === 'frenzy' && x.until > now) ? '광란' : now < d.mutUntil ? '변이' : now < (a.info.get(u.uid)?.cowUntil ?? 0) ? '겁먹음' : '';
 }
 
 /** 새끼 군체충을 그리는 이 (굴벌레의 Worms 와 같은 꼴). 뼈가 몸과 함께 장면에 달리므로 묶는 방식을 Attached 로 되돌린다. 그대로 두면 자리가 두 번 더해져 화면 밖에 그려진다 */

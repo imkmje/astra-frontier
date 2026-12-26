@@ -31,8 +31,10 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
 /** 적을 맞히려고 쓰는 스킬이 아닌 것: 달아날 때도, 미리 깔아 둘 때도 쓴다 */
 const FREE: ReadonlySet<Use> = new Set<Use>(['dash', 'call', 'buff', 'aid', 'hide', 'path', 'shade', 'plant']);
 /** 적을 맞히는 스킬인데 닿는 적이 하나도 없나 */
+/** 피해보다 자세를 바꾸는 것이 먼저인 스킬: 싸우기 전에 미리 써도 된다 */
+const STANCE: ReadonlySet<string> = new Set(['layer']);
 export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
-  const u = bodyOf(a, h), s = skillNow(a, h, i); if (!u || s.dmg <= 0 || (s.use && FREE.has(s.use))) return false;
+  const u = bodyOf(a, h), s = skillNow(a, h, i); if (!u || s.dmg <= 0 || (s.use && FREE.has(s.use)) || STANCE.has(s.id)) return false;
   const reach = s.aim === 'self' ? Math.max(s.range, s.size) : s.aim === 'point' ? s.range + s.size : s.range;
   for (const t of preyOf(a, h.side)) if (!guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= reach + t.radius) return false;
   return true;

@@ -16,3 +16,25 @@ describe('난이도', () => {
     expect(isLevel('constructor')).toBe(false); expect(isLevel(null)).toBe(false);
   });
 });
+
+import { plansFor, matesOf } from '../src/arena/gates';
+import { castVoid } from '../src/arena/castwhy';
+import { createArena } from '../src/arena/sim';
+import { HERO_KEYS } from '../src/arena/heroes';
+describe('같은 얼굴이 양쪽에 서지 않는다', () => {
+  it('한 판과 연습 판의 적은 내 영웅을 뽑지 않는다', () => {
+    for (let s = 0; s < 400; s++) { const hero = HERO_KEYS[s % HERO_KEYS.length], a = createArena({ hero, seed: s, practice: s % 5 === 0 }), foes = a.heroes.filter((h) => h.side === 'enemy').map((h) => h.def.key); expect(foes).toHaveLength(3); expect(new Set(foes).size).toBe(3); expect(foes).not.toContain(hero); }
+  });
+  it('관문의 적 열다섯에도 내 영웅이 없고, 바꿔 넣은 영웅은 동료나 다른 적과 겹치지 않는다', () => {
+    let swapped = 0;
+    for (let s = 1; s < 120; s++) for (const hero of [HERO_KEYS[s % HERO_KEYS.length], HERO_KEYS[(s * 7) % HERO_KEYS.length]]) {
+      const p = plansFor(s * 977, hero), foes = p.flatMap((x) => x.foes); expect(foes).not.toContain(hero); expect(new Set(foes).size).toBe(15); for (const m of matesOf(s * 977, hero)) expect(foes).not.toContain(m); expect(plansFor(s * 977, hero)).toEqual(p);
+    }
+    for (const hero of HERO_KEYS) if (JSON.stringify(plansFor(4242, hero)) !== JSON.stringify(plansFor(4242, HERO_KEYS[0] === hero ? HERO_KEYS[1] : HERO_KEYS[0]))) swapped++;
+    expect(swapped).toBeGreaterThan(0);
+  });
+  it('야누의 「층 바꾸기」는 곁에 적이 없어도 되묻지 않는다', () => {
+    const a = createArena({ hero: 'janu', seed: 3 }), h = a.heroes[0]; h.level = 10; const i = h.def.skills.findIndex((s) => s.id === 'layer'); expect(i).toBeGreaterThanOrEqual(0); expect(castVoid(a, h, i)).toBe(false);
+    const j = h.def.skills.findIndex((s) => s.id !== 'layer' && s.dmg > 0 && s.use !== 'dash'); if (j >= 0) expect(typeof castVoid(a, h, j)).toBe('boolean');
+  });
+});

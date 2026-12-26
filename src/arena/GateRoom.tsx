@@ -122,7 +122,7 @@ function End({ r }: { r: GateRun }) {
       <div className="gt-main gt-fin">
         <img src={bust(r.hero)} alt="" draggable={false} className={win ? '' : 'off'} />
         <h2 className={win ? 'win' : 'lose'}>{win ? '관문 다섯을 모두 깼습니다' : `${r.n}관문에서 멈췄습니다`}</h2>
-        <p className="gt-lead">{win ? `${josa(HEROES[r.hero].name, '이/가')} ${r.falls ? '한 번 지고도 끝까지 갔습니다.' : '한 번도 지지 않고 끝까지 갔습니다.'}` : `「${GATES[planNow(r).kind].goal}」에서 두 번째로 졌습니다. ${last ? lostWhy(r, last) : ''}`}{rec && was.runs > 0 ? ' 가장 좋은 기록입니다.' : ''}</p>
+        <p className="gt-lead">{win ? `${josa(HEROES[r.hero].name, '이/가')} ${r.falls ? '한 번 지고도 끝까지 갔습니다.' : '한 번도 지지 않고 끝까지 갔습니다.'}` : `${r.n}관문 「${GATES[planNow(r).kind].goal}」에서 졌습니다. 이번 도전의 두 번째 패배라 여기서 끝납니다. ${last ? lostWhy(r, last) : ''}`}{rec && was.runs > 0 ? ' 가장 좋은 기록입니다.' : ''}</p>
         <dl className="gt-sum"><div><dt>깬 관문</dt><dd>{n} / {r.plans.length}</dd></div><div><dt>걸린 시간</dt><dd>{clock(r.sum.t)}</dd></div><div><dt>처치 / 쓰러짐 / 도움</dt><dd>{r.sum.k} / {r.sum.d} / {r.sum.s}</dd></div><div><dt>{r.day ? '이날의 최고' : '최고 기록'}</dt><dd>{bestWord(bestOf(g.logs, r.day))}</dd></div></dl>
         {r.logged && <Gain before={g.before} log={g.log} />}
         <p className="gt-note" role="status">{note}</p>

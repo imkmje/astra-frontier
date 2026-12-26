@@ -69,8 +69,15 @@ export function matesOf(seed: number, hero: HeroKey): HeroKey[] {
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < Math.min(pool.length, i + 14); j++) if (sound([hero, pool[i], pool[j]])) return [pool[i], pool[j]];
   return pool.slice(0, 2);
 }
+/** 내 영웅이 적으로 뽑혔으면 같은 병과의 다른 영웅으로 바꾼다 (적 열다섯과 동료에 없는 영웅). 같은 씨앗과 영웅이면 늘 같다 */
+export function plansFor(seed: number, hero: HeroKey): GatePlan[] {
+  const plans = plansOf(seed), taken = new Set<HeroKey>([hero, ...matesOf(seed, hero), ...plans.flatMap((p) => p.foes)]);
+  if (!plans.some((p) => p.foes.includes(hero))) return plans;
+  const pool = shuffled(HERO_KEYS.filter((k) => !taken.has(k)), dice(seed ^ 0x51c3a7)), like = pool.find((k) => HEROES[k].cls === HEROES[hero].cls && HEROES[k].melee === HEROES[hero].melee) ?? pool.find((k) => HEROES[k].cls === HEROES[hero].cls) ?? pool[0];
+  return plans.map((p) => (p.foes.includes(hero) ? { ...p, foes: p.foes.map((k) => (k === hero ? like : k)) } : p));
+}
 export function newRun(hero: HeroKey, level: Level, seed: number, day?: string): GateRun {
-  return { id: `${seed.toString(36)}${Math.random().toString(36).slice(2, 8)}`, seed, ...(day ? { day } : {}), hero, mates: matesOf(seed, hero), level, plans: plansOf(seed), n: 1, falls: 0, stage: 'ready', boons: [], offer: [], kit: [], log: [], sum: { t: 0, k: 0, d: 0, s: 0, l: 0 } };
+  return { id: `${seed.toString(36)}${Math.random().toString(36).slice(2, 8)}`, seed, ...(day ? { day } : {}), hero, mates: matesOf(seed, hero), level, plans: plansFor(seed, hero), n: 1, falls: 0, stage: 'ready', boons: [], offer: [], kit: [], log: [], sum: { t: 0, k: 0, d: 0, s: 0, l: 0 } };
 }
 
 /* ───────────── 이어 가기 (셈만 한다. 저장은 아래) ───────────── */

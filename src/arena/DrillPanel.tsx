@@ -1,5 +1,5 @@
 /** 연습 판의 도구 상자 */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { MAX_LEVEL } from './heroes';
 import { drillRate, flip, levelUp, richer, toDummies, type DrillSwitch } from './practice';
@@ -19,8 +19,15 @@ export function DrillPanel({ a, onAgain }: { a: ArenaState; onAgain: () => void 
   // 낮은 화면에서는 펼친 상자가 조이스틱 자리까지 내려오므로 접어 둔 채 시작한다
   const [open, setOpen] = useState(() => window.innerHeight >= 900), d = a.drill!, h = a.heroes[0], { sum, rate } = drillRate(d), top = h.level >= MAX_LEVEL;
   const act = (f: () => void) => () => { sfx.ui('select'); f(); };
+  // 상자가 화면보다 길어 아래가 잘렸으면 밀 수 있다고 알린다
+  const box = useRef<HTMLElement>(null), [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = box.current; if (!el) return; const see = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+    see(); el.addEventListener('scroll', see, { passive: true }); const ro = new ResizeObserver(see); ro.observe(el);
+    return () => { el.removeEventListener('scroll', see); ro.disconnect(); };
+  }, [open]);
   return (
-    <section className={`ar-drill${open ? '' : ' shut'}`} aria-label="연습 도구">
+    <section ref={box} className={`ar-drill${open ? '' : ' shut'}`} aria-label="연습 도구">
       <button className="ar-drill-top" aria-expanded={open} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>연습 도구<span>{open ? '접기' : `초당 피해 ${rate} · 펴기`}</span></button>
       {open && <>
         <dl><div><dt>준 피해</dt><dd>{sum}</dd></div><div><dt>초당 피해</dt><dd>{rate}</dd></div></dl>
@@ -33,6 +40,7 @@ export function DrillPanel({ a, onAgain }: { a: ArenaState; onAgain: () => void 
         </div>
         {SWITCHES.map(([k, name]) => <button key={k} role="switch" aria-checked={d[k]} className="ar-drill-sw" onClick={act(() => flip(a, k))}><span>{name}</span><i /></button>)}
         <Sure className="ar-drill-again" label="처음부터 다시" ask="정말 다시 할까요?" onYes={onAgain} />
+        {more && <div className="ar-drill-more" aria-hidden="true"><span>밀면 더 있습니다</span></div>}
       </>}
     </section>
   );

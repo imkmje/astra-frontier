@@ -22,7 +22,8 @@ import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, dri
 import { SLOTS, itemById } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { FEAR, FLESH, GRIEF, MUTATE, RAY, VOW, skillNow } from './dread';
+import { HUSK } from './brood';
+import { FEAR, FLESH, FRENZY, GRIEF, MUTATE, RAY, VOW, skillNow } from './dread';
 import { BURN, CHILL, LEVELER, RIME } from './elements';
 import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
@@ -157,6 +158,8 @@ const WORDS: Array<[string, string]> = [
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],
+  ['허물 벗음', `케흐트의 「탈피」나 「대탈피」로 허물을 벗었습니다. ${HUSK.haste}초 동안 이동 속도가 ${pct(HUSK.speed)} 빨라집니다.`],
+  ['광란', `셀린이 ${FRENZY.sec}초 동안 공격 속도가 ${pct(FRENZY.aspd)}, 이동 속도가 ${pct(FRENZY.speed)} 빨라졌습니다. 「변이」나 「대변이」 중이면 준 피해의 ${pct(FRENZY.steal)}만큼 체력도 되찾습니다.`],
   ['변이', '셀린의 몸이 커지고 공격력이 늘어난 상태입니다. 「생체량」이 10까지 차면 켜집니다.'],
   ['증거 1~3', `카논이 적어 둔 증거의 장 수입니다. ${PROOF.keep}초 동안 새로 적히지 않으면 사라집니다.`],
   ['판결', `증거가 ${PROOF.full}장 찼습니다. ${PROOF.wait}초 뒤 최대 체력의 ${pct(PROOF.share)}를 잃습니다.`],

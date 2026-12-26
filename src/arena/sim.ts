@@ -71,16 +71,17 @@ export function createArena(setup: ArenaSetup): ArenaState {
     orbits: [],
     roves: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
-  // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
-  const draw = (first: HeroKey[]): HeroKey[] => {
+  // 나머지 자리는 무작위. 적은 내 영웅(skip)을 뽑지 않는다: 같은 얼굴이 양쪽에 서면 헷갈린다.
+  // 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
+  const draw = (first: HeroKey[], skip: HeroKey[] = []): HeroKey[] => {
     for (let n = 0; ; n++) {
       const pool = HERO_KEYS.filter((k) => !first.includes(k)), out = [...first];
-      while (out.length < 3) out.push(...pool.splice(Math.floor(rand(b) * pool.length), 1));
+      while (out.length < 3) { const [k] = pool.splice(Math.floor(rand(b) * pool.length), 1); if (!skip.includes(k)) out.push(k); }
       const kinds = new Set(out.map((k) => HEROES[k].cls)).size; // 병과가 서로 달라야 손발이 맞는다
       if (n > 60 || ((kinds === 3 || n > 40) && out.some((k) => HEROES[k].hp >= 1050) && out.some((k) => !HEROES[k].melee))) return out;
     }
   };
-  const team = (s: Side) => setup.teams?.[s] ?? draw(s === 'player' ? [setup.hero] : []);
+  const team = (s: Side) => setup.teams?.[s] ?? draw(s === 'player' ? [setup.hero] : [], s === 'player' ? [] : [setup.hero]);
   a.heroes = team('player').map((k, i) => newHero(i, k, 'player', i === 0, (i > 0 && !setup.practice) || !!setup.auto))
     .concat(team('enemy').map((k, i) => newHero(i + 3, k, 'enemy', false, !setup.practice)));
   if (setup.practice) { a.drill = newDrill(); a.heroes[0].gold = 3000; }
