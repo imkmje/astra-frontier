@@ -28,13 +28,13 @@ describe('영웅 고르기: 최근에 한 영웅', () => {
     { at: '2026-01-02T00:00:00.000Z', c: 'lennox' },
   ];
   it('가장 최근 세 판의 영웅을 최근 것부터, 겹치면 한 번만 준다', () => {
-    expect(recentHeroes(logs, KEYS)).toEqual(['velo', 'ion']);
+    expect(recentHeroes(logs, KEYS, 3)).toEqual(['velo', 'ion']);
     expect(recentHeroes(logs, KEYS, 4)).toEqual(['velo', 'ion', 'lennox']);
   });
   it('판이 없으면 비고, 없는 영웅은 뺀다', () => {
     expect(recentHeroes([], KEYS)).toEqual([]);
     // 없는 영웅으로 한 판도 최근 세 판에 든다. 그 자리를 더 옛 판으로 채우지 않는다
-    expect(recentHeroes([{ at: '2026-02-01T00:00:00.000Z', c: 'gone' }, ...logs], KEYS)).toEqual(['velo']);
+    expect(recentHeroes([{ at: '2026-02-01T00:00:00.000Z', c: 'gone' }, ...logs], KEYS, 3)).toEqual(['velo']);
   });
 });
 

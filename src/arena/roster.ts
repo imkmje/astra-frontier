@@ -2,7 +2,7 @@
 
 export const FAV_KEY = 'astra-arena.favs';
 /** 「최근」으로 치는 판 수 */
-export const RECENT_GAMES = 3;
+export const RECENT_GAMES = 6;
 export type RosterView = 'all' | 'recent' | 'fav';
 
 /** 적어 둔 즐겨찾기 글을 읽는다. 지금 없는 영웅과 겹친 이름은 버린다 */
