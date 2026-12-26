@@ -120,14 +120,14 @@ export function OpsScreen(p: Props) {
         <div className="ops-list" ref={listRef} role="radiogroup" aria-label="작전" key={tab}>
           {tab === 0 ? (
             <section>
-              <h3>특수 작전<small>이야기 밖에서 늘 열려 있다</small></h3>
+              <h3>특수 작전<small>이야기 밖에서 늘 열려 있습니다</small></h3>
               <div className="ops-sps">
                 {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
                 {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
                 {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined, true)}
                 {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss', true)}
                 {special('frontier', undefined, '개척 지도', p.frontier.sub, p.frontier.tag, p.frontier.alert ? 'alert' : p.frontier.locked ? 'locked' : 'frontier', true)}
-                {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
+                {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑습니다', `보상 +${p.random.bonusPct}%`)}
                 {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
               </div>
             </section>

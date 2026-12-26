@@ -6,6 +6,9 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './index.css';
 import { sfx } from './audio/sfx';
 
+// 본편에만 걸리는 화면 규칙용 표시 (index.css 는 아레나와 함께 쓴다)
+document.documentElement.dataset.app = 'main';
+
 // 아이패드 사파리는 viewport 의 user-scalable=no 를 무시한다 → 두 손가락 확대 제스처를 직접 막는다
 // (전장 확대·축소는 캔버스가 pointer 이벤트로 따로 처리)
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {

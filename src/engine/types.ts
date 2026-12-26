@@ -2682,6 +2682,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
   mechanic: MechanicState;
+  /** 5.125 내가 스킬을 쓴 횟수 (자동 포함, 결과 화면용) */
+  skillUses?: number;
   /** 4.48 궁극기 게이지 (주력 'player' · AI 아군 'allyAI'). 해금이 안 됐거나 궁극기가 없으면 없음 */
   ult?: Partial<Record<MechanicOwner, UltState>>;
   /** 4.50 이번 판에 쓰러진 가장 강한 적들 (에코 궁극기 '망자의 행렬'용, 최대 12) */

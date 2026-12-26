@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.125.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '전투 되짚기',
+    changes: [
+      { category: '신규', text: '전투에서 지면 결과 화면에 「다음에 바꿔 볼 점」이 나옵니다. 쓰지 않고 남긴 자재, 비워 둔 기지, 쓰지 않은 궁극기와 스킬, 적게 차지한 광맥 가운데 해당하는 것을 최대 3개까지 짚어 줍니다.' },
+      { category: '변경', text: '작전 고르기, 원정, 심연 등반, 개척 지도, 성장, 기록, 결과 화면의 안내문을 모두 존댓말로 맞췄습니다.' },
+      { category: '수정', text: '안내문의 줄이 낱말 가운데서 끊기던 문제를 고쳤습니다.' },
+      { category: '수정', text: '좁은 화면에서 「오늘의 작전」과 「작전 변수」의 작전 이름이 잘리던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.124.0',
     date: '2026-12-26',
     kind: 'minor',

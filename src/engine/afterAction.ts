@@ -1,0 +1,59 @@
+/**
+ * 5.125 전투 되짚기: 진 전투가 끝난 순간의 상태를 보고, 바꿔 볼 만한 점을 몇 가지 짚어 준다.
+ * 상태에서 바로 확인되는 사실만 말한다 (짐작으로 원인을 지어내지 않는다). 상태는 바꾸지 않는다.
+ */
+import type { BattleCtx } from './combat';
+import { armyCap, armyCount } from './simulation';
+import { josa } from './josa';
+import type { BattleState } from './types';
+
+export interface BattleNote { id: 'away' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered'; fact: string; tip: string }
+
+/** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
+const FAR = 900;
+export const MAX_NOTES = 3;
+
+export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
+  if (s.outcome !== 'defeat') return [];
+  const out: BattleNote[] = [];
+  const pts = ctx.mission.map.points;
+  const base = pts.find((p) => p.kind === 'playerBase');
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
+  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0).length;
+
+  if (base && s.points[base.id]?.hp === 0 && mine.length >= 4) {
+    const far = mine.filter((u) => Math.hypot(u.pos.x - base.pos.x, u.pos.y - base.pos.y) > FAR).length;
+    if (far >= mine.length * 0.6) out.push({
+      id: 'away', fact: far === mine.length ? `본기지가 무너질 때 병력 ${mine.length}기가 모두 멀리 나가 있었습니다.` : `본기지가 무너질 때 병력 ${mine.length}기 가운데 ${far}기가 멀리 나가 있었습니다.`,
+      tip: '기지 경보가 뜨면 [전군 방어]를 눌러 병력을 불러들이세요.',
+    });
+  }
+  const left = Math.floor(s.resources.alloy);
+  if (left >= 500 && s.time >= 60) {
+    const full = armyCount(s) >= armyCap(s) - 1;
+    out.push({
+      id: 'alloy', fact: `자재 ${josa(left.toLocaleString('ko-KR'), '을/를')} 쓰지 않고 남겼습니다.`,
+      tip: full ? '병력이 가득 찼을 때는 업그레이드나 방어 시설에 쓰면 좋습니다.' : '[자동]을 켜 두면 자재가 모이는 대로 병력을 생산합니다.',
+    });
+  }
+  const ult = s.ult?.player;
+  if (ult && ult.uses === 0 && ult.charge >= 1) out.push({
+    id: 'ult', fact: '궁극기가 가득 찼는데 한 번도 쓰지 않았습니다.', tip: '큰 공세가 몰려올 때 아껴 두지 말고 쓰세요.',
+  });
+  const uses = s.skillUses ?? 0;
+  if (s.skills.length && s.time >= 120 && uses < s.time / 60) out.push({
+    id: 'skills', fact: uses ? `스킬을 ${Math.floor(s.time / 60)}분 동안 ${uses}번만 썼습니다.` : '스킬을 한 번도 쓰지 않았습니다.',
+    tip: '스킬 옆의 자동 단추를 켜면 알맞은 때에 알아서 씁니다.',
+  });
+  const nodes = pts.filter((p) => p.kind === 'alloyNode');
+  const held = nodes.filter((p) => s.points[p.id]?.owner === 'player').length;
+  if (nodes.length >= 2 && s.time >= 120 && held < nodes.length / 2) out.push({
+    id: 'nodes', fact: held ? `자재 광맥 ${nodes.length}곳 가운데 ${held}곳만 차지하고 있었습니다.` : `자재 광맥 ${nodes.length}곳을 하나도 차지하지 못했습니다.`,
+    tip: '초반에 가까운 광맥부터 차지하면 병력을 더 빨리 모을 수 있습니다.',
+  });
+  if (!out.length && foes >= 10 && foes > armyCount(s) * 2) out.push({
+    id: 'outnumbered', fact: `마지막에 내 병력은 ${armyCount(s)}기, 적은 ${foes}기였습니다.`,
+    tip: '성장 화면에서 연구를 더 올리거나, 부관을 바꾸거나, 난이도를 낮춰 보세요.',
+  });
+  return out.slice(0, MAX_NOTES);
+}

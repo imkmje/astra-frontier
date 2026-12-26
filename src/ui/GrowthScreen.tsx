@@ -66,8 +66,8 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
       {tab === 'research' ? (
         <main className="tab-body" style={S.body}>
           <p className="gr-lead">
-            궤도 연구는 모든 사령관에게 영구히 적용된다. 개척 데이터는 작전 성공, 보너스 목표, 연습에서 얻는다.
-            {spent > 0 && <span className="tnum"> 지금까지 연구에 {spent}을 썼다.</span>}
+            궤도 연구는 모든 사령관에게 영구히 적용됩니다. 개척 데이터는 작전 성공, 보너스 목표, 연습에서 얻습니다.
+            {spent > 0 && <span className="tnum"> 지금까지 연구에 {spent}을 썼습니다.</span>}
           </p>
           {[researchNodes.filter((n) => !n.requiresMission && !n.branch), researchNodes.filter((n) => n.requiresMission), researchNodes.filter((n) => n.branch === 'command')].map((list, tier) => {
             if (!list.length) return null;
@@ -82,7 +82,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
                 {tier === 1 && (
                   <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>2단계 연구 {open
                     ? <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>더 비싸지만 더 깊이 들어가는 연구</small>
-                    : <small style={{ color: 'var(--threat)', fontWeight: 400, fontSize: 13 }}>「{gateName}」을 이기면 열린다</small>}</h3>
+                    : <small style={{ color: 'var(--threat)', fontWeight: 400, fontSize: 13 }}>「{gateName}」을 이기면 열립니다</small>}</h3>
                 )}
                 <ul className="gr-list">
             {list.map((n) => {
@@ -121,7 +121,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             );
           })}
           <section style={{ display: 'grid', gap: 8 }}>
-            <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>심화 연구 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>갈래를 끝까지 올리면 열린다. 단계에 끝이 없고, 올릴수록 값은 오르고 오르는 폭은 준다</small></h3>
+            <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>심화 연구 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>갈래를 끝까지 올리면 열립니다. 단계에 끝이 없고, 올릴수록 값은 오르고 오르는 폭은 줄어듭니다</small></h3>
             <ul className="gr-list">
               {DEEP_RESEARCH.map((d) => {
                 const level = save.account.research[d.id] ?? 0;
@@ -174,11 +174,11 @@ function ShopTab({ save, onCommit, setMsg }: { save: SaveData; onCommit: (s: Sav
     const r = buyUnitColor(save, id, price);
     if (!r.ok) { setMsg(r.message, 'bad'); return; }
     onCommit(r.save);
-    setMsg(`부대 색 「${name}」을 샀다. 기록 화면에서 고를 수 있다.`);
+    setMsg(`부대 색 「${name}」을 샀습니다. 기록 화면에서 고를 수 있습니다.`);
   };
   return (
     <main className="tab-body" style={S.body}>
-      <p className="gr-lead">순전히 겉모습만 바뀐다. 산 색은 기록 화면에서 고른다.</p>
+      <p className="gr-lead">순전히 겉모습만 바뀝니다. 산 색은 기록 화면에서 고릅니다.</p>
       <ul className="gr-list">
         {shop.map((x) => {
           const has = owned.includes(x.id);
@@ -190,7 +190,7 @@ function ShopTab({ save, onCommit, setMsg }: { save: SaveData; onCommit: (s: Sav
                 <span aria-hidden style={{ width: 26, height: 26, borderRadius: '50%', background: x.color, flex: 'none' }} />
                 <b>{x.name}</b>
               </div>
-              <p>{has ? '가지고 있다.' : '전장에서 내 병력을 이 색으로 그린다.'}</p>
+              <p>{has ? '가지고 있습니다.' : '전장에서 내 병력을 이 색으로 그립니다.'}</p>
               <button className={can ? 'can' : undefined} data-sfx="buy" disabled={!can} onClick={() => buy(x.id, price, x.name)}
                 aria-label={has ? `${x.name} 보유` : `${x.name} 구매, 데이터 ${price}`}>
                 {has ? '보유' : <><span>구매</span><b className="tnum">{price}</b></>}

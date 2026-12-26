@@ -9,6 +9,7 @@ import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
 import { BaseAlarm } from './BaseAlarm';
+import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
@@ -323,6 +324,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         : base,
       noReward: unlockAll,
       reason: outcome === 'defeat' ? s.endReason : null,
+      notes: outcome === 'defeat' ? battleNotes(s, loop.ctx) : [],
       progress: endless ? undefined : missionProgress(),
       difficulty,
       bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),

@@ -108,7 +108,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           <div className="bf-over">
             {main && (
               <div className="bf-who">
-                <span style={S.statK}>주력 사령관 (정비 화면에서 고른다)</span>
+                <span style={S.statK}>주력 사령관 (정비 화면에서 고릅니다)</span>
                 <b style={{ fontSize: 'clamp(24px, 2.6vw, 32px)', color: main.themeColor, lineHeight: 1.1 }}>{main.name}</b>
                 <span style={S.dim}><OriginTag origin={main.origin} color={main.themeColor} />{main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
               </div>
@@ -189,7 +189,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'deputy' && <>
-              <p style={S.note}>부관은 스킬 하나와 패시브 하나를 빌려 준다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점 세력은 주력과 시너지가 붙는다.</p>
+              <p style={S.note}>부관은 스킬 하나와 패시브 하나를 빌려 줍니다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점 세력은 주력과 시너지가 붙습니다.</p>
             <div className="dep-filter" role="group" aria-label="부관 묶음 고르기">
               <button aria-pressed={depFilter === ''} onClick={() => setDepFilter('')}>전체</button>
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
@@ -229,7 +229,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'ally' && <>
-              <p style={S.note}>AI 아군 사령관은 자기 자원으로 병력을 뽑아 함께 싸운다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점은 주력과 같은 세력(시너지).</p>
+              <p style={S.note}>AI 아군 사령관은 자기 자원으로 병력을 뽑아 함께 싸웁니다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점은 주력과 같은 세력(시너지).</p>
             <div className="ally-card" style={{ ['--cmdr' as string]: allyCmdr?.themeColor ?? '#5c6670' }}>
               {allyCmdr
                 ? <Portrait id={allyCmdr.id} color={allyCmdr.themeColor} size={64} />

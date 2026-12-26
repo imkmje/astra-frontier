@@ -61,7 +61,7 @@ export function SquadPicker({ save, mainId, onPick }: Props) {
                 ))
                 : <>
                   <button type="button" role="radio" aria-checked={!ally} style={{ ...S.card, ...S.wide, ...(!ally ? { borderColor: '#d8d2c0', background: 'rgba(255,255,255,0.07)' } : null) }} onClick={() => choose('ally', '')}>
-                    <span style={S.txt}><b style={S.name}>단독 출격</b><small style={S.sub}>AI 아군 없이 혼자 싸운다</small></span>
+                    <span style={S.txt}><b style={S.name}>단독 출격</b><small style={S.sub}>AI 아군 없이 혼자 싸웁니다</small></span>
                   </button>
                   {groupByOrigin(commanders.filter((c) => c.id !== mainId)).map((g) => (
                     <section key={g.origin} style={S.group}>

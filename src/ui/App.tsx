@@ -382,14 +382,14 @@ function soundLoadout(lo: Loadout): Loadout {
       if (st.kind === 'continue') {
         afterOut = { ...afterOut, frontier: st.run };
         frontierRes = st.captured
-          ? { ended: false, good: true, text: `${frontierNodeName(fid, kindOf)} 점령. 이제 ${capturedCount(st.run)}곳을 가졌다` }
+          ? { ended: false, good: true, text: `${frontierNodeName(fid, kindOf)} 점령. 이제 ${capturedCount(st.run)}곳을 가졌습니다` }
           : { ended: false, good: false, text: `점령 실패. 보급 신호 ${st.run.signals}개 남음` };
       } else {
         const c = closeFrontier(afterOut, st.run, st.kind === 'conquered');
         afterOut = c.save; frontierEnd = c.bonus;
         frontierRes = st.kind === 'conquered'
           ? { ended: true, good: true, text: `거점 점령, 개척 지도 정복! 지도 보상 개척 데이터 +${c.bonus}` }
-          : { ended: true, good: false, text: `보급 신호가 다 떨어져 개척 지도가 끝났다. ${capturedCount(st.run)}곳 점령, 지도 보상 +${c.bonus}` };
+          : { ended: true, good: false, text: `보급 신호가 다 떨어져 개척 지도가 끝났습니다. ${capturedCount(st.run)}곳 점령, 지도 보상 +${c.bonus}` };
       }
     }
     // (1.5) 누적 기록·도전 과제
@@ -803,7 +803,7 @@ function soundLoadout(lo: Loadout): Loadout {
 
           <h3 className="set-h">화면</h3>
           <div className="set-row">
-            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그린다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
+            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그립니다. 기기가 뜨거워지면 낮춥니다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
             <div className="seg" role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
                 <button key={q} role="radio" aria-checked={gfx === q} onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
@@ -811,7 +811,7 @@ function soundLoadout(lo: Loadout): Loadout {
             </div>
           </div>
           <div className="set-row set-col">
-            <div><b>3D 화면 방향</b><span>{({ frontier: '황토 평원, 3D 중계탑, 푸른 아군. 기본.', base: '예전 화면.', clean: '실사 3D를 살리고 아군(파랑), 적(주황), 목표 빛기둥을 뚜렷하게.', night: '어둠 속에 유닛, 목표, 포격만 빛난다.', paint: '먹선 윤곽으로 그린 그림처럼.' } as Record<Look3D, string>)[look]} 다음 전투부터.</span></div>
+            <div><b>3D 화면 방향</b><span>{({ frontier: '황토 평원, 3D 중계탑, 푸른 아군. 기본.', base: '예전 화면.', clean: '실사 3D를 살리고 아군(파랑), 적(주황), 목표 빛기둥을 뚜렷하게.', night: '어둠 속에 유닛, 목표, 포격만 빛납니다.', paint: '먹선 윤곽으로 그린 그림처럼.' } as Record<Look3D, string>)[look]} 다음 전투부터.</span></div>
             <div className="seg" role="radiogroup" aria-label="3D 화면 방향">
               {(Object.keys(LOOKS) as Look3D[]).map((k) => (
                 <button key={k} role="radio" aria-checked={look === k} onClick={() => { setLook(k); saveLook(k); }}>{LOOKS[k].label}</button>
@@ -819,7 +819,7 @@ function soundLoadout(lo: Loadout): Loadout {
             </div>
           </div>
           <div className="set-row">
-            <div><b>초당 장면 수 표시</b><span>전투 화면 구석에 화면이 1초에 몇 번 그려지는지 띄운다. 느려질 때 원인을 찾는 용도.</span></div>
+            <div><b>초당 장면 수 표시</b><span>전투 화면 구석에 화면이 1초에 몇 번 그려지는지 띄웁니다. 느려질 때 원인을 찾는 용도.</span></div>
             <div className="seg" role="radiogroup" aria-label="초당 장면 수 표시">
               <button role="radio" aria-checked={!fpsMeter} onClick={() => { setFpsMeter(false); saveFpsMeter(false); }}>끔</button>
               <button role="radio" aria-checked={fpsMeter} onClick={() => { setFpsMeter(true); saveFpsMeter(true); }}>켬</button>
@@ -842,7 +842,7 @@ function soundLoadout(lo: Loadout): Loadout {
           </div>
           <h3 className="set-h">안내</h3>
           <div className="set-row">
-            <div><b>첫 미션 안내</b><span>작전 1에서 조작법을 차례로 알려 준다. 켜면 사령관 고유 장치 안내도 다시 나온다.</span></div>
+            <div><b>첫 미션 안내</b><span>작전 1에서 조작법을 차례로 알려 줍니다. 켜면 사령관 고유 장치 안내도 다시 나옵니다.</span></div>
             <div className="seg" role="radiogroup" aria-label="첫 미션 안내">
               <button role="radio" aria-checked={!tutorialDone()} onClick={() => { if (tutorialDone()) { setTutorialDone(false); resetMechanicTried(); setNotice('다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다. 사령관 고유 장치 안내도 다시 나옵니다.'); } }}>켬</button>
               <button role="radio" aria-checked={tutorialDone()} onClick={() => { if (!tutorialDone()) { setTutorialDone(true); setNotice('첫 미션 안내를 껐습니다.'); } }}>끔</button>

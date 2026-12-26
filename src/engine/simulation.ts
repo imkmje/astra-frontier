@@ -526,6 +526,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const idle = castIdle(s, skill);
   if (idle) return { ok: false, reason: 'idle', why: idle };
   s.resources.ether -= skillEtherCost(s, slotIndex);
+  s.skillUses = (s.skillUses ?? 0) + 1;
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」
   slot.cooldownTotal = slot.cooldownLeft;
