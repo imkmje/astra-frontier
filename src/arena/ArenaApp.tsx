@@ -770,10 +770,10 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
             <GradeSetting h={h} />
             <BuySetting h={h} />
             <CoachSetting />
-            {pc && <CutSwitch />}
           </div>
           <div>
-            {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <><Touches /><CutSwitch /></>}
+            {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <Touches />}
+            <CutSwitch />
           </div>
           <SyncRow />
         </div>}
