@@ -118,6 +118,7 @@
 /* 포탑부터 치기: 사거리에 들었을 때만 귀환 단추 위에 뜬다 */
 .ar-match .ar-siege { position: absolute; right: calc(254px + env(safe-area-inset-right)); bottom: calc(264px + env(safe-area-inset-bottom)); width: 72px; height: 72px; border-radius: 50%; display: grid; justify-items: center; align-content: center; padding: 0; background: rgba(14, 16, 19, 0.88); color: #ffc9b8; box-shadow: inset 0 0 0 3px #ff6a4d; font-size: 14px; font-weight: 700; touch-action: none; z-index: 4; animation: ar-pop 0.18s ease-out; }
 .ar-match .ar-siege.on { background: #ff6a4d; color: #1a0d09; box-shadow: inset 0 0 0 3px #fff; } .ar-match.pc .ar-siege kbd { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); }
+.ar-match:not(.pc) .ar-sign:has(> div) ~ .ar-siege { visibility: hidden; } /* 펼친 신호와 겹치지 않게 */
 @keyframes ar-pop { from { transform: scale(0.6); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ar-match .ar-siege { animation: none; } }
 .ar-match:not(.pc) .ar-sign > div { display: grid; grid-template-columns: 1fr 1fr; } .ar-match:not(.pc) .ar-sign > div button { min-width: 92px; height: 54px; }
 .ar-match .ar-errand { position: absolute; right: calc(258px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: grid; justify-items: center; align-content: center; gap: 1px; padding: 0; background: rgba(14, 16, 19, 0.82); color: #f3eee0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; z-index: 5; }

@@ -102,6 +102,7 @@ export class ArenaView {
   private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; };
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
+  /** 쓰러져 있는 동안 궁극기가 다 찼다 */ private ultDue = false;
   /** 궁극기 컷신 (ultcut.ts) */
   readonly cuts = new UltCuts();
   /** 궁극기 발동 연출: 컷신과 따로 전장 위에 늘 나온다 (ultfx.ts) */ ufx: UltFx | null = null;
@@ -419,7 +420,8 @@ export class ArenaView {
     const mine = bodyOf(a, me);
     if (!this.paused && mine && !a.winner && mine.hp < mine.stats.maxHp * 0.25 && b.time - me.lastHurt < 5) cue(a, 'lowHp', undefined, true);
     // 다시 쓸 수 있게 된 스킬, 멀리서 공격받는 우리 건물을 소리로 알린다
-    me.cds.forEach((c, i) => { if (this.cdWas[i] > 0 && c <= 0 && mine) { this.readyAt[i] = this.real; cue(a, 'artReady', undefined, true); if (i === 3) tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } this.cdWas[i] = c; });
+    me.cds.forEach((c, i) => { if (this.cdWas[i] > 0 && c <= 0 && mine) { this.readyAt[i] = this.real; cue(a, 'artReady', undefined, true); if (i === 3) tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } else if (i === 3 && this.cdWas[i] > 0 && c <= 0) this.ultDue = true; this.cdWas[i] = c; });
+    if (this.ultDue && mine) { this.ultDue = false; if (me.cds[3] <= 0) { this.readyAt[3] = this.real; cue(a, 'artReady', undefined, true); tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } } // 쓰러져 있는 동안 다 찼으면 다시 나온 뒤에 알린다
     if (!this.paused && !me.ai) this.purse.step(a);
     if (!this.paused && [...b.units, a.cores.player].some((u) => u.side === 'player' && u.hp > 0 && u.hurtAt !== undefined && b.time - u.hurtAt < 0.2 && (kindOf(a, u) === 'tower' || kindOf(a, u) === 'core') && (!mine || dist(u.pos, mine.pos) > 800))) cue(a, 'siege', undefined, true);
     if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
