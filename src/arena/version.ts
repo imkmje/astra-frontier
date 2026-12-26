@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.6.3', date: '2026-12-26', title: '조금 어려움',
+    changes: [
+      { category: '신규', text: '난이도 「조금 어려움」이 생겼습니다. 「보통」과 「어려움」의 사이입니다. 적이 보통보다 자주 맞히고 서로 돕기 시작하며, 숙련도 점수를 15% 더 받습니다.' },
+      { category: '변경', text: '고르기 화면의 전장·규칙·난이도 칸이 긴 이름에도 고르게 놓입니다.' },
+    ],
+  },
+  {
     version: '1.6.2', date: '2026-12-26', title: '단추에 가린 이름표',
     changes: [
       { category: '수정', text: '화면 아래쪽에서 싸우는 영웅의 이름표와 체력 칸이 스킬 단추와 내 정보 칸 밑에 가리던 것을 고쳤습니다. 이제 빈 곳으로 비켜 섭니다.' },
