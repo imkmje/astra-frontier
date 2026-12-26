@@ -38,7 +38,7 @@ export const STEPS: Step[] = [
   { id: 'skill', title: '스킬 쓰기', spot: 'skill', when: (a, g) => g.did('fight') && a.heroes[0].cds[0] <= 0, done: (a) => a.heroes[0].cds.some((c) => c > 0),
     text: (pc) => (pc ? 'Q를 누르면 알아서 적을 노립니다. 단추에 마우스를 올리면 설명이 나옵니다.' : '노란 테두리가 켜진 스킬을 짧게 누르면 알아서 적을 노립니다. 누른 채 끌면 직접 겨눕니다.') },
   { id: 'level', title: '레벨 올리기', when: (_, g) => g.did('skill'), done: (a) => a.heroes[0].level >= 2,
-    text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다. 레벨 ${POINTS_AT[0]}부터는 스킬이 단계마다 강화됩니다.` },
+    text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다. 레벨 ${POINTS_AT[0]}부터는 스킬을 하나씩 골라 강화합니다.` },
   { id: 'grade', title: '스킬 강화하기', spot: 'grade', when: (a) => !a.heroes[0].auto && pointsLeft(a.heroes[0]) > 0, done: (a) => a.heroes[0].picks.length > 0,
     text: (pc) => `스킬 곁의 + 단추${pc ? '나 Shift와 Q, W, E' : ''}를 눌러 하나를 고르세요. 그 스킬이 세지고 대기 시간이 줄어듭니다. 스킬을 ${pc ? '가리키면' : '꾹 누르면'} 얼마나 느는지 나옵니다.` },
   { id: 'tower', title: '포탑은 병사와 함께', when: (a) => foeTower(a, 760), sec: 11,

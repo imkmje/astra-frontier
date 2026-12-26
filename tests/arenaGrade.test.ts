@@ -47,7 +47,7 @@ describe('점수와 단계', () => {
   });
   it('레벨이 오르면 무엇이 열렸는지, 강화할 수 있는지 알린다', () => {
     const a = make('velo'), h = a.heroes[0], S = HEROES.velo.skills, note = (l: number) => { raise(a, h, l); return levelNote(h); };
-    expect(note(2)).toBe(`새 스킬 「${S[1].name}」`); expect(note(4)).toBe('스킬 강화 할 수 있음'); upgrade(a, h, 0); expect(note(5)).toBe(`궁극기 「${S[3].name}」`); expect(note(7)).toBe('스킬 강화 2번 할 수 있음'); upgrade(a, h, 0); upgrade(a, h, 0); expect(note(8)).toBe(`궁극기 「${S[3].name}」 2단계`); h.auto = true; raise(a, h, 9); autoUpgrade(a, h); expect(levelNote(h)).toMatch(/2단계$/);
+    expect(note(2)).toBe(`새 스킬 「${S[1].name}」`); expect(note(4)).toBe('스킬을 강화할 수 있음'); upgrade(a, h, 0); expect(note(5)).toBe(`궁극기 「${S[3].name}」`); expect(note(7)).toBe('스킬을 2번 강화할 수 있음'); upgrade(a, h, 0); upgrade(a, h, 0); expect(note(8)).toBe(`궁극기 「${S[3].name}」 2단계`); h.auto = true; raise(a, h, 9); autoUpgrade(a, h); expect(levelNote(h)).toMatch(/2단계$/);
   });
 });
 

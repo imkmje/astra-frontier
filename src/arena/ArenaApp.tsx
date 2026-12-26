@@ -22,17 +22,17 @@ import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, dri
 import { SLOTS, itemById } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { FEAR, GRIEF, skillNow } from './dread';
-import { BURN, CHILL, LEVELER } from './elements';
+import { FEAR, FLESH, GRIEF, MUTATE, RAY, VOW, skillNow } from './dread';
+import { BURN, CHILL, LEVELER, RIME } from './elements';
 import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
-import { DARK } from './ground';
+import { DARK, STILL } from './ground';
 import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
-import { sieged } from './phase';
+import { BEYOND, LAYER, MARCH, REFUGE, SIEGE, sieged } from './phase';
 import { coachOn, homeWise } from './coach';
 import { GRADE_NOTE, GradeMarks, BuySetting, CoachSetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
 import { rankOf } from './grade';
@@ -115,7 +115,7 @@ const WORDS: Array<[string, string]> = [
   ['위상 회피', `적 영웅의 다음 평타 한 번이 베일을 빗나갑니다. 빗나가면 ${EVADE}초 뒤에 다시 채워집니다.`],
   ['도발', `마르타에게 붙들렸습니다. ${CLOSE.taunt}초 동안 스킬을 쓰지 못하고 마르타에게 다가가 마르타만 공격합니다.`],
   ['내 뒤로', `마르타의 등 뒤 ${BEHIND.r} 안에 있습니다. 받는 피해가 ${pct(BEHIND.taken)} 줄어듭니다.`],
-  ['버팀', `마르타의 「열하루째」 안에 있습니다. ${HOLD.sec}초 동안 아무리 맞아도 체력이 1 아래로 내려가지 않습니다.`],
+  ['버팀', `마르타의 「열하루째」 안에 있습니다. ${HOLD.sec}초 동안 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 루엔의 이름 옆에 떴을 때는 뜻이 다릅니다. ${STILL.sec}초 넘게 제자리에 서 있어 받는 피해가 ${pct(STILL.taken)} 줄어든 상태입니다.`],
   ['분석됨', `볼코바에게 분석당했습니다. ${SCAN.sec}초 동안 받는 피해가 ${pct(SCAN.taken)} 늘고, 숨거나 멀어져도 적에게 보입니다.`],
   ['부식', `아르케의 산성 비에 맞았습니다. ${ACID.sec}초 동안 방어력이 ${pct(ACID.armor)} 깎입니다.`],
   ['점막', `아르케의 둥지 둘레에 퍼진 살아 있는 막입니다. 그 위에서 아르케와 우리 영웅은 ${pct(CREEPING.speed)} 빨리 걷고, 아르케는 체력을 되찾습니다.`],
@@ -138,11 +138,26 @@ const WORDS: Array<[string, string]> = [
   [`신명 1~${VERVE.max}`, `무영이 탈을 바꿀 때마다 쌓입니다. 한 겹마다 공격 속도가 ${pct(VERVE.aspd)}, 걸음이 ${pct(VERVE.speed)} 빨라지고, ${VERVE.sec}초 동안 탈을 바꾸지 않으면 모두 식습니다.`],
   ['맨주먹', `시구르가 도끼를 던져 손이 비었습니다. 공격력이 ${pct(FIST.atk)} 줄고 걸음이 ${pct(FIST.speed)} 빨라집니다.`],
   [`나이테 1~${RINGS.max}`, `시구르가 돌아오는 도끼로 적을 벨 때마다 늘어납니다. 한 줄마다 공격력이 ${pct(RINGS.atk)} 오르고 받는 피해가 ${pct(RINGS.taken)} 줄어듭니다.`],
+  ['서리 갑주', `보레아가 둘러 준 얼음 갑옷입니다. ${RIME.sec}초 동안 받는 피해가 ${pct(RIME.taken)} 줄고, 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.`],
+  ['공성 모드', `아이언클레드가 그 자리에 몸을 고정했습니다. 걷지 못하는 대신 사거리가 ${pct(SIEGE.range)}, 공격력이 ${pct(SIEGE.atk)} 늘고 방어력이 ${SIEGE.armor} 오릅니다.`],
+  ['빛의 층', `야누의 두 몸 가운데 붙어서 싸우는 몸입니다. 공격력이 ${pct(LAYER.atk)} 늘고 방어력이 ${LAYER.armor} 오릅니다.`],
+  ['그늘의 층', `야누의 두 몸 가운데 멀리서 쏘는 몸입니다. 사거리가 ${LAYER.range}로 늘어납니다.`],
+  ['행군', `야누가 ${MARCH.sec}초 동안 두 몸으로 함께 싸웁니다. 두 층의 이로움을 모두 얻고 공격력이 ${pct(MARCH.atk)} 늘어납니다.`],
+  ['피신', `야누가 다른 층으로 사라졌습니다. ${REFUGE.sec}초 동안 맞지 않고, 걸을 수는 있지만 공격하지 못합니다.`],
+  ['저편', `미로가 다른 차원으로 보냈습니다. ${BEYOND.sec}초 동안 아무도 건드리지 못합니다. 돌아올 때 스킬 피해를 받고 잠깐 묶입니다.`],
+  ['어둠', `녹스가 드리운 어둠 속에 있습니다. 사거리가 ${pct(DARK.range)} 줄어듭니다.`],
+  ['집광', `헬리아가 ${RAY.sec}초 동안 긴 광선을 쏘고 있습니다. 그동안 걷거나 다른 스킬을 쓰지 못합니다.`],
+  ['배웅', `오연의 「마지막 배웅」을 받았습니다. ${VOW.sec}초 동안 쓰러지지 않고, 끝나면 잃은 체력의 ${pct(VOW.heal)}를 되찾습니다.`],
+  ['저울', '아우레아가 하늘에 천칭을 펼쳤습니다. 둘레의 우리 영웅이 받는 피해를 담았다가, 끝나는 순간 둘레의 적에게 돌려줍니다.'],
+  ['생체량', `셀린이 모은 양입니다. 곁에서 병사가 쓰러지면 ${FLESH.troop}, 영웅이 쓰러지면 ${FLESH.hero}를 얻고, ${FLESH.full}이 차면 변이합니다.`],
+  ['고치', `셀린이 대변이를 준비합니다. ${MUTATE.shell}초 동안 움직이지 못하는 대신 받는 피해가 ${pct(MUTATE.taken)} 줄어듭니다.`],
+  ['대변이', `셀린이 궁극기로 큰 몸이 되었습니다. ${MUTATE.sec}초 동안 최대 체력이 ${pct(MUTATE.hp)}, 공격력이 ${pct(MUTATE.atk)} 늘어납니다.`],
+  ['공중, 땅속', '스킬로 날아오르거나 땅속으로 들어갔습니다. 그동안 맞지 않습니다.'],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],
-  ['변이', '셀린의 몸이 커지고 공격력이 늘어난 상태입니다. 「생체량」이 10까지 차거나 궁극기를 쓰면 켜집니다.'],
+  ['변이', '셀린의 몸이 커지고 공격력이 늘어난 상태입니다. 「생체량」이 10까지 차면 켜집니다.'],
   ['증거 1~3', `카논이 적어 둔 증거의 장 수입니다. ${PROOF.keep}초 동안 새로 적히지 않으면 사라집니다.`],
   ['판결', `증거가 ${PROOF.full}장 찼습니다. ${PROOF.wait}초 뒤 최대 체력의 ${pct(PROOF.share)}를 잃습니다.`],
   [`벼림 1~${FORGE.max}`, `포르낙스가 별 조각을 모아 오른 단계입니다. 한 단계마다 공격력 ${pct(FORGE.atk)}와 최대 체력 ${pct(FORGE.hp)}를 얻습니다.`],
@@ -379,7 +394,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           {a.gate && !a.winner && <GateBar a={a} tap={<BoardTap on={board} flip={flipBoard} mark />} />}
           <Show>{board && !shop && !menu && !a.winner && <ScoreBoard a={a} onClose={flipBoard} />}</Show>
           <Mini a={a} view={view} />
-          <Allies a={a} />
+          <Allies a={a} view={view} />
           {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
           {guide && !shop && !menu && !board && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
@@ -602,9 +617,16 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
   return <canvas ref={ref} className="ar-mini" aria-label="전장 지도" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); look(e); }} onPointerMove={(e) => { if (view.glance) look(e); }} onPointerUp={() => { view.glance = null; }} onPointerCancel={() => { view.glance = null; }} />;
 }
 
-function Allies({ a }: { a: ArenaState }) {
+function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
+  const el = useRef<HTMLUListElement>(null);
+  // 작은 지도와 동료 칸이 놓인 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다
+  useEffect(() => {
+    const l = el.current!, map = l.parentElement?.querySelector('.ar-mini') ?? null, all = [map, l].filter((x): x is Element => !!x);
+    const eye = new ResizeObserver(() => { const o = l.offsetParent?.getBoundingClientRect(), ox = o?.left ?? 0, oy = o?.top ?? 0; view.corner = all.map((x) => x.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => ({ x0: r.left - ox, y0: r.top - oy, x1: r.right - ox, y1: r.bottom - oy })); });
+    for (const x of all) eye.observe(x); return () => { eye.disconnect(); view.corner = []; };
+  }, [view]);
   return (
-    <ul className="ar-allies">
+    <ul className="ar-allies" ref={el}>
       {a.heroes.filter((h) => h.side === 'player' && !h.me).map((h) => {
         const u = bodyOf(a, h), left = Math.ceil(h.respawnAt - a.b.time);
         return <li key={h.id} className={u ? '' : 'down'}><img src={face(h.def.key)} alt={h.def.name} draggable={false} /><b>{h.level}</b>{u ? <i><u style={{ width: `${u.hp / u.stats.maxHp * 100}%` }} /></i> : <em>{Math.max(0, left)}</em>}</li>;
@@ -818,7 +840,7 @@ function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper
   return (
     <div className="ar-modal"><div className="ar-result" role="dialog" aria-label="결과">
       <h2 className={win ? 'win' : 'lose'}>{win ? '승리' : '패배'}</h2>
-      <p>{goalMet(a) ? `${win ? '우리 편' : '적'}이 먼저 ${goalMet(a)}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, 걸린 시간 <Count to={Math.floor(a.b.time)} say={clock} /></p>
+      <p>{goalMet(a) ? `${win ? '우리 편' : '적'}이 먼저 ${goalMet(a)}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, 걸린 시간 <Count to={won?.log.t ?? Math.floor(a.b.time)} say={clock} /></p>
       {won && <Gain before={won.before} log={won.log} />}
       {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}

@@ -15,7 +15,7 @@ export function GuideCard({ g, pc, view, onOff }: { g: Guide; pc: boolean; view:
   if (!s) return null;
   return (
     <section ref={el} key={key} className={`ar-guide${g.cheer ? ' ok' : ''}`} aria-live="polite" aria-label="첫판 안내">
-      <h3>{g.cheer ? '잘했습니다' : s.title}<small>{Math.min(n + (g.cheer ? 0 : 1), CORE.length)} / {CORE.length}</small></h3>
+      <h3>{g.cheer ? '잘했습니다' : s.title}{CORE.includes(s.id) && <small>{Math.min(n + (g.cheer ? 0 : 1), CORE.length)} / {CORE.length}</small>}{/* 차례는 꼭 해 볼 여섯에만 매긴다. 그때그때 나오는 안내에도 적으면 같은 번호가 되풀이된다 */}</h3>
       {!g.cheer && <><p>{s.text(pc)}</p>
         <div><button onClick={() => { sfx.ui('back'); g.skip(); }}>넘기기</button><button onClick={() => { sfx.ui('back'); setGuide(false); onOff(); }}>안내 끄기</button></div></>}
     </section>
