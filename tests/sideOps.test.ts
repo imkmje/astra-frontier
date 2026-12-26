@@ -4,6 +4,7 @@ import { missionById, missions, unitById } from '../src/data/registry';
 import { isSideOp } from '../src/data/chapters';
 import { randomPool } from '../src/data/randomOp';
 import { dailyOperation } from '../src/data/daily';
+import { battleNotes } from '../src/engine/afterAction';
 import { killUnit } from '../src/engine/combat';
 import { objectiveStatus } from '../src/engine/objectives';
 import { CRATE_ALLOY_SHARE, CRATE_LIFE } from '../src/engine/sideOps';
@@ -57,13 +58,35 @@ describe('외전 (5.4)', () => {
     expect(s.haul ?? 0).toBe(0);
   });
 
+  it('목표량은 마지막 장갑 열차를 놓쳐도 채울 수 있다 (5.128)', () => {
+    const m = missionById.get('trainHeist')!;
+    const last = Math.max(...m.waves.filter((w) => w.id.startsWith('armored')).map((w) => (w.trigger.type === 'time' ? w.trigger.at : 0)));
+    const before = m.waves.filter((w) => w.trigger.type === 'time' && w.trigger.at < last && !w.id.startsWith('armored'))
+      .reduce((t, w) => t + w.groups.reduce((a, g) => a + g.count * (m.loot![g.unitId] ?? 0), 0), 0);
+    const goal = m.objectives[0];
+    expect(goal.type === 'haul' && goal.amount).toBeLessThan(before * 0.95);
+  });
+
+  it('놓친 상자는 진 뒤에 알려 준다 (5.128)', () => {
+    const { s, ctx } = battle('trainHeist');
+    const boss = spawnUnit(s, 'en_bossTrain', 'enemy', 'enemyAI', { ...far }, { type: 'idle' })!;
+    killUnit(s, ctx, boss);
+    s.time += CRATE_LIFE + 1;
+    step(s, ctx);
+    expect(s.haulLost).toBeGreaterThanOrEqual(396);
+    s.time = 720;
+    step(s, ctx);
+    expect(s.outcome).toBe('defeat');
+    expect(battleNotes(s, ctx).find((n) => n.id === 'crates')?.fact).toContain('줍지 못했습니다');
+  });
+
   it('보급품을 다 모으면 승리, 시간이 다 되면 패배', () => {
     const a = battle('trainHeist');
-    a.s.haul = 5300;
+    a.s.haul = 4800;
     step(a.s, a.ctx);
     expect(a.s.outcome).toBe('victory');
     const b = battle('trainHeist');
-    expect(objectiveStatus(b.s, b.ctx)?.detail).toContain('챙긴 보급품 0/5300');
+    expect(objectiveStatus(b.s, b.ctx)?.detail).toContain('챙긴 보급품 0/4800');
     b.s.time = 719;
     step(b.s, b.ctx);
     expect(b.s.outcome).toBe('running');
@@ -149,13 +172,13 @@ describe('외전 길이·새 장면', () => {
   it('열차 강도는 12분, 진드기 대축제는 8분이다 (글에도 그렇게 적혀 있다)', () => {
     expect(heist.timeLimit).toBe(720);
     const goal = heist.objectives[0];
-    expect(goal.type === 'haul' && goal.amount).toBe(5300);
+    expect(goal.type === 'haul' && goal.amount).toBe(4800);
     expect(heist.briefing).toContain('12분');
     expect(fest.objectives[0].type === 'holdOut' && fest.objectives[0].duration).toBe(480);
     expect(fest.briefing).toContain('8분');
     for (const m of [heist, fest]) {
       const text = [m.briefing, ...m.objectives.map((o) => o.label), ...(m.dialogue?.intro ?? []).map((l) => l.text)].join(' ');
-      expect(text, m.id).not.toMatch(m === heist ? /8분|1500/ : /5분/);
+      expect(text, m.id).not.toMatch(m === heist ? /8분|1500|5300/ : /5분/);
     }
   });
 

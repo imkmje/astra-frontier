@@ -12,7 +12,7 @@ const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 export interface InterceptSpot { pos: Vec2; kind: 'choke' | 'runner' | 'still' }
 
 /** 길에서 막을 자리: 양 끝을 뺀 점 가운데 내 기지와 가장 가까운 것 */
-function chokeOf(ctx: BattleCtx, points: string[]): { pos: Vec2; index: number } | null {
+export function chokeOf(ctx: BattleCtx, points: string[]): { pos: Vec2; index: number } | null {
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   let best: { pos: Vec2; index: number } | null = null;
   for (let i = 1; i < points.length - 1; i++) {

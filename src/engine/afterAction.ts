@@ -7,7 +7,7 @@ import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -28,6 +28,11 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
       tip: '기지 경보가 뜨면 [전군 방어]를 눌러 병력을 불러들이세요.',
     });
   }
+  const goal = ctx.mission.objectives[s.objectiveIndex], missed = Math.round((s.haulLost ?? 0) + (s.crates ?? []).reduce((t, c) => t + c.amount, 0));
+  if (goal?.type === 'haul' && missed >= 200) out.push({
+    id: 'crates', fact: `떨어진 보급품 ${josa(missed.toLocaleString('ko-KR'), '을/를')} 줍지 못했습니다.`,
+    tip: '상자는 40초 뒤에 사라집니다. 병력 몇 기를 따로 떼어 주우러 보내세요.',
+  });
   const left = Math.floor(s.resources.alloy);
   if (left >= 500 && s.time >= 60) {
     const full = armyCount(s) >= armyCap(s) - 1;

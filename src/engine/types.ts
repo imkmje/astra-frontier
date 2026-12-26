@@ -2975,6 +2975,8 @@ export interface BattleState {
   crates?: Array<{ id: number; pos: Vec2; amount: number; until: number }>;
   /** 5.4 외전: 주워 모은 보급품 양 */
   haul?: number;
+  /** 5.128 줍지 못하고 사라진 보급품 양 */
+  haulLost?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
   combo?: { n: number; best: number; lastAt: number };
   /** 철수 목표 상태: 빼낸 수, 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */

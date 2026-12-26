@@ -47,7 +47,7 @@ export function updateSideOps(s: BattleState, ctx: BattleCtx, dt: number): void 
   if (s.crates?.length) {
     const keep: NonNullable<BattleState['crates']> = [];
     for (const c of s.crates) {
-      if (c.until <= s.time) continue;
+      if (c.until <= s.time) { s.haulLost = (s.haulLost ?? 0) + c.amount; continue; }
       let near: UnitState | null = null, best = CRATE_PULL * CRATE_PULL;
       for (const u of s.units) {
         if (u.side !== 'player' || u.hp <= 0) continue;

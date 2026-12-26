@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.128.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '보급품을 줍는 아군',
+    changes: [
+      { category: '변경', text: '외전 「열차 강도」에서 AI 아군이 보급 상자를 주우러 다닙니다. 부대의 3분의 1까지 상자로 가고, 나머지는 가까운 화물 열차를 공격합니다. 전에는 기지 앞에만 서 있었습니다.' },
+      { category: '밸런스', text: '「열차 강도」의 목표 보급품을 5300에서 4800으로 낮췄습니다. 전에는 마지막 장갑 열차까지 부숴야 겨우 채울 수 있었습니다. 이제 장갑 열차를 놓쳐도 이길 수 있습니다.' },
+      { category: '신규', text: '「열차 강도」에서 지면 줍지 못하고 놓친 보급품이 얼마인지 「다음에 바꿔 볼 점」에서 알려 줍니다.' },
+    ],
+  },
+  {
     version: '5.127.0',
     date: '2026-12-26',
     kind: 'minor',
