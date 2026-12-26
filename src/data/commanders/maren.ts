@@ -128,7 +128,7 @@ const commander: CommanderDef = {
     {
       id: 'mar_jet',
       name: '물대포',
-      description: '고른 방향으로 굵은 물줄기를 1초 동안 뿜어, 줄 위의 적에게 초당 피해 130.',
+      description: '고른 방향으로 굵은 물줄기를 1초 동안 뿜어, 줄 위의 적에게 초당 피해 130을 줍니다.',
       cooldown: 20,
       etherCost: 25,
       unlockLevel: 1,
@@ -176,7 +176,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'mar_deputyJet',
       name: '물대포',
-      description: '고른 방향으로 물줄기를 1초 동안 뿜어, 줄 위의 적에게 초당 피해 100.',
+      description: '고른 방향으로 물줄기를 1초 동안 뿜어, 줄 위의 적에게 초당 피해 100을 줍니다.',
       cooldown: 26,
       etherCost: 25,
       unlockLevel: 1,

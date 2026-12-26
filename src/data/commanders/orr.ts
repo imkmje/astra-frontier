@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_split',
       name: '분열',
-      description: '지정한 곳에 시간 파편 6개를 불러냅니다 (20초).',
+      description: '지정한 곳에 시간 파편 6개를 20초 동안 불러냅니다.',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -143,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_haste',
       name: '시간 가속',
-      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도가 43%, 이동 속도가 20% 빨라집니다. 8초 지속.',
+      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도가 43%, 이동 속도가 20% 빨라집니다. 8초 동안 이어집니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

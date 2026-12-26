@@ -188,7 +188,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_overdrive',
       name: '과부하 가동',
-      description: '거신과 브란 병력의 공격력이 25% 늘고 받는 피해가 20% 줄어듭니다. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있습니다.',
+      description: '거신과 브란 병력의 공격력이 25% 늘고 받는 피해가 20% 줄어듭니다. 10초 동안 이어집니다. 거신이 쓰러져 있어도 쓸 수 있습니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

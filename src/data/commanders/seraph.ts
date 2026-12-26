@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'tanker',
     name: '공중 급유선',
-    description: '누르면 비행 편대 한가운데에 급유선이 떠서 20초 동안 편대를 따라다닙니다. 급유선 곁(260)의 아군 비행 병력은 초당 최대 체력의 2%씩 회복하고 공격 속도가 15% 빨라집니다. 급유선은 싸우지 않으며 격추될 수 있습니다(떨어지면 효과도 끝). 대기 40초.',
+    description: '누르면 비행 편대 한가운데에 급유선이 떠서 20초 동안 편대를 따라다닙니다. 급유선 곁(260)의 아군 비행 병력은 초당 최대 체력의 2%씩 회복하고 공격 속도가 15% 빨라집니다. 급유선은 싸우지 않으며 격추될 수 있습니다(떨어지면 효과도 끝). 재사용 대기 시간은 40초입니다.',
     unitId: 'srp_tanker', recharge: 40, duration: 20, radius: 260, regen: 0.02, attackSpeed: 0.15,
   },
   passive: {
@@ -45,7 +45,7 @@ const commander: CommanderDef = {
       description: '제공권 대신: 비행 병력이 앞의 적을 넘어 뒤에서 쏘는 적(사거리 200 이상·고치는 적, 보스와 시설 빼고)을 먼저 노리고, 그런 적에게 주는 피해가 30% 늘어납니다. 그 대신 비행 병력이 받는 피해가 10% 늘어납니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } }] },
     { id: 'sr_docAce', name: '드론 사출 교리', unlockLevel: 15,
-      description: '제공권 대신: 말벌 드론을 공장에서 만들 수 없습니다. 그 대신 강습 건십이 12초마다 1기(건십마다 2기까지), 하늘정원이 7초마다 2기(10기까지) 말벌 드론을 내보냅니다. 내보낸 드론은 모두 14기까지이고 40초 동안 싸우고 돌아갑니다. 하늘정원 비용 -25%, 생산 시간 -30%.',
+      description: '제공권 대신: 말벌 드론을 공장에서 만들 수 없습니다. 그 대신 강습 건십이 12초마다 1기(건십마다 2기까지), 하늘정원이 7초마다 2기(10기까지) 말벌 드론을 내보냅니다. 내보낸 드론은 모두 14기까지이고 40초 동안 싸우고 돌아갑니다. 하늘정원의 비용이 25%, 생산 시간이 30% 줄어듭니다.',
       modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.25, filter: { unitIds: ['srp_carrier'] } }, { stat: 'buildTime', op: 'mul', value: -0.3, filter: { unitIds: ['srp_carrier'] } }] },
   ],
   units: [
@@ -139,7 +139,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_airSuperiority',
       name: '제공 장악',
-      description: '모든 공중 아군의 공격력 25%, 이동 속도 20% 증가. 12초 지속.',
+      description: '모든 공중 아군의 공격력이 25%, 이동 속도가 20% 오릅니다. 12초 동안 이어집니다.',
       cooldown: 95,
       etherCost: 45,
       unlockLevel: 4,

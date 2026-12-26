@@ -69,7 +69,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'overdrive',
     name: '과부하 폭주',
-    description: '강화복 출력 막대가 자동으로 찹니다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 자동으로 쏩니다. 끝나면 5초 과열(느려짐).',
+    description: '강화복 출력 막대가 자동으로 찹니다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 자동으로 쏩니다. 끝나면 5초 동안 과열되어 느려집니다.',
     heroId: HERO,
     idleTime: 70,
     combatTime: 22,
@@ -92,7 +92,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'lnx_arcReactor',
     name: '가슴 반응로',
-    description: '강화복이 초당 최대 체력의 0.6%를 스스로 회복하고, 모든 스킬 재사용 -8%.',
+    description: '강화복이 초당 최대 체력의 0.6%를 스스로 회복하고, 모든 스킬의 재사용 대기 시간이 8% 줄어듭니다.',
     modifiers: [{ stat: 'regen', op: 'add', value: 0.006, filter: ME }, { stat: 'skillCooldown', op: 'mul', value: -0.08 }],
   },
   doctrines: [

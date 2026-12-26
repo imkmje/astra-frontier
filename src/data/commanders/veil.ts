@@ -145,7 +145,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_rift',
       name: '균열 절단',
-      description: '지정한 방향으로 공간을 길게 찢습니다. 3초 동안 선 위의 적에게 계속 큰 피해.',
+      description: '지정한 방향으로 공간을 길게 찢습니다. 3초 동안 선 위의 적에게 계속 큰 피해를 줍니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

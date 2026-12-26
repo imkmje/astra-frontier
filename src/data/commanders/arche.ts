@@ -137,7 +137,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_acidRain',
       name: '산성 비',
-      description: '지정 구역에 산성 덩어리 10발을 흩뿌립니다. 한 발마다 반경 40 안에 피해 30.',
+      description: '지정 구역에 산성 덩어리 10발을 흩뿌립니다. 한 발마다 반경 40 안에 피해 30을 줍니다.',
       cooldown: 38,
       etherCost: 30,
       unlockLevel: 1,
@@ -161,7 +161,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_hiveMind',
       name: '군체 의식',
-      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도가 33% 빨라지고 받는 피해가 15% 줄어듭니다. 10초 지속.',
+      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도가 33% 빨라지고 받는 피해가 15% 줄어듭니다. 10초 동안 이어집니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

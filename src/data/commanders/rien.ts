@@ -147,7 +147,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_resonance',
       name: '공명',
-      description: '모든 아군의 공격 속도가 33% 빨라집니다. 10초 지속.',
+      description: '모든 아군의 공격 속도가 33% 빨라집니다. 10초 동안 이어집니다.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,

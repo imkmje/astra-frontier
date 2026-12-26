@@ -149,7 +149,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_focus',
       name: '집광 광선',
-      description: '궤도 거울을 모아 한 방향으로 길게 태웁니다. 3초 동안 선 위의 적에게 계속 큰 피해.',
+      description: '궤도 거울을 모아 한 방향으로 길게 태웁니다. 3초 동안 선 위의 적에게 계속 큰 피해를 줍니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
