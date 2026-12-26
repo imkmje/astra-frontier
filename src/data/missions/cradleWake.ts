@@ -34,7 +34,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'en_hullguard', count: 3 }, { unitId: 'en_rammer', count: 2 }, { unitId: 'en_infantry', count: 4 }] },
       { id: 'beaconS', kind: 'relay', pos: { x: 1300, y: 1240 }, radius: 85, label: '남쪽 추락 신호기', captureTime: 14,
         garrison: [{ unitId: 'en_hullguard', count: 2 }, { unitId: 'en_artillery', count: 2 }, { unitId: 'en_infantry', count: 4 }] },
-      { id: 'mast', kind: 'core', pos: { x: 2480, y: 800 }, radius: 100, label: '요람 송신탑', hp: 8200,
+      { id: 'mast', kind: 'core', look: 'mast', pos: { x: 2480, y: 800 }, radius: 100, label: '요람 송신탑', hp: 8200,
         garrison: [{ unitId: 'en_crusher', count: 2 }, { unitId: 'en_hullguard', count: 3 }, { unitId: 'en_artillery', count: 2 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 560, y: 300 }, radius: 60, label: '모래 밑 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 560, y: 1240 }, radius: 60, label: '선체 조각 에테르', captureTime: 6, etherPerSecond: 1.4 },

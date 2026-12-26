@@ -36,7 +36,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'en_colossus', count: 1 }, { unitId: 'en_spear', count: 3 }, { unitId: 'en_shard', count: 6 }] },
       { id: 'line3', kind: 'relay', pos: { x: 2150, y: 1150 }, radius: 85, label: '제3 거점', captureTime: 16,
         garrison: [{ unitId: 'en_colossus', count: 1 }, { unitId: 'en_obelisk', count: 1 }, { unitId: 'en_spear', count: 3 }, { unitId: 'en_shard', count: 6 }] },
-      { id: 'fort', kind: 'core', pos: { x: 2900, y: 800 }, radius: 100, label: '방어선 요새', hp: 12000,
+      { id: 'fort', kind: 'core', look: 'fort', pos: { x: 2900, y: 800 }, radius: 100, label: '방어선 요새', hp: 12000,
         garrison: [{ unitId: 'en_colossus', count: 2 }, { unitId: 'en_obelisk', count: 2 }, { unitId: 'en_spear', count: 3 }, { unitId: 'en_shard', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 500, y: 350 }, radius: 60, label: '재 덮인 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 500, y: 1250 }, radius: 60, label: '고원 에테르', captureTime: 6, etherPerSecond: 1.4 },

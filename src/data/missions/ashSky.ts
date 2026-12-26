@@ -31,7 +31,7 @@ const mission: MissionDef = {
         garrison: [{ unitId: 'en_bulwark', count: 2 }, { unitId: 'en_lancer', count: 2 }, { unitId: 'en_shard', count: 6 }] },
       { id: 'antS', kind: 'relay', pos: { x: 1350, y: 1220 }, radius: 85, label: '남쪽 안테나', captureTime: 14,
         garrison: [{ unitId: 'en_spear', count: 3 }, { unitId: 'en_mender', count: 1 }, { unitId: 'en_shard', count: 6 }] },
-      { id: 'amp', kind: 'core', pos: { x: 2500, y: 800 }, radius: 100, label: '신호 증폭탑', hp: 8000,
+      { id: 'amp', kind: 'core', look: 'mast', pos: { x: 2500, y: 800 }, radius: 100, label: '신호 증폭탑', hp: 8000,
         garrison: [{ unitId: 'en_colossus', count: 1 }, { unitId: 'en_bulwark', count: 2 }, { unitId: 'en_lancer', count: 2 }, { unitId: 'en_shard', count: 6 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 520, y: 340 }, radius: 60, label: '식은 용암 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 520, y: 1260 }, radius: 60, label: '유황 에테르', captureTime: 6, etherPerSecond: 1.4 },

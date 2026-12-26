@@ -57,6 +57,7 @@ import { CELL } from './puffs';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
+import { buildTarget, type TargetKit } from './field/targets';
 import { ShadowKinds } from './shadowKinds';
 import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
@@ -199,7 +200,7 @@ export class Battle3D {
   private hiveLights: THREE.PointLight[] = [];
   private lamps: LampPool;
   /** (3.28) 적 핵심(둥지·전초 기지): 부서지면 무너진 잔해로 바꾼다. 그래서 고정 장식 합치기에서 뺀다 */
-  private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean }> = [];
+  private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean; kit?: TargetKit; /** 무너진 정도 0~1 과 처음 자리 */ fall?: number; y0?: number; s0?: number; ry?: number; r: number }> = [];
   /** 화면 방향 (그래픽 개편 시안) */
   readonly L: LookDef;
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
@@ -779,17 +780,24 @@ export class Battle3D {
   }
 
   /** (3.28) 부서진 적 핵심: 주저앉아 기울고, 검게 그을리고, 불빛은 꺼져 가는 잔불만 남는다 */
-  private updateCores(state: BattleState, t: number): void {
+  private updateCores(state: BattleState, t: number, dt: number): void {
     for (const c of this.cores) {
-      const hp = state.points[c.id]?.hp;
+      const ps = state.points[c.id], hp = ps?.hp, max = this.mission.map.points.find((p) => p.id === c.id)?.hp ?? 1;
       const dead = hp !== null && hp !== undefined && hp <= 0;
-      if (!dead) { c.light.intensity = 200 + Math.sin(t * 2.2) * 40; continue; }
+      if (!dead) {
+        const k = Math.min(1, (hp ?? max) / max);
+        c.light.intensity = (200 + Math.sin(t * 2.2) * 40) * (c.kit?.light ?? 1);
+        c.kit?.pose(t, k);
+        // 5.138 다친 목표물: 60% 아래면 연기가, 30% 아래면 불길도 피어오른다
+        if (c.kit && k < 0.6 && Math.random() < dt * (k < 0.3 ? 9 : 4)) {
+          const a = Math.random() * 6.28, d = c.r * (0.2 + Math.random() * 0.45), x = c.root.position.x + Math.cos(a) * d, z = c.root.position.z + Math.sin(a) * d;
+          this.puff(k < 0.3 && Math.random() < 0.45 ? 'fire' : 'smoke', x, c.root.position.y + c.r * (0.3 + Math.random() * 0.4), z, 1.2);
+        }
+        continue;
+      }
       if (!c.dead) {
-        c.dead = true;
-        const s0 = c.root.scale.x;
-        c.root.scale.set(s0 * 1.15, s0 * 0.32, s0 * 1.15);
-        c.root.rotation.set(0.18, c.root.rotation.y + 0.7, -0.12);
-        c.root.position.y -= 0.8;
+        c.dead = true; c.s0 = c.root.scale.x; c.y0 = c.root.position.y; c.ry = c.root.rotation.y;
+        const first = this.frame < 3; c.fall = c.kit && !first ? 0 : 1; // 이어하기로 들어온 판은 이미 무너진 모습
         const done = new Map<THREE.Material, THREE.Material>();
         c.root.traverse((o) => {
           const m = o as THREE.Mesh;
@@ -797,23 +805,42 @@ export class Battle3D {
           let n = done.get(m.material);
           if (!n) {
             const k = m.material.clone() as THREE.MeshStandardMaterial;
-            if (k.color) k.color.multiplyScalar(0.22);
+            k.onBeforeCompile = m.material.onBeforeCompile; k.customProgramCacheKey = m.material.customProgramCacheKey; // 같은 셰이더를 쓰게: 무너지는 순간 새로 만들면 멈칫한다
+            if (k.color) k.color.multiplyScalar(c.kit ? 0.34 : 0.22);
             if (k.emissive) { k.emissive.setHex(0x3a1206); k.emissiveIntensity = 0.6; }
             if ('roughness' in k) k.roughness = 0.95;
             done.set(m.material, (n = k));
           }
           m.material = n;
         });
-        // 둘레에 흩어진 잔해 조각
-        for (let i = 0; i < 4; i++) {
-          const w = M.buildWreck(); const a = i * 1.7 + 0.4, r = s0 * 9;
+        if (c.kit && !first) for (let i = 0; i < 4; i++) {
+          const a = i * 1.9 + 0.5, d = c.r * (i ? 0.55 : 0);
+          this.boom(this.tmpB.set(c.root.position.x + Math.cos(a) * d, c.root.position.y + c.r * (i ? 0.25 : 0.6), c.root.position.z + Math.sin(a) * d).clone(), i ? 1.1 : 2.1, i === 0);
+        }
+        // 둘레에 흩어진 전함 조각 (전함 모양일 때만)
+        for (let i = 0; i < (c.kit ? 0 : 4); i++) {
+          const w = M.buildWreck(); const a = i * 1.7 + 0.4, r = c.s0 * 9;
           const x = c.root.position.x + Math.cos(a) * r, z = c.root.position.z + Math.sin(a) * r;
           w.position.set(x, this.hf.at(x, z) - 0.3, z); w.rotation.y = a; w.scale.setScalar(0.8 + (i % 2) * 0.5);
           this.scene.add(w);
         }
+        this.settleCore(c);
       }
+      if (c.fall! < 1) { c.fall = Math.min(1, c.fall! + dt / 1.1); this.settleCore(c); }
       c.light.intensity = 25 + Math.sin(t * 9) * 8 + Math.sin(t * 3.1) * 6; // 꺼져 가는 잔불
     }
+  }
+
+  /** 무너진 정도에 맞춘 자세. 탑은 윗부분이 옆으로 넘어가고, 나머지는 주저앉는다 */
+  private settleCore(c: Battle3D['cores'][number]): void {
+    const k = c.fall! ** 2, s = c.s0!, tall = c.kit?.tall;
+    if (tall) {
+      tall.rotation.z = -1.42 * k; tall.position.x = 0.25 * k; tall.position.y = 0.36 - 0.1 * k;
+      c.root.rotation.x = 0.05 * k; return;
+    }
+    c.root.scale.set(s * (1 + 0.15 * k), s * (1 - 0.68 * k), s * (1 + 0.15 * k));
+    c.root.rotation.set(0.18 * k, c.ry! + (c.kit ? 0.15 : 0.7) * k, -0.12 * k);
+    c.root.position.y = c.y0! - 0.8 * k;
   }
 
   private updateBeacons(state: BattleState, t: number): void {
@@ -992,9 +1019,11 @@ export class Battle3D {
       if (p.kind === 'playerBase') {
         const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
       } else if (p.kind === 'core') {
-        const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z);
-        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.lamps.add(l);
-        this.cores.push({ id: p.id, root: h, light: l, dead: false }); // 장면에는 합치기 뒤에 넣는다
+        const kit = p.look ? buildTarget(p.look, Math.round(p.pos.x + p.pos.y * 3)) : undefined;
+        const h = kit?.root ?? M.buildHive(); fit(h, p.radius, kit ? 2 : 26); h.position.set(x, y, z);
+        if (kit) h.rotation.y = p.look === 'hangar' || p.look === 'engine' ? -1.0 : (Math.round(p.pos.x + p.pos.y) % 7) * 0.12;
+        const l = new THREE.PointLight(kit ? kit.glow.color : 0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.lamps.add(l);
+        this.cores.push({ id: p.id, root: h, light: l, dead: false, kit, r: p.radius * S }); // 장면에는 합치기 뒤에 넣는다
       } else if (this.dress && (p.kind === 'etherNode' || p.kind === 'alloyNode')) {
         this.placeNode(p, x, y, z); // 장면에는 합치기 뒤에 넣는다
       } else if (p.kind === 'etherNode' && this.L.towers) {
@@ -1312,7 +1341,7 @@ export class Battle3D {
     for (let i = nd; i < this.domes.length; i++) this.domes[i].visible = false;
     this.updateGates(state, realTime);
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
-    this.updateCores(state, realTime);
+    this.updateCores(state, realTime, dt);
     this.updateHeavy(dt);
     this.fx.update(dt);
     if (this.shelf.length) for (const g of this.shelf.filter(drawn)) { this.shelf.splice(this.shelf.indexOf(g), 1); this.scene.add(g); }

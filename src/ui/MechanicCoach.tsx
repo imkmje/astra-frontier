@@ -23,14 +23,21 @@ export function useMechanicCoach(s: BattleState, enabled: boolean): { hint: Retu
   return { hint, visible, close: () => { markMechanicTried(cid); setOff(true); } };
 }
 
+/** 펼친 채로 두는 시간. 지나면 제목 줄만 남겨 전장을 덜 가린다 (5.138) */
+const FOLD_AFTER = 25_000;
+
 export function MechanicCoach({ title, text, now, onClose }: { title: string; text: string; now: boolean; onClose: () => void }) {
+  const [folded, setFolded] = useState(false);
+  useEffect(() => { setFolded(false); const id = setTimeout(() => setFolded(true), FOLD_AFTER); return () => clearTimeout(id); }, [title, text]);
   return (
     <div className="cut" style={{ ...S.box, boxShadow: `inset 0 0 0 ${now ? 2 : 1}px var(--accent)` }} role="status" aria-live="polite">
-      <b style={{ fontSize: 16, color: 'var(--accent)' }}>{title}</b>
-      <p style={S.p}>{endDot(text)}</p>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={S.head}>
+        <button style={S.title} aria-expanded={!folded} onClick={() => setFolded((v) => !v)}>
+          {title}{folded && <span style={S.more}>눌러서 설명 보기</span>}
+        </button>
         <button className="cbtn" style={S.btn} onClick={onClose}>안내 끄기</button>
       </div>
+      {!folded && <p style={S.p}>{endDot(text)}</p>}
     </div>
   );
 }
@@ -38,8 +45,11 @@ export function MechanicCoach({ title, text, now, onClose }: { title: string; te
 const S = {
   box: {
     position: 'relative', width: 'min(460px, 44vw)',
-    display: 'grid', gap: 6, padding: '12px 16px', background: 'rgba(18,20,23,0.94)', zIndex: 20, pointerEvents: 'auto',
+    display: 'grid', gap: 4, padding: '6px 8px 6px 16px', background: 'rgba(18,20,23,0.94)', zIndex: 20, pointerEvents: 'auto',
   },
-  p: { margin: 0, fontSize: 15, lineHeight: 1.55 },
+  head: { display: 'flex', alignItems: 'center', gap: 10 },
+  title: { flex: 1, minHeight: 48, padding: 0, border: 0, background: 'none', color: 'var(--accent)', fontSize: 16, fontWeight: 700, textAlign: 'left', wordBreak: 'keep-all' },
+  more: { display: 'block', fontSize: 13, fontWeight: 400, color: 'var(--text-dim, #b9bfc6)' },
+  p: { margin: 0, padding: '0 8px 8px 0', fontSize: 15, lineHeight: 1.55 },
   btn: { minHeight: 48, minWidth: 96, fontSize: 15 },
 } satisfies Record<string, CSSProperties>;
