@@ -28,7 +28,7 @@ import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
 import { PURSE,
-  BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, canShop, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
+  BEASTS, FALLEN_KEEP, foeSkill, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, canShop, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
   heal,
   xpNeed,
@@ -365,7 +365,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     for (const h of inTurn(a, a.heroes)) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);
-      give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
+      give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? foeSkill(a).income : 1));
       if (!h.me || h.ai || h.auto) autoUpgrade(a, h);
       if (h.ai && !u) autoBuy(a, h);
       if (h.undo.length && !canShop(a, h)) h.undo = [];

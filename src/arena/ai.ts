@@ -24,13 +24,13 @@ import { gatherAt, orderFor } from './signals';
 import { skywayPlan } from './skyway';
 import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
-  LEVELS, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
+  PAL, foeSkill, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
   buyNext, skillMul,
 } from './rules';
 import { dmgOf } from './grade';
 
-const skillOf = (a: ArenaState, h: HeroSt) => LEVELS[h.side === 'enemy' ? a.level : 'normal'];
+const skillOf = (a: ArenaState, h: HeroSt) => (h.side === 'enemy' ? foeSkill(a) : PAL);
 const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith' || k === 'larva';
 
 /** 싸움 힘: 남은 체력과 레벨 */
@@ -75,10 +75,12 @@ export function pickRoad(a: ArenaState, h: HeroSt): number {
   const base = [a.cores[h.side], ...towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === undefined)].some(hot);
   const told = a.gate && gateRoad(a, h); if (typeof told === 'number') return told;
   let best = br.road, top = -Infinity; const call = troubled(a, h);
+  // 길이 여럿이면 우리 편 하나는 사람 곁을 지킨다: 사람과 가까운 쪽이 맡는다
+  const man = a.heroes.find((m) => !m.ai && m !== h && m.side === h.side), by = man && standing(a, man), beside = man && by !== null && by !== undefined && !a.heroes.some((q) => q !== h && q.ai && q.side === h.side && q.uid !== null && (q.brain.road === by && br.road !== by || q.brain.road === by && q.id < h.id));
   MAP.roads.forEach((_, r) => {
     const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
     let s = r === br.road ? 25 : 0;
-    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : -45;
+    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : beside && m === man ? 55 : -45;
     for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
     if (mine.some(hot)) s += 60;
     if (call && standing(a, call.h) === r) s += 80; // 사람이 밀리는 길로 도우러 간다

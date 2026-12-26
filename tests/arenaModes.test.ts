@@ -3,7 +3,7 @@ import { MAPS, MAP_W, enterMap, laneY, roadOf, towerName } from '../src/arena/ma
 import { CHALLENGES, pointsOf } from '../src/arena/mastery';
 import { RULES, RULE_KEYS, type RuleKey } from '../src/arena/modes';
 import { logOf } from '../src/arena/record';
-import { bodyOf, cast, cdOf, give, guarded, heroOf, hurt, killsOf, kindOf, siegeTime, type ArenaState } from '../src/arena/rules';
+import { respawnSec, bodyOf, cast, cdOf, give, guarded, heroOf, hurt, killsOf, kindOf, siegeTime, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 import { sanitizeArenaLog } from '../src/store/arenaRecords';
 import { existsSync } from 'node:fs';
@@ -28,7 +28,7 @@ describe('특별 규칙 판', () => {
   it('결투: 열다섯을 먼저 채운 편이 이기고, 진 편의 본진이 무너진다', () => {
     const a = make('duel'); run(a, 0.2); for (const h of a.heroes) h.ai = false; a.heroes[1].kills = 13;
     const kill = () => { const f = a.heroes.find((h) => h.side === 'enemy' && h.uid !== null)!, u = bodyOf(a, f)!; hurt(a, u, 1e6, { hero: 0, uid: null, pure: true }); return f; };
-    const f = kill(); expect(f.uid).toBe(null); expect(f.respawnFor).toBeCloseTo((6 + 3 * 2.2 + a.b.time / 60) * RULES.duel.back, 2); expect(a.winner).toBe(null); kill(); expect(killsOf(a, 'player')).toBe(15); expect(a.winner).toBe('player'); expect(a.cores.enemy.hp).toBe(0); expect(a.b.outcome).toBe('victory');
+    const f = kill(); expect(f.uid).toBe(null); expect(f.respawnFor).toBeCloseTo(respawnSec(3, a.b.time) * RULES.duel.back, 2); expect(a.winner).toBe(null); kill(); expect(killsOf(a, 'player')).toBe(15); expect(a.winner).toBe('player'); expect(a.cores.enemy.hp).toBe(0); expect(a.b.outcome).toBe('victory');
     const b = make(); run(b, 0.2); b.heroes[1].kills = 40; hurt(b, bodyOf(b, b.heroes[3])!, 1e6, { hero: 0, uid: null, pure: true }); expect(b.winner).toBe(null); expect(heroOf(b, bodyOf(b, b.heroes[0])!)).toBe(b.heroes[0]);
   });
   it('전적에 규칙이 남고, 숙련 점수는 7할이며, 과제는 정규전만 센다', () => {
