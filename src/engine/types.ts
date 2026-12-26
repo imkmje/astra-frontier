@@ -3046,7 +3046,13 @@ export interface BattleState {
 
 /** cmd: 4.54 사령관 본인의 대사면 그 사령관 id (초상화와 함께 크게 띄운다) */
 export interface RadioLine { at: number; who: string; text: string; tone: 'info' | 'good' | 'warn'; cmd?: Id }
-export interface TimelineSample { t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number }
+export interface TimelineSample {
+  t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number;
+  /** 5.148 수레 밀기: 그때 수레가 있던 자리 (0 = 우리 쪽 끝, 1 = 상대 쪽 끝) */
+  tug?: number;
+  /** 5.148 깃발 싸움: 그때의 점수 */
+  score?: { mine: number; theirs: number };
+}
 
 /** HUD 상단 "다음 적 공세" 표시용 계산 결과 */
 export interface WaveForecast {

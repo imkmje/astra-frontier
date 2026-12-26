@@ -8,6 +8,7 @@ import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../e
 import type { BattleNote } from '../engine/afterAction';
 import { Dialogue } from './Dialogue';
 import { BattleGraph } from './BattleGraph';
+import { ContestGraph } from './ContestGraph';
 import { fmtTime } from './TopBar';
 import { Portrait } from './Portrait';
 
@@ -32,6 +33,8 @@ export interface BattleSummary {
   bonusReward?: { commanderExp: number; frontierData: number };
   /** 10초 간격 전투 기록 (그래프) */
   timeline?: TimelineSample[];
+  /** 5.148 깃발 싸움의 목표 점수 (승부 그래프의 꼭대기) */
+  contestGoal?: number;
   /** (1.3) 승리 후 대화 */
   outro?: DialogueLine[];
   /** (1.5) 새로 이룬 도전 과제 */
@@ -264,6 +267,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
                 <>
                   <h3 style={{ ...R.h3, marginTop: notes.length ? 8 : 0 }}>전투 흐름</h3>
                   <BattleGraph data={summary.timeline} />
+                  <ContestGraph data={summary.timeline} goal={summary.contestGoal} />
                 </>
               )}
               {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && (

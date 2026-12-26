@@ -1593,6 +1593,8 @@ export function timelineSample(s: BattleState, ctx: BattleCtx): TimelineSample {
     alloy: Math.round(s.earned.base + s.earned.nodes + s.earned.salvage + s.earned.waves),
     kills: s.kills,
     baseHp: bhp !== null && bhp !== undefined && base?.hp ? Math.max(0, bhp / base.hp) : 1,
+    ...(ctx.mission.push ? { tug: s.push?.t ?? 0.5 } : {}),
+    ...(ctx.mission.race ? { score: { mine: Math.round(s.race?.mine ?? 0), theirs: Math.round(s.race?.theirs ?? 0) } } : {}),
   };
 }
 

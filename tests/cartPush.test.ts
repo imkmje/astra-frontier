@@ -6,7 +6,7 @@ import { goalMarch } from '../src/engine/goalMarch';
 import { bonusProgress, objectiveStatus } from '../src/engine/objectives';
 import { CART_BODY, cartPos, HERO_WEIGHT, PUSH_CAP, PUSH_LATE, pushForce, pushSpot } from '../src/engine/push';
 import { isHeroUnit } from '../src/engine/hero';
-import { createBattle, step } from '../src/engine/simulation';
+import { createBattle, step, timelineSample } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { findBroken, runBot, startBot } from './bot';
 
@@ -53,6 +53,20 @@ describe('수레 밀기', () => {
     const at = cartPos(b.s, b.ctx)!;
     for (const u of us) expect(Math.hypot(u.pos.x - at.x, u.pos.y - at.y)).toBeGreaterThanOrEqual(CART_BODY - 1);
     expect(pushForce(b.s, b.ctx).mine).toBe(6); // 밀려나도 원 안이라 힘은 그대로
+  });
+  it('5.148 결과 화면의 승부 그래프에 쓸 자리를 남긴다: 수레 밀기는 수레 자리, 깃발 싸움은 점수, 다른 작전은 없음', () => {
+    const b = battle();
+    b.put('player', 5, -40);
+    b.run(12);
+    expect(b.s.timeline.length).toBeGreaterThan(0);
+    expect(b.s.timeline.every((p) => typeof p.tug === 'number' && p.score === undefined)).toBe(true);
+    expect(timelineSample(b.s, b.ctx).tug).toBeCloseTo(b.s.push!.t, 6);
+    expect(timelineSample(b.s, b.ctx).tug!).toBeGreaterThan(0.5);
+    const mk = (id: string) => { const r = createBattle({ mission: missionById.get(id)!, loadout: { mainCommanderId: 'valkyrie07', deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10 }); step(r.state, r.ctx); return timelineSample(r.state, r.ctx); };
+    expect(mk('flagMatch').score).toEqual({ mine: 0, theirs: 0 });
+    expect(mk('flagMatch').tug).toBeUndefined();
+    const plain = mk([...missionById.keys()].find((k) => !missionById.get(k)!.push && !missionById.get(k)!.race)!);
+    expect(plain.tug).toBeUndefined(); expect(plain.score).toBeUndefined();
   });
   it('원 밖의 병력은 세지 않고, 영웅은 여러 몫으로 센다', () => {
     const a = battle(); a.put('player', 4, -(M.push!.radius + 60));

@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.148.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '승부의 흐름',
+    changes: [
+      { category: '신규', text: '「수레 밀기」가 끝나면 결과 화면에 수레가 있던 자리를 시간 순서로 보여 주는 그래프가 나옵니다. 가운데 선 위가 우리가 밀던 때, 아래가 밀리던 때입니다.' },
+      { category: '신규', text: '「깃발 싸움」이 끝나면 결과 화면에 양쪽 점수가 어떻게 올라갔는지 보여 주는 그래프가 나옵니다.' },
+      { category: '신규', text: '두 그래프 모두 누르거나 끌면 그 시각의 값이 나옵니다.' },
+    ],
+  },
+  {
     version: '5.147.1',
     date: '2026-12-26',
     kind: 'patch',
