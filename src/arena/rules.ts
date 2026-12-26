@@ -1049,7 +1049,8 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     const bed = plantsOf(a, h).filter((v) => near(v.pos)).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
     return { ...(hurtOne ?? bed ?? u).pos };
   }
-  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e))
+  // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
+  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
     .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));

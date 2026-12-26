@@ -204,7 +204,9 @@ export function GateBar({ a, tap }: { a: ArenaState; /** 점수판을 여는 자
 }
 /** 관문이 끝난 순간. 잠깐 보인 뒤 관문 사이 화면으로 넘어간다 */
 export function GateEnd({ a, late, onDone }: { a: ArenaState; late: boolean; onDone: () => void }) {
-  const g = a.gate!, win = a.winner === 'player', why = whyText(g.kind, whyOf(a), Math.floor(g.us), Math.floor(g.them));
+  const g = a.gate!, win = a.winner === 'player', us = Math.floor(g.us), them = Math.floor(g.them),
+    // 시간이 다 되어 이긴 때에도 까닭을 적는다 (먼저 쓰러뜨리기 · 자리 차지하기)
+    why = win ? (g.need > 0 && g.us < g.need && (g.kind === 'hunt' || g.kind === 'zone') ? `시간이 다 되었습니다. 우리 편 ${us}${g.kind === 'zone' ? '초' : '번'}, 적 ${them}${g.kind === 'zone' ? '초' : '번'}으로 앞서 이겼습니다.` : '') : whyText(g.kind, whyOf(a), us, them);
   useEffect(() => { if (late) onDone(); }, [late, onDone]);
   return <div className={`gt-end ${win ? 'win' : 'lose'}`} role="status"><div><b>{g.n}관문 {win ? '돌파' : '실패'}</b>{why && <p>{why}</p>}</div></div>;
 }

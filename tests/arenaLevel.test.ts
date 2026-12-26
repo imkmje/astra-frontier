@@ -38,3 +38,12 @@ describe('같은 얼굴이 양쪽에 서지 않는다', () => {
     const j = h.def.skills.findIndex((s) => s.id !== 'layer' && s.dmg > 0 && s.use !== 'dash'); if (j >= 0) expect(typeof castVoid(a, h, j)).toBe('boolean');
   });
 });
+
+describe('우리 편과 적이 같은 영웅을 뽑지 않는다', () => {
+  it('씨앗을 바꿔 가며 만든 판에서 적 셋은 우리 편 셋과 겹치지 않는다', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const a = createArena({ hero: 'velo', seed }), ours = a.heroes.filter((h) => h.side === 'player').map((h) => h.def.key);
+      for (const h of a.heroes.filter((x) => x.side === 'enemy')) expect(ours).not.toContain(h.def.key);
+    }
+  });
+});

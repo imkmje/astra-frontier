@@ -46,7 +46,7 @@ export const BOONS: Record<BoonId, Boon> = {
   hunter: { name: '사냥의 기억', icon: 'ksh_bloodScent', desc: `적 영웅을 쓰러뜨리거나 도우면 궁극기의 남은 대기 시간이 ${pc(B.hunter.cut)} 줄어듭니다.`, fit: () => true },
   feast: { name: '승리의 잔', icon: 'ves_feast', desc: `적 영웅을 쓰러뜨리거나 도우면 최대 체력의 ${pc(B.feast.heal)}를 되찾습니다.`, fit: () => true },
   vault: { name: '바람을 탄 몸', icon: 'vlo_leap', desc: `뛰거나 옮겨 가는 스킬을 쓰면 ${B.vault.sec}초 동안 받는 피해가 ${pc(B.vault.taken)} 줄어듭니다.`, fit: leaps },
-  revive: { name: '한 번 더 일어서기', icon: 'bu_exmHalo', desc: `관문마다 한 번, 쓰러질 때 그 자리에서 체력의 ${pc(B.revive.hp)}로 되살아납니다.`, fit: () => true },
+  revive: { name: '한 번 더 일어서기', icon: 'bu_exmHalo', desc: `관문마다 한 번, 쓰러질 때 그 자리에서 체력의 ${pc(B.revive.hp)}로 되살아나고, 그 뒤 2초 동안 받는 피해가 40% 줄어듭니다.`, fit: () => true },
   shell: { name: '고요한 껍질', icon: 'sl_cocoonWrap', desc: `${B.shell.calm}초 동안 맞지 않으면 최대 체력의 ${pc(B.shell.k)}만큼 피해를 막는 껍질을 두릅니다.`, fit: (k) => k !== 'silla' && k !== 'grit' },
   thorns: { name: '되받아치기', icon: 'bu_mirrorArray', desc: `적 영웅에게 받은 피해의 ${pc(B.thorns.k)}를 그대로 돌려줍니다.`, fit: front },
   edge: { name: '양날의 칼', icon: 'boon_edge', desc: `주는 피해가 ${pc(B.edge.dealt)} 늘지만, 받는 피해도 ${pc(B.edge.taken)} 늘어납니다.`, fit: () => true },
