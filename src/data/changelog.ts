@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.123.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '스스로 지키는 기지',
+    changes: [
+      { category: '밸런스', text: '아스테르의 본기지 주변에 적이 들어오면 트와일라잇이 2.5초마다 포탄 한 발을 자동으로 떨어뜨립니다. 동력은 쓰지 않습니다.' },
+      { category: '밸런스', text: '아이언클레드의 본기지에 포대가 붙었습니다. 본기지 주변에 적이 들어오면 3초마다 포탄 한 발을 자동으로 쏩니다.' },
+      { category: '신규', text: '라엘의 가로 초상화를 더했습니다. 이제 모든 사령관의 불러오기 화면에 전용 가로 그림이 나옵니다.' },
+      { category: '수정', text: '받침과 맞지 않던 조사를 고쳤습니다. 「트와일라잇」 소개, 보급 투하 안내, 피해량과 자재량 뒤의 조사입니다.' },
+    ],
+  },
+  {
     version: '5.122.0',
     date: '2026-12-26',
     kind: 'minor',

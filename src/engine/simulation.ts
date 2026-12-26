@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { updateBaseGuard } from './baseGuard';
 import { castIdle } from './castReady';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
@@ -1442,6 +1443,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
+  updateBaseGuard(s, ctx);
   updateFear(s);
   updateUlt(s, ctx, dt);
   updateMerges(s, dt);

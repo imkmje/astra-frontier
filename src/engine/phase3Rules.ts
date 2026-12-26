@@ -14,6 +14,7 @@
  * 상태는 BattleState.p3 하나에 모은다. 화면(renderer.drawPhase3)도 이것과 mission.tunnels 만 읽는다.
  * 위의 필드가 하나도 없는 작전은 p3 를 만들지 않는다 (예전 작전은 그대로).
  */
+import { josa } from './josa';
 import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2, killUnit } from './combat';
 import { sendUnderground } from './deep';
@@ -137,7 +138,7 @@ function updateTunnels(s: BattleState, ctx: BattleCtx): void {
       if (!intoMouth && !shortcut) continue;
       if (intoMouth) { u.order = { type: 'idle' }; u.post = undefined; u.targetUid = null; }
       enterTunnel(s, ctx, u, t, there);
-      if (u.side === 'player') radioOnce(s, `tunnel:${t.id}`, '관제', `${t.label ?? '땅속 길'}로 들어갑니다. ${Math.round(t.travel ?? TUNNEL_TRAVEL)}초 뒤 반대쪽 입구로 나옵니다.`, 'info');
+      if (u.side === 'player') radioOnce(s, `tunnel:${t.id}`, '관제', `${josa(t.label ?? '땅속 길', '으로/로')} 들어갑니다. ${Math.round(t.travel ?? TUNNEL_TRAVEL)}초 뒤 반대쪽 입구로 나옵니다.`, 'info');
     }
   }
 }

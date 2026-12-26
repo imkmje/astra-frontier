@@ -2903,6 +2903,8 @@ export interface BattleState {
   /** 발키리 「일제 강하」 교리: 궤도에 모인 병력과 첫 병력이 모이기 시작한 시각 */
   vkHold?: { units: Id[]; since: number };
   /** 아스테르 교리: 전면 포격 다음 포탄 시각 · 함선 증원이 내려앉을 자리 */
+  /** 5.123 기지 엄호: 다음 포탄 시각 */
+  baseGuardNext?: number;
   astDoc?: { next: number; drops?: Array<{ x: number; y: number; at: number }> };
   /** 아스테르 교리 집계 (시험·측정용) */
   astStats?: { covers?: number; shells?: number; reinf?: number };
