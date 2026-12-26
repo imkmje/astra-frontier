@@ -27,7 +27,7 @@ import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
 import { PURSE,
-  BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
+  BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, canShop, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
   heal,
   xpNeed,
@@ -357,6 +357,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
       if (!h.me || h.ai || h.auto) autoUpgrade(a, h);
       if (h.ai && !u) autoBuy(a, h);
+      if (h.me && !h.ai && h.shopAuto && !a.drill && canShop(a, h)) { const got = autoBuy(a, h); if (got.length) { cue(a, 'gold', undefined, true); say(a, `자동 구매: ${got.join(', ')}`, 'player'); } }
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;
       const rate = resting(a, h) ? REST_HOME.rate : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;

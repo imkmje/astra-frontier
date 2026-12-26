@@ -117,6 +117,8 @@ export interface HeroSt {
   gold: number;
   /** 강화한 스킬의 번호, 고른 차례대로 (grade.ts) · 강화를 알아서 고르나 (컴퓨터는 늘 그렇다) */
   picks: number[]; auto: boolean;
+  /** 쉼터에 있거나 쓰러져 있을 때 추천 아이템을 저절로 사나 (사람이 설정에서 켠다) */
+  shopAuto: boolean;
   /** 산 아이템과 그 능력 합 */
   items: string[]; gear: Gear;
   /** 괴수를 잡아 얻은 힘이 끝나는 때 */
@@ -480,9 +482,10 @@ export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
   return true;
 }
 function regear(a: ArenaState, h: HeroSt): void { if (h.me && h.items.length >= SLOTS && h.items.every((x) => itemById.get(x)?.from)) a.deeds.got.add('full'); h.gear = gearOf(h.items); refreshHero(a, h); }
-/** 컴퓨터: 돈이 닿는 만큼 추천대로 산다 */
-export function autoBuy(a: ArenaState, h: HeroSt): void {
-  for (let k = 0; k < 8; k++) { const it = buyNext(a, h); if (!it || !buy(a, h, it)) return; }
+/** 돈이 닿는 만큼 추천대로 산다. 산 것의 이름을 돌려준다 */
+export function autoBuy(a: ArenaState, h: HeroSt): string[] {
+  const got: string[] = []; for (let k = 0; k < 8; k++) { const it = buyNext(a, h); if (!it || !buy(a, h, it)) break; got.push(it.name); }
+  return got;
 }
 
 const FOE: Partial<Record<Kind, string>> = { tower: '포탑', core: '본진', beast: '괴수', wraith: '망령', larva: '유충' };
@@ -1240,7 +1243,7 @@ export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bod
 /** 남의 쉼터 안인가 */
 export const trespass = (side: Side, p: Vec2): boolean => d2(p, HAVEN_POS[other(side)]) < FOUNTAIN_R ** 2;
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
-  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
+  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
   rove: newRove(),

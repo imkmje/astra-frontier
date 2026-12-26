@@ -22,6 +22,16 @@ export function GradeSetting({ h }: { h?: HeroSt }) {
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>스킬 강화 자동</b><small>{on ? '점수가 생기면 영웅에게 맞는 차례로 저절로 강화합니다.' : '점수가 생기면 스킬 곁에 뜨는 + 단추로 고릅니다.'}</small></span><i /></button>;
 }
 
+const BUY_KEY = 'astra-frontier.arena.autoBuy';
+/** 추천 아이템을 알아서 사게 두었나 (처음에는 직접 산다) */
+export const buyAuto = (): boolean => { try { return localStorage.getItem(BUY_KEY) === '1'; } catch { return false; } };
+/** 설정 「아이템 자동 구매」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
+export function BuySetting({ h }: { h?: HeroSt }) {
+  const [on, set] = useState(buyAuto);
+  const flip = () => { sfx.ui('select'); try { localStorage.setItem(BUY_KEY, on ? '0' : '1'); } catch { /* 저장이 막힌 곳 */ } set(!on); if (h) h.shopAuto = !on; };
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>아이템 자동 구매</b><small>{on ? '쉼터에 돌아가거나 쓰러졌을 때, 골드가 닿는 만큼 추천 아이템을 저절로 삽니다.' : '상점에서 직접 삽니다.'}</small></span><i /></button>;
+}
+
 /** 스킬 단추 안쪽 아래의 단계 점 */
 export function Pips({ h, i }: { h: HeroSt; i: number }) {
   const n = rankOf(h, i); if (!n) return null;

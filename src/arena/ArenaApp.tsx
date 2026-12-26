@@ -33,7 +33,7 @@ import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted }
 import { DARK } from './ground';
 import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, kindOf, planOf, seen, sell, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
-import { GRADE_NOTE, GradeMarks, GradeSetting, GrowTable, Pips, gradeAuto } from './GradeBits';
+import { GRADE_NOTE, GradeMarks, BuySetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
 import { rankOf } from './grade';
 import { growWords } from './gradeinfo';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -278,7 +278,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
       <Show>{snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div className="ar-prefs" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><GfxSetting /><Volume />
-          <GradeSetting /><CutSwitch /><GuideSwitch played={all.n} />
+          <GradeSetting /><BuySetting /><CutSwitch /><GuideSwitch played={all.n} />
           {pc && <AimSwitch on={aim} set={setAim} />}
           <SyncRow onDone={() => setLogs(readArenaLogs())} />
           <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
@@ -324,7 +324,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
     let live = true;
     const q = new URLSearchParams(location.search);
     const field = run?.a ?? createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map, rule, ...(gate ? { seed: startOf(gate).plan.seed, gate: startOf(gate), teams: { player: [gate.hero, ...gate.mates], enemy: planNow(gate).foes } } : {}) });
-    field.heroes[0].auto = gradeAuto();
+    field.heroes[0].auto = gradeAuto(); field.heroes[0].shopAuto = buyAuto();
     setTeam(field.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
     let undo = () => { /* 화면 코드를 받기 전에 나가면 치울 것이 없다 */ };
     const fail = (e: unknown) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); };
@@ -805,6 +805,7 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
             <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
             <Volume />
             <GradeSetting h={h} />
+            <BuySetting h={h} />
             <CutSwitch />
           </div>
           <div>
