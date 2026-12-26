@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.6.2', date: '2026-12-26', title: '단추에 가린 이름표',
+    changes: [
+      { category: '수정', text: '화면 아래쪽에서 싸우는 영웅의 이름표와 체력 칸이 스킬 단추와 내 정보 칸 밑에 가리던 것을 고쳤습니다. 이제 빈 곳으로 비켜 섭니다.' },
+      { category: '수정', text: '쓰러졌을 때 뜨는 창 뒤로 이름표가 들어가지 않습니다.' },
+    ],
+  },
+  {
     version: '1.6.1', date: '2026-12-26', title: '깜빡임과 겹친 글',
     changes: [
       { category: '수정', text: '느린 기기에서 선명도를 바꾸는 순간 이름표와 체력 칸이 한 장면씩 사라지던 것을 고쳤습니다.' },

@@ -617,13 +617,15 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
   return <canvas ref={ref} className="ar-mini" aria-label="전장 지도" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); look(e); }} onPointerMove={(e) => { if (view.glance) look(e); }} onPointerUp={() => { view.glance = null; }} onPointerCancel={() => { view.glance = null; }} />;
 }
 
+/** 이름표가 비켜 설 칸과 단추 */
+const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege';
 function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   const el = useRef<HTMLUListElement>(null);
-  // 작은 지도와 동료 칸이 놓인 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다
+  // 화면에 놓인 칸과 단추의 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다. 단추는 손과 설정에 따라 자리가 바뀌므로 1초마다 다시 잰다
   useEffect(() => {
-    const l = el.current!, map = l.parentElement?.querySelector('.ar-mini') ?? null, all = [map, l].filter((x): x is Element => !!x);
-    const eye = new ResizeObserver(() => { const o = l.offsetParent?.getBoundingClientRect(), ox = o?.left ?? 0, oy = o?.top ?? 0; view.corner = all.map((x) => x.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => ({ x0: r.left - ox, y0: r.top - oy, x1: r.right - ox, y1: r.bottom - oy })); });
-    for (const x of all) eye.observe(x); return () => { eye.disconnect(); view.corner = []; };
+    const l = el.current!, home = l.closest('.ar-match') ?? l.parentElement!;
+    const look = () => { const o = l.offsetParent?.getBoundingClientRect(), ox = o?.left ?? 0, oy = o?.top ?? 0; view.corner = [...home.querySelectorAll(PANES)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => ({ x0: r.left - ox, y0: r.top - oy, x1: r.right - ox, y1: r.bottom - oy })); };
+    look(); const t = setInterval(look, 1000), eye = new ResizeObserver(look); eye.observe(home); eye.observe(l); return () => { clearInterval(t); eye.disconnect(); view.corner = []; };
   }, [view]);
   return (
     <ul className="ar-allies" ref={el}>
