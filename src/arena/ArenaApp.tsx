@@ -567,13 +567,15 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
 }
 
 function TopBar({ a, onMenu, board, onBoard }: { a: ArenaState; onMenu: () => void; board: boolean; onBoard: () => void }) {
+  // 판이 끝난 뒤에도 장면은 흐르지만, 시계는 끝난 그때에 멈춘다
+  const end = useRef<number | null>(null); if (!a.winner) end.current = null; else end.current ??= a.b.time;
   const k = (s: string) => a.heroes.filter((h) => h.side === s).reduce((n, h) => n + h.kills, 0), goal = RULES[a.rule].kills ? ` / ${RULES[a.rule].kills}` : '';
   return (
     <>
       {!a.gate && <div className="ar-score">
         <BoardTap on={board} flip={onBoard} />
         <span className="us">아군 <b><Pop v={k('player')} up={0}>{k('player')}</Pop>{goal}</b><small>남은 포탑 {towersLeft(a, 'player')}</small></span>
-        <span className={board ? 'sb-mid on' : 'sb-mid'}><time>{clock(a.b.time)}</time><BoardHint /></span>
+        <span className={board ? 'sb-mid on' : 'sb-mid'}><time>{clock(end.current ?? a.b.time)}</time><BoardHint /></span>
         <span className="them"><small>남은 포탑 {towersLeft(a, 'enemy')}</small><b><Pop v={k('enemy')} up={0}>{k('enemy')}</Pop>{goal}</b> 적군</span>
       </div>}
       <button className="ar-menu" onClick={onMenu} aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg><kbd>Esc</kbd></button>
