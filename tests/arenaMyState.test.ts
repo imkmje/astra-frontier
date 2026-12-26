@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LOW, PURSE, PlightWatch, PurseWatch, crowded, lastBlow, lowGlow, plightOf } from '../src/arena/mystate';
+import { LOW, MUTE, PURSE, PlightWatch, PurseWatch, clearOfThumb, crowded, lastBlow, lowGlow, plightOf } from '../src/arena/mystate';
+import { castBlock } from '../src/arena/castwhy';
+import { fear } from '../src/arena/dread';
+import { freeze } from '../src/arena/elements';
+import { BLINK, Blink } from '../src/arena/hero/blink';
 import { bodyOf, cast, hurt, slow, stun, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -12,6 +16,19 @@ describe('아레나: 내 영웅에게 생긴 일', () => {
     slow(a, u, 0.5, 2); expect(plightOf(a, u)).toMatchObject({ word: '느려짐', hard: false });
     i.rootUntil = a.b.time + 1; expect(plightOf(a, u)!.word).toBe('발 묶임');
     stun(a, u, 1.5); const p = plightOf(a, u)!; expect(p.word).toBe('묶임'); expect(p.until - a.b.time).toBeGreaterThan(0.5);
+  });
+  it('스킬을 하나도 못 쓰는 상태는 상태 칸 안에 까닭을 함께 적는다', () => {
+    for (const put of [(a: ArenaState, u: Parameters<typeof stun>[1]) => { stun(a, u, 1.5); }, (a: ArenaState, u: Parameters<typeof stun>[1]) => { freeze(a, u, 1.5); }, (a: ArenaState, u: Parameters<typeof stun>[1]) => { fear(a, u, 1.5, { x: u.pos.x + 50, y: u.pos.y }); }, (a: ArenaState, u: Parameters<typeof stun>[1]) => { a.info.get(u.uid)!.taunt = { by: a.heroes[3].uid!, until: a.b.time + 1 }; }]) {
+      const { a, h, u } = make(); put(a, u); const w = plightOf(a, u)!.word; expect(MUTE.has(w)).toBe(true); for (let i = 0; i < 4; i++) expect(castBlock(a, h, i)).not.toBe('');
+    }
+    const { a, u } = make(); a.info.get(u.uid)!.rootUntil = a.b.time + 1; expect(MUTE.has(plightOf(a, u)!.word)).toBe(false); // 발만 묶였으면 다른 스킬은 된다
+  });
+  it('상태 칸은 오른쪽 아래 단추 밑에 들어가지 않고 왼쪽으로 비켜 선다', () => {
+    for (const [W, H] of [[1024, 768], [1180, 820], [1376, 1032]]) { expect(clearOfThumb(W - 300, 148, H - 220, W, H) + 74).toBeLessThanOrEqual(W - 322); expect(clearOfThumb(W - 300, 148, H - 400, W, H)).toBe(W - 300); expect(clearOfThumb(300, 148, H - 220, W, H)).toBe(300); }
+  });
+  it('쉬지 않고 맞으면 흰 번쩍임이 옅어지고, 잠깐 쉬면 되돌아온다', () => {
+    const b = new Blink(); expect(b.step(1, 0)).toBe(1); let t = 0, v = 1; for (let i = 0; i < 60; i++) v = b.step(1, t += 1 / 60); expect(v).toBeCloseTo(BLINK.least);
+    for (let i = 0; i < 60; i++) b.step(0, t += 1 / 60); expect(b.step(1, t += 1 / 60)).toBeCloseTo(1);
   });
   it('남은 몫은 줄어들고, 이어서 걸리면 다시 찬다. 짧게 되풀이되는 느려짐은 띄우지 않는다', () => {
     const w = new PlightWatch(), p = (until: number, hard = true) => ({ word: hard ? '묶임' : '느려짐', until, hard });

@@ -1,4 +1,5 @@
 /** 한 판에 나오는 영웅 배우들을 맡는다. 그림 층(units3d)이 자리를 알려 주면 그 자리에 세우고 움직인다 */
+import { Blink } from './blink';
 import * as THREE from 'three';
 import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
@@ -42,7 +43,7 @@ export async function ahead(id: string, fine: number, error: number): Promise<vo
 export async function bespeak(ids: string[], fine: number, error: number): Promise<void> { const R = await loadRig(); await Promise.all(ids.map((id) => DESIGNS[id] && forge(R, id, fine, error))); }
 
 export class Troupe {
-  private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number }>(); private scene: THREE.Scene | null = null;
+  private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink }>(); private scene: THREE.Scene | null = null;
   /** 이 유닛이 묶여 있나 */
   stunned: (u: UnitState) => boolean = () => false;
   /** 스킬에 맞은 티: 번쩍임과 움찔함 0~1 · 느려진 몸의 서리 0~1 */
@@ -66,10 +67,10 @@ export class Troupe {
     this.Z = await loadSimplifier(); for (const [i, id] of all.entries()) if (!done[i]) { if (!alive()) return; this.suit(id); await new Promise((r) => setTimeout(r)); }
   }
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
-  private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number } | null {
+  private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
     const actor = new Actor(this.R, this.suit(id), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
-    this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1 }); return c;
+    this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1, blink: new Blink() }); return c;
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }
   readonly hooks: Partial<MotionSet> = {
@@ -82,7 +83,7 @@ export class Troupe {
         const o = this.home.get(u.uid); if (o) { o.cut ??= t; const left = 1 - (t - o.cut) / 0.2; if (left <= 0 || Math.hypot(at.x - o.x, at.z - o.z) > 3) this.home.delete(u.uid); else if (o.off) { c.at.x += o.off[0] * left; c.at.y += o.off[1] * left; c.at.z += o.off[2] * left; c.at.yaw += (o.spin ?? 0) * left; } } }
       c.gone = (c.gone ?? 0) + ((m.gone ?? 0) - (c.gone ?? 0)) * e; if (c.gone < 0.01) c.gone = 0;
       c.actor.want = { hit: m.hit, post: m.post ?? 0, shade: m.shade ?? 0, both: m.both ?? 0, mutate: m.mutate ?? 0, panL: m.panL, panR: m.panR }; c.actor.doll.live.uMelt.value = Math.max(hb.melt ?? 0, c.gone);
-      const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (Math.max(hb.frost ?? 0, this.frostOf(u)) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(Math.min(1, u.hitFlash / 0.12), hit * 1.9, hb.flash ?? 0), home: H ? { act: H.act, at: back } : undefined, jolt: hit, stun: this.stunned(u) }); },
+      const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (Math.max(hb.frost ?? 0, this.frostOf(u)) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(c.blink.step(Math.max(u.hitFlash / 0.12, hit * 1.9), t), hb.flash ?? 0), home: H ? { act: H.act, at: back } : undefined, jolt: hit, stun: this.stunned(u) }); },
     fallen: (uid, sec, floor, now, t) => { const c = this.cast.get(uid); if (!c) { for (const h of this.herds) h.hooks.fallen!(uid, sec, floor, now, t); return; } c.seen = t; const sink = Math.max(0, sec - 1.6) / 0.5; c.actor.doll.live.uMelt.value = Math.min(1.1, sink * 1.1); c.actor.update(null, { ...c.at, y: c.at.y + (floor - c.at.y) * Math.min(1, sec / 0.3) }, now, t, { dead: sec }); },
   };
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */

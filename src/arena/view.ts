@@ -53,7 +53,7 @@ import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
 import { SkywayFx } from './skywayfx';
-import { LOW, PlightWatch, PurseWatch, crowded, plightOf, type PlightNow } from './mystate';
+import { BRIEF, LOW, MUTE, PlightWatch, PurseWatch, clearOfThumb, crowded, plightOf, type PlightNow } from './mystate';
 import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { OrbitFx, orbitWord } from './orbitfx';
@@ -289,7 +289,8 @@ export class ArenaView {
   private twice: { i: number; at: number } | null = null;
   private sure(i: number): boolean { const t = this.a.b.time, w = this.twice, ok = sureCast(w, i, t); this.twice = ok ? null : { i, at: t }; return ok; }
   /** 몸이 묶여 있어 못 쓰면 까닭을 띄우고 true */
-  tell(i: number): boolean { const no = castBlock(this.a, this.a.heroes[0], i); tellMe(this.a, no); return !!no; }
+  tell(i: number): boolean { const no = castBlock(this.a, this.a.heroes[0], i); const now = this.a.b.time, u = bodyOf(this.a, this.a.heroes[0]), p = u && plightOf(this.a, u); if (no && p && MUTE.has(p.word) && p.until - now > BRIEF.hard) this.asked = now; else tellMe(this.a, no); return !!no; }
+  /** 묶여 있는 동안 스킬을 누른 때. 상태 칸에 까닭을 한 줄 더 적는다 */ private asked = -9;
   private catchUp(): void { const l = this.later; if (!l) return; if (this.a.b.time > l.until) this.later = null; else if (this.a.heroes[0].cds[l.m.slot] <= 0) this.fire(l.m); }
   /** 이만큼(약 24px)보다 덜 끌었으면 손이 살짝 밀린 것으로 보고 자동 조준한다 */
   private loose(m: AimInput): boolean { return !m.exact && Math.hypot(m.x, m.y) < 0.28; }
@@ -433,6 +434,7 @@ export class ArenaView {
     if (!this.paused) this.moveWorks(dt);
     if (this.b3d) { const { width: W, height: H } = this.vp, z = this.cam.zoom * this.mag / this.b3d.unit; this.b3d.puffShare = crushStep(W * H / (z * z), dt, this.b3d.puffArea); this.keeper.step(this.b3d.programs as unknown as Parameters<Keeper['step']>[0]); }
     this.fog.update(a, dt);
+    if (this.endAt >= 0) this.canvas.style.opacity = String(Math.max(0, 1 - this.endedFor / 0.5)); // 판이 끝나면 이름표와 숫자를 걷어, 무너지는 본진과 승패 글자만 남긴다
     const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
@@ -537,7 +539,7 @@ export class ArenaView {
     const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && kindOf(a, u) !== 'decor' && !(a.info.get(u.uid)?.sent && !heroOf(a, u)) && seen(a, 'player', u));
     const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? (heroOf(a, u)?.me ? 4 : u === mark ? 3 : 2) : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
-    this.pillars(); this.binds(); this.bursts(); this.plight(mine, H); this.spread(list, W, H, this.held(mark?.uid ?? -1));
+    this.pillars(); this.binds(); this.bursts(); this.plight(mine, W, H); this.spread(list, W, H, this.held(mark?.uid ?? -1));
     this.notes.length = 0; for (const u of list) this.bar(u, W, H, u === mark && mark.side !== mine?.side); this.drawPlight();
     this.captions(W, H);
     this.digits.take(a.popups, a.b.time, (id) => unitOf(a, id)?.stats.maxHp ?? 0);
@@ -737,6 +739,7 @@ export class ArenaView {
       const p = this.headY(u), h = heroOf(a, u); if (!p || !h || p.x < -90 || p.x > W + 90 || p.y > H + 60) continue;
       const t = this.titleOf(u, h, dt), r: Box = { x0: p.x - Math.max(69, t.half + 9), x1: p.x + Math.max(50, t.half - 9), y0: p.y - 21, y1: p.y + 16 }, s = this.tags.put(u.uid, r, put, room);
       put.push({ x0: r.x0 + s.tx, x1: r.x1 + s.tx, y0: r.y0 + s.ty, y1: r.y1 + s.ty }); shown.push({ x0: r.x0 + s.dx, x1: r.x1 + s.dx, y0: r.y0 + s.dy, y1: r.y1 + s.dy });
+      if (h.me && !inSky(a, u)) { const b = this.bodyBox(u); put.push(b); shown.push(b); }
       // 밀려났으면 주인 머리 위와 잇는다 (이름표들보다 먼저 그려 밑에 깔린다)
       if (Math.hypot(s.dx, s.dy) > 12) {
         const hx = p.x, hy = p.y + 22, lx = Math.max(p.x + s.dx - 56, Math.min(p.x + s.dx + 38, hx)), ly = p.y + s.dy + 15, color = u.side === 'player' ? BLUE : RED;
@@ -747,22 +750,25 @@ export class ArenaView {
     }
     this.tags.end(); this.boxes = shown;
   }
+  /** 내 몸이 선 네모. 남의 이름표와 뜨는 숫자가 몸을 덮지 않고 둘레로 비켜 서게 한다 */
+  private bodyBox(u: UnitState): Box { const f = this.at(u.pos)!, m = this.b3d!.anchorOf(u); return { x0: f.x - 18, x1: f.x + 18, y0: f.y - (f.y - m.y) * 1.8, y1: f.y + 4 }; }
   /** 내 자리: 영웅들이 엉키면 내 발밑에 연두 고리를 두른다. 둘레가 비면 스러진다 */ private crowd = 0;
   private myPlace(u: UnitState | null): void {
     const on = !!u && !inSky(this.a, u) && crowded(this.a, u); this.crowd = Math.max(0, Math.min(1, this.crowd + (on ? 0.12 : -0.05))); if (!u || this.crowd <= 0) return;
     this.top.globalAlpha = this.crowd; if (this.circle(u.pos, u.radius + 14)) this.ink(MINE, 4); this.top.globalAlpha = 1;
   }
   /** 내가 묶이거나 느려졌을 때 발밑에 까닭과 남은 시간을 적는다 (mystate.ts). 놓을 자리를 먼저 잡아 이름표와 숫자가 비켜 서게 한다 */
-  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; x: number; box: Box } | null = null; private readonly purse = new PurseWatch();
-  private plight(u: UnitState | null, H: number): void {
+  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch();
+  private plight(u: UnitState | null, W: number, H: number): void {
     const p = this.woes.step(u && plightOf(this.a, u), this.a.b.time), s = p && u && this.at(u.pos); this.woe = null; if (!p || !u || !s) return;
-    const w = p.hard ? 132 : 112, h = p.hard ? 34 : 28, low = s.y + 34 + h > H - 150, y = low ? Math.max(8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34; // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다
-    this.woe = { p, x: s.x, box: { x0: s.x - w / 2, x1: s.x + w / 2, y0: y, y1: y + h } };
+    const now = this.a.b.time, more = MUTE.has(p.word) && this.asked <= now && now - this.asked < 1.2, w = more ? 148 : p.hard ? 132 : 112, h = more ? 54 : p.hard ? 34 : 28, low = s.y + 34 + (MUTE.has(p.word) ? 54 : h) > H - 172, y = low ? Math.max(8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34, x = clearOfThumb(s.x, w, y + h, W, H); // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다. 까닭 줄이 더해져 칸이 커질 때 자리가 튀지 않게 큰 쪽으로 셈한다
+    this.woe = { p, more, x, box: { x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h } };
   }
   private drawPlight(): void {
-    const g = this.top, W = this.woe; if (!W) return; const { p, x, box: b } = W, w = b.x1 - b.x0, color = p.hard ? '#ffd15c' : '#a9dcff';
+    const g = this.top, W = this.woe; if (!W) return; const { p, more, x, box: b } = W, w = b.x1 - b.x0, color = p.hard ? '#ffd15c' : '#a9dcff';
     g.fillStyle = 'rgba(10,12,14,0.92)'; g.beginPath(); g.roundRect(b.x0, b.y0, w, b.y1 - b.y0, 6); g.fill(); if (p.hard) { g.strokeStyle = color; g.lineWidth = 2; g.stroke(); }
-    g.font = `700 ${p.hard ? 18 : 14}px 'Pretendard Variable', Pretendard, sans-serif`; g.textAlign = 'center'; g.fillStyle = color; g.fillText(`${p.word} ${Math.max(0.1, p.left).toFixed(1)}초`, x, b.y0 + (b.y1 - b.y0 - 6) / 2 + 1);
+    g.font = `700 ${p.hard ? 18 : 14}px 'Pretendard Variable', Pretendard, sans-serif`; g.textAlign = 'center'; g.fillStyle = color; g.fillText(`${p.word} ${Math.max(0.1, p.left).toFixed(1)}초`, x, b.y0 + (b.y1 - b.y0 - (more ? 26 : 6)) / 2 + 1);
+    if (more) { g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.fillStyle = '#f3eee0'; g.fillText('스킬을 쓸 수 없습니다', x, b.y0 + 35); }
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(b.x0 + 8, b.y1 - 8, w - 16, 4); g.fillStyle = color; g.fillRect(b.x0 + 8, b.y1 - 8, (w - 16) * p.k, 4);
   }
   /** 노리는 적이 잠깐씩 바뀔 때마다 이름표가 자리를 맞바꾸지 않게, 0.5초 넘게 노린 적만 앞세운다 */

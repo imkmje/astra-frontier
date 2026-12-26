@@ -28,6 +28,14 @@ export function plightOf(a: ArenaState, u: UnitState): Plight | null {
   return now < u.slowUntil && u.slowFactor < 1 ? { word: '느려짐', until: u.slowUntil, hard: false } : null;
 }
 
+/** 이것에 걸린 동안에는 스킬을 하나도 못 쓴다. 까닭을 따로 띄우지 않고 상태 칸 안에 함께 적는다 */
+export const MUTE: ReadonlySet<string> = new Set(['얼어붙음', '묶임', '공포', '도발']);
+
+/** 손으로 할 때 엄지 곁 단추들(귀환·포탑부터 치기·스킬)이 차지하는 오른쪽 아래 자리 (화면 점) */
+const THUMB = { w: 332, h: 340 };
+/** 상태 칸이 단추 밑에 들어가면 글이 가리므로 왼쪽으로 비켜 세운다. 적 본진 앞에서는 화면이 끝에 걸려 내 영웅이 단추 쪽에 서기 때문이다. 칸의 가운데 자리를 돌려준다 */
+export function clearOfThumb(x: number, w: number, bottom: number, W: number, H: number): number { return bottom < H - THUMB.h || x + w / 2 <= W - THUMB.w ? x : W - THUMB.w - w / 2; }
+
 /** 이보다 짧은 것은 읽을 틈이 없어 띄우지 않는다. 느려짐은 자리에 서 있는 동안 짧게 되풀이되기도 하므로 더 길어야 띄운다 (초) */
 export const BRIEF = { hard: 0.3, slow: 0.8 };
 export interface PlightNow extends Plight { left: number; /** 남은 몫 0~1 */ k: number }

@@ -11,8 +11,8 @@ import { Nudge, type Room } from './nudge';
 import type { Popup } from './rules';
 import type { Rect } from './shy';
 
-/** join 이 안에 또 맞으면 모은다 · most 한 숫자가 모으는 가장 긴 시간 · live 마지막으로 맞은 뒤 떠 있는 시간 (초) · heavy 상대 최대 체력의 이만큼이면 큰 한 방 · cap 한꺼번에 띄우는 수 · rise 오르는 높이 (화면 점) */
-export const DIGITS = { join: 0.45, most: 1.1, live: 0.95, heavy: 0.07, cap: 12, rise: 34 };
+/** join 이 안에 또 맞으면 모은다 · most 한 숫자가 모으는 가장 긴 시간 · live 마지막으로 맞은 뒤 떠 있는 시간 (초) · heavy 상대 최대 체력의 이만큼이면 큰 한 방 · cap 한꺼번에 띄우는 수 · takes 내가 받은 피해는 한꺼번에 이만큼만 (넘치면 큰 것과 새것을 남긴다. 얼마나 닳았는지는 체력 칸이 보여 준다) · rise 오르는 높이 (화면 점) */
+export const DIGITS = { join: 0.45, most: 1.1, live: 0.95, heavy: 0.07, cap: 12, takes: 4, rise: 34 };
 const INK = 'rgba(10,12,14,0.88)', TONES: Record<Popup['tone'], string> = { deal: '#fff3d0', take: '#ff8a70', gold: '#ffd15c', heal: '#9df0a4', note: '#ffffff' };
 
 export interface Digit { tone: Popup['tone']; to: number | undefined; pos: Vec2; text: string; /** 모은 피해. 글이면 0 */ sum: number; skill?: string; heavy: boolean; /** 이만큼부터 큰 한 방 */ bar: number; big: boolean; at: number; last: number; gone?: boolean }
@@ -34,9 +34,11 @@ export class Numbers {
       const n = p.tone === 'deal' || p.tone === 'take' ? Number(p.text) || 0 : 0, max = n && p.to !== undefined ? maxOf(p.to) : 0, heavy = n > 0 && !!p.skill && max > 0 && n >= max * DIGITS.heavy;
       const old = heavy ? undefined : this.list.find((d) => !d.gone && !d.heavy && d.tone === p.tone && d.to === p.to && d.skill === p.skill && (n ? d.sum > 0 && p.to !== undefined && now - d.last < DIGITS.join && now - d.at < DIGITS.most : d.text === p.text && p.tone !== 'gold' && Math.hypot(d.pos.x - p.pos.x, d.pos.y - p.pos.y) < 60));
       if (old) { old.sum += n; old.last = now; old.big ||= p.big; continue; }
+      if (p.tone === 'note') for (const d of this.list) if (d.tone === 'note') d.gone = true; // 까닭은 새것 하나만 (둘이 겹치면 둘 다 읽을 수 없다)
       this.list.push({ tone: p.tone, to: p.to, pos: { ...p.pos }, text: p.text, sum: n, skill: p.skill, heavy, bar: max * DIGITS.heavy, big: p.big, at: now, last: now });
     }
     let n = 0; for (const d of this.list) if (!d.gone && now - d.last < DIGITS.live) this.list[n++] = d; this.list.length = n;
+    const hurt = this.list.filter((d) => d.tone === 'take' && d.sum); if (hurt.length > DIGITS.takes) { hurt.sort((p, q) => rankOf(p) - rankOf(q) || q.at - p.at); for (const d of hurt.slice(DIGITS.takes)) d.gone = true; this.list = this.list.filter((d) => !d.gone); n = this.list.length; }
     if (n > DIGITS.cap) { this.list.sort((p, q) => rankOf(p) - rankOf(q) || q.at - p.at); this.list.length = DIGITS.cap; this.list.sort((p, q) => p.at - q.at); } // 넘치면 덜 중요한 것, 그중 오래된 것부터 버린다
   }
 

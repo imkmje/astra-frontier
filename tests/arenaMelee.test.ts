@@ -60,6 +60,11 @@ describe('피해 숫자', () => {
     const n = new Numbers(), l = [p('20', 'deal')]; n.take(l, 1, maxOf); l.push(p('21', 'deal')); n.take(l, 1.2, maxOf); expect(n.list.map(wordOf)).toEqual(['41']);
     n.take([p('9', 'deal', 2)], 1.3, maxOf); expect(n.list).toHaveLength(2); n.take([p('5', 'deal')], 1.3 + DIGITS.join, maxOf); expect(n.list).toHaveLength(3);
   });
+  it('내가 받은 피해는 몇 개만 남기고, 큰 것을 먼저 남긴다. 스킬이 안 나간 까닭은 새것 하나만 띄운다', () => {
+    const n = new Numbers(), l = Array.from({ length: 9 }, (_, i) => p('5', 'take', 1, `#00000${i}`)); l.unshift(p('300', 'take', 1, '#f00')); n.take(l, 1, maxOf);
+    expect(n.list).toHaveLength(DIGITS.takes); expect(n.list.map(wordOf)).toContain('−300');
+    n.take([p('겁에 질려 쓸 수 없습니다', 'note', 0)], 1.1, maxOf); n.take([p('얼어붙어 쓸 수 없습니다', 'note', 0)], 1.2, maxOf); expect(n.list.filter((d) => d.tone === 'note').map(wordOf)).toEqual(['얼어붙어 쓸 수 없습니다']);
+  });
   it('같은 것을 여러 장면 거듭 건네도 한 번만 센다', () => { const n = new Numbers(), l = [p('20', 'deal')]; for (let i = 0; i < 5; i++) n.take(l, 1 + i / 60, maxOf); expect(n.list.map(wordOf)).toEqual(['20']); });
   it('큰 한 방은 모으지 않고 가장 크게, 받은 피해는 빼기를 붙여 따로 띄운다', () => {
     const n = new Numbers(); n.take([p('30', 'deal', 1, '#f00'), p('200', 'deal', 1, '#f00'), p('30', 'deal', 1, '#f00'), p('30', 'take', 1)], 1, maxOf);
@@ -69,7 +74,7 @@ describe('피해 숫자', () => {
     const n = new Numbers(); n.take([p('40', 'deal', 1, '#f00')], 1, maxOf); const small = pxOf(n.list[0]); n.take([p('40', 'deal', 1, '#f00')], 1.1, maxOf); expect(pxOf(n.list[0])).toBeGreaterThan(small); n.take([p('40', 'deal', 1, '#f00')], 1.2, maxOf); expect(n.list.map(wordOf)).toEqual(['120']);
   });
   it('너무 많으면 덜 중요한 것부터 버리고, 때가 지나면 모두 사라진다', () => {
-    const n = new Numbers(), l = Array.from({ length: 30 }, (_, i) => p('5', 'take', i)); l.push(p('300', 'deal', 40, '#f00'), p('마나가 모자랍니다', 'note', 41)); n.take(l, 1, maxOf);
+    const n = new Numbers(), l = Array.from({ length: 30 }, (_, i) => p('5', 'deal', i)); l.push(p('300', 'deal', 40, '#f00'), p('마나가 모자랍니다', 'note', 41)); n.take(l, 1, maxOf);
     expect(n.list).toHaveLength(DIGITS.cap); expect(n.list.map(wordOf)).toContain('300'); expect(n.list.map(wordOf)).toContain('마나가 모자랍니다'); n.take([], 1 + DIGITS.live, maxOf); expect(n.list).toHaveLength(0);
   });
   it('실제 피해에 맞은 병력의 번호가 붙는다', () => {
