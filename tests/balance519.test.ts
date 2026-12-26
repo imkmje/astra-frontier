@@ -14,9 +14,9 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1470, attackDamage: 40 });
   });
   it('마렌(57%): 병력 강화 + 물보라 샘 충전 20초·피해 55 + 수룡 기갑 값 270/50', () => {
-    expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 635, attackDamage: 24 });
-    expect(unit('maren', 'mar_spout')).toMatchObject({ maxHp: 850, attackDamage: 49 });
-    expect(unit('maren', 'mar_serpent')).toMatchObject({ maxHp: 2650, attackDamage: 66 });
+    expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 675, attackDamage: 25 });
+    expect(unit('maren', 'mar_spout')).toMatchObject({ maxHp: 900, attackDamage: 52 });
+    expect(unit('maren', 'mar_serpent')).toMatchObject({ maxHp: 2810, attackDamage: 70 });
     expect(cmd('maren').units.find((u) => u.id === 'mar_serpent')!.cost).toEqual({ alloy: 270, ether: 50 });
     const m = cmd('maren').mechanic!;
     if (m.type !== 'tideSpring') throw new Error('mech');
@@ -28,9 +28,9 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('arche', 'arc_mother')).toMatchObject({ maxHp: 2800, attackDamage: 44 });
     expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 280, attackDamage: 15 });
     expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1770, attackDamage: 36 });
-    expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 320, attackDamage: 20 });
-    expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2060, attackDamage: 75 });
-    expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });
+    expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 360, attackDamage: 22 });
+    expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2310, attackDamage: 85 });
+    expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 450, attackDamage: 43 });
     expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 18 });
     // 5.120: 화력이 모자라 지던 것을 고침
     expect(unit('logan', 'lgn_ironHowitzer')).toMatchObject({ attackDamage: 44, attackCooldown: 2.1 });

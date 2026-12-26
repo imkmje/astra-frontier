@@ -1221,7 +1221,10 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       const baseSpeed = unitById.get(u.defId)?.stats.moveSpeed || speed;
       const v = o.speed !== undefined ? o.speed * (speed / baseSpeed)
         : wave?.pathSpeed !== undefined ? wave.pathSpeed * (speed / baseSpeed) : speed * (wave?.pathSpeedMul ?? 1);
-      if (moveToward(u, next.pos, v, dt)) {
+      // (5.126) 여럿이 서로 밀쳐 꺾이는 점을 밟지 못하고 맴돌던 것: 걷는 무리는 둘레에 들어서면, 선로를 달리는 것은 점을 넘어섰으면 지난 것으로 친다
+      const turned = o.index + 1 < path.points.length && turnedCorner(u.pos, next.pos, ctx.pointDefs.get(path.points[o.index - 1])?.pos,
+        o.speed !== undefined || wave?.pathSpeed !== undefined || !!unitById.get(u.defId)?.tags.includes('train'));
+      if (moveToward(u, next.pos, v, dt) || turned) {
         if (o.index + 1 < path.points.length) u.order = { ...o, index: o.index + 1 };
         else onPathEnd(s, ctx, u, path.points[0]);
       }
@@ -1232,6 +1235,14 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   if (u.vel.x !== 0 || u.vel.y !== 0) {
     u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
   }
+}
+
+/** 길의 꺾이는 점을 지난 것으로 치는 거리 */
+const PATH_TURN = 70;
+function turnedCorner(at: Vec2, corner: Vec2, from: Vec2 | undefined, onRail: boolean): boolean {
+  const dx = at.x - corner.x, dy = at.y - corner.y;
+  if (dx * dx + dy * dy > PATH_TURN ** 2) return false;
+  return !onRail || (!!from && dx * (corner.x - from.x) + dy * (corner.y - from.y) > 0);
 }
 
 /** 경로 끝 도달: 해당 웨이브를 감시하는 요격 목표의 통과 횟수 +1, 재진입 또는 소멸 */
