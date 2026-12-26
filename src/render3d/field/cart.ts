@@ -106,27 +106,68 @@ export function buildCart(): CartKit {
   };
 }
 
-/** 식당 문: 두 기둥에 차양을 얹고 천을 드리웠다. 폭 2 를 기준으로 만든다. 천 재질을 돌려준다 */
+/**
+ * 식당 문 (5.148.1 다시 만듦): 차양을 친 야전 식당 천막.
+ * 뒤는 땅까지 내려온 천막 지붕, 앞(+X, 수레가 오는 쪽)은 기둥 둘로 받친 차양. 차양 밑에 긴 상과 그릇, 옆에 돌을 괸 화덕과 솥,
+ * 상자와 물통, 그리고 편 색 깃발과 차양 끝의 작은 깃발 줄. 높이는 병력 서넛 키쯤.
+ */
 export function buildMessGate(): { root: THREE.Group; cloth: THREE.MeshStandardMaterial } {
   const K = new Kit().tint(0x6d7279, WOOD_DARK, WOOD, 0.08, 0.82), root = new THREE.Group();
   const s: THREE.BufferGeometry[] = [], d: THREE.BufferGeometry[] = [], y: THREE.BufferGeometry[] = [], l: THREE.BufferGeometry[] = [];
-  for (const z of [-1, 1]) {
-    y.push(new THREE.BoxGeometry(0.16, 2.2, 0.16).translate(0, 1.1, z));
-    d.push(new THREE.BoxGeometry(0.3, 0.14, 0.3).translate(0, 0.07, z), new THREE.BoxGeometry(0.24, 0.1, 0.24).translate(0, 2.2, z));
-    y.push(beam(V(0, 1.55, z), V(0.55, 2.2, z), 0.07, 0.07));
-    l.push(new THREE.SphereGeometry(0.09, 8, 6).translate(0.2, 1.75, z * 0.86));
-    s.push(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4).translate(0.2, 1.93, z * 0.86));
+  const RIDGE = 1.2, EAVE = 0.86, HALF = 1.35;
+  // 뼈대: 용마루 기둥 셋과 용마루, 차양 기둥 둘과 도리
+  for (const z of [-HALF, 0, HALF]) { y.push(new THREE.BoxGeometry(0.07, RIDGE, 0.07).translate(0, RIDGE / 2, z)); d.push(new THREE.BoxGeometry(0.14, 0.05, 0.14).translate(0, 0.025, z)); }
+  d.push(new THREE.BoxGeometry(0.07, 0.07, HALF * 2 + 0.3).translate(0, RIDGE, 0));
+  for (const z of [-HALF + 0.1, HALF - 0.1]) {
+    y.push(new THREE.BoxGeometry(0.06, EAVE, 0.06).translate(1.05, EAVE / 2, z));
+    d.push(new THREE.BoxGeometry(0.12, 0.05, 0.12).translate(1.05, 0.025, z));
+    // 버팀줄과 말뚝
+    s.push(beam(V(1.05, EAVE, z), V(1.55, 0.02, z * 1.18), 0.012, 0.012), new THREE.BoxGeometry(0.04, 0.12, 0.04).translate(1.55, 0.06, z * 1.18));
+    l.push(new THREE.SphereGeometry(0.055, 8, 6).translate(1.02, EAVE - 0.14, z * 0.94));
   }
-  d.push(new THREE.BoxGeometry(0.18, 0.16, 2.5).translate(0, 2.3, 0));
-  // 차양: 앞으로 기운 널 지붕
-  const roof = new THREE.BoxGeometry(1.1, 0.06, 2.7).rotateZ(-0.32).translate(0.3, 2.42, 0); y.push(roof);
-  for (const z of [-1.2, -0.4, 0.4, 1.2]) d.push(new THREE.BoxGeometry(1.14, 0.04, 0.06).rotateZ(-0.32).translate(0.3, 2.46, z));
-  // 문 앞에 놓인 솥 자리: 돌 셋을 괸 화덕
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.2832 + 0.5; s.push(new THREE.DodecahedronGeometry(0.2, 0).scale(1, 0.7, 1).translate(1.2 + Math.cos(a) * 0.42, 0.1, Math.sin(a) * 0.42)); }
-  d.push(new THREE.CylinderGeometry(0.3, 0.34, 0.05, 10).translate(1.2, 0.03, 0));
+  y.push(new THREE.BoxGeometry(0.05, 0.05, HALF * 2).translate(1.05, EAVE, 0));
+  // 긴 상: 다리 넷, 위에 그릇 더미와 국자 통
+  y.push(new THREE.BoxGeometry(0.46, 0.04, 1.7).translate(0.55, 0.4, 0));
+  for (const [x, z] of [[0.37, -0.78], [0.73, -0.78], [0.37, 0.78], [0.73, 0.78]] as const) d.push(new THREE.BoxGeometry(0.05, 0.4, 0.05).translate(x, 0.2, z));
+  d.push(new THREE.BoxGeometry(0.05, 0.04, 1.6).translate(0.55, 0.16, 0));
+  for (let i = 0; i < 5; i++) s.push(new THREE.CylinderGeometry(0.075, 0.05, 0.05 + (i % 3) * 0.035, 10).translate(0.5 + (i % 2) * 0.12, 0.445 + (i % 3) * 0.018, -0.6 + i * 0.26));
+  d.push(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 8).translate(0.6, 0.5, 0.68));
+  // 화덕: 돌 넷을 괴고 솥을 올렸다. 밑에서 불빛이 샌다
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.2832 + 0.4; s.push(new THREE.DodecahedronGeometry(0.13, 0).scale(1, 0.75, 1).translate(1.0 + Math.cos(a) * 0.26, 0.08, -1.95 + Math.sin(a) * 0.26)); }
+  l.push(new THREE.CylinderGeometry(0.15, 0.17, 0.05, 10).translate(1.0, 0.05, -1.95));
+  d.push(new THREE.SphereGeometry(0.24, 14, 10, 0, 6.2832, 1.2, 1.94).translate(1.0, 0.36, -1.95), new THREE.TorusGeometry(0.235, 0.02, 6, 16).rotateX(Math.PI / 2).translate(1.0, 0.45, -1.95));
+  // 짐: 상자 둘과 물통 하나
+  y.push(new THREE.BoxGeometry(0.4, 0.3, 0.4).translate(-0.1, 0.15, 1.85), new THREE.BoxGeometry(0.32, 0.26, 0.32).rotateY(0.4).translate(-0.05, 0.43, 1.83));
+  d.push(new THREE.BoxGeometry(0.42, 0.03, 0.06).translate(-0.1, 0.3, 1.85), new THREE.BoxGeometry(0.06, 0.03, 0.42).translate(-0.1, 0.3, 1.85));
+  y.push(new THREE.CylinderGeometry(0.17, 0.15, 0.42, 12).translate(0.45, 0.21, 1.9));
+  for (const h of [0.1, 0.32]) d.push(new THREE.TorusGeometry(0.168, 0.012, 5, 14).rotateX(Math.PI / 2).translate(0.45, h, 1.9));
+  // 깃대
+  y.push(new THREE.CylinderGeometry(0.022, 0.028, 1.95, 6).translate(0.2, 0.975, -HALF - 0.32));
   K.part(root, { s, d, y, l });
-  const cloth = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.9, side: THREE.DoubleSide });
-  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.75).rotateY(Math.PI / 2).translate(0.02, 1.83, (i - 1) * 0.6), cloth); c.castShadow = true; root.add(c); }
+  // 천막 천: 뒤 지붕은 땅 가까이까지, 앞 차양은 기둥까지. 옆은 세모 막
+  const canvas = new THREE.MeshStandardMaterial({ color: 0xcdbf9c, roughness: 0.95, side: THREE.DoubleSide });
+  const sheet = (ax: number, ay: number, bx: number, by: number, len: number) => {
+    const w = Math.hypot(bx - ax, by - ay), g = new THREE.PlaneGeometry(w, len, 4, 6);
+    // 살짝 처진 천: 가운데가 내려앉는다
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.sin((p.getX(i) / w + 0.5) * Math.PI) * 0.035 * (1 + Math.cos((p.getY(i) / len) * Math.PI * 4) * 0.4));
+    g.rotateX(-Math.PI / 2); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, canvas); m.rotation.z = Math.atan2(by - ay, bx - ax); m.position.set((ax + bx) / 2, (ay + by) / 2, 0); m.castShadow = true; m.receiveShadow = true; root.add(m);
+  };
+  sheet(-1.0, 0.12, 0, RIDGE + 0.02, HALF * 2 + 0.2);
+  sheet(0, RIDGE + 0.02, 1.12, EAVE + 0.02, HALF * 2 + 0.2);
+  for (const z of [-HALF - 0.02, HALF + 0.02]) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1.0, 0.12, z, 0, RIDGE, z, 0, 0.02, z], 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, canvas); m.castShadow = true; root.add(m);
+  }
+  // 편 색: 깃발 하나와 차양 끝에 늘어뜨린 작은 세모 깃발 줄
+  const cloth = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.85, side: THREE.DoubleSide });
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.36, 5, 1), cloth); { const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 0.31) * 7) * 0.035 * (p.getX(i) + 0.31)); flag.geometry.computeVertexNormals(); }
+  flag.position.set(0.2 + 0.33, 1.72, -HALF - 0.32); flag.castShadow = true; root.add(flag);
+  for (let i = 0; i < 9; i++) {
+    const g = new THREE.BufferGeometry(), z = -HALF + 0.25 + (i * (HALF * 2 - 0.5)) / 8;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([1.13, EAVE, z - 0.1, 1.13, EAVE, z + 0.1, 1.15, EAVE - 0.2, z], 3)); g.computeVertexNormals();
+    root.add(new THREE.Mesh(g, cloth));
+  }
   K.glow.color.setHex(0xffd9a0); K.glow.emissive.setHex(0xffb860); K.glow.emissiveIntensity = 1.6;
   return { root, cloth };
 }

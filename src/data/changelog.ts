@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.148.1',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '야전 식당 천막',
+    changes: [
+      { category: '변경', text: '「수레 밀기」 양쪽 끝의 식당 문을 다시 만들었습니다. 기둥에 널빤지를 얹은 모양에서, 차양을 친 야전 식당 천막으로 바뀌었습니다. 차양 밑에 긴 상과 그릇이, 옆에 화덕과 솥, 상자와 물통이 놓이고, 편 색 깃발이 걸립니다. 크기도 병력에 맞게 줄였습니다.' },
+    ],
+  },
+  {
     version: '5.148.0',
     date: '2026-12-26',
     kind: 'minor',
