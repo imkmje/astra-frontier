@@ -214,20 +214,9 @@
 /* 상점 */
 /* 위쪽에 붙여 스킬 단추와 내 정보를 덜 가린다 */
 .ar-modal.ar-shopbg { background: rgba(8, 10, 12, 0.35); align-items: start; padding-top: calc(8px + env(safe-area-inset-top)); box-sizing: border-box; }
-.ar-modal > .ar-shop { width: min(920px, calc(100vw - 40px)); max-height: calc(100vh - 16px); box-sizing: border-box; grid-template-columns: 1fr 290px; grid-template-rows: auto minmax(0, 1fr); gap: 10px 22px; padding: 12px 22px 14px; }
+.ar-modal > .ar-shop { width: min(920px, calc(100vw - 40px)); max-height: calc(100vh - 16px); box-sizing: border-box; grid-template-columns: 1fr 290px; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px 20px; padding: 12px 22px 14px; }
 .ar-shop header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; } .ar-shop header h2 { margin: 0; } .ar-shop-note.ar-shop-note { flex: 1; margin: 0; padding: 6px 12px; border-radius: 6px; background: rgba(228, 168, 60, 0.16); color: #ffd98a; font-size: 14px; line-height: 1.35; } .ar-shop header .ar-btn { margin-left: auto; } .ar-shop .gold { flex: none; color: #ffd15c; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ar-shop h3 { margin: 0; font-size: 15px; color: var(--ink-dim); font-weight: 600; }
-.ar-goods { display: grid; gap: 6px; align-content: start; min-height: 0; overflow-y: auto; touch-action: pan-y; } .ar-goods > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .ar-goods > div:first-of-type { grid-template-columns: repeat(6, 1fr); }
-.ar-match .ar-tile { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 4px; border-radius: 6px; background: rgba(235, 229, 213, 0.05); }
-.ar-tile:not(.can):not(.on) > * { opacity: 0.5; }
-.ar-tile.ar-tile img { width: 52px !important; height: 52px !important; border-radius: 6px !important; }
-.ar-tile b { font-size: 13px; font-weight: 600; white-space: nowrap; } .ar-tile small { font-size: 13px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
-.ar-tile em { position: absolute; left: 0; top: 0; padding: 1px 6px; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 13px; font-weight: 700; border-radius: 6px 0 6px 0; opacity: 1 !important; }
-.ar-match .ar-tile.can { background: rgba(235, 229, 213, 0.1); } .ar-tile.can small { color: #ffd15c; font-weight: 700; } .ar-match .ar-tile.on { box-shadow: inset 0 0 0 2px var(--ink); }
-.ar-shop aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; } .ar-shop aside p { margin: 0; font-size: 15px; line-height: 1.5; } .ar-shop .dim { color: var(--ink-dim); font-size: 14px; } .ar-shop .trait { color: var(--accent); }
-.ar-one { display: flex; align-items: center; gap: 12px; } .ar-one h3 { font-size: 20px; color: var(--ink); } .ar-one img { width: 52px !important; height: 52px !important; border-radius: 6px !important; }
-.ar-shop .ar-btn { padding: 0 14px; min-height: 48px; } .ar-shop .ar-btn:disabled { opacity: 0.45; }
-.ar-mybag { margin-top: auto; display: grid; gap: 8px; } .ar-match .ar-bag.big button { flex: 1; aspect-ratio: 1; padding: 0; border-radius: 6px; overflow: hidden; background: rgba(235, 229, 213, 0.09); } .ar-match .ar-bag.big button.on { box-shadow: 0 0 0 2px var(--ink); }
 .ar-who .ar-bag { margin-left: auto; } .ar-result td .ar-bag > span { width: 26px; height: 26px; }
 
 /* 고르기 화면의 난이도·버전 */
@@ -394,6 +383,7 @@
 .ar-opts { display: grid; gap: 8px; } .ar-opts.three { grid-template-columns: repeat(3, 1fr); } .ar-opts.four { grid-template-columns: repeat(4, 1fr); } .ar-opts.four button { padding: 10px 12px; } .ar-opts.two { grid-template-columns: repeat(2, 1fr); }
 .ar-opts button { min-height: 56px; padding: 10px 14px; border-radius: 6px; background: var(--bg); display: grid; gap: 3px; align-content: start; text-align: left; box-shadow: inset 0 0 0 1px transparent; }
 .ar-opts button[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--accent); } .ar-opts b { font-size: 16px; font-weight: 600; } .ar-opts small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
+.ar-any { width: 100%; margin-bottom: 8px; min-height: 64px; padding: 8px 14px 8px 8px; border-radius: 6px; background: var(--bg); display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-content: center; text-align: left; } .ar-any[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--accent); } .ar-any > span { grid-row: 1 / 3; display: grid; grid-template-columns: repeat(2, 48px); gap: 2px; } .ar-any svg { width: 48px; height: 24px; border-radius: 3px; } .ar-any b { font-size: 16px; font-weight: 600; align-self: end; } .ar-any small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
 .ar-opts svg { width: 100%; height: 96px; margin-bottom: 4px; border-radius: 3px; } .ar-setup-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-mid); }
 
 /* 하던 판 이어하기 (ResumeCard.tsx) */

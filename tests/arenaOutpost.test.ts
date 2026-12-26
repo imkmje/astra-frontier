@@ -31,9 +31,11 @@ const hits = (a: ArenaState, t: { hp: number }, sec: number) => { const l: numbe
 const shoot = (a: ArenaState, u: Parameters<typeof strike>[1], t: Parameters<typeof strike>[2]) => { u.cooldown = 0; u.stats.attackRange = 900; const ok = strike(a, u, t); u.stats.attackRange = 1; return ok; };
 
 describe('로건', () => {
-  it('철벽 진형: 1.5초 서 있으면 200 안의 우리 영웅이 10% 덜 다치고, 걸으면 풀린다', () => {
-    const { a, h, u, mates, s, foe } = duo('logan'); mates[0].pos = { x: s.x - 150, y: s.y }; const base = hurt(a, mates[0], 50, from(foe)); expect(firm(a, h, u)).toBe(false); run(a, FIRM.sec + 0.1); expect(firm(a, h, u)).toBe(true); expect(outpostWord(a, u)).toBe('철벽 진형');
-    expect(hurt(a, mates[0], 50, from(foe)) / base).toBeCloseTo(1 - FIRM.taken, 5); const far = hurt(a, mates[1], 50, from(foe)); h.move = { x: -1, y: 0 }; run(a, 0.1); expect(firm(a, h, u)).toBe(false); expect(hurt(a, mates[1], 50, from(foe))).toBeCloseTo(far, 5);
+  it('철벽 진형: 평타를 맞힐 때마다 겹이 쌓여 200 안의 우리 영웅이 덜 다치고, 걸어도 이어지다 4초 뒤 풀린다', () => {
+    const { a, h, u, v, mates, s, foe } = duo('logan'); mates[0].pos = { x: s.x - 150, y: s.y }; const base = hurt(a, mates[0], 50, from(foe)), far = hurt(a, mates[1], 50, from(foe)), punch = () => { v.pos = { x: u.pos.x + 40, y: u.pos.y }; expect(shoot(a, u, v)).toBe(true); };
+    expect(firm(a, h)).toBe(0); punch(); expect(firm(a, h)).toBe(1); expect(outpostWord(a, u)).toBe('철벽 진형 1'); expect(hurt(a, mates[0], 50, from(foe)) / base).toBeCloseTo(1 - FIRM.taken, 5);
+    for (let i = 0; i < 4; i++) punch(); expect(firm(a, h)).toBe(FIRM.max); expect(hurt(a, mates[0], 50, from(foe)) / base).toBeCloseTo(1 - FIRM.taken * FIRM.max, 5); expect(hurt(a, mates[1], 50, from(foe))).toBeCloseTo(far, 5);
+    v.pos = { x: s.x + 900, y: s.y }; h.move = { x: -1, y: 0 }; run(a, 1); expect(firm(a, h)).toBe(FIRM.max); run(a, FIRM.sec); expect(firm(a, h)).toBe(0);
   });
   it('철갑탄 포격: 세 발이 0.3초 사이로 떨어진다', () => {
     const { a, h, v, big } = duo('logan'); big(v); cast(a, h, 0, v.pos); const t0 = a.b.time, l = hits(a, v, 2).map((t) => t - t0); expect(l.length).toBe(HEROES.logan.skills[0].hits); RAIN.shots.forEach((s, i) => expect(Math.abs(l[i] - s - RAIN.fall)).toBeLessThan(0.05));

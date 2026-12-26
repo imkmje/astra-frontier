@@ -15,7 +15,7 @@ import { AXE, FACES, MASK, canRecall, coming, eyeMul, isLine, nextFace, onLine, 
 import { HUSK, hostsAt, husksOf } from './brood';
 import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { burnOf, heavier } from './elements';
-import { coverOf, firm, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
+import { coverOf, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
 import { frontline } from './heroes';
 import { KNOT, clearPath, cocoonOf, hugged, shocked, wayHome } from './links';
 import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
@@ -277,10 +277,8 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (prey && brave) {
     h.attack = true; h.focus = prey.u.uid;
     const reach = u.stats.attackRange + prey.u.radius + u.radius;
-    // 로건은 진형을 갖춘 채로 닿는 적이 있으면 자리를 지킨다
-    if (firm(a, h, u) && prey.d < reach) h.move = { x: 0, y: 0 };
     // 실라: 실에 번개가 흐르는 동안에는 적이 실라 둘레(90)에 들 만큼 다가선다
-    else if (weaving(a, h) && hp > 0.45 && near.filter((f) => f.d < 320).length <= pals.filter((p) => p.d < 480).length + 1) { if (prey.d > KNOT.near * 0.8) go(prey.u.pos, 4); }
+    if (weaving(a, h) && hp > 0.45 && near.filter((f) => f.d < 320).length <= pals.filter((p) => p.d < 480).length + 1) { if (prey.d > KNOT.near * 0.8) go(prey.u.pos, 4); }
     else if (vanguard(h) || prey.d > reach - 6) { if (prey.d > reach * 0.8) go(prey.u.pos, 4); }
     else {
       // 멀리서 쏘는 영웅은 거리를 벌리며 옆걸음

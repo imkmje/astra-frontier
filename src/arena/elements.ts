@@ -3,6 +3,7 @@
  * 냉기(chill)·얼어붙음(ice)·화상(burn)·드러난 약점(bareUntil)·서리 갑주(rime)는 몸(UnitInfo)에, 접시의 무게와 이어지는 불길·저울은 영웅(HeroSt.elem)에,
  * 땅에 남거나 곧 떨어질 것(눈보라·기름·용광로·불기둥 따위)은 판(a.elems)에 적는다. 그림은 elementsfx.ts.
  */
+import { brace } from './outpost';
 import { art, by, enter } from './diary';
 import { ease, power, powerOf, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
@@ -91,7 +92,7 @@ export function cleanse(a: ArenaState, u: UnitState): void {
 }
 /** 평타가 맞은 뒤: 보레아는 냉기를, 이그나는 화상을 쌓는다. 다섯 겹인 적을 이그나가 치면 화상이 터진다 */
 export function basicHit(a: ArenaState, h: HeroSt, t: UnitState): void {
-  if (h.def.key === 'borea') { chillBy(a, t, 1); return; }
+  brace(a, h); if (h.def.key === 'borea') { chillBy(a, t, 1); return; }
   if (h.def.key !== 'igna') return;
   if (burnOf(a, t) < BURN.max) { burnBy(a, h, t, 1); return; }
   a.info.get(t.uid)!.burn = undefined; const at = { ...t.pos };

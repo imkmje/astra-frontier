@@ -25,10 +25,11 @@ export function GradeSetting({ h }: { h?: HeroSt }) {
 const BUY_KEY = 'astra-frontier.arena.autoBuy';
 /** 추천 아이템을 알아서 사게 두었나 (처음에는 직접 산다) */
 export const buyAuto = (): boolean => { try { return localStorage.getItem(BUY_KEY) === '1'; } catch { return false; } };
+export const setBuyAuto = (on: boolean, h?: HeroSt): void => { try { localStorage.setItem(BUY_KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } if (h) h.shopAuto = on; };
 /** 설정 「아이템 자동 구매」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
 export function BuySetting({ h }: { h?: HeroSt }) {
   const [on, set] = useState(buyAuto);
-  const flip = () => { sfx.ui('select'); try { localStorage.setItem(BUY_KEY, on ? '0' : '1'); } catch { /* 저장이 막힌 곳 */ } set(!on); if (h) h.shopAuto = !on; };
+  const flip = () => { sfx.ui('select'); setBuyAuto(!on, h); set(!on); };
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>아이템 자동 구매</b><small>{on ? '쉼터에 돌아가거나 쓰러졌을 때, 골드가 닿는 만큼 추천 아이템을 저절로 삽니다.' : '상점에서 직접 삽니다.'}</small></span><i /></button>;
 }
 

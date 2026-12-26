@@ -19,7 +19,7 @@ import { passiveOf } from './passive';
 import { PassiveIcon, PassiveRow, PassiveSlot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
 import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
-import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
+import { SLOTS, itemById } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { FEAR, GRIEF, skillNow } from './dread';
@@ -31,13 +31,13 @@ import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
 import { DARK } from './ground';
-import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, kindOf, planOf, seen, sell, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { GRADE_NOTE, GradeMarks, BuySetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
 import { rankOf } from './grade';
 import { growWords } from './gradeinfo';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
-import { Setup, WAYS, type Way } from './Setup';
+import { ANY, Setup, WAYS, drawMap, type MapPick, type Way } from './Setup';
 import { createArena, towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import type { ArenaView } from './view';
@@ -49,7 +49,7 @@ import { Finale } from './Finale';
 import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
 import { SOON, castBlock, overNix } from './castwhy';
-import { partNote } from './shoptalk';
+import { Shop } from './Shop';
 import { sortWords } from './wordorder';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
@@ -107,7 +107,7 @@ const WORDS: Array<[string, string]> = [
   [`화상 1~${BURN.max}`, `한 겹마다 1초에 이그나 공격력의 ${pct(BURN.atk)}만큼 탑니다. ${BURN.keep}초 동안 새로 쌓이지 않으면 꺼집니다.`],
   ['약점', `공평한 판에 맞았습니다. ${LEVELER.sec}초 동안 받는 피해가 ${pct(LEVELER.taken)} 늘어납니다.`],
   ['접시', '아우레아의 왼쪽 접시와 오른쪽 접시에 쌓인 무게입니다. 100이면 가득 찼습니다.'],
-  ['철벽 진형', `로건이 ${FIRM.sec}초 넘게 제자리에 서 있습니다. 반경 ${FIRM.r} 안의 우리 영웅이 받는 피해가 ${pct(FIRM.taken)} 줄어듭니다.`],
+  ['철벽 진형', `로건이 평타를 맞힐 때마다 한 겹씩 ${FIRM.max}겹까지 쌓입니다. 한 겹마다 반경 ${FIRM.r} 안의 우리 영웅이 받는 피해가 ${pct(FIRM.taken)} 줄어듭니다. ${FIRM.sec}초 동안 평타를 맞히지 못하면 풀립니다.`],
   ['방벽 안', `로건의 방벽이나 성벽 안에 있습니다. 받는 피해가 방벽은 ${pct(DOME.taken)}, 성벽은 ${pct(RING.taken)} 줄고, 적 영웅과 병사가 밖에서 쏜 평타를 막습니다.`],
   ['과부하', `모르간이 ${OVER.sec}초 동안 공격을 빠르게 했습니다. 공격 속도가 ${pct(OVER.aspd)} 빨라집니다.`],
   ['위상 회피', `적 영웅의 다음 평타 한 번이 베일을 빗나갑니다. 빗나가면 ${EVADE}초 뒤에 다시 채워집니다.`],
@@ -148,7 +148,10 @@ const WORDS: Array<[string, string]> = [
 
 const LEVEL_KEY = 'astra-arena.level';
 const MAP_KEY = 'astra-arena.map';
-const savedMap = (): MapId => { try { const v = localStorage.getItem(MAP_KEY); return MAP_IDS.find((m) => m === v) ?? 'horizon'; } catch { return 'horizon'; } };
+const LAST_KEY = 'astra-arena.lastMap';
+const isMap = (v: string | null): MapId | null => MAP_IDS.find((m) => m === v) ?? null;
+const savedMap = (): MapPick => { try { const v = localStorage.getItem(MAP_KEY); return v === 'any' ? 'any' : isMap(v) ?? 'horizon'; } catch { return 'horizon'; } };
+const lastMap = (): MapId | null => { try { return isMap(localStorage.getItem(LAST_KEY)); } catch { return null; } };
 const RULE_KEY = 'astra-arena.rule';
 const savedRule = (): RuleKey => { try { const v = localStorage.getItem(RULE_KEY); return RULE_KEYS.find((k) => k === v) ?? 'std'; } catch { return 'std'; } };
 const HERO_KEY = 'astra-arena.hero';
@@ -162,13 +165,17 @@ const savedWay = (): Way => { try { const v = localStorage.getItem(WAY_KEY); ret
 const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return v === 'easy' || v === 'hard' ? v : 'normal'; } catch { return 'normal'; } };
 
 /** 지금 하는 판. run: 적어 두었다가 되살린 판 */
-interface Game { hero: HeroKey; level: Level; map: MapId; rule: RuleKey; practice: boolean; run?: { a: ArenaState; id: string }; /** 관문 돌파의 관문 */ gate?: GateRun }
+interface Game { hero: HeroKey; level: Level; map: MapId; rule: RuleKey; practice: boolean; /** 무작위로 뽑은 전장. 다시 하면 새로 뽑는다 */ any?: boolean; run?: { a: ArenaState; id: string }; /** 관문 돌파의 관문 */ gate?: GateRun }
 
 export function ArenaApp() {
   const [level, pickLevel] = useState<Level>(savedLevel);
   const setLevel = (v: Level) => { pickLevel(v); try { localStorage.setItem(LEVEL_KEY, v); } catch { /* 이번만 */ } };
-  const [map, pickMap] = useState<MapId>(savedMap);
-  const setMap = (v: MapId) => { pickMap(v); try { localStorage.setItem(MAP_KEY, v); } catch { /* 이번만 */ } };
+  const [pickedMap, pickMap] = useState<MapPick>(savedMap);
+  // 무작위면 다음 전장을 미리 뽑아 둔다. 전장 파일을 앞서 받아 두려는 것이고, 화면에는 이름을 알리지 않는다
+  const [draw, setDraw] = useState<MapId>(() => drawMap(lastMap())), map = pickedMap === 'any' ? draw : pickedMap;
+  /** 이 전장으로 시작한다: 적어 두고 다음 것을 뽑는다 */
+  const spend = (m: MapId): MapId => { try { localStorage.setItem(LAST_KEY, m); } catch { /* 이번만 */ } setDraw(drawMap(m)); return m; };
+  const setMap = (v: MapPick) => { pickMap(v); try { localStorage.setItem(MAP_KEY, v); } catch { /* 이번만 */ } };
   const [rule, pickRule] = useState<RuleKey>(savedRule);
   const setRule = (v: RuleKey) => { pickRule(v); try { localStorage.setItem(RULE_KEY, v); } catch { /* 이번만 */ } };
   const [way, pickWay] = useState<Way>(savedWay);
@@ -189,8 +196,8 @@ export function ArenaApp() {
   const toRoom = useCallback(() => { setGame(null); setRoom(true); }, []), toPick = useCallback(() => setRoom(false), []);
   if (room && !game) return <GateRoom onFight={fight} onAgain={(r) => climb(r.hero, r.level, r.day)} onLeave={toPick} />;
   return game
-    ? <Match key={round} {...game} onGate={toRoom} onAgain={() => { setGame({ ...game, run: undefined }); setRound((n) => n + 1); }} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
-    : <Pick way={way} setWay={setWay} onGate={goOn} hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} setMap={setMap} rule={rule} setRule={setRule} onBack={back} onStart={(m) => { sfx.ui('confirm'); if (m === 'real' && way !== 'one') climb(hero, level, way === 'today' ? today() : undefined); else setGame({ hero, level, map, rule, practice: m === 'drill' }); }} />;
+    ? <Match key={round} {...game} onGate={toRoom} onAgain={() => { setGame({ ...game, run: undefined, map: game.practice || game.gate ? game.map : spend(game.any ? draw : game.map) }); setRound((n) => n + 1); }} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
+    : <Pick way={way} setWay={setWay} onGate={goOn} hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} any={pickedMap === 'any'} setMap={setMap} rule={rule} setRule={setRule} onBack={back} onStart={(m) => { sfx.ui('confirm'); if (m === 'real' && way !== 'one') climb(hero, level, way === 'today' ? today() : undefined); else setGame({ hero, level, map: m === 'drill' ? map : spend(map), rule, practice: m === 'drill', any: m !== 'drill' && pickedMap === 'any' }); }} />;
 }
 
 /** 병과 문양 */
@@ -198,7 +205,7 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 
 /* ───────────── 영웅 고르기 ───────────── */
 
-function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap, rule, setRule, onStart, onBack }: { way: Way; setWay: (w: Way) => void; /** 하던 관문 돌파를 잇는다 */ onGate: () => boolean; /** 하던 판을 연다. 되살리지 못했으면 false */ onBack: () => boolean; map: MapId; setMap: (m: MapId) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
+function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, setMap, rule, setRule, onStart, onBack }: { way: Way; setWay: (w: Way) => void; /** 하던 관문 돌파를 잇는다 */ onGate: () => boolean; /** 하던 판을 연다. 되살리지 못했으면 false */ onBack: () => boolean; /** 이번에 할 전장. any 면 무작위로 뽑아 둔 것이라 화면에 알리지 않는다 */ map: MapId; any: boolean; setMap: (m: MapPick) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   const h = HEROES[hero], pc = usePc();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
@@ -231,8 +238,8 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
     <main className="ar-pick">
       <header>
         <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>설정</button></h1>
-        <p>3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : goalOf(map, rule)}</p>
-        <p className="ar-map"><b>{gated ? WAYS[way].name : MAPS[map].mission.name}</b> {gated ? (way === 'today' ? '하루 동안 같은 관문이 나옵니다' : '시작할 때마다 관문을 새로 뽑습니다') : MAPS[map].mission.briefing}</p>
+        <p>3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>
+        <p className="ar-map"><b>{gated ? WAYS[way].name : any ? ANY.name : MAPS[map].mission.name}</b> {gated ? (way === 'today' ? '하루 동안 같은 관문이 나옵니다' : '시작할 때마다 관문을 새로 뽑습니다') : any ? ANY.note : MAPS[map].mission.briefing}</p>
         <button className="rc-open" onClick={() => { sfx.ui('open'); setList(true); }}><LogMark size={28} /><b>전적</b><small>{all.n ? `${all.n}판 ${all.w}승, ` : ''}과제 {doneIds(logs).size}/{CHALLENGES.length}</small></button>
       </header>
       {(run || climb) && <div className={run && climb ? 'ar-backs two' : 'ar-backs'}>
@@ -269,7 +276,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
           </ul>
           <p className="ar-grade-note">{GRADE_NOTE}</p>
           </div>
-          <button className="ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}>{gated ? <><span><b>{WAYS[way].name}</b><small>방식</small></span><span><b>관문 다섯</b><small>길이</small></span></> : <><span><b>{MAPS[map].mission.name}</b><small>전장</small></span><span><b>{RULES[rule].name}</b><small>규칙</small></span></>}<span><b>{LEVELS[level].name}</b><small>난이도</small></span><u>바꾸기</u></button>
+          <button className="ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}>{gated ? <><span><b>{WAYS[way].name}</b><small>방식</small></span><span><b>관문 다섯</b><small>길이</small></span></> : <><span><b>{any ? ANY.name : MAPS[map].mission.name}</b><small>전장</small></span><span><b>{RULES[rule].name}</b><small>규칙</small></span></>}<span><b>{LEVELS[level].name}</b><small>난이도</small></span><u>바꾸기</u></button>
           <div className="ar-go">{gated ? (climb ? <Sure className="ar-start" label={`${josa(h.name, '으로/로')} 관문 시작`} ask="하던 도전을 끝내고 시작할까요?" onYes={() => onStart('real')} /> : <button className="ar-start" onClick={() => onStart('real')}>{josa(h.name, '으로/로')} 관문 시작</button>) : run && !run.old ? <Sure className="ar-start" label={`${josa(h.name, '으로/로')} 시작`} ask="하던 판을 버리고 시작할까요?" onYes={() => { forget(); onStart('real'); }} /> : <button className="ar-start" onClick={() => { forget(); onStart('real'); }}>{josa(h.name, '으로/로')} 시작</button>}<button className="ar-train" onClick={() => onStart('drill')}>연습 판</button></div>
         </section>
       </div>
@@ -284,7 +291,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
           <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
         </div></div>
       )}</Show>
-      <Show>{setup && <Setup way={way} setWay={setWay} map={map} setMap={setMap} rule={rule} setRule={setRule} level={level} setLevel={setLevel} onClose={() => setSetup(false)} />}</Show>
+      <Show>{setup && <Setup way={way} setWay={setWay} map={any ? 'any' : map} setMap={setMap} rule={rule} setRule={setRule} level={level} setLevel={setLevel} onClose={() => setSetup(false)} />}</Show>
       <Show>{news && (
         <div className="ar-modal" onClick={() => setNews(false)}><div className="ar-result ar-news" role="dialog" aria-label="업데이트 기록" onClick={(e) => e.stopPropagation()}>
           <h2>업데이트 기록</h2>
@@ -698,51 +705,6 @@ function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof t
 function Low({ a }: { a: ArenaState }) {
   const u = bodyOf(a, a.heroes[0]), r = u ? u.hp / u.stats.maxHp : 1;
   return <div className="ar-low" style={{ opacity: lowGlow(r) }} />;
-}
-
-/** 상점. 판은 멈추지 않는다. 본진 밖에서는 구경만 할 수 있다 */
-function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: () => void }) {
-  const h = a.heroes[0], open = canShop(a, h), rec = buyNext(a, h), plan = planOf(a, h);
-  const [pick, setPick] = useState<string | null>(null);
-  const [mine, setMine] = useState<number | null>(null);
-  const it: Item | null = mine !== null ? itemById.get(h.items[mine] ?? '') ?? null : itemById.get(pick ?? '') ?? rec ?? ITEMS[0];
-  const { cost, uses } = it ? priceOf(h.items, it) : { cost: 0, uses: [] as string[] };
-  const dup = !!it?.from && h.items.includes(it.id), fullBag = h.items.length - uses.length >= SLOTS;
-  const why = !open ? '쉼터로 돌아가면 살 수 있습니다' : dup ? '이미 가진 완성품입니다' : fullBag ? '가방이 찼습니다' : h.gold < cost ? `${Math.ceil(cost - h.gold)} 골드가 모자랍니다` : '';
-  const take = (x: Item | null) => { if (x && buy(a, h, x)) { sfx.ui('buy'); setPick(null); setMine(null); } };
-  const tile = (x: Item) => (
-    <button key={x.id} className={`ar-tile${it === x && mine === null ? ' on' : ''}${h.gold >= priceOf(h.items, x).cost ? ' can' : ''}`} onClick={() => { sfx.ui('select'); setMine(null); setPick(x.id); }}>
-      <SkillIcon id={x.icon} size={ICON} /><b>{x.name}</b><small>{priceOf(h.items, x).cost}</small>{x === rec && <em>추천</em>}
-    </button>
-  );
-  const recCost = rec ? priceOf(h.items, rec).cost : 0;
-  const deal = it && (mine !== null
-    ? <button className="ar-btn" disabled={!open} onClick={() => { if (sell(a, h, mine)) { sfx.ui('buy'); setMine(null); } }}>{Math.round(it.cost * SELL)} 골드에 팔기</button>
-    : <button className="ar-btn main" disabled={!!why} onClick={() => take(it)}>{cost} 골드에 사기</button>);
-  return (
-    <div className="ar-modal ar-shopbg" onClick={onClose}><div className="ar-shop" role="dialog" aria-label="상점" onClick={(e) => e.stopPropagation()}>
-      <header><h2>상점</h2><span className="gold"><Pop v={h.gold} up={24} down={24}>{Math.floor(h.gold)} 골드</Pop></span>{!open && <p className="ar-shop-note" role="note">본진 쉼터에 있거나 쓰러져 있을 때만 살 수 있습니다. 지금은 구경만 됩니다.</p>}{pc ? <button className="ar-btn" onClick={onClose}>닫기</button> : h.uid === null && Number.isFinite(h.respawnAt) && <span className="ar-shop-wait">{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}초 뒤 나옴</span>}</header>
-      <div className="ar-goods">
-        <h3>재료</h3><div>{ITEMS.filter((x) => !x.from).map(tile)}</div>
-        <h3>완성품</h3><div>{ITEMS.filter((x) => x.from).map(tile)}</div>
-      </div>
-      <aside>
-        {it && <>
-          <div className="ar-one"><SkillIcon id={it.icon} size={ICON} /><h3>{it.name}</h3></div>
-          <p>{statText(it.stats)}</p>
-          {it.trait && <p className="trait">{TRAIT_TEXT[it.trait]}</p>}
-          {it.from && <p className="dim">재료: {it.from.map((f) => itemById.get(f)!.name).join(' + ')}</p>}
-          {mine === null && <p className="dim">{partNote(h.items, plan.list, it, it === rec)}</p>}
-          {pc && deal}{mine === null && why && <p className="dim">{why}</p>}
-        </>}
-        {plan.why && rec && <p className="dim">{plan.why}. 추천 순서를 상대에 맞췄습니다.</p>}
-        <div className="ar-mybag"><h3>가방</h3><div className="ar-bag big">{Array.from({ length: SLOTS }, (_, k) => <button key={k} disabled={!h.items[k]} className={mine === k ? 'on' : ''} aria-label={h.items[k] ? itemById.get(h.items[k])!.name : '빈 칸'} onClick={() => setMine(k)}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</button>)}</div></div>
-        {/* 손으로 할 때는 고른 것이 추천과 같으면 아래 사기 단추 하나로 합친다. 사고 나면 다음 추천이 그 자리에 온다 */}
-        {(pc || !rec || it !== rec || mine !== null) && <button className="ar-btn" disabled={!open || !rec || h.gold < recCost} onClick={() => take(rec)}>{rec ? `추천: ${rec.name} (${recCost})` : '추천 아이템을 다 갖췄습니다'}</button>}
-        {!pc && <div className="ar-buy"><button className="ar-btn" onClick={onClose}>닫기</button>{deal}</div>}
-      </aside>
-    </div></div>
-  );
 }
 
 /** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지. 궁극기 컷신을 켜 두면 궁극기는 컷신이, 꺼 두면 내 것은 큰 글자가 대신 알린다 */

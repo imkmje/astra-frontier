@@ -1,6 +1,6 @@
-/** 상점에서 고른 물건 밑에 붙이는 한 줄: 무엇을 만드는 재료인지, 값이 왜 줄었는지 */
-import { josa } from '../engine/josa';
-import { ITEMS, itemById, priceOf, type Item } from './items';
+/** 상점이 보여 주는 말: 무엇에 좋은 물건인지, 사면 무엇이 달라지는지, 왜 못 사는지 */
+import { ITEMS, SLOTS, gearOf, itemById, priceOf, type Gear, type Item } from './items';
+import { heroArmor, heroAtk, heroHp, type HeroSt } from './rules';
 
 /** 추천 순서에서 다음에 갖출 완성품 */
 export function nextGoal(own: string[], plan: string[]): Item | null {
@@ -8,10 +8,38 @@ export function nextGoal(own: string[], plan: string[]): Item | null {
   for (const id of plan) { const k = left.indexOf(id); if (k < 0) return itemById.get(id) ?? null; left.splice(k, 1); }
   return null;
 }
-/** rec: 추천 표시가 붙은 물건인가 */
-export function partNote(own: string[], plan: string[], it: Item, rec: boolean): string {
-  if (it.from) { const { cost } = priceOf(own, it); return cost < it.cost ? `가진 재료 값 ${it.cost - cost} 골드를 뺀 값입니다.` : '재료를 먼저 사 두면 그만큼 값이 줄어듭니다.'; }
-  const goal = nextGoal(own, plan);
-  if (rec && goal?.from?.includes(it.id)) return `추천 완성품 ${josa(`「${goal.name}」`, '을/를')} 만드는 재료입니다.`;
-  return `이것으로 만드는 완성품: ${ITEMS.filter((x) => x.from?.includes(it.id)).map((x) => x.name).join(', ')}`;
+/** 이 재료로 만드는 완성품 */
+export const makes = (it: Item): Item[] => ITEMS.filter((x) => x.from?.includes(it.id));
+
+/** 완성품마다 무엇에 좋은지 한마디 */
+export const FOR: Record<string, string> = {
+  starblade: '약해진 적 마무리', bloodsaw: '때리며 회복', repeater: '빠른 연타', piercer: '단단한 적 뚫기', amplifier: '센 스킬', hourglass: '스킬 자주 쓰기', thornmail: '평타 되돌려주기', titanheart: '큰 체력', bulwark: '위급할 때 버티기',
+  gale: '빠른 발', marchgear: '느려짐에 강한 발', redoath: '적의 회복 막기', siegeshell: '포탑 부수기', capacitor: '스킬 뒤 센 평타', frostcore: '적을 느리게', lifecross: '우리 편 회복', etherveil: '스킬 피해 막기', insignia: '우리 편 공격 돕기',
+};
+export const SORTS = { hit: '평타', cast: '스킬', tough: '버티기', aid: '발과 도움' } as const;
+export type SortKey = keyof typeof SORTS;
+export const SORT_KEYS = Object.keys(SORTS) as SortKey[];
+const HAS: Record<SortKey, Array<keyof Gear>> = { hit: ['atk', 'aspd', 'steal', 'pen'], cast: ['power', 'haste'], tough: ['hp', 'armor', 'regen'], aid: ['speed'] };
+const AID = ['mend', 'lead', 'chill', 'wound'];
+/** 물건이 드는 갈래. 여러 갈래에 들 수 있다 */
+export const sortsOf = (it: Item): SortKey[] => SORT_KEYS.filter((k) => HAS[k].some((s) => it.stats[s]) || (k === 'aid' && !!it.trait && AID.includes(it.trait)));
+
+export interface Change { name: string; now: string; next: string; up: boolean }
+/** 사면 달라지는 내 능력치. 재료로 들어가 사라지는 몫까지 셈한다 */
+export function changes(h: HeroSt, it: Item): Change[] {
+  const left = [...h.items]; for (const id of priceOf(h.items, it).uses) left.splice(left.indexOf(id), 1);
+  const g = gearOf([...left, it.id]), then: HeroSt = { ...h, gear: g }, pct = (v: number) => `${+(v * 100).toFixed(1)}%`, whole = (v: number) => `${Math.round(v)}`;
+  const rows: Array<[string, number, number, (v: number) => string]> = [
+    ['공격력', heroAtk(h), heroAtk(then), whole], ['스킬 피해', h.gear.power, g.power, pct], ['대기시간 단축', h.gear.haste, g.haste, pct], ['공격 속도', h.gear.aspd, g.aspd, pct], ['흡혈', h.def.lifesteal + h.gear.steal, h.def.lifesteal + g.steal, pct], ['방어 무시', h.gear.pen, g.pen, pct],
+    ['체력', heroHp(h), heroHp(then), whole], ['방어력', heroArmor(h), heroArmor(then), whole], ['싸움 밖 초당 회복', h.gear.regen, g.regen, pct], ['이동 속도', h.def.speed + h.gear.speed, h.def.speed + g.speed, whole],
+  ];
+  return rows.filter(([, p, q, f]) => f(p) !== f(q)).map(([name, p, q, f]) => ({ name, now: f(p), next: f(q), up: q > p }));
+}
+/** 살 수 없는 까닭. 살 수 있으면 빈 글 */
+export function whyNot(h: HeroSt, it: Item, open: boolean): string {
+  const { cost, uses } = priceOf(h.items, it);
+  if (!open) return '쉼터로 돌아가면 살 수 있습니다';
+  if (it.from && h.items.includes(it.id)) return '이미 가진 완성품입니다';
+  if (h.items.length - uses.length >= SLOTS) return '가방이 찼습니다. 가방에서 하나를 골라 팔면 자리가 납니다';
+  return h.gold < cost ? `${Math.ceil(cost - h.gold)} 골드가 모자랍니다` : '';
 }

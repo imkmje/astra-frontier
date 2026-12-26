@@ -472,7 +472,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   logan: {
     key: 'logan', unitId: 'lgn_hero', born: { style: 'tracer', speed: 0 }, name: '로건', role: '수호 결전 사령관', cls: 'bulwark', color: '#8ea8ff',
-    blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 1.5초 동안 제자리에 서 있으면 자신과 반경 200 안의 우리 영웅이 받는 피해가 10% 줄어듭니다. 로건이 움직이면 풀립니다.',
+    blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 평타를 맞힐 때마다 4초 동안 진형이 한 겹씩 세 겹까지 쌓입니다. 한 겹마다 자신과 반경 200 안의 우리 영웅이 받는 피해가 4% 줄어듭니다. 움직이며 싸워도 풀리지 않습니다.',
     melee: true, hp: 1740, hpUp: 187, atk: 93, atkUp: 8.4, armor: 43, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'ironrain', icon: 'lgn_ironBarrage', name: '철갑탄 포격', desc: '어깨 대포로 고른 자리에 무거운 철갑탄 세 발을 차례로 떨어뜨립니다.', aim: 'point', range: 320, size: 85, cd: 8, dmg: 79, hits: 3 },

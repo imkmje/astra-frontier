@@ -319,9 +319,9 @@ export class OutpostFx {
     const U = this.st.unit, u = bodyOf(a, h), shown = !!u && u.hp > 0 && seen(a, 'player', u);
     // 철벽 진형: 발밑에 방패 조각이 맞물린 고리
     if (h.def.key === 'logan') {
-      const on = shown && firm(a, h, u); let f = this.feet.get(h.id);
+      const n = shown ? firm(a, h) : 0, on = shown && n > 0; let f = this.feet.get(h.id);
       if (on && !f) this.feet.set(h.id, f = { d: this.decal(u.pos, FIRM.r, 0.2, [[this.G.plates, light(this.hue(h.side, STEEL), 0, 2.4)], [this.G.pond, light(this.hue(h.side, STEEL), 0, 1)]]), k: 0 });
-      if (f) { f.k += ((on ? 1 : 0) - f.k) * Math.min(1, dt * 7); f.d.root.visible = f.k > 0.01 && shown; if (u && f.d.root.visible) { f.d.move(u.pos); const z = f.k > 0.97 ? 1 : 1.25 - 0.25 * f.k; f.d.on(0, 0.62 * f.k, z); f.d.on(1, 0.1 * f.k, z); } }
+      if (f) { f.k += (n / FIRM.max - f.k) * Math.min(1, dt * 7); f.d.root.visible = f.k > 0.01 && shown; if (u && f.d.root.visible) { f.d.move(u.pos); const z = on ? 1 : 1 + 0.2 * (1 - f.k); f.d.on(0, 0.62 * f.k, z); f.d.on(1, 0.1 * f.k, z); } }
     }
     if (shown && h.boosts.some((x) => x.id === 'overclock' && x.until > now)) for (let i = 0; i < 9; i++) { const v = fr(real * 1.5 + i / 9), w = i * 2.4 + real * 2, r = 2.6; this.G.spark.put(u.pos.x * U + Math.cos(w) * r, this.y(u.pos) + 0.8 + 9 * v, u.pos.y * U + Math.sin(w) * r, 2.8 * Math.sin(PI * v), 0.5, 1, 0, 0, PI / 2, i % 3 ? 0x9cffae : 0xffd070); }
     if (h.def.key !== 'veil') return;
@@ -344,5 +344,5 @@ const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), E1 = new THREE.Euler()
 /** 이름표에 띄울 상태 글 (없으면 빈 글) */
 export function outpostWord(a: ArenaState, u: UnitState): string {
   const h = heroOf(a, u); if (!h) return ''; const c = a.posts.length ? coverOf(a, h.side, u.pos) : null;
-  return c ? '방벽 안' : h.boosts.some((x) => x.id === 'overclock' && x.until > a.b.time) ? '과부하' : firm(a, h, u) ? '철벽 진형' : h.me && h.def.key === 'veil' && a.b.time >= h.post.slipAt ? '위상 회피' : '';
+  return c ? '방벽 안' : h.boosts.some((x) => x.id === 'overclock' && x.until > a.b.time) ? '과부하' : firm(a, h) ? `철벽 진형 ${firm(a, h)}` : h.me && h.def.key === 'veil' && a.b.time >= h.post.slipAt ? '위상 회피' : '';
 }

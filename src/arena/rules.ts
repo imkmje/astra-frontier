@@ -38,7 +38,7 @@ import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
 import { cdMul, flat, levelMul, power, stepsOf, vigor } from './grade';
-import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, openArt, plain, type Diary } from './diary';
+import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, unnoteItem, openArt, plain, type Diary } from './diary';
 import type { March, SkywaySt } from './skyway';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_POS, MAP_H, MAP_W } from './map';
 
@@ -121,6 +121,7 @@ export interface HeroSt {
   picks: number[]; auto: boolean;
   /** 쉼터에 있거나 쓰러져 있을 때 추천 아이템을 저절로 사나 (사람이 설정에서 켠다) */
   shopAuto: boolean;
+  /** 이번에 쉼터에 들러 사고판 것 (되돌리기). 쉼터를 떠나면 지운다 */ undo: Array<{ id: string; sold: boolean; items: string[]; gold: number }>;
   /** 산 아이템과 그 능력 합 */
   items: string[]; gear: Gear;
   /** 괴수를 잡아 얻은 힘이 끝나는 때 */
@@ -471,6 +472,7 @@ export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
   if (!canShop(a, h)) return false;
   const { cost, uses } = priceOf(h.items, item);
   if (h.gold < cost || h.items.length - uses.length >= SLOTS || (item.from && h.items.includes(item.id))) return false;
+  if (h.me) h.undo.push({ id: item.id, sold: false, items: [...h.items], gold: cost });
   h.gold -= cost;
   for (const id of uses) h.items.splice(h.items.indexOf(id), 1);
   h.items.push(item.id); noteItem(a, h, item.id, cost, false);
@@ -480,9 +482,15 @@ export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
 export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
   const it = itemById.get(h.items[slot] ?? '');
   if (!it || !canShop(a, h)) return false;
+  if (h.me) h.undo.push({ id: it.id, sold: true, items: [...h.items], gold: -Math.round(it.cost * SELL) });
   h.items.splice(slot, 1); h.gold += Math.round(it.cost * SELL); noteItem(a, h, it.id, Math.round(it.cost * SELL), true);
   regear(a, h);
   return true;
+}
+/** 마지막으로 사거나 판 것을 온 값에 되돌린다. 판 값을 이미 써 버렸으면 되돌리지 못한다 */
+export function unbuy(a: ArenaState, h: HeroSt): boolean {
+  const u = h.undo[h.undo.length - 1]; if (!u || !canShop(a, h) || h.gold + u.gold < 0) return false;
+  h.undo.pop(); h.items = u.items; h.gold += u.gold; unnoteItem(a, h, Math.abs(u.gold)); regear(a, h); return true;
 }
 function regear(a: ArenaState, h: HeroSt): void { if (h.me && h.items.length >= SLOTS && h.items.every((x) => itemById.get(x)?.from)) a.deeds.got.add('full'); h.gear = gearOf(h.items); refreshHero(a, h); }
 /** 돈이 닿는 만큼 추천대로 산다. 산 것의 이름을 돌려준다 */
@@ -1246,7 +1254,7 @@ export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bod
 /** 남의 쉼터 안인가 */
 export const trespass = (side: Side, p: Vec2): boolean => d2(p, HAVEN_POS[other(side)]) < FOUNTAIN_R ** 2;
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
-  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
+  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, undo: [], gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
   rove: newRove(),

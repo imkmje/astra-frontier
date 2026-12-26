@@ -8,7 +8,6 @@ import { Guide } from '../src/arena/guide';
 import { HERO_KEYS } from '../src/arena/heroes';
 import { BUILD, itemById, nextBuy } from '../src/arena/items';
 import { bodyOf, canCast, stun } from '../src/arena/rules';
-import { nextGoal, partNote } from '../src/arena/shoptalk';
 import { createArena, stepArena } from '../src/arena/sim';
 
 const field = (hero: (typeof HERO_KEYS)[number] = 'velo') => { const a = createArena({ hero, seed: 7 }), h = a.heroes[0]; h.level = 10; h.cds = [0, 0, 0, 0]; return { a, h, u: bodyOf(a, h)! }; };
@@ -39,13 +38,6 @@ describe('첫판 안내', () => {
     a.b.time = 117; g.tick(a); expect(g.now).toBeNull(); expect(g.did('sign')).toBe(true); expect(g.cheer).toBeNull();
     const k = new Guide(); (k as unknown as { past: Set<string> }).past.add('buy'); k.tick(a); expect(k.now?.id).toBe('walk'); a.b.time += 10; k.tick(a); expect(k.now?.id).toBe('walk');
     a.b.time += 15; k.tick(a); expect(k.now?.id).not.toBe('walk'); expect(k.did('walk')).toBe(false);
-  });
-});
-
-describe('상점의 한 줄', () => {
-  it('추천 재료는 만들 완성품을 말한다', () => {
-    for (const k of HERO_KEYS) { const own: string[] = []; for (let n = 0; n < 4; n++) { const it = nextBuy(k, own, 0)!; expect(partNote(own, BUILD[k], it, true)).toContain(it.from ? '골드를 뺀' : nextGoal(own, BUILD[k])!.name); if (it.from) break; own.push(it.id); } }
-    const saw = itemById.get('bloodsaw')!; expect(partNote([], BUILD.velo, saw, false)).toContain('줄어듭니다'); expect(partNote([saw.from![0]], BUILD.velo, saw, false)).toContain(`${itemById.get(saw.from![0])!.cost} 골드`);
   });
 });
 

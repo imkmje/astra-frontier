@@ -89,6 +89,11 @@ export function noteItem(a: ArenaState, h: HeroSt, id: string, gold: number, sol
   const D = a.diary; if (h.id !== 0 || !D) return;
   D.bag.push({ t: Math.round(a.b.time), id, sold }); if (sold) D.back += gold; else D.spent += gold;
 }
+/** 되돌린 것은 처음부터 사고팔지 않은 것으로 적는다 */
+export function unnoteItem(a: ArenaState, h: HeroSt, gold: number): void {
+  const D = a.diary; if (h.id !== 0 || !D) return;
+  const e = D.bag.pop(); if (e?.sold) D.back -= gold; else if (e) D.spent -= gold;
+}
 export function noteFall(a: ArenaState, h: HeroSt, killer: HeroSt | null): void {
   const D = a.diary; if (h.id !== 0 || !D) return;
   const hurt: Fall['hurt'] = [];

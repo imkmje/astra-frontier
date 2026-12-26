@@ -368,6 +368,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
       if (!h.me || h.ai || h.auto) autoUpgrade(a, h);
       if (h.ai && !u) autoBuy(a, h);
+      if (h.undo.length && !canShop(a, h)) h.undo = [];
       if (h.me && !h.ai && h.shopAuto && !a.drill && canShop(a, h)) { const got = autoBuy(a, h); if (got.length) { cue(a, 'gold', undefined, true); say(a, `자동 구매: ${got.join(', ')}`, 'player'); } }
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;

@@ -15,8 +15,8 @@ import { clearPath, openSpot, rooted } from './links';
 import { helpless } from './dread';
 import { addUnit, blast, bodyOf, boost, cdOf, d2, dist, guarded, hurt, inReach, inSky, kindOf, preyOf, seen, slow, strike, stun, towersOf, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
-/** 철벽 진형: 이만큼 서 있으면 반경 안의 우리 영웅이 덜 다친다 */
-export const FIRM = { sec: 1.5, r: 200, taken: 0.1 };
+/** 철벽 진형: 평타를 맞힐 때마다 한 겹(max 까지) 쌓여 sec 초 이어진다. 한 겹마다 반경 안의 우리 영웅이 taken 만큼 덜 다친다 */
+export const FIRM = { sec: 4, r: 200, taken: 0.04, max: 3 };
 /** 철갑탄 포격: 어깨 대포가 불을 뿜는 때와, 떨어지기까지 걸리는 시간 */
 export const RAIN = { shots: [0.36, 0.66, 0.96], fall: 0.45 };
 export const DOME = { late: 0.42, sec: 5, taken: 0.15 };
@@ -47,8 +47,9 @@ export interface HeroPost {
   /** 베일: 다음 빗나감이 채워지는 때 · 막 비켜 간 때 */ slipAt: number; slipped: number;
   /** 열어 둔 관문 · 곧 건너뛸 자리 */ gate: { x: number; y: number; at: number; until: number; cd: number } | null; jump: { at: number; to: Vec2; back: boolean; cd: number } | null; /** 막 건너간 때와 자취 */ hop: { at: number; from: Vec2; to: Vec2 } | null;
   /** 모르간: 과부하가 끝나는 때 */ overUntil: number;
+  /** 로건: 철벽 진형의 겹과 풀리는 때 */ wall: { n: number; until: number };
 }
-export const newPost = (): HeroPost => ({ slipAt: 0, slipped: -99, gate: null, jump: null, hop: null, overUntil: 0 });
+export const newPost = (): HeroPost => ({ slipAt: 0, slipped: -99, gate: null, jump: null, hop: null, overUntil: 0, wall: { n: 0, until: 0 } });
 
 const due = (a: ArenaState, t: number): boolean => a.b.time >= t - 1e-6;
 /** 지금 효과를 내고 있나 */
@@ -56,8 +57,10 @@ export const standing = (a: ArenaState, p: Post): boolean => !p.gone && due(a, p
 
 /* ───────────── 로건 ───────────── */
 
-/** 진형을 갖추고 서 있나: 걷지도 밀리지도 않은 지 1.5초 */
-export const firm = (a: ArenaState, h: HeroSt, u: UnitState): boolean => h.def.key === 'logan' && a.b.time - Math.max(h.movedAt, u.leapAt ?? -99) >= FIRM.sec;
+/** 지금 쌓인 철벽 진형의 겹. 걸어도 풀리지 않고, 때리기를 멈추면 풀린다 */
+export const firm = (a: ArenaState, h: HeroSt): number => (h.def.key === 'logan' && a.b.time < h.post.wall.until ? h.post.wall.n : 0);
+/** 로건의 평타가 맞았다 */
+export function brace(a: ArenaState, h: HeroSt): void { if (h.def.key === 'logan') h.post.wall = { n: Math.min(FIRM.max, firm(a, h) + 1), until: a.b.time + FIRM.sec }; }
 /** 이 영웅을 감싼 방벽이나 성벽 (겹치면 더 단단한 쪽) */
 export function coverOf(a: ArenaState, side: Side, at: Vec2): Post | null {
   let best: Post | null = null; for (const p of a.posts) if ((p.kind === 'dome' || p.kind === 'ring') && p.side === side && standing(a, p) && d2(p.pos, at) <= p.r ** 2 && best?.kind !== 'ring') best = p; return best;
@@ -65,7 +68,7 @@ export function coverOf(a: ArenaState, side: Side, at: Vec2): Post | null {
 /** 로건 덕분에 줄어드는 피해: 철벽 진형과 방벽은 곱으로 겹친다 */
 export function coverMul(a: ArenaState, who: HeroSt, u: UnitState): number {
   let k = 1; const c = a.posts.length ? coverOf(a, who.side, u.pos) : null; if (c) k *= 1 - (c.kind === 'ring' ? RING : DOME).taken;
-  for (const h of a.heroes) { if (h.def.key !== 'logan' || h.side !== who.side) continue; const v = h === who ? u : bodyOf(a, h); if (v && d2(v.pos, u.pos) <= FIRM.r ** 2 && firm(a, h, v)) { k *= 1 - FIRM.taken; break; } }
+  for (const h of a.heroes) { const n = h.side === who.side ? firm(a, h) : 0; if (!n) continue; const v = h === who ? u : bodyOf(a, h); if (v && d2(v.pos, u.pos) <= FIRM.r ** 2) { k *= 1 - FIRM.taken * n; break; } }
   return k;
 }
 /** 밖에서 안으로 든 탄을 막는다. 포탑과 본진의 불덩이는 막지 못한다. 막았으면 탄은 그 자리에서 멎는다 */
