@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.131.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '난이도 권하기',
+    changes: [
+      { category: '신규', text: '기지를 거의 다치지 않고 이기면 결과 화면에서 한 단계 높은 난이도와 그 보상을 알려 줍니다. 「난이도 올리기」를 누르면 다음 출격부터 적용됩니다. 작전을 세 곳 이상 깬 뒤부터 나옵니다.' },
+      { category: '신규', text: '「그만 권하기」를 누르면 그 난이도에서는 더 권하지 않습니다.' },
+      { category: '신규', text: '작전에 실패하면 결과 화면에서 한 단계 낮은 난이도로 바로 재도전할 수 있습니다.' },
+      { category: '밸런스', text: '8장 「첫 포성」의 궤도 포격은 피해가 240에서 170으로 줄고, 예고가 3초에서 4초로 늘어났습니다.' },
+      { category: '밸런스', text: '7장 「이백 년의 진실」에서 적의 추가 체력이 60%에서 52%로, 추가 공격력이 40%에서 30%로 줄었습니다.' },
+    ],
+  },
+  {
     version: '5.130.0',
     date: '2026-12-26',
     kind: 'minor',

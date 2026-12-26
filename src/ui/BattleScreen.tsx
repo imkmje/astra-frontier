@@ -72,7 +72,7 @@ import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
-import { type AbyssResult, type BattleSummary, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
+import { type AbyssResult, type BattleSummary, type DifficultySuggest, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
 import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION, PHASE4_ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
@@ -94,6 +94,8 @@ export interface FinishResult {
   abyss?: Omit<AbyssResult, 'onContinue' | 'onEnd'>;
   /** 5.20 개척 지도 지역 결과 */
   frontier?: Omit<FrontierResult, 'onBack'>;
+  /** 5.131 난이도 권하기 */
+  suggest?: DifficultySuggest;
 }
 export interface MasteryGain { name: string; gained: number; total: number; max: number; toNext: number }
 
@@ -216,7 +218,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
-  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[]; abyss?: FinishResult['abyss']; frontier?: FinishResult['frontier'] } | null>(null);
+  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[]; abyss?: FinishResult['abyss']; frontier?: FinishResult['frontier']; suggest?: DifficultySuggest } | null>(null);
   const [ending, setEnding] = useState(false);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
@@ -342,7 +344,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     loop.setSpeed(0);
     const summary = makeSummary(outcome);
     const r = onFinish(summary);
-    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier });
+    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier, suggest: r.suggest });
   };
   // 기지 함락 등 엔진이 판정한 종료
   // (HUD 가 초당 10번 다시 그려지므로, 결과가 바뀔 때만 타이머를 건다. 매번 걸면 타이머가 계속 초기화돼 결과창이 안 뜬다)
@@ -1017,7 +1019,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onDone={onExit}
+      {result && <ResultScreen summary={result.summary} suggest={result.suggest} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onDone={onExit}
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
         frontier={result.frontier ? { ...result.frontier, onBack: onFrontierBack } : undefined}
         onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION || mission.id === PHASE4_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{

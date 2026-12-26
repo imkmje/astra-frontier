@@ -96,6 +96,17 @@ export interface FrontierResult {
   onBack?: () => void;
 }
 
+/** 5.131 난이도 권하기 */
+export interface DifficultySuggest {
+  up: boolean;
+  label: string;
+  rewardPct: number;
+  /** 올리기: 다음 출격부터 / 낮추기: 바로 다시 출격 */
+  onAccept: () => void;
+  /** 더 권하지 않기 (올리기에서만) */
+  onNever?: () => void;
+}
+
 export interface AbyssResult {
   /** 돌파한 층 수 */
   cleared: number;
@@ -107,10 +118,11 @@ export interface AbyssResult {
   onEnd?: () => void;
 }
 
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss, frontier }: {
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss, frontier, suggest }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
   abyss?: AbyssResult;
   frontier?: FrontierResult;
+  suggest?: DifficultySuggest;
   /** 4.65 마지막 작전을 이겼을 때만: 결말 보기 */
   onEnding?: () => void;
   /** 4.46 숙련 점수 (만렙 사령관만) */
@@ -193,6 +205,8 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
               </ul>
             )}
 
+            {suggest && <Suggest s={suggest} />}
+
             {mastery.length > 0 && (
               <ul className="rs-list" aria-label="숙련 점수">
                 {mastery.map((m) => m.medal && m.gained <= 0 ? (
@@ -273,6 +287,26 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
           </>}
         </footer>
       </div>
+    </div>
+  );
+}
+
+/** 5.131 난이도 권하기: 너무 쉽게 이겼거나 졌을 때 한 줄 */
+function Suggest({ s }: { s: DifficultySuggest }) {
+  const [done, setDone] = useState<'yes' | 'never' | null>(null);
+  const name = `「${s.label}」`;
+  return (
+    <div className="rs-suggest" role="status">
+      <span className="what">
+        {done === 'yes' ? <b>다음 출격부터 {name} 난이도로 싸웁니다.</b>
+          : done === 'never' ? '이 난이도에서는 더 권하지 않습니다. 난이도는 출격 준비 화면에서 언제든 바꿀 수 있습니다.'
+            : s.up ? <><b>기지가 거의 다치지 않았습니다.</b> {name}에 도전하면 보상이 {s.rewardPct}%입니다.</>
+              : <><b>한 단계 낮춰 볼 수 있습니다.</b> {name}의 보상은 {s.rewardPct}%입니다.</>}
+      </span>
+      {!done && <span className="acts">
+        {s.onNever && <button className="cbtn ghost" onClick={() => { sfx.ui('back'); s.onNever!(); setDone('never'); }}>그만 권하기</button>}
+        <button className="cbtn go" onClick={() => { sfx.ui('confirm'); s.onAccept(); if (s.up) setDone('yes'); }}>{s.up ? '난이도 올리기' : `${name}으로 재도전`}</button>
+      </span>}
     </div>
   );
 }

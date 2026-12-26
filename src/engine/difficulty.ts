@@ -23,6 +23,24 @@ export const DIFFICULTIES: DifficultyDef[] = [
 export const difficultyOf = (id: Difficulty | undefined): DifficultyDef =>
   DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[1];
 
+/** 한 단계 옆 난이도. 끝이면 없다 */
+export function stepDifficulty(id: Difficulty, step: 1 | -1): DifficultyDef | undefined {
+  return DIFFICULTIES[DIFFICULTIES.findIndex((d) => d.id === id) + step];
+}
+
+export const TOO_EASY_BASE = 0.9, SUGGEST_AFTER_CLEARS = 3;
+/**
+ * 5.131 결과 화면의 난이도 권하기. 이겼는데 전투 내내 기지가 거의 다치지 않았으면 한 단계 위, 졌으면 한 단계 아래를 권한다.
+ * 첫 작전들은 누구에게나 쉬우므로 몇 작전 깬 뒤부터 올리기를 권한다.
+ */
+export function suggestDifficulty(x: { outcome: 'victory' | 'defeat' | 'retreat'; difficulty: Difficulty; lowestBase: number; cleared: number }): { to: DifficultyDef; up: boolean } | undefined {
+  if (x.outcome === 'retreat') return undefined;
+  const up = x.outcome === 'victory';
+  if (up && (x.lowestBase < TOO_EASY_BASE || x.cleared < SUGGEST_AFTER_CLEARS)) return undefined;
+  const to = stepDifficulty(x.difficulty, up ? 1 : -1);
+  return to && { to, up };
+}
+
 /** 적 진영에 거는 수정자 */
 export function enemyDifficultyMods(id: Difficulty): StatModifier[] {
   const d = difficultyOf(id);
