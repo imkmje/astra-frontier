@@ -162,6 +162,9 @@ function heroCard(s: BattleState): InfoTarget | null {
   return h && { kind: 'hero', ...h, face: s.loadout.mainCommanderId };
 }
 
+/** 본기지가 무너지는 모습을 보여 주는 시간 (ms) */
+const FALL_SHOW = 3200;
+
 export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
@@ -361,8 +364,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   finishRef.current = finish;
   useEffect(() => {
     if (s.outcome === 'running' || result) return;
-    const t = setTimeout(() => finishRef.current(s.outcome === 'victory' ? 'victory' : 'defeat'), 1200);
-    return () => clearTimeout(t);
+    // 5.140 본기지가 부서졌으면 화면을 기지로 옮겨 무너지는 모습을 보여 준 뒤 결과를 띄운다
+    const base = loop.ctx.mission.map.points.find((p) => p.kind === 'playerBase'), fell = s.outcome === 'defeat' && !!base && (s.points[base.id]?.hp ?? 1) <= 0;
+    const t = setTimeout(() => finishRef.current(s.outcome === 'victory' ? 'victory' : 'defeat'), fell ? FALL_SHOW : 1200);
+    if (!fell) return () => clearTimeout(t);
+    const from = { ...loop.camera }, t0 = performance.now();
+    let raf = requestAnimationFrame(function pan() {
+      const k = Math.min(1, (performance.now() - t0) / 600), e = 1 - (1 - k) ** 3;
+      loop.setCamera({ ...loop.camera, x: from.x + (base!.pos.x - from.x) * e, y: from.y + (base!.pos.y - from.y) * e });
+      if (k < 1) raf = requestAnimationFrame(pan);
+    });
+    return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [s.outcome, result]);
   const sel = loop.overlay.selected as Set<number>;
   // 죽은 유닛은 선택에서 제외

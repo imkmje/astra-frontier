@@ -158,6 +158,9 @@ function starShard(): THREE.BufferGeometry {
   return g;
 }
 
+/** 5.140 본기지에서 불이 나는 자리 (기지 반지름 1 기준, 다치는 차례대로) */
+const HOME_SPOTS: Array<[number, number]> = [[0.6, -0.42], [-0.62, 0.42], [0.68, 0.5], [-0.33, -0.27], [0.1, 0.45]];
+
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -201,7 +204,7 @@ export class Battle3D {
   private hiveLights: THREE.PointLight[] = [];
   private lamps: LampPool;
   /** 5.139 본기지에서 움직이는 조각 */
-  private homes: Array<{ g: THREE.Group; pose?: (t: number) => void }> = [];
+  private homes: Array<{ id: string; body: THREE.Group; live?: THREE.Group; pose?: (t: number) => void; r: number; at: THREE.Vector3; boomed: number; /** 무너진 정도 0~1. 없으면 아직 서 있다 */ fall?: number }> = [];
   /** (3.28) 적 핵심(둥지·전초 기지): 부서지면 무너진 잔해로 바꾼다. 그래서 고정 장식 합치기에서 뺀다 */
   private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean; kit?: TargetKit; /** 무너진 정도 0~1 과 처음 자리 */ fall?: number; y0?: number; s0?: number; ry?: number; r: number }> = [];
   /** 화면 방향 (그래픽 개편 시안) */
@@ -405,7 +408,7 @@ export class Battle3D {
     b.placeRails();
     b.mergeStatics(from);
     for (const c of b.cores) b.scene.add(c.root);
-    for (const h of b.homes) b.scene.add(h.g);
+    for (const h of b.homes) { b.scene.add(h.body); if (h.live) b.scene.add(h.live); }
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
@@ -802,21 +805,7 @@ export class Battle3D {
       if (!c.dead) {
         c.dead = true; c.s0 = c.root.scale.x; c.y0 = c.root.position.y; c.ry = c.root.rotation.y;
         const first = this.frame < 3; c.fall = c.kit && !first ? 0 : 1; // 이어하기로 들어온 판은 이미 무너진 모습
-        const done = new Map<THREE.Material, THREE.Material>();
-        c.root.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (!m.isMesh || Array.isArray(m.material)) return;
-          let n = done.get(m.material);
-          if (!n) {
-            const k = m.material.clone() as THREE.MeshStandardMaterial;
-            k.onBeforeCompile = m.material.onBeforeCompile; k.customProgramCacheKey = m.material.customProgramCacheKey; // 같은 셰이더를 쓰게: 무너지는 순간 새로 만들면 멈칫한다
-            if (k.color) k.color.multiplyScalar(c.kit ? 0.34 : 0.22);
-            if (k.emissive) { k.emissive.setHex(0x3a1206); k.emissiveIntensity = 0.6; }
-            if ('roughness' in k) k.roughness = 0.95;
-            done.set(m.material, (n = k));
-          }
-          m.material = n;
-        });
+        this.scorch(c.root, c.kit ? 0.34 : 0.22);
         if (c.kit && !first) for (let i = 0; i < 4; i++) {
           const a = i * 1.9 + 0.5, d = c.r * (i ? 0.55 : 0);
           this.boom(this.tmpB.set(c.root.position.x + Math.cos(a) * d, c.root.position.y + c.r * (i ? 0.25 : 0.6), c.root.position.z + Math.sin(a) * d).clone(), i ? 1.1 : 2.1, i === 0);
@@ -832,6 +821,54 @@ export class Battle3D {
       }
       if (c.fall! < 1) { c.fall = Math.min(1, c.fall! + dt / 1.1); this.settleCore(c); }
       c.light.intensity = 25 + Math.sin(t * 9) * 8 + Math.sin(t * 3.1) * 6; // 꺼져 가는 잔불
+    }
+  }
+
+  /** 무너진 건물을 검게 그을리고 불빛을 끈다 */
+  private scorch(root: THREE.Object3D, dark: number): void {
+    const done = new Map<THREE.Material, THREE.Material>();
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      let n = done.get(m.material);
+      if (!n) {
+        const k = m.material.clone() as THREE.MeshStandardMaterial;
+        k.onBeforeCompile = m.material.onBeforeCompile; k.customProgramCacheKey = m.material.customProgramCacheKey; // 같은 셰이더를 쓰게: 무너지는 순간 새로 만들면 멈칫한다
+        if (k.color) k.color.multiplyScalar(dark);
+        if (k.emissive) { k.emissive.setHex(0x3a1206); k.emissiveIntensity = 0.6; }
+        if ('roughness' in k) k.roughness = 0.95;
+        done.set(m.material, (n = k));
+      }
+      m.material = n;
+    });
+  }
+
+  /**
+   * 5.140 본기지: 내구도가 70% 아래로 떨어지면 건물마다 차례로 연기가 오르고, 40% 아래면 불길도 난다.
+   * 부서지면 여기저기서 터지며 2.2초에 걸쳐 주저앉는다.
+   */
+  private updateHomes(state: BattleState, t: number, dt: number): void {
+    for (const h of this.homes) {
+      const hp = state.points[h.id]?.hp, max = this.mission.map.points.find((p) => p.id === h.id)?.hp ?? 1, k = Math.min(1, (hp ?? max) / max);
+      const spot = (i: number, y: number): THREE.Vector3 => { const [sx, sz] = HOME_SPOTS[i % HOME_SPOTS.length], c = Math.cos(0.5), s = Math.sin(0.5); return new THREE.Vector3(h.at.x + (sx * c + sz * s) * h.r, h.at.y + y * h.r, h.at.z + (sz * c - sx * s) * h.r); };
+      if (hp !== null && hp !== undefined && hp <= 0) {
+        if (h.fall === undefined) { h.fall = 0; this.scorch(h.body, 0.4); }
+        if (h.fall < 1) {
+          h.fall = Math.min(1, h.fall + dt / 2.2);
+          while (h.boomed < 8 && h.fall > h.boomed * 0.1) { this.boom(spot(h.boomed * 3, 0.18), h.boomed ? 1.5 : 2.4, h.boomed % 3 === 0); h.boomed++; }
+          const f = h.fall ** 2; h.body.scale.set(1 + 0.04 * f, 1 - 0.58 * f, 1 + 0.04 * f); h.body.rotation.set(0.012 * f, 0, -0.016 * f); h.body.position.y = h.at.y + 0.3 * f; // 바닥 판이 땅에 묻히지 않게 살짝 띄운다
+          if (h.live) { h.live.position.y = h.at.y - h.r * 0.75 * f; h.live.rotation.z = 0.5 * f; h.live.visible = h.fall < 0.75; }
+        }
+        if (Math.random() < dt * 12) { const p = spot(Math.floor(Math.random() * 5), 0.12); this.puff(Math.random() < 0.4 ? 'fire' : 'smoke', p.x, p.y, p.z, 1.7); }
+        continue;
+      }
+      h.pose?.(t);
+      if (k >= 0.7) continue;
+      const n = Math.min(HOME_SPOTS.length, Math.ceil((0.7 - k) / 0.13));
+      for (let i = 0; i < n; i++) {
+        if (Math.random() < dt * 6) { const p = spot(i, 0.2); this.puff('smoke', p.x, p.y, p.z, 1.8); }
+        if (k < 0.4 && i < n - 2 && Math.random() < dt * 9) { const p = spot(i, 0.14); this.puff('fire', p.x + Math.random() - 0.5, p.y, p.z + Math.random() - 0.5, 1.3); }
+      }
     }
   }
 
@@ -871,7 +908,10 @@ export class Battle3D {
    * 특수 셰이더·반투명 재질은 그대로 둔다.
    */
   private mergeStatics(from: number): void {
-    const roots = this.scene.children.slice(from).filter((o) => !(o as THREE.Light).isLight && !(o as THREE.InstancedMesh).isInstancedMesh);
+    this.fuse(this.scene.children.slice(from).filter((o) => !(o as THREE.Light).isLight && !(o as THREE.InstancedMesh).isInstancedMesh), this.scene);
+  }
+
+  private fuse(roots: THREE.Object3D[], into: THREE.Object3D): void {
     const groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean }>();
     const keep: THREE.Mesh[] = [];
     for (const r of roots) r.updateMatrixWorld(true);
@@ -891,9 +931,9 @@ export class Battle3D {
       if (!e) groups.set(key, (e = { mat, geos: [], cast: m.castShadow }));
       e.geos.push(g);
     });
-    for (const m of keep) this.scene.attach(m);
+    for (const m of keep) if (into === this.scene) into.attach(m); else { m.matrixWorld.decompose(m.position, m.quaternion, m.scale); into.add(m); } // 따로 합칠 때는 뿌리가 원점에 있다
     for (const r of roots) {
-      this.scene.remove(r);
+      r.removeFromParent();
       r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !keep.includes(m)) m.geometry.dispose(); });
     }
     for (const { mat, geos, cast } of groups.values()) {
@@ -902,7 +942,7 @@ export class Battle3D {
       if (geos.length > 1) for (const x of geos) x.dispose();
       const mesh = new THREE.Mesh(g, mat);
       mesh.castShadow = cast; mesh.receiveShadow = true;
-      this.scene.add(mesh);
+      into.add(mesh);
     }
   }
 
@@ -1022,8 +1062,11 @@ export class Battle3D {
       if (p.bare) continue;
       if (p.kind === 'playerBase') {
         const own = this.L.towers ? buildOriginBase(origin) : null; // 5.139 기원마다 다른 기지 (강철은 전부터 쓰던 군사 기지)
-        const kit = own ?? (this.L.towers ? F.buildBase() : M.buildBase()); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
-        if (own?.live) { const g = new THREE.Group(); g.copy(kit.root, false); g.add(own.live); this.homes.push({ g, pose: own.pose }); } // 움직이는 조각은 합치기 뒤에 넣는다
+        const kit = own ?? (this.L.towers ? F.buildBase() : M.buildBase()); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.rotation.y = 0.5;
+        // 5.140 무너질 수 있게 다른 장식과 따로 합친다. 장면에는 합치기 뒤에 넣는다
+        const body = new THREE.Group(), live = own?.live && new THREE.Group(); body.position.set(x, y, z);
+        if (live) { live.copy(kit.root, false); live.position.set(x, y, z); live.add(own!.live!); }
+        this.fuse([kit.root], body); this.homes.push({ id: p.id, body, live, pose: own?.pose, r: p.radius * S, at: new THREE.Vector3(x, y, z), boomed: 0 });
       } else if (p.kind === 'core') {
         const kit = p.look ? buildTarget(p.look, Math.round(p.pos.x + p.pos.y * 3)) : undefined;
         const h = kit?.root ?? M.buildHive(); fit(h, p.radius, kit ? 2 : 26); h.position.set(x, y, z);
@@ -1348,7 +1391,7 @@ export class Battle3D {
     this.updateGates(state, realTime);
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.updateCores(state, realTime, dt);
-    for (const h of this.homes) h.pose?.(realTime);
+    this.updateHomes(state, realTime, dt);
     this.updateHeavy(dt);
     this.fx.update(dt);
     if (this.shelf.length) for (const g of this.shelf.filter(drawn)) { this.shelf.splice(this.shelf.indexOf(g), 1); this.scene.add(g); }

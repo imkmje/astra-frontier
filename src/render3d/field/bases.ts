@@ -229,6 +229,8 @@ function deepBase(root: THREE.Group): BaseKit {
 /* ═════════ 천인: 후광이 떠 있는 흰 신전 ═════════ */
 function celestialBase(root: THREE.Group): BaseKit {
   const m = ORIGIN_MATS.celestial();
+  // 기지는 면적이 넓어 병력용 흰색을 그대로 쓰면 낮 전장에서 하얗게 번진다: 한 톤 낮춘 대리석
+  for (const [k, c] of [['cer', 0xb9b5ab], ['cer2', 0x9a9ea8]] as const) { m[k].color.setHex(c); m[k].emissiveIntensity = 0.05; m[k].roughness = 0.6; }
   root.add(mesh(plate(oct(46, 38, 4), 0, 0.3), m.cer2), mesh(plate(oct(43, 35, 3), 0.4, 0.4), m.cer));
   for (const [w, d] of [[37, 29], [27, 19]] as const) { const o = new THREE.Shape(oct(w, d, 6.5).map(([x, z]) => new THREE.Vector2(x, z))); o.holes.push(new THREE.Path(oct(w - 0.6, d - 0.6, 6.3).map(([x, z]) => new THREE.Vector2(x, z)))); root.add(lit(new THREE.ShapeGeometry(o).rotateX(-Math.PI / 2), m.gold, 0, 0.67, 0)); }
   const hq = add(root, -7, 0.6, -5);

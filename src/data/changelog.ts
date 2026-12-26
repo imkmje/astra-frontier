@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.140.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '무너지는 기지',
+    changes: [
+      { category: '신규', text: '본기지가 다친 정도에 따라 겉모습이 달라집니다. 내구도가 70% 아래로 떨어지면 건물에서 연기가 오르기 시작하고, 40% 아래면 불길이 번집니다. 더 다칠수록 연기와 불이 나는 자리가 늘어납니다.' },
+      { category: '신규', text: '본기지가 부서지면 화면이 기지로 옮겨 가 무너지는 모습을 보여 준 뒤 결과를 띄웁니다. 전에는 기지가 멀쩡한 모습 그대로 전투가 끝났습니다.' },
+      { category: '수정', text: '천인의 기지가 밝은 낮 전장에서 하얗게 번져 보이던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.139.0',
     date: '2026-12-26',
     kind: 'minor',
