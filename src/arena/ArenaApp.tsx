@@ -1,6 +1,6 @@
 import { josa } from '../engine/josa';
 import type { ArenaLog } from '../engine/types';
-import { Badge, Gain, MasteryBar } from './Honors';
+import { Badge, Gain, HeroTasks, MasteryBar } from './Honors';
 import { Count, Pop, Show } from './motion';
 import { LogMark, Records } from './Records';
 import { SyncRow } from './SyncBox';
@@ -284,7 +284,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, s
           ))}
         </div>
         </div>
-        <Podium hero={hero} own={one} mastery={masteryOf(logs, hero)} />
+        <Podium hero={hero} own={one} mastery={masteryOf(logs, hero)} logs={logs} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <div className="ar-info-scroll" key={hero}>
           <p>{passiveOf(h).intro}</p>
@@ -328,12 +328,12 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, s
 }
 
 /** 가운데 큰 초상화. 가로 그림에서 얼굴이 칸 한가운데 오게 민다 */
-function Podium({ hero, mastery, own }: { mastery: Mastery; own?: { n: number; w: number }; hero: HeroKey }) {
+function Podium({ hero, mastery, own, logs }: { mastery: Mastery; own?: { n: number; w: number }; hero: HeroKey; logs: ArenaLog[] }) {
   const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null);
   return (
     <div className="ar-podium" style={vars({ '--hero': h.color, '--x': `${-100 * FACE_X[hero]}%` })}>
       <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { setUp(hero); new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = bust(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
-      <div className="ar-title" key={hero}><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{own && <p className="rc-own">이 영웅으로 {own.n}판 {own.w}승</p>}{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
+      <div className="ar-title" key={hero}><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{own && <p className="rc-own">이 영웅으로 {own.n}판 {own.w}승</p>}{mastery.points > 0 && <MasteryBar m={mastery} />}<HeroTasks logs={logs} hero={hero} /></div>
     </div>
   );
 }

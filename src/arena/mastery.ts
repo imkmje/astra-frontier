@@ -22,13 +22,13 @@ export const TOP = STEPS_AT.length;
 export const TIERS: Array<{ from: number; name: string; color: string }> = [
   { from: 1, name: '견습', color: '#9aa0a6' }, { from: 3, name: '숙련', color: '#c98a55' }, { from: 5, name: '정예', color: '#c8d3dc' }, { from: 7, name: '명장', color: '#f0c052' }, { from: 10, name: '전설', color: '#7fe3ff' },
 ];
-export interface Mastery { points: number; step: number; tier: (typeof TIERS)[number]; /** 이 단계에서 채운 만큼 0~1 */ fill: number; /** 다음 단계까지 남은 점수 (끝이면 0) */ left: number }
+export interface Mastery { points: number; step: number; tier: (typeof TIERS)[number]; /** 이 단계에서 채운 만큼 0~1 */ fill: number; /** 다음 단계까지 남은 점수 (끝이면 0) */ left: number; /** 영웅 과제를 모두 이루었나: 단계 이름 곁에 별이 붙는다 */ crown?: boolean }
 export function masteryFrom(points: number): Mastery {
   let step = 1; while (step < TOP && points >= STEPS_AT[step]) step++;
   const lo = STEPS_AT[step - 1], hi = STEPS_AT[step] ?? lo;
   return { points, step, tier: [...TIERS].reverse().find((t) => step >= t.from)!, fill: step >= TOP ? 1 : (points - lo) / (hi - lo), left: step >= TOP ? 0 : hi - points };
 }
-export const masteryOf = (logs: ArenaLog[], hero: string): Mastery => masteryFrom(logs.reduce((n, l) => n + (l.c === hero ? pointsOf(l) : 0), 0));
+export const masteryOf = (logs: ArenaLog[], hero: string): Mastery => { const m = masteryFrom(logs.reduce((n, l) => n + (l.c === hero ? pointsOf(l) : 0), 0)); return m.points > 0 && tasksDone(logs, hero) >= TASKS ? { ...m, crown: true } : m; };
 
 /* ───────────── 도전 과제 ───────────── */
 
@@ -82,8 +82,64 @@ const LIST: Challenge[] = [
 const ANY = new Set(['rules', 'step5', 'step10', 'gate', 'gateHeroes', 'gateDays']);
 export const CHALLENGES: Challenge[] = LIST.map((c) => (ANY.has(c.id) ? c : { ...c, have: (l) => c.have(l.filter((x) => !x.r)) }));
 export const doneIds = (logs: ArenaLog[]): Set<string> => new Set(CHALLENGES.filter((c) => c.have(logs) >= c.goal).map((c) => c.id));
+
+/* ───────────── 영웅 과제 ───────────── */
+
+/** 전적에 적힌 판 끝의 수치 (ArenaLog.n). 이 칸이 생기기 전의 판은 0 으로 본다 */
+const num = (i: number) => (l: ArenaLog): number => l.n?.[i] ?? 0;
+const troops = num(0), dealt = num(1), taken = num(2);
+const count = (f: (l: ArenaLog) => boolean) => (logs: ArenaLog[]): number => logs.filter(f).length;
+/** 「조금 어려움」과 그 위 */
+const TOUGH = new Set(['firm', 'hard']);
+/** 목표 수치. 컴퓨터끼리 붙인 보통 난이도 150판에서 그 병과 영웅 셋 가운데 하나쯤이 닿는 값으로 잡았다 (2026-12) */
+export const TASK_GOAL = { lead: 33000, fire: 38000, troops: 65, aid: 11, part: 17, kills: 8, soak: 60000, wall: 15000, wallFalls: 2, care: 10, safeFalls: 3 } as const;
+const G = TASK_GOAL, big = (n: number): string => n.toLocaleString('ko-KR');
+/** 어느 영웅이나 받는 과제 둘 */
+const SHARED: Challenge[] = [
+  { id: 'win3', name: '손에 익히기', note: '이 영웅으로 세 번 이깁니다.', goal: 3, have: count((l) => l.w) },
+  { id: 'tough', name: '한 단계 위에서', note: '이 영웅으로 「조금 어려움」이나 「어려움」에서 이깁니다.', goal: 1, have: once((l) => l.w && TOUGH.has(l.g ?? 'normal')) },
+];
+/** 병과마다 다른 과제 둘: 그 병과가 싸움에서 맡는 몫을 잰다 */
+const BY_CLASS: Record<ClassKey, [Challenge, Challenge]> = {
+  vanguard: [
+    { id: 'open', name: '싸움을 여는 손', note: '판의 첫 처치를 합니다.', goal: 1, have: feat('first') },
+    { id: 'lead', name: '앞장선 칼날', note: `한 판에 적 영웅에게 피해를 ${big(G.lead)} 줍니다.`, goal: G.lead, have: most(dealt) },
+  ],
+  marksman: [
+    { id: 'fire', name: '끊이지 않는 사격', note: `한 판에 적 영웅에게 피해를 ${big(G.fire)} 줍니다.`, goal: G.fire, have: most(dealt) },
+    { id: 'troops', name: '놓치지 않는 막타', note: `한 판에 병사 ${G.troops}기의 마지막 한 방을 넣습니다.`, goal: G.troops, have: most(troops) },
+  ],
+  controller: [
+    { id: 'aid', name: '발을 묶어 돕는다', note: `한 판에 도움을 ${G.aid}번 합니다.`, goal: G.aid, have: most((l) => l.s) },
+    { id: 'part', name: '흐름을 쥔 판', note: `처치와 도움을 합쳐 ${G.part}번 하고 이깁니다.`, goal: G.part, have: most((l) => (l.w ? l.k + l.s : 0)) },
+  ],
+  hunter: [
+    { id: 'kills', name: '끝까지 쫓는다', note: `한 판에 적 영웅을 ${G.kills}번 쓰러뜨립니다.`, goal: G.kills, have: most((l) => l.k) },
+    { id: 'pair', name: '잇따른 마무리', note: '10초 안에 적 영웅 둘을 쓰러뜨립니다.', goal: 1, have: feat('double') },
+  ],
+  bulwark: [
+    { id: 'soak', name: '대신 맞는 벽', note: `한 판에 피해를 ${big(G.soak)} 받아 냅니다.`, goal: G.soak, have: most(taken) },
+    { id: 'wall', name: '무너지지 않는 벽', note: `피해를 ${big(G.wall)} 이상 받고도 ${G.wallFalls}번 이하로 쓰러집니다.`, goal: 1, have: once((l) => taken(l) >= G.wall && l.d <= G.wallFalls) },
+  ],
+  support: [
+    { id: 'care', name: '곁을 지키는 손', note: `한 판에 도움을 ${G.care}번 합니다.`, goal: G.care, have: most((l) => l.s) },
+    { id: 'safe', name: '끝까지 곁에', note: `${G.safeFalls}번 이하로 쓰러지고 이깁니다.`, goal: 1, have: once((l) => l.w && l.d <= G.safeFalls) },
+  ],
+};
+export const TASKS = SHARED.length + 2;
+/** 그 영웅의 과제 넷. 그 영웅으로 한 정규전만 센다 (특별 규칙과 관문은 판이 짧거나 쉬워 수치가 다르다) */
+export function tasksOf(hero: string): Challenge[] {
+  const cls = HEROES[hero as HeroKey]?.cls; if (!cls) return [];
+  return [...SHARED, ...BY_CLASS[cls]].map((c) => ({ ...c, have: (l) => c.have(l.filter((x) => x.c === hero && !x.r)) }));
+}
+export interface TaskRow { task: Challenge; have: number; ok: boolean }
+export const taskRows = (logs: ArenaLog[], hero: string): TaskRow[] => { const mine = logs.filter((l) => l.c === hero); return tasksOf(hero).map((task) => { const have = Math.min(task.goal, task.have(mine)); return { task, have, ok: have >= task.goal }; }); };
+export const tasksDone = (logs: ArenaLog[], hero: string): number => taskRows(logs, hero).filter((r) => r.ok).length;
+/** 과제의 수를 읽기 좋게: 12,400 / 20,000 */
+export const taskCount = (r: TaskRow): string => `${big(r.have)} / ${big(r.task.goal)}`;
+
 /** 이 판으로 새로 이룬 과제와 숙련도의 앞뒤 */
-export function gainOf(before: ArenaLog[], log: ArenaLog): { fresh: Challenge[]; from: Mastery; to: Mastery; got: number } {
-  const old = doneIds(before), now = doneIds([log, ...before]);
-  return { fresh: CHALLENGES.filter((c) => now.has(c.id) && !old.has(c.id)), from: masteryOf(before, log.c), to: masteryOf([log, ...before], log.c), got: pointsOf(log) };
+export function gainOf(before: ArenaLog[], log: ArenaLog): { fresh: Challenge[]; /** 이 판으로 새로 이룬 영웅 과제 */ tasks: Challenge[]; from: Mastery; to: Mastery; got: number } {
+  const old = doneIds(before), now = doneIds([log, ...before]), was = taskRows(before, log.c);
+  return { fresh: CHALLENGES.filter((c) => now.has(c.id) && !old.has(c.id)), tasks: taskRows([log, ...before], log.c).filter((r, i) => r.ok && !was[i].ok).map((r) => r.task), from: masteryOf(before, log.c), to: masteryOf([log, ...before], log.c), got: pointsOf(log) };
 }

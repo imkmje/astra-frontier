@@ -15,7 +15,7 @@ export const readArenaLogs = (): ArenaLog[] => { const r = loadSave(saveCtx); re
 
 export function logOf(a: ArenaState, now = new Date()): ArenaLog {
   const h = a.heroes[0];
-  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.floor(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.rule !== 'std' ? { r: a.rule } : {}), ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}), ...reviewText(a) };
+  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.floor(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.rule !== 'std' ? { r: a.rule } : {}), ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}), n: [h.cs, Math.round(h.dealt), Math.round(h.taken)], ...reviewText(a) };
 }
 
 /** 돌아보기를 줄여 적은 글. 한도를 넘으면 적지 않는다 */

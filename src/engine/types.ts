@@ -2060,6 +2060,8 @@ export interface ArenaLog {
   v?: string;
   /** 관문 돌파(r 이 gate)의 한 줄: 깬 관문 수 · 오늘의 관문이면 그날 · 고른 축복 (src/arena/gates.ts) */
   q?: { n: number; day?: string; b?: string[] };
+  /** 판 끝의 내 영웅 수치: 병사 막타 · 영웅에게 준 피해 · 받은 피해 (영웅 과제에 쓴다. 없으면 모두 0: src/arena/mastery.ts) */
+  n?: number[];
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
