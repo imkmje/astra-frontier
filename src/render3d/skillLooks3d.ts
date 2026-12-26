@@ -657,7 +657,7 @@ function sporeStrike(R: number, col: THREE.Color): Extra {
 
 /** 압착한 고철 덩어리 (반지름 약 1): 구겨진 철판 몸통에 톱니·철근·관·바퀴가 박혀 있다 */
 let lumpGeo: THREE.BufferGeometry | null = null;
-function scrapLump(): THREE.BufferGeometry {
+export function scrapLump(): THREE.BufferGeometry {
   if (lumpGeo) return lumpGeo;
   const parts: THREE.BufferGeometry[] = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const add = (geo: THREE.BufferGeometry, hex: number): void => { const o = geo.index ? geo.toNonIndexed() : geo; o.deleteAttribute('uv'); const c = new THREE.Color(hex), n = o.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(o); };
@@ -872,10 +872,10 @@ export function lookStrike(e: ActiveEffectState, ground: Ground, look: SkillLook
 /* ═══════════════════════ 5.111 기원마다 솟는 실물 ═══════════════════════
  * 고리만 퍼지면 사령관이 달라도 똑같아 보이고, 밝은 땅에서는 빛이 묻힌다.
  * 밑동이 y=0, 높이가 대략 1 인 물건을 기원마다 하나씩 두고 파동·지대가 함께 쓴다. */
-type Prop = SkillLook | 'page' | 'shell' | 'blood' | 'scale' | 'mirror' | 'chain';
+type Prop = SkillLook | 'page' | 'shell' | 'blood' | 'scale' | 'mirror' | 'chain' | 'eclipse';
 const riseGeo = new Map<Prop, THREE.BufferGeometry>();
 /** 기원 공통 말고 저만의 물건을 쓰는 스킬 */
-const propOf = (id: string | undefined, look: SkillLook, good: boolean): Prop => (id?.startsWith('cn_') ? 'page' : id === 'kt_harden' ? 'shell' : id === 'zrk_boil' ? 'blood' : id?.startsWith('au_') ? 'scale' : id?.startsWith('cc_') ? 'mirror' : id === 'cha_chains' ? 'chain' : look === 'tech' && !good ? 'quake' : look); // 포탄·충격은 발신기가 아니라 땅덩이가 튀어 오른다
+const propOf = (id: string | undefined, look: SkillLook, good: boolean): Prop => (id?.startsWith('cn_') ? 'page' : id === 'kt_harden' ? 'shell' : id === 'zrk_boil' ? 'blood' : id?.startsWith('nox_') ? 'eclipse' : id?.startsWith('au_') ? 'scale' : id?.startsWith('cc_') ? 'mirror' : id === 'cha_chains' ? 'chain' : look === 'tech' && !good ? 'quake' : look); // 포탄·충격은 발신기가 아니라 땅덩이가 튀어 오른다
 function riser(look: Prop): THREE.BufferGeometry {
   let g = riseGeo.get(look); if (g) return g;
   const join = (...a: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(a.map((q) => { const o = q.index ? q.toNonIndexed() : q; o.deleteAttribute('uv'); return o; }), false)!;
@@ -936,6 +936,12 @@ function riser(look: Prop): THREE.BufferGeometry {
     case 'solar': // 햇살 문양: 가는 대 위에 둥근 해와 길고 짧은 빛살 열둘
       g = join(new THREE.ConeGeometry(0.05, 0.62, 5).rotateX(Math.PI).translate(0, 0.3, 0), new THREE.CylinderGeometry(0.19, 0.19, 0.07, 20).rotateX(Math.PI / 2).translate(0, 0.8, 0), new THREE.TorusGeometry(0.235, 0.025, 5, 24).translate(0, 0.8, 0),
         ...Array.from({ length: 12 }, (_, i) => { const w = (i / 12) * Math.PI * 2, L = i % 2 ? 0.13 : 0.23; return new THREE.ConeGeometry(0.05, L, 4).scale(1, 1, 0.5).translate(0, 0.27 + L / 2, 0).rotateZ(w).translate(0, 0.8, 0); })); break;
+    case 'eclipse': { // 가려진 해: 검은 원반 둘레로 새어 나온 가는 빛테. 해 문양과 헷갈리지 않게 빛살은 짧고 어둡다
+      const DARK = 0x0d0b18, RIM = 0xffc765, DIM = 0x6b4a8c;
+      g = join(paint(new THREE.SphereGeometry(0.33, 22, 12).scale(1, 1, 0.22).translate(0, 0.82, 0), DARK),
+        paint(new THREE.TorusGeometry(0.35, 0.03, 6, 34).translate(0, 0.82, 0), RIM), paint(new THREE.SphereGeometry(0.075, 8, 6).translate(0.25, 1.07, 0.02), 0xfff2c8),
+        ...Array.from({ length: 10 }, (_, i) => { const L = 0.1 + 0.12 * hash(i + 2); return paint(new THREE.ConeGeometry(0.055, L, 4).scale(1, 1, 0.4).translate(0, 0.37 + L / 2, 0).rotateZ((i / 10) * Math.PI * 2 + 0.2).translate(0, 0.82, 0), DIM); })); break;
+    }
     case 'chain': { // 넋 사슬: 땅에서 솟아 휘어 다시 땅에 박힌 굵은 사슬. 고리가 번갈아 엇갈린다
       const N = 7, link = new THREE.TorusGeometry(0.12, 0.05, 6, 12).scale(1, 1.45, 1);
       g = join(...Array.from({ length: N }, (_, i) => { const w = Math.PI * ((i + 0.3) / (N - 0.4)); return link.clone().rotateY(i % 2 ? Math.PI / 2 : 0).rotateZ(w).translate(Math.cos(w) * 0.62, Math.sin(w) * 0.6 + 0.02, 0); }),
@@ -952,12 +958,13 @@ function riser(look: Prop): THREE.BufferGeometry {
 }
 function riserMat(look: Prop, col: THREE.Color): THREE.MeshStandardMaterial {
   if (look === 'mirror') return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.25, side: THREE.DoubleSide });
+  if (look === 'eclipse') return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15, emissive: new THREE.Color(0xffc765), emissiveIntensity: 0.03, side: THREE.DoubleSide });
   if (look === 'page') return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide });
   const [base, mix, rough, metal, glow, a] = ({
     ice: [0xbfe6f7, 0.25, 0.18, 0.1, 0.35, 0.92], tech: [0x59636f, 0.12, 0.45, 0.6, 0.22, 1], scrap: [0x80644a, 0.1, 0.7, 0.6, 0.06, 1], rift: [0x16294f, 0.12, 0.2, 0.3, 0.3, 1], echo: [0x3d4458, 0.3, 0.3, 0.75, 0.22, 1],
     spore: [0x3f5a34, 0.45, 0.6, 0.02, 0.18, 1], water: [0x3f9fc4, 0.3, 0.08, 0, 0.2, 0.85], solar: [0xd29a32, 0.2, 0.3, 0.8, 0.35, 1], flame: [0x3a2620, 0.1, 0.9, 0, 0.5, 1], quake: [0x6a5c4e, 0, 1, 0, 0, 1],
     shell: [0xb9ab8c, 0.2, 0.5, 0.05, 0.08, 1], scale: [0xd6a544, 0.12, 0.3, 0.85, 0.22, 1], chain: [0x4a4d63, 0.2, 0.35, 0.85, 0.25, 1], blood: [0x8a1220, 0.15, 0.2, 0, 0.3, 1],
-  } as Record<Exclude<Prop, 'page' | 'mirror'>, [number, number, number, number, number, number]>)[look];
+  } as Record<Exclude<Prop, 'page' | 'mirror' | 'eclipse'>, [number, number, number, number, number, number]>)[look];
   return new THREE.MeshStandardMaterial({ color: new THREE.Color(base).lerp(col, mix), roughness: rough, metalness: metal, emissive: col.clone(), emissiveIntensity: glow, transparent: a < 1, opacity: a, side: THREE.DoubleSide, flatShading: look === 'ice' || look === 'rift' || look === 'quake' || look === 'flame' });
 }
 const _rm = new THREE.Matrix4(), _rp = new THREE.Vector3(), _rq = new THREE.Quaternion(), _re = new THREE.Euler(), _rs = new THREE.Vector3();
@@ -973,7 +980,7 @@ function risers(look: Prop, col: THREE.Color, R: number, n: number, parent: THRE
       const a = i * 2.39996 + 0.4, r = at(i) * R, s = (0.95 + 0.75 * hash(i + 11)) * Math.min(2, 1 + R * 0.06), k = Math.max(0.001, up);
       const sway = look === 'echo' ? Math.sin(t * 7 + i * 0.9) * 0.34 : look === 'spore' ? Math.sin(t * 2.6 + i) * 0.12 : look === 'tech' ? Math.sin(t * 2.2 + i * 2.1) * 0.14 : 0;
       // 바깥으로 살짝 기운다. 드론은 가운데를 바라보고 선다
-      const flat = look === 'page' || look === 'solar' || look === 'mirror'; // 납작한 물건은 보는 쪽으로 세운다
+      const flat = look === 'page' || look === 'solar' || look === 'mirror' || look === 'eclipse'; // 납작한 물건은 보는 쪽으로 세운다
       _re.set(flat ? -0.22 : sway, flat ? (hash(i + 3) - 0.5) * 0.9 : look === 'scale' ? 0.7 + (hash(i + 3) - 0.5) * 0.7 : look === 'tech' ? Math.PI / 2 - a : hash(i + 3) * 6.28, look === 'ice' ? (hash(i + 5) - 0.5) * 0.5 : sway * 0.6, 'YXZ');
       const float = look === 'rift' ? 0.25 + Math.sin(t * 2 + i) * 0.12 : look === 'echo' ? 0.7 : look === 'tech' ? 0.55 + Math.sin(t * 3 + i * 1.7) * 0.1 : look === 'page' ? 0.25 + Math.sin(t * 2.2 + i) * 0.08 : 0;
       mesh.setMatrixAt(i, _rm.compose(_rp.set(Math.cos(a) * r, (up <= 0 ? -50 : foot[i]) + (float * k + lift) * s, Math.sin(a) * r), _rq.setFromEuler(_re), _rs.set(s * 1.25 * (0.5 + 0.5 * k), s * 1.7 * k, s * 1.25 * (0.5 + 0.5 * k))));
@@ -1382,6 +1389,40 @@ function whistlePulse(e: ActiveEffectState, ground: Ground, radius: number): Sho
 }
 
 /**
+ * 5.119 그늘 장막: 구역 위에 커다란 가려진 해가 떠올라 그 아래를 어둡게 덮는다. 둘레로 새어 나온 빛테가 돌고,
+ * 바닥에서는 그림자 자락이 가운데에서 밖으로 번진다.
+ */
+function shroudPulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.1, Z);
+  const lie = lieOf(ground, X, Z), r = Math.min(4.2, R * 0.28), top = r + 5.5;
+  const shadeMat = (o: THREE.Mesh): THREE.Mesh => { (o.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; return o; };
+  const shade = shadeMat(new THREE.Mesh(S().disc, glowMat(new THREE.Color(0x0b0a1c)))); shade.position.y = 0.06; root.add(shade);
+  const edge = new THREE.Mesh(S().thin, glowMat(new THREE.Color(0xffc765))); edge.position.y = 0.08; root.add(edge);
+  const sun = new THREE.Group(); root.add(sun);
+  const disc = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 20), new THREE.MeshStandardMaterial({ color: 0x0c0a16, roughness: 0.9, transparent: true })); disc.userData.ownGeo = true; disc.scale.set(r, r, r * 0.35); sun.add(disc);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.03, 0.045, 7, 60), new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, toneMapped: false })); rim.userData.ownGeo = true; rim.scale.setScalar(r); sun.add(rim);
+  const rayG = new THREE.ConeGeometry(0.1, 1, 4); rayG.translate(0, 0.5, 0);
+  const rays = Array.from({ length: 18 }, (_, i) => { const m = new THREE.Mesh(rayG, new THREE.MeshBasicMaterial({ color: i % 3 ? 0x8a63c4 : 0xffc765, transparent: true, toneMapped: false })); m.userData.ownGeo = i === 0; const w = (i / 18) * Math.PI * 2; m.position.set(-Math.sin(w) * r * 1.02, Math.cos(w) * r * 1.02, 0); m.rotation.z = w; sun.add(m); return m; });
+  const wisps = sprites(16, new THREE.Color(0x1a1533), root, true);
+  let age = 0, last = -1;
+  return {
+    root, tail: 2.4,
+    tick(live, after, t) {
+      void live; void after;
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      const rise = popUp(age / 0.45), out = clamp01((age - 1.6) / 0.65), show = clamp01(age / 0.12) * (1 - out);
+      sun.position.y = 2 + (top - 2) * rise + out * 2.5; sun.scale.setScalar(Math.max(0.01, rise * (1 - 0.4 * out))); sun.rotation.set(-0.7, 0, t * 0.25);
+      op(disc, show); op(rim, show); disc.castShadow = false;
+      rays.forEach((m, i) => { const L = r * (0.22 + 0.2 * hash(i) + 0.12 * Math.sin(t * 5 + i * 2.3)); m.scale.set(r * 0.5, L, r * 0.25); op(m, show); });
+      shade.scale.setScalar(Math.max(0.01, R * easeOut(clamp01(age / 0.5)))); op(shade, 0.42 * show);
+      edge.scale.setScalar(Math.max(0.01, R * easeOut(clamp01(age / 0.4)))); op(edge, 0.32 * show);
+      wisps.forEach((s, i) => { const q = clamp01((age - hash(i) * 0.4) / 1.3), an = (i / 16) * Math.PI * 2 + q * 0.7, d = R * (0.25 + 0.72 * easeOut(q)), x = Math.cos(an) * d, z = Math.sin(an) * d; s.position.set(x, lie(x, z) + 0.7, z); s.scale.set(3.4 + 2 * q, 1.7 + q, 1); op(s, Math.sin(q * Math.PI) * 0.55); });
+    },
+  };
+}
+
+/**
  * 5.115 우르샤의 촉수. drag: 가운데에서 바깥으로 땅을 훑어 뻗었다가 적을 감아 활처럼 휘며 끌고 들어온다.
  * coil: 구역 곳곳에서 솟아 나사처럼 감아 죄고, 묶는 시간이 끝나면 땅속으로 빠진다. 매 틱 관의 점을 다시 놓는다.
  */
@@ -1546,6 +1587,7 @@ function pulseOf(e: ActiveEffectState, ground: Ground, radius: number, look: Ski
   if (!look) return pulseShow(e, ground, radius);
   if (/^urs_(drag|coil|deputyCoil)$/.test(e.sourceSkillId ?? '')) return tentaclePulse(e, ground, radius);
   if (e.effect.kind === 'web') return webPulse(e, ground, radius);
+  if (e.sourceSkillId === 'nox_shroud') return shroudPulse(e, ground, radius);
   if (e.sourceSkillId === 'ksh_lure') return lurePulse(e, ground, radius);
   if (e.sourceSkillId === 'lc_whistle') return whistlePulse(e, ground, radius);
   const R = radius * K, col = colorOf(e), X = e.pos.x * K, Z = e.pos.y * K, kind = e.effect.kind, good = kind === 'buff' || kind === 'heal' || kind === 'ward' || kind === 'equalize' || kind === 'forgeShare' || kind === 'layerSwap' || kind === 'refuge';

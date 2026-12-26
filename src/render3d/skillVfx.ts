@@ -19,7 +19,7 @@ import { commanderById, skillById } from '../data/roster';
 import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
 import { lookOf } from '../data/skillLooks';
-import { lookBeam, lookStrike, lookZone, lookPulse, coalZone, sporeCloudZone, rendShow, puddle, flameStrike, lieOf } from './skillLooks3d';
+import { lookBeam, lookStrike, lookZone, lookPulse, coalZone, sporeCloudZone, rendShow, puddle, flameStrike, lieOf, scrapLump } from './skillLooks3d';
 import { buildSupplyCraft, buildTwilight, type Twilight } from './twilightModel';
 
 export const K = 0.1;
@@ -122,6 +122,7 @@ function styleOf(e: ActiveEffectState): Style {
   const p = e.sourceSkillId ? (e.sourceSkillId.startsWith('ult_') ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.particles : skillById.get(e.sourceSkillId)?.fx?.particles) : undefined;
   if (p === 'debris' || p === 'smoke') return 'shell';
   if (p === 'sparks') return 'spark';
+  if (e.drawId === 'nox_rain') return 'energy'; // 차광막 틈의 빛살: 물건이 아니라 빛이 내려온다
   if (!e.sourceSkillId) return 'shell'; // 포격의 낱발 포탄 등
   return 'energy';
 }
@@ -159,7 +160,7 @@ function roundGeo(): THREE.BufferGeometry {
 }
 /** 5.118 쇠를 쏘지 않는 쪽의 낱발. 앞(−y)이 뾰족하다: 얼음 창 / 꼬리 잎이 달린 씨주머니 / 금빛 창 / 어긋난 위상 결정 */
 const natural = new Map<string, THREE.BufferGeometry>();
-function naturalRound(look: 'ice' | 'spore' | 'solar' | 'rift'): THREE.BufferGeometry {
+function naturalRound(look: 'ice' | 'spore' | 'solar' | 'rift' | 'echo'): THREE.BufferGeometry {
   const old = natural.get(look); if (old) return old;
   const lathe = (pts: number[][], n: number): THREE.BufferGeometry => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n).toNonIndexed();
   const parts: THREE.BufferGeometry[] = [];
@@ -171,6 +172,11 @@ function naturalRound(look: 'ice' | 'spore' | 'solar' | 'rift'): THREE.BufferGeo
     for (let i = 0; i < 4; i++) { const f = new THREE.ConeGeometry(0.2, 1.5, 4).scale(1, 1, 0.35).translate(0, 0.75, 0).rotateZ(-0.6).translate(0.18, 0.9, 0).rotateY(i * Math.PI / 2); parts.push(f.toNonIndexed()); }
   } else if (look === 'solar') {
     parts.push(lathe([[0, -2.6], [0.5, -1.2], [0.2, -0.9], [0.16, 1.9], [0, 2]], 4)); parts.push(new THREE.TorusGeometry(0.55, 0.12, 5, 14).rotateX(Math.PI / 2).translate(0, -0.6, 0).toNonIndexed());
+  } else if (look === 'echo') { // 타다 남은 뼈 두 토막과 부서진 조각
+    const bone = (len: number, k: number): THREE.BufferGeometry[] => [lathe([[0, -len], [0.2 * k, -len], [0.13 * k, 0], [0.2 * k, len], [0, len]], 6), ...[1, -1].flatMap((y) => [1, -1].map((x) => new THREE.IcosahedronGeometry(0.26 * k, 0).translate(x * 0.17 * k, y * len, 0)))];
+    for (const g of bone(1.15, 1)) parts.push(g.rotateZ(0.5));
+    for (const g of bone(0.8, 0.85)) parts.push(g.rotateX(1.1).rotateZ(-0.7).translate(0.35, 0.2, 0.3));
+    for (let i = 0; i < 3; i++) parts.push(new THREE.TetrahedronGeometry(0.3, 0).scale(1, 1.6, 0.6).rotateX(i * 1.3).translate(Math.cos(i * 2.1) * 0.75, i * 0.35 - 0.4, Math.sin(i * 2.1) * 0.6));
   } else {
     parts.push(lathe([[0, -2.2], [0.6, -0.5], [0.6, 0], [0, 0.1]], 4)); parts.push(lathe([[0, 0.3], [0.55, 0.45], [0.45, 0.9], [0, 1.8]], 4).rotateY(0.6).translate(0.2, 0, 0.1));
   }
@@ -183,11 +189,12 @@ function solidRound(e: ActiveEffectState): THREE.Mesh | null {
   const look = lookOf(e.sourceSkillId ?? e.drawId), sh = S();
   if (e.sourceSkillId && look !== 'tech') return null;
   if (look === 'flame') { const m = new THREE.Mesh(sh.rock, new THREE.MeshStandardMaterial({ color: 0x3a2a24, roughness: 0.95, emissive: 0xff4a10, emissiveIntensity: 0.55, flatShading: true })); m.castShadow = true; return m; }
-  if (look === 'ice' || look === 'spore' || look === 'solar' || look === 'rift') {
-    const col = colorOf(e), [base, rough, metal, glow] = ({ ice: [0xc4e9f8, 0.15, 0.1, 0.3], spore: [0x3e4a24, 0.5, 0.05, 0.1], solar: [0xd8a236, 0.3, 0.8, 0.45], rift: [0x1a2c56, 0.2, 0.4, 0.6] } as const)[look];
+  if (look === 'ice' || look === 'spore' || look === 'solar' || look === 'rift' || look === 'echo') {
+    const col = colorOf(e), [base, rough, metal, glow] = ({ ice: [0xc4e9f8, 0.15, 0.1, 0.3], spore: [0x3e4a24, 0.5, 0.05, 0.1], solar: [0xd8a236, 0.3, 0.8, 0.45], rift: [0x1a2c56, 0.2, 0.4, 0.6], echo: [0xcfc7b2, 0.85, 0, 0.12] } as const)[look];
     const m = new THREE.Mesh(naturalRound(look), new THREE.MeshStandardMaterial({ color: new THREE.Color(base).lerp(col, 0.2), emissive: col, emissiveIntensity: glow, roughness: rough, metalness: metal, flatShading: true })); m.castShadow = true; return m;
   }
-  if (look && look !== 'tech' && look !== 'scrap') return null;
+  if (look === 'scrap') { const m = new THREE.Mesh(scrapLump(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.45, flatShading: true, side: THREE.DoubleSide })); m.castShadow = true; return m; }
+  if (look && look !== 'tech') return null;
   const m = new THREE.Mesh(sh.round, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 })); m.castShadow = true;
   return m;
 }
@@ -234,7 +241,7 @@ export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false):
   const pod = !!e.sourceSkillId && skillById.get(e.sourceSkillId)?.effects.some((x) => x.kind === 'spawnUnits');
   const solid = style === 'shell' && !plain && !pod ? solidRound(e) : null;
   // 5.111 입체 포탄의 꼬리는 빛이 아니라 연기로 (밝은 땅에서도 보이게), 떨어진 자리에서는 흙덩이가 튄다
-  const smoky = !!solid && (solid.geometry === sh.rock || solid.geometry === sh.round);
+  const tumble = !!solid && (solid.geometry === sh.rock || solid.geometry === natural.get('echo') || solid.geometry === scrapLump()), smoky = !!solid && (tumble || solid.geometry === sh.round);
   const trail = new THREE.Mesh(sh.col, glowMat(smoky ? new THREE.Color(0x6a625a) : col, sh.fade));
   if (smoky) (trail.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending;
   const sprayLook = solid ? lookOf(e.sourceSkillId ?? e.drawId) : undefined, clods = solid ? clodBurst(R, X, Z, sprayLook === 'ice' ? 0xc8e6f2 : sprayLook === 'spore' ? 0x56682f : undefined) : null;
@@ -260,9 +267,9 @@ export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false):
           shell.position.copy(tilt).multiplyScalar(h); shell.scale.setScalar(Math.max(0.35, R * 0.12));
           mShell.opacity = k > 0.05 ? 1 : k * 20;
           if (solid) {
-            const rock = solid.geometry === sh.rock, s = Math.max(0.55, shell.scale.x) * (rock ? 1.9 : 1.45);
+            const s = Math.max(0.55, shell.scale.x) * (tumble ? 1.9 : 1.45);
             solid.visible = true; solid.position.copy(shell.position); solid.scale.setScalar(s);
-            if (rock) solid.rotation.set(t * 6, t * 4 + X, 0); else solid.quaternion.setFromUnitVectors(UP, tilt);
+            if (tumble) solid.rotation.set(t * 6, t * 4 + X, 0); else solid.quaternion.setFromUnitVectors(UP, tilt);
           }
           trail.position.copy(shell.position); trail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tilt);
           const tw = solid ? solid.scale.x * 0.75 : shell.scale.x * 0.7; trail.scale.set(tw, tailLen * Math.min(1, k * 3), tw); mTrail.opacity = solid && !smoky ? 0.22 : 0.7;
