@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { REST, earned } from '../src/arena/diary';
-import { DIARY_MAX, damageOf, diaryText, keepDiary, lastDiary } from '../src/arena/diarytext';
+import { DIARY_MAX, damageOf, diaryText, freshSeen, keepDiary, lastDiary, noteFps, noteFrame } from '../src/arena/diarytext';
 import { HEROES, HERO_KEYS, type HeroKey } from '../src/arena/heroes';
 import { MAP_IDS, MAP_W } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
@@ -86,6 +86,12 @@ describe('판 기록 글', () => {
     for (const w of bad) expect(t).not.toContain(w); expect(t).not.toMatch(/@|https?:|[A-Za-z0-9_-]{24,}/);
   });
 
+  it('빠르기 줄: 평균과 가장 느린 1분, 끝날 때의 선명도, 셈에 든 시간, 절약 단계를 적는다', () => {
+    const a = make('velo', 24); freshSeen(); const line = () => diaryText(a).split('\n').find((l) => l.includes('화질'))!; expect(line()).not.toMatch(/초당|선명도|절약/);
+    for (let i = 0; i < 600; i++) noteFps(i < 300 ? 60 : 20, i * 0.4); for (let i = 0; i < 30; i++) noteFps(5, 260); noteFps(0, 300); noteFps(NaN, 300); // 잠깐 스친 분은 느린 1분으로 치지 않는다
+    noteFrame(10, 1, 0); noteFrame(20, 0.8, 2); noteFrame(NaN, 9, 9); noteFrame(30, 0.6, 1);
+    expect(line()).toContain('초당 장면 평균 38 (가장 느린 1분 20), 끝날 때 선명도 0.60배, 장면마다 셈 20.0ms, 절약 1단계 (가장 높을 때 2)'); freshSeen();
+  });
   it('중간에 나간 판과 다시 시작한 판도 마지막 판으로 남고, 잠깐 켠 판은 앞의 것을 지우지 않는다', () => {
     const a = make('velo', 24); new Keeper(a).watch(); run(a, 70); const k = new Keeper(a); k.drop(); const l = lastDiary()!;
     expect(l.head).toContain('끝내지 않음'); expect(l.text).toBe(diaryText(a));

@@ -17,11 +17,11 @@ export const keepOf = (cover: number): number => (cover > CRUSH.free ? Math.max(
 export function shareOf(n: number, keep: number): number { return keep >= 1 ? 1 : C01((keep - ((n * 0.7548776662) % 1) * 0.88) / 0.12); }
 
 /** 지금 몫(keep)과, 이번 장면에 모으는 넓이(m²). 한 화면에 전장은 하나뿐이라 함께 쓴다 */
-export const crush = { keep: 1, area: 0, /** 끄면 언제나 그대로 그린다 (견주어 볼 때) */ on: true };
-export function crushReset(): void { crush.keep = 1; crush.area = 0; }
+export const crush = { keep: 1, area: 0, /** 끄면 언제나 그대로 그린다 (견주어 볼 때) */ on: true, /** 느린 기기에서 남기는 몫의 상한 (thrift.ts) */ most: 1 };
+export function crushReset(): void { crush.keep = crush.most = 1; crush.area = 0; }
 /** 장면마다 한 번. view: 화면에 담긴 땅의 넓이(m²), more: 다른 곳에서 잰 넓이 */
 export function crushStep(view: number, dt: number, more = 0): number {
-  const to = crush.on && view > 0 ? keepOf((crush.area + more) / view) : 1, d = to - crush.keep, t = Math.min(0.1, Math.max(0, dt)); crush.area = 0;
+  const to = crush.on && view > 0 ? Math.min(crush.most, keepOf((crush.area + more) / view)) : 1, d = to - crush.keep, t = Math.min(0.1, Math.max(0, dt)); crush.area = 0;
   crush.keep += Math.max(-CRUSH.fall * t, Math.min(CRUSH.rise * t, d)); return crush.keep;
 }
 

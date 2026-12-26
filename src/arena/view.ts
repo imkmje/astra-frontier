@@ -60,6 +60,8 @@ import { OrbitFx, orbitWord } from './orbitfx';
 import { roveWord, smoked } from './rove';
 import { RoveFx } from './rovefx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
+import { noteFrame } from './diarytext';
+import { STEPS, Thrift, applyThrift } from './thrift';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
@@ -148,11 +150,11 @@ export class ArenaView {
     // 몸을 짓는 일(일꾼)과 전장을 세우는 일(화면)을 함께 한다. 뼈대를 못 읽으면 예전 모형으로 그린다
     const cast = this.gather(gfx, alive).catch((e): null => { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); return null; });
     armMotions();
-    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.calmSun = true; b3.shelve();
+    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.flatDecal = true; b3.calmSun = true; b3.shelve();
     const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
     if (!alive()) { b3.dispose(); drop(); return; }
     // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다
-    this.b3d = b3; ease(b3.world); crushReset();
+    this.b3d = b3; ease(b3.world); crushReset(); applyThrift(0, b3);
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
     this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
@@ -219,7 +221,7 @@ export class ArenaView {
       if (now - this.last < 1000 / 70) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
-      this.tick(dt);
+      const t0 = performance.now(); this.tick(dt); this.spend(dt, performance.now() - t0);
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -235,12 +237,19 @@ export class ArenaView {
   get fps(): number { return this.paused ? 0 : this.b3d?.status.fps ?? 0; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
+  /** 느린 기기의 단계적 절약 (thrift.ts) */
+  private thrift = new Thrift();
+  private spend(dt: number, ms: number): void {
+    const s = this.b3d?.status; if (!s || this.paused || this.a.winner) return;
+    if (this.thrift.step(dt, s.fps, s.stuck)) { applyThrift(this.thrift.level, this.b3d); this.resize(); }
+    noteFrame(ms, s.scale, this.thrift.level);
+  }
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
     if (r.width < 2) return;
     const dpr = Math.min(loadGfx() === 'saver' ? 1.5 : 2, window.devicePixelRatio || 1);
-    this.vp = { width: r.width, height: r.height, dpr };
-    this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
+    this.vp = { width: r.width, height: r.height, dpr: Math.min(dpr, STEPS[this.thrift.level].dpr) };
+    this.canvas.width = Math.round(r.width * this.vp.dpr); this.canvas.height = Math.round(r.height * this.vp.dpr);
     this.b3d?.resize(r.width, r.height, dpr);
   }
 

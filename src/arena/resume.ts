@@ -71,7 +71,7 @@ export class Keeper {
 
   /** 화면이 숫자를 고칠 때마다 부른다. fps: 요즘 초당 장면 수 (판 기록에 적는다) */
   watch(fps = 0): void {
-    noteFps(fps);
+    noteFps(fps, this.a.b.time);
     if (this.a.winner) this.settle(); else if (this.a.b.time - this.at >= KEEP_EVERY) this.save();
   }
   /** 지금 적는다. 한 걸음을 셈하는 도중이나 그리는 도중에 부르면 안 된다 */

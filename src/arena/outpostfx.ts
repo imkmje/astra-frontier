@@ -13,6 +13,7 @@ import { inView } from './groundfx';
 import { aegisDome, citadelRing } from './hero/logan';
 import { voidGeo, voidPaper, type FoldTri } from './hero/miro';
 import { landMine, sentryTurret } from './hero/morgan';
+import { SentryPack } from './sentrypack';
 import { phaseGate } from './hero/veil';
 import { BIGFOLD, CITADEL, FIRM, FOLDS, FORT, GATE, MINE, RAIN, RIFT, RING, SENTRY, coverOf, firm, gateOpen, type Post } from './outpost';
 import { bodyOf, dist, heroOf, seen, type ArenaState, type HeroSt } from './rules';
@@ -118,7 +119,7 @@ export function layDecal(home: THREE.Object3D, st: FinaleStage, p: Vec2, r: numb
 export class OutpostFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<OutpostFx['build']> | null = null;
   private shows = new Map<number, Show>(); private guns = new Map<number, Gun>(); private gates = new Map<number, { p: ReturnType<typeof phaseGate>; open: number; ring: Decal; at: number }>(); private feet = new Map<number, { d: Decal; k: number }>();
-  private crowds: Crowd[] = []; private a!: ArenaState; private last = 0;
+  private crowds: Crowd[] = []; private pack = new SentryPack(this.root); private a!: ArenaState; private last = 0;
   constructor(private st: FinaleStage, private lite = false) { this.root.name = 'outpost'; }
 
   private build() {
@@ -161,7 +162,7 @@ export class OutpostFx {
     if (this.kit) { const u = this.kit.glass.uniforms; u.uTime.value = real; u.uHot.value = 0.12; }
     for (const p of a.posts) { if (!inView(a, p)) continue; let s = this.shows.get(p.id); if (!s) { s = this.make(p); this.shows.set(p.id, s); } s.live = true; s.draw(now, real); }
     this.sentries(a, now, real, dt); for (const h of a.heroes) this.hero(a, h, now, real, dt); for (const p of a.b.projectiles) if (this.takes(p)) this.glassShot(p, real);
-    for (const c of this.crowds) c.end(); for (const [id, s] of this.shows) if (!s.live) { s.dispose(); this.shows.delete(id); }
+    this.pack.draw(); for (const c of this.crowds) c.end(); for (const [id, s] of this.shows) if (!s.live) { s.dispose(); this.shows.delete(id); }
   }
   /** 베일의 평타는 유리 세모로 대신 그린다 (view 가 원래 탄을 감춘다) */
   takes(p: ProjectileState): boolean { return !p.impacted && this.a?.b.units.some((u) => u.uid === p.ownerUid && u.defId === 'vel_hero') === true; }
@@ -241,7 +242,7 @@ export class OutpostFx {
     return { live: true, draw: (now, real) => { const end = p.gone || p.until; foot.on(0, mine ? 0.5 * S(p.born + 0.2, p.at, now) * (1 - S(end - 0.1, end + 0.3, now)) : 0); this.field(p, now, real, p.at, MINE.fly, pits, false); }, dispose: () => { foot.dispose(); for (const q of pits.values()) q.dispose(); } };
   }
   private drop(p: Post): Show {
-    const G = this.G, U = this.st.unit, c = this.hue(p.side, LEAF), T = turret(c), mark = this.decal(p.pos, 34, 0.2, [[G.aim, light(c, 0, 2.4)]]); this.root.add(T.root);
+    const G = this.G, U = this.st.unit, c = this.hue(p.side, LEAF), T = this.pack.take(turret(c)), mark = this.decal(p.pos, 34, 0.2, [[G.aim, light(c, 0, 2.4)]]); this.root.add(T.root);
     return { live: true, draw: (now, real) => {
       const v = (now - p.born - SENTRY.late) / SENTRY.fly, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos), on = v > 0 && v < 1 && !p.gone; T.root.visible = on; mark.on(0, p.gone || v >= 1.1 ? 0 : 0.9 * S(0, 0.2, now - p.born) * (1 - S(1, 1.1, v)), 1.25 - 0.25 * C01(v), real); if (on) { T.update(real, 0.04); T.root.visible = true; T.root.position.set(p.from.x * U + (x - p.from.x * U) * v, y + 10 * (1 - v) + 40 * v * (1 - v), p.from.y * U + (z - p.from.y * U) * v); T.root.rotation.set(v * TAU, 0, v * 2); }
       const t = now - p.at; if (t >= 0 && t < 0.7 && !p.gone) for (let i = 0; i < 12; i++) { const w = i * TAU / 12, e = t / 0.7, d = 1.5 + 6 * (1 - (1 - e) ** 3), s = 2 * (1 - e * e); G.dust.put(x + Math.cos(w) * d, y + s * 0.6, z + Math.sin(w) * d, s, s * 0.8, 1, LEAN, 0, i, i % 2 ? DUST : 0x8b8178); }
@@ -250,7 +251,7 @@ export class OutpostFx {
   private sentries(a: ArenaState, now: number, real: number, dt: number): void {
     const U = this.st.unit; for (const u of a.b.units) {
       const s = u.hp > 0 ? a.info.get(u.uid)?.sentry : undefined; if (!s) continue; let g = this.guns.get(u.uid);
-      if (!g) { const c = this.hue(u.side, LEAF), p = turret(c), G = this.G, pad = new THREE.Group(), mats = [this.paint(0x14161a), light(c, 0, 2.6)]; [G.pad, G.hoop].forEach((q, i) => { mats[i].polygonOffset = true; mats[i].polygonOffsetUnits = -2500; const o = new THREE.Mesh(q, mats[i]); o.renderOrder = 3 + i; o.scale.setScalar(i ? 4.6 : 4.9); o.position.y = i * 0.03; pad.add(o); }); this.spread(pad, u.pos, 0.14, 4); p.root.position.set(u.pos.x * U, this.y(u.pos), u.pos.y * U); this.root.add(pad, p.root); g = { p, pad, mats, yaw: PI / 2 - u.facing, at: s.at, dead: 0, pos: { ...u.pos }, seen: false, hot: 0 }; this.guns.set(u.uid, g); }
+      if (!g) { const c = this.hue(u.side, LEAF), p = this.pack.take(turret(c)), G = this.G, pad = new THREE.Group(), mats = [this.paint(0x14161a), light(c, 0, 2.6)]; [G.pad, G.hoop].forEach((q, i) => { mats[i].polygonOffset = true; mats[i].polygonOffsetUnits = -2500; const o = new THREE.Mesh(q, mats[i]); o.renderOrder = 3 + i; o.scale.setScalar(i ? 4.6 : 4.9); o.position.y = i * 0.03; pad.add(o); }); this.spread(pad, u.pos, 0.14, 4); p.root.position.set(u.pos.x * U, this.y(u.pos), u.pos.y * U); this.root.add(pad, p.root); g = { p, pad, mats, yaw: PI / 2 - u.facing, at: s.at, dead: 0, pos: { ...u.pos }, seen: false, hot: 0 }; this.guns.set(u.uid, g); }
       g.dead = 0; g.seen = seen(a, 'player', u); const want = PI / 2 - u.facing, d = Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)); g.yaw += d * Math.min(1, dt * 14); const hot = now < a.heroes[s.owner].post.overUntil ? 1 : 0; g.hot += (hot - g.hot) * Math.min(1, dt * 6);
       g.p.root.visible = g.pad.visible = g.seen; if (!g.seen) continue; const t = now - g.at, k = S(0, 0.7, t); g.p.update(real, 0.04 + 0.96 * C01(t / 0.7), g.yaw, u.recoil, 0, g.hot); g.mats[0].opacity = 0.5 * k; g.mats[1].opacity = (0.75 + 0.25 * Math.sin(real * (g.hot > 0.5 ? 16 : 3))) * k;
       if (g.hot > 0.1) for (let i = 0; i < 6; i++) { const v = fr(real * 1.7 + i / 6), w = i * 2.4 + real * 3; this.G.spark.put(u.pos.x * U + Math.cos(w) * 2.6, this.y(u.pos) + 1 + 7 * v, u.pos.y * U + Math.sin(w) * 2.6, 2.6 * (1 - v) * g.hot, 0.45, 1, 0, 0, PI / 2, i % 2 ? 0xffc060 : 0x9cffae); }
@@ -265,7 +266,7 @@ export class OutpostFx {
     return { live: true, draw: (now) => { const u = bodyOf(this.a, this.a.heroes[p.hero]), t = now - p.at; if (u) d.move(u.pos); const e = C01(t / 0.65), f = C01((t - 0.12) / 0.65); d.on(0, t < 0 || p.gone ? 0 : (1 - e) ** 1.2, 0.08 + 0.95 * (1 - (1 - e) ** 2.2)); d.on(1, t < 0.12 || p.gone ? 0 : (1 - f) ** 1.2, 0.08 + 0.95 * (1 - (1 - f) ** 2.2)); d.on(2, t < 0 || p.gone ? 0 : 0.5 * Math.exp(-t * 4), 1); }, dispose: () => d.dispose() };
   }
   private fort(p: Post): Show {
-    const G = this.G, U = this.st.unit, c = this.hue(p.side, LEAF), R = p.r * U, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos), foot = this.decal(p.pos, p.r, 0.2, [[G.pad, this.paint(0x1a1d1c)], [G.aim, light(c, 0, 2.6)], [G.plates, light(c, 0, 2.4)], [G.hoop, light(0xffffff, 0, 2.2)], [G.pond, light(c, 0, 1.1)]]), pits = new Map<number, ReturnType<OutpostFx['pit']>>(), guns = Array.from({ length: FORT.n }, () => { const q = turret(c); this.root.add(q.root); return q; }), W = Math.max(10, Math.round(TAU * R * FORT.wall / 7.2)), wide = TAU * R * FORT.wall / W / 2.15, posts = [0, 1, 2, 3].map((i) => { const o = new THREE.Mesh(G.pole, light(c, 0, 2)); o.renderOrder = 6; o.frustumCulled = false; const w = i * PI / 2 + PI / 4, q = { x: p.pos.x + Math.cos(w) * p.r * FORT.wall, y: p.pos.y + Math.sin(w) * p.r * FORT.wall }; o.position.set(q.x * U, this.y(q), q.y * U); this.root.add(o); return o; }), lamp = new THREE.Color(c).multiplyScalar(2.2).getHex();
+    const G = this.G, U = this.st.unit, c = this.hue(p.side, LEAF), R = p.r * U, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos), foot = this.decal(p.pos, p.r, 0.2, [[G.pad, this.paint(0x1a1d1c)], [G.aim, light(c, 0, 2.6)], [G.plates, light(c, 0, 2.4)], [G.hoop, light(0xffffff, 0, 2.2)], [G.pond, light(c, 0, 1.1)]]), pits = new Map<number, ReturnType<OutpostFx['pit']>>(), guns = Array.from({ length: FORT.n }, () => { const q = this.pack.take(turret(c)); this.root.add(q.root); return q; }), W = Math.max(10, Math.round(TAU * R * FORT.wall / 7.2)), wide = TAU * R * FORT.wall / W / 2.15, posts = [0, 1, 2, 3].map((i) => { const o = new THREE.Mesh(G.pole, light(c, 0, 2)); o.renderOrder = 6; o.frustumCulled = false; const w = i * PI / 2 + PI / 4, q = { x: p.pos.x + Math.cos(w) * p.r * FORT.wall, y: p.pos.y + Math.sin(w) * p.r * FORT.wall }; o.position.set(q.x * U, this.y(q), q.y * U); this.root.add(o); return o; }), lamp = new THREE.Color(c).multiplyScalar(2.2).getHex();
     return { live: true, draw: (now, real) => {
       const t = now - p.at, b = now - p.born, end = p.gone || p.until, out = 1 - S(end - 0.05, end + 0.55, now), k = S(0, 0.2, t) * out;
       // 신호탄: 총구에서 떠올라 떨어질 자리를 밝힌다
@@ -336,7 +337,7 @@ export class OutpostFx {
 
   dispose(): void {
     for (const s of this.shows.values()) s.dispose(); for (const g of this.guns.values()) { g.p.dispose(); for (const m of g.mats) m.dispose(); } for (const id of [...this.gates.keys()]) this.shut(id); for (const f of this.feet.values()) f.d.dispose();
-    for (const o of this.own) o.dispose(); if (this.kit) this.kit.glass.dispose(); this.own = []; this.crowds = []; this.shows.clear(); this.guns.clear(); this.feet.clear(); this.kit = null; this.root.removeFromParent(); this.root.clear();
+    for (const o of this.own) o.dispose(); this.pack.dispose(); if (this.kit) this.kit.glass.dispose(); this.own = []; this.crowds = []; this.shows.clear(); this.guns.clear(); this.feet.clear(); this.kit = null; this.root.removeFromParent(); this.root.clear();
   }
 }
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), E1 = new THREE.Euler(), E2 = new THREE.Euler(), Q1 = new THREE.Quaternion(), C1 = new THREE.Color(), HERE = { x: 0, y: 0 }, HIT = { k: 0, from: 0 }, NO_HIT = { k: 0, from: 0 };

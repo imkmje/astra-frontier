@@ -4,6 +4,7 @@
  * 단계: 0 온전 · 1 외벽 무너짐 · 2 탑 꺾임 · 3 핵 드러남 · 4 잔해
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ease } from './brawl';
 import type { Side } from '../engine/types';
 import { TAU, box, fuse, lathe, photoMat, rib, windowShape } from './shapes';
@@ -53,10 +54,39 @@ export class Citadel {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat hang = clamp(-uv.y, 0.0, 6.0); transformed += normal * sin(uWind * 2.2 - hang * 1.5 + position.x * 0.6) * 0.07 * hang;');
     };
     this.light = new THREE.PointLight(blue ? 0xbfe2ff : hue, 200, 60, 1.8); this.light.visible = kind === 'base'; // 포탑까지 등을 달면 태블릿에 무겁다
-    this.root.add(this.light, this.body); ease(this.root);
+    this.root.add(this.light, this.body); ease(this.root); ease(this.body);
     if (kind === 'tower') { if (blue) this.dawnTower(); else this.duskTower(); } else if (blue) this.dawn(); else this.dusk();
     this.rubble();
-    this.sync();
+    this.settle(); this.sync();
+  }
+
+  /** 재질마다 하나로 합쳐 그린 것들. ends: 단계마다 앞에서부터 그릴 점의 수 */
+  private whole: Array<{ m: THREE.Mesh; ends: number[] }> = [];
+  /** 아직 서 있어 합친 그림에 든 조각과, 무너지는 단계 */
+  private calm = new Map<THREE.Object3D, number>();
+  /**
+   * 조각마다 따로 그리던 것을 재질 수만큼으로 줄인다. 서 있는 조각은 늦게 무너지는 것부터, 잔해는 일찍 나타나는 것부터 늘어놓아 단계마다 앞에서 그만큼만 그린다.
+   * 무너지는 조각은 그때부터 제 모습으로 따로 그리고, 도는 것과 해는 처음부터 따로 그린다
+   */
+  private settle(): void {
+    const at = new Map(this.pieces.map((p) => [p.o, p.at])), apart = new Set<THREE.Object3D>([this.orb, ...this.spin.map((s) => s.o), ...this.shown.map((s) => s.o)]);
+    const stay = this.body.children.filter((o) => !apart.has(o)).map((o) => ({ o, at: at.get(o) ?? 5 })).sort((a, b) => b.at - a.at), pile = this.shown.filter((s) => s.to > 4).sort((a, b) => a.from - b.from);
+    for (const { o, at } of stay) this.calm.set(o, at);
+    this.join(stay.map(({ o, at }) => ({ o, on: (stage) => at > stage }))); this.join(pile.map(({ o, from }) => ({ o, on: (stage) => stage >= from })));
+    for (const { o } of pile) { o.removeFromParent(); o.traverse((q) => (q as THREE.Mesh).geometry?.dispose()); } this.shown = this.shown.filter((s) => s.to <= 4);
+  }
+  /** 차례대로 이어 붙인다. on: 그 단계에 보이나 (앞의 것이 안 보이면 뒤의 것도 안 보여야 한다) */
+  private join(list: Array<{ o: THREE.Object3D; on: (stage: number) => boolean }>): void {
+    const by = new Map<THREE.Material, Array<{ g: THREE.BufferGeometry; on: (stage: number) => boolean; cast: boolean }>>(); this.body.updateMatrixWorld(true); const inv = this.body.matrixWorld.clone().invert();
+    for (const { o, on } of list) o.traverse((q) => {
+      const m = q as THREE.Mesh; if (!m.isMesh) return; const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)), n = g.attributes.position.count, mat = m.material as THREE.Material, e = { g, on, cast: m.castShadow }, l = by.get(mat);
+      if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+      for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(a)) g.deleteAttribute(a); if (l) l.push(e); else by.set(mat, [e]);
+    });
+    for (const [mat, l] of by) {
+      const ends = [0, 1, 2, 3, 4].map((stage) => l.reduce((n, e) => n + (e.on(stage) ? e.g.attributes.position.count : 0), 0)), m = new THREE.Mesh(mergeGeometries(l.map((e) => e.g))!, mat);
+      for (const e of l) e.g.dispose(); m.castShadow = l.some((e) => e.cast); m.receiveShadow = mat !== this.cloth; this.whole.push({ m, ends }); this.body.add(m);
+    }
   }
 
   /** 화면 밖이면 그리지도, 자리를 셈하지도, 그림자를 드리우지도 않는다 (전장에 여럿 서 있어 그림자 그리기의 대부분을 차지했다). 등은 그대로 둔다: 켜진 등의 수가 바뀌면 모든 셰이더를 새로 만들어 화면이 멈춘다 */
@@ -302,7 +332,11 @@ export class Citadel {
     }
   }
 
-  private sync(): void { for (const s of this.shown) s.o.visible = this.stage >= s.from && this.stage < s.to; }
+  private sync(): void {
+    for (const s of this.shown) s.o.visible = this.stage >= s.from && this.stage < s.to;
+    for (const { m, ends } of this.whole) { m.geometry.setDrawRange(0, ends[this.stage]); m.visible = ends[this.stage] > 0; }
+    for (const [o, at] of this.calm) if (at > this.stage) o.visible = false; else { this.calm.delete(o); o.visible = true; }
+  }
 
   /** 맞았을 때 번쩍 */
   hit(): void { this.flash = 1; }

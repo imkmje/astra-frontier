@@ -24,6 +24,8 @@ export class Pacer {
   constructor(start = 1) { this.scale = Math.max(PACE.floor, Math.min(1, start || 1)); }
 
   get fps(): number { return 1 / Math.max(0.001, this.dt); }
+  /** 해상도로는 더 할 것이 없다: 바닥까지 낮췄거나, 해상도 탓이 아니라고 보고 쉬는 중 */
+  get stuck(): boolean { return this.scale <= PACE.floor + 1e-6 || this.rest > 0; }
 
   /** 장면 하나가 지났다. 배율이 바뀌면 true */
   tick(raw: number): boolean {

@@ -19,9 +19,19 @@ const KEY = 'astra-arena.diary';
 /* ───────────── 기기 ───────────── */
 
 /** 이 판에서 손을 댄 방식과 초당 장면 수 */
-const seen = { touch: 0, mouse: 0, key: 0, fps: 0, n: 0 };
-export function freshSeen(): void { seen.touch = seen.mouse = seen.key = seen.fps = seen.n = 0; }
-export function noteFps(fps: number): void { if (fps > 0 && Number.isFinite(fps)) { seen.fps += fps; seen.n++; } }
+const seen = { touch: 0, mouse: 0, key: 0, fps: 0, n: 0, /** 분마다 [초당 장면 수의 합, 잰 횟수] */ mins: [] as Array<[number, number]>, ms: 0, frames: 0, scale: 0, step: 0, most: 0 };
+export function freshSeen(): void { seen.touch = seen.mouse = seen.key = seen.fps = seen.n = seen.ms = seen.frames = seen.scale = seen.step = seen.most = 0; seen.mins = []; }
+/** at: 판의 시각(초) */
+export function noteFps(fps: number, at = 0): void { if (!(fps > 0 && Number.isFinite(fps))) return; seen.fps += fps; seen.n++; const m = (seen.mins[Math.floor(Math.max(0, at) / 60)] ??= [0, 0]); m[0] += fps; m[1]++; }
+/** 장면 하나를 셈한 시간(ms), 화면 선명도 배율, 절약 단계 (view.ts) */
+export function noteFrame(ms: number, scale: number, step: number): void { if (!(ms >= 0 && Number.isFinite(ms))) return; seen.ms += ms; seen.frames++; seen.scale = scale; seen.step = step; seen.most = Math.max(seen.most, step); }
+/** 가장 느린 1분. 잠깐 스친 분은 빼려고 열 초(0.1초마다 한 번) 넘게 잰 것만 본다 */
+const slowest = (): number => { let low = Infinity; for (const m of seen.mins) if (m && m[1] >= 100) low = Math.min(low, m[0] / m[1]); return low; };
+function speed(): string {
+  const low = slowest(), out: string[] = []; if (seen.n) out.push(`초당 장면 평균 ${Math.round(seen.fps / seen.n)}${low < Infinity ? ` (가장 느린 1분 ${Math.round(low)})` : ''}`);
+  if (seen.frames) out.push(`끝날 때 선명도 ${seen.scale.toFixed(2)}배`, `장면마다 셈 ${(seen.ms / seen.frames).toFixed(1)}ms`, `절약 ${seen.step}단계${seen.most > seen.step ? ` (가장 높을 때 ${seen.most})` : ''}`);
+  return out.map((x) => `, ${x}`).join('');
+}
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') seen.mouse++; else seen.touch++; }, { capture: true, passive: true });
   window.addEventListener('keydown', (e) => { if (!e.repeat) seen.key++; }, { capture: true, passive: true });
@@ -29,7 +39,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 function device(): string {
   const size = typeof window !== 'undefined' && window.innerWidth ? `화면 ${window.innerWidth}x${window.innerHeight} (배율 ${Math.round((window.devicePixelRatio || 1) * 100) / 100}), ` : '';
   const hands = ([['터치', seen.touch], ['마우스', seen.mouse], ['글쇠', seen.key]] as const).filter(([, n]) => n).map(([k, n]) => `${k} ${n}번`).join(', ');
-  return `${size}화질 ${GFX_LABEL[loadGfx()]}, 조작 ${hands || '없음'}${seen.n ? `, 초당 장면 평균 ${Math.round(seen.fps / seen.n)}` : ''}`;
+  return `${size}화질 ${GFX_LABEL[loadGfx()]}, 조작 ${hands || '없음'}${speed()}`;
 }
 
 /* ───────────── 글 ───────────── */

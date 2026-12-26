@@ -1042,7 +1042,11 @@ export class Battle3D {
   }
 
   /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
-  get status(): { fps: number; scale: number; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, shaderErrors: this.shaderErrors }; }
+  get status(): { fps: number; scale: number; stuck: boolean; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, stuck: this.pacer.stuck, shaderErrors: this.shaderErrors }; }
+  /** 외전 아레나가 느린 기기에서 그림자와 바닥 표시를 몇 장면 더 묵히는 수 (본편은 늘 0) */
+  spare = 0;
+  /** 외전 아레나: 바닥 표시 그림을 뒤집지 않고 올린다. 뒤집는 일은 장면마다 백만 점을 다시 쓰는 셈이라, 대신 읽는 쪽의 자리를 거꾸로 잡는다 */
+  set flatDecal(on: boolean) { this.decalTex.flipY = !on; }
 
   /** 4.81 궁극기 순간 카메라가 살짝 다가갔다가 돌아온다 (0~1) */
   private ultPunch = 0;
@@ -1284,8 +1288,8 @@ export class Battle3D {
     if (!draw) return;
     const t1 = performance.now();
     // 그림자와 바닥 표시는 번갈아 새로 그린다 (한 장면에 일이 몰리지 않게)
-    const k = this.frame % this.Q.every, fresh = k === 0;
-    if (k === this.Q.every - 1 || this.frame < 3 || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
+    const n = this.Q.every + this.spare, m = Math.min(n, 3), fresh = this.frame % n === 0;
+    if (this.frame % m === m - 1 || this.frame < 3 || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
     if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
     this.skillScars?.update(state);
@@ -1356,7 +1360,7 @@ export class Battle3D {
     const r = this.decalRect;
     r.x = x0 / S; r.y = z0 / S; r.w = Math.max(10, (x1 - x0) / S); r.h = Math.max(10, (z1 - z0) / S);
     renderGroundLayer(this.decalG, state, this.mission, r, this.decalCv.width, this.decalCv.height, this.zoom, overlay, theme, t);
-    this.decalU.decalRect.value.set(r.x * S, r.y * S, r.w * S, r.h * S);
+    if (this.decalTex.flipY) this.decalU.decalRect.value.set(r.x * S, r.y * S, r.w * S, r.h * S); else this.decalU.decalRect.value.set(r.x * S, (r.y + r.h) * S, r.w * S, -r.h * S);
     this.decalTex.needsUpdate = true;
   }
 

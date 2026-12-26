@@ -11,6 +11,7 @@ import { blend, newStance, sample, type Rig, type Stance } from './rig';
 import { aliveOf, habitOf } from './physique';
 import { elbow, Steady, swivel } from './steady';
 import { shadeLag } from './shade';
+import { meld } from './meld';
 import { dollOf, type Doll, type Suit } from './stage';
 
 type P3 = [number, number, number];
@@ -69,7 +70,7 @@ export class Actor {
     for (const c of M.cloth ?? []) { const k = new Cloth(c, paint(M.clothLooks![c.look], live)); this.cloth.push(k); this.group.add(k.mesh); }
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
-    if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); // 부품이 재질을 다 고친 뒤에
+    if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); meld(this.doll.mesh); // 부품이 재질을 다 고친 뒤에
     this.lag = shadeLag(this.doll, this.group); this.steady = new Steady(this.doll, R.body);
   }
   get height(): number { return 1.83; }

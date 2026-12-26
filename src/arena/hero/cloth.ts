@@ -27,6 +27,8 @@ export interface ClothSpec {
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
 
+/** 천의 길이를 맞추는 셈을 몇 번 되풀이하나. 아주 느린 기기에서만 줄인다 (thrift.ts) */
+export const CARE = { turns: 5 };
 export class Cloth {
   mesh: THREE.Mesh; private C: number; private R: number; private p: Float32Array; private q: Float32Array; private rest: Float32Array; private hor: number[] = []; private ver: number[] = []; private fresh = true; /** 지난 장면에 매단 뼈가 보던 쪽 */ private face = 0;
   private W: number; private H: number; private cut: number[]; private fold: Float32Array | null = null; private k = 1;
@@ -68,7 +70,7 @@ export class Cloth {
         _b.fromArray(rest, o).applyMatrix4(m); if (lap) { _c.fromArray(rest, o).applyMatrix4(lap); if (lap2) { const u = Math.min(1, Math.max(0, (c / (C - 1) - 0.3) / 0.4)); _c.lerp(_d.fromArray(rest, o).applyMatrix4(lap2), 1 - u); } _b.lerp(_c, this.s.lap![1] * Math.min(1, r / (R - 1) / 0.4, 1.7 - 1.4 * r / (R - 1))); }
         for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; if (firm > 0) { const e = firm * 0.5, d = (_b.getComponent(k) - p[o + k]) * e; p[o + k] += d; q[o + k] += (p[o + k] - q[o + k]) * e; } }
       }
-      for (let it = 0; it < 5; it++) {
+      for (let it = 0; it < CARE.turns; it++) {
         for (let r = 0; r < R - 1; r++) for (let c = 0; c < C; c++) this.pull(r * C + c, (r + 1) * C + c, this.ver[r * C + c] * scale, r === 0);
         for (let r = 1; r < R; r++) for (let c = 0; c < C - 1; c++) this.pull(r * C + c, r * C + c + 1, this.hor[r * (C - 1) + c] * scale, false);
         if (this.s.crisp) this.press(this.s.crisp[0] * scale, this.s.crisp[1] * scale);

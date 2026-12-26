@@ -4,12 +4,13 @@
  * 등의 숯통과 풀무 · 망치의 불길 · 불똥 · 던지는 기름통은 몸에 굽지 않고 따로 움직인다 (forgeGear). 걸어 다니는 고철 화로는 smelter().
  */
 import * as THREE from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
 import { bell, carve, comb, hairline, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type P3 } from './lady';
+import { once } from './props';
 import type { Doll, Suit } from './stage';
 import { paint, type Look } from './paint';
 import type { Mats } from './velo';
@@ -210,6 +211,24 @@ function forgeGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, 
 }
 
 /* ───────────── 걸어 다니는 고철 화로 ───────────── */
+/** 화로의 쇳조각들을 자리와 재질마다 하나로 합친 것. 한 번만 짓고 모든 화로가 나눠 쓴다 (리벳 하나하나를 따로 그리면 화로 하나에 그리기 명령이 백 번을 넘는다) */
+type SmelterMat = 'iron' | 'pale' | 'rust' | 'glow';
+const SMELT = once(() => {
+  const all = new Map<string, THREE.BufferGeometry[]>(), put = (to: string, g: THREE.BufferGeometry, m: SmelterMat, x?: THREE.Matrix4): void => { if (x) g.applyMatrix4(x); const q = g.index ? g.toNonIndexed() : g, k = `${to}|${m}`; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); const l = all.get(k); if (l) l.push(q); else all.set(k, [q]); };
+  // 몸통: 배가 부른 여덟모 무쇠통, 층층 쇠테와 리벳, 덧댄 녹슨 쇳조각
+  put('belly', turn([[0, 0], [0.24, 0.0], [0.3, 0.03], [0.345, 0.16], [0.35, 0.3], [0.3, 0.46], [0.24, 0.53], [0.0, 0.55]], 12, 0.5), 'iron'); for (const [y, r] of [[0.045, 0.312], [0.4, 0.33], [0.53, 0.246]] as P2[]) put('belly', turn([[r - 0.01, y - 0.022], [r + 0.012, y - 0.018], [r + 0.012, y + 0.018], [r - 0.01, y + 0.022]], 12, 0.5), 'pale');
+  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; if (Math.abs(Math.sin(a / 2)) > 0.3) put('belly', ball(0.013, undefined, undefined, 6), 'pale', M([Math.sin(a) * 0.342, 0.4, Math.cos(a) * 0.342])); put('belly', ball(0.012, undefined, undefined, 6), 'pale', M([Math.sin(a) * 0.324, 0.045, Math.cos(a) * 0.324])); }
+  for (const [a, y, w, h, r] of [[1.5, 0.23, 0.2, 0.17, 0.1], [-1.7, 0.21, 0.17, 0.2, -0.14], [2.7, 0.24, 0.22, 0.14, -0.05]]) { const X = M([Math.sin(a) * 0.342, y, Math.cos(a) * 0.342], [0, a, r]); put('belly', soft(w, h, 0.03, 0.006), 'rust', X); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) put('belly', ball(0.011, undefined, undefined, 6), 'pale', X.clone().multiply(M([sx * (w / 2 - 0.022), sy * (h / 2 - 0.022), 0.018]))); }
+  // 아궁이: 달아오른 입과 창살, 눈썹 같은 차양
+  put('belly', new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20).rotateX(PI / 2).scale(1.12, 0.82, 1), 'glow', M([0, 0.215, 0.318], [-0.04, 0, 0])); put('belly', new THREE.TorusGeometry(0.152, 0.024, 8, 24).scale(1.12, 0.84, 1), 'pale', M([0, 0.215, 0.34], [-0.04, 0, 0])); for (let i = -2; i <= 2; i++) put('belly', soft(0.02, 0.24 - Math.abs(i) * 0.03, 0.022, 0.005), 'iron', M([i * 0.056, 0.215, 0.352])); put('belly', soft(0.4, 0.03, 0.1, 0.01), 'rust', M([0, 0.362, 0.36], [0.35, 0, 0.03]));
+  for (const s of [1, -1]) put('belly', new THREE.CylinderGeometry(0.018, 0.018, 0.12, 10).rotateX(PI / 2), 'glow', M([s * 0.1, 0.445, 0.27], [0, s * 0.2, 0]));
+  // 굴뚝: 살짝 기운 두 마디, 갓을 씌웠다
+  put('stack', turn([[0.075, 0], [0.07, 0.17], [0.082, 0.175], [0.082, 0.2], [0.066, 0.205], [0.064, 0.34], [0.09, 0.36], [0.09, 0.385], [0.058, 0.38], [0.055, 0.2]], 12), 'iron'); put('stack', turn([[0.078, 0.255], [0.07, 0.29], [0.066, 0.255]], 12), 'rust'); put('stack', turn([[0, 0.352], [0.056, 0.35]], 12), 'glow');
+  put('belly', sweep([[0.2, 0.44, -0.12], [0.3, 0.55, -0.14], [0.32, 0.36, -0.2], [0.27, 0.16, -0.24]], [[0.028, 0.028]], { seg: 16 }), 'rust'); put('belly', new THREE.TorusGeometry(0.055, 0.011, 6, 16), 'pale', M([0.13, 0.57, 0.05], [PI / 2, 0, 0])); put('belly', new THREE.CylinderGeometry(0.01, 0.01, 0.06, 6), 'pale', M([0.13, 0.545, 0.05]));
+  // 네 다리
+  [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([x, z], i) => { put(`leg${i}`, sweep([[0, 0.02, 0], [x * 0.09, -0.06, z * 0.07], [x * 0.085, -0.2, z * 0.07], [x * 0.1, -0.29, z * 0.085]], [[0.06, 0.06], [0.054, 0.054], [0.046, 0.046], [0.052, 0.052]], { seg: 10 }), 'iron'); put(`leg${i}`, soft(0.12, 0.055, 0.14, 0.016), 'pale', M([x * 0.1, -0.312, z * 0.085 + 0.015])); put(`leg${i}`, ball(0.052, undefined, undefined, 9), 'rust', M([x * 0.09, -0.06, z * 0.07])); });
+  return [...all].map(([k, l]) => { const [to, mat] = k.split('|'), g = mergeGeometries(l)!; for (const q of l) q.dispose(); return { to, mat: mat as SmelterMat, g }; });
+});
 /**
  * 고철 화로. 땅이 y=0, 키는 사람(1.83)의 3분의 2. 앞은 +z.
  * heat 0~1 달아오름 · rise 0~1 땅에서 솟아 자리 잡음 · burst 0~1 터져 흩어짐
@@ -219,18 +238,10 @@ export function smelter(tint = 0xff8a2a, scale = 1): { root: THREE.Group; update
   const iron = new THREE.MeshStandardMaterial({ color: 0x7d8893, roughness: 0.5, metalness: 0.5, emissive: C, emissiveIntensity: 0 }), pale = new THREE.MeshStandardMaterial({ color: 0xaeb8bf, roughness: 0.42, metalness: 0.6 }), rust = new THREE.MeshStandardMaterial({ color: 0x7c5a48, roughness: 0.85, metalness: 0.25 }), glow = new THREE.MeshBasicMaterial({ color: tint }), haloM = lit(tint, 0.4), fireM = lit(tint, 0.8), smokeM = new THREE.MeshBasicMaterial({ color: 0x4a4644, transparent: true, opacity: 0.4, depthWrite: false, vertexColors: true }), poolM = lit(tint, 0.5); haloM.vertexColors = fireM.vertexColors = poolM.vertexColors = true;
   const put = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, x?: THREE.Matrix4) => { if (x) g.applyMatrix4(x); geos.push(g); const o = new THREE.Mesh(g, m); o.castShadow = !m.transparent; o.receiveShadow = !m.transparent; to.add(o); return o; };
   const belly = new THREE.Group(); body.add(belly); belly.position.y = 0.215; belly.scale.setScalar(1.1);
-  // 몸통: 배가 부른 여덟모 무쇠통, 층층 쇠테와 리벳, 덧댄 녹슨 쇳조각
-  put(belly, turn([[0, 0], [0.24, 0.0], [0.3, 0.03], [0.345, 0.16], [0.35, 0.3], [0.3, 0.46], [0.24, 0.53], [0.0, 0.55]], 12, 0.5), iron); for (const [y, r] of [[0.045, 0.312], [0.4, 0.33], [0.53, 0.246]] as P2[]) put(belly, turn([[r - 0.01, y - 0.022], [r + 0.012, y - 0.018], [r + 0.012, y + 0.018], [r - 0.01, y + 0.022]], 12, 0.5), pale);
-  for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; if (Math.abs(Math.sin(a / 2)) > 0.3) put(belly, ball(0.013, undefined, undefined, 6), pale, M([Math.sin(a) * 0.342, 0.4, Math.cos(a) * 0.342])); put(belly, ball(0.012, undefined, undefined, 6), pale, M([Math.sin(a) * 0.324, 0.045, Math.cos(a) * 0.324])); }
-  for (const [a, y, w, h, r] of [[1.5, 0.23, 0.2, 0.17, 0.1], [-1.7, 0.21, 0.17, 0.2, -0.14], [2.7, 0.24, 0.22, 0.14, -0.05]]) { const X = M([Math.sin(a) * 0.342, y, Math.cos(a) * 0.342], [0, a, r]); put(belly, soft(w, h, 0.03, 0.006), rust, X); for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) put(belly, ball(0.011, undefined, undefined, 6), pale, X.clone().multiply(M([sx * (w / 2 - 0.022), sy * (h / 2 - 0.022), 0.018]))); }
-  // 아궁이: 달아오른 입과 창살, 눈썹 같은 차양
-  put(belly, new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20).rotateX(PI / 2).scale(1.12, 0.82, 1), glow, M([0, 0.215, 0.318], [-0.04, 0, 0])); put(belly, new THREE.TorusGeometry(0.152, 0.024, 8, 24).scale(1.12, 0.84, 1), pale, M([0, 0.215, 0.34], [-0.04, 0, 0])); for (let i = -2; i <= 2; i++) put(belly, soft(0.02, 0.24 - Math.abs(i) * 0.03, 0.022, 0.005), iron, M([i * 0.056, 0.215, 0.352])); put(belly, soft(0.4, 0.03, 0.1, 0.01), rust, M([0, 0.362, 0.36], [0.35, 0, 0.03]));
-  for (const s of [1, -1]) put(belly, new THREE.CylinderGeometry(0.018, 0.018, 0.12, 10).rotateX(PI / 2), glow, M([s * 0.1, 0.445, 0.27], [0, s * 0.2, 0]));
-  // 굴뚝: 살짝 기운 두 마디, 갓을 씌웠다
-  const stack = new THREE.Group(); stack.position.set(-0.07, 0.5, -0.09); stack.rotation.set(-0.12, 0, 0.1); belly.add(stack); put(stack, turn([[0.075, 0], [0.07, 0.17], [0.082, 0.175], [0.082, 0.2], [0.066, 0.205], [0.064, 0.34], [0.09, 0.36], [0.09, 0.385], [0.058, 0.38], [0.055, 0.2]], 12), iron); put(stack, turn([[0.078, 0.255], [0.07, 0.29], [0.066, 0.255]], 12), rust); put(stack, turn([[0, 0.352], [0.056, 0.35]], 12), glow);
-  put(belly, sweep([[0.2, 0.44, -0.12], [0.3, 0.55, -0.14], [0.32, 0.36, -0.2], [0.27, 0.16, -0.24]], [[0.028, 0.028]], { seg: 16 }), rust); put(belly, new THREE.TorusGeometry(0.055, 0.011, 6, 16), pale, M([0.13, 0.57, 0.05], [PI / 2, 0, 0])); put(belly, new THREE.CylinderGeometry(0.01, 0.01, 0.06, 6), pale, M([0.13, 0.545, 0.05]));
+  // 쇳조각: 몸통과 굴뚝, 다리마다 재질 수만큼만 그린다
+  const metals = { iron, pale, rust, glow }, fill = (to: THREE.Object3D, name: string): void => { for (const s of SMELT()) if (s.to === name) { const o = new THREE.Mesh(s.g, metals[s.mat]); o.castShadow = o.receiveShadow = true; to.add(o); } }, stack = new THREE.Group(); stack.position.set(-0.07, 0.5, -0.09); stack.rotation.set(-0.12, 0, 0.1); belly.add(stack); fill(belly, 'belly'); fill(stack, 'stack');
   // 네 다리: 짧은 무쇠 다리를 번갈아 들며 뒤뚱거린다
-  const legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z], i) => { const g = new THREE.Group(); g.position.set(x * 0.22, 0.25, z * 0.2); g.scale.set(1.2, 0.735, 1.2); body.add(g); put(g, sweep([[0, 0.02, 0], [x * 0.09, -0.06, z * 0.07], [x * 0.085, -0.2, z * 0.07], [x * 0.1, -0.29, z * 0.085]], [[0.06, 0.06], [0.054, 0.054], [0.046, 0.046], [0.052, 0.052]], { seg: 10 }), iron); put(g, soft(0.12, 0.055, 0.14, 0.016), pale, M([x * 0.1, -0.312, z * 0.085 + 0.015])); put(g, ball(0.052, undefined, undefined, 9), rust, M([x * 0.09, -0.06, z * 0.07])); return { g, p: i === 0 || i === 3 ? 0 : PI }; });
+  const legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z], i) => { const g = new THREE.Group(); g.position.set(x * 0.22, 0.25, z * 0.2); g.scale.set(1.2, 0.735, 1.2); body.add(g); fill(g, `leg${i}`); return { g, p: i === 0 || i === 3 ? 0 : PI }; });
   // 빛·불꽃·연기
   const pg = puffGeo(18), halo = put(body, pg, haloM), pool = put(root, pg.clone().rotateX(-PI / 2), poolM); halo.position.set(0, 0.46, 0.44); pool.position.y = 0.03; const FN = 7, tong = Array.from({ length: FN }, () => { const o = new THREE.Mesh(pg, fireM); o.frustumCulled = false; stack.add(o); return o; }), smoke = Array.from({ length: 5 }, () => { const mm = smokeM.clone(), o = new THREE.Mesh(pg, mm); o.frustumCulled = false; root.add(o); return { o, mm }; }), qw = new THREE.Quaternion();
   for (const o of [halo, ...tong, ...smoke.map((z) => z.o)]) o.onBeforeRender = (_r, _s, cam) => { o.parent!.getWorldQuaternion(qw).invert(); o.quaternion.copy(qw.multiply(cam.quaternion)); o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent!.matrixWorld, o.matrix); o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); };
