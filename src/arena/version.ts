@@ -10,6 +10,7 @@ export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
       { category: '수정', text: '병사가 때리거나 쓰러질 때와, 귀환할 때 나오는 큰 물건에 그늘이 깜빡이던 것을 고쳤습니다.' },
       { category: '수정', text: '동작이 바뀔 때 팔이 한순간 뒤집히거나 튀던 것을 고쳤습니다. 귀환을 끊을 때 몸 방향이 튀던 것도 고쳤습니다.' },
       { category: '수정', text: '포르낙스의 앞치마가 걷거나 돌 때 몸을 뚫던 것을 고치고, 헬리아와 야누의 옷자락도 다듬었습니다.' },
+      { category: '변경', text: '시구르의 가로 초상을 제 그림으로 바꾸었습니다.' },
     ],
   },
   {
