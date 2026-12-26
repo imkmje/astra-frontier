@@ -420,8 +420,9 @@ export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.leve
 /** 영웅이 병사에게 주는 피해의 배수. 병사는 시간이 갈수록 단단해지므로 영웅의 손맛도 따라 세진다. 병사끼리, 병사와 건물 사이의 셈은 그대로다 */
 export const TROOP_CUT = { base: 1.25, grow: 0.9, art: 1.15 };
 export const troopCut = (i: UnitInfo, basic: boolean): number => TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
-/** 영웅이 영웅에게 주는 피해의 배수. 레벨이 오르면 체력과 방어력이 함께 자라 평타 수가 갈수록 늘던 것을 되돌린다 */
-export const DUEL = { base: 1.08, level: 0.05 };
+/** 영웅이 영웅에게 주는 피해의 배수. 레벨이 오르면 체력과 방어력이 함께 자라 평타 수가 갈수록 늘던 것을 되돌린다.
+ * 0.05 로는 맨몸끼리 겨우 제자리였고, 실제 판에서는 상대의 방어 아이템과 회복 때문에 한 방의 몫이 3.3%에서 2.6%로 줄었다 */
+export const DUEL = { base: 1.08, level: 0.12 };
 export const duelMul = (h: HeroSt): number => DUEL.base + DUEL.level * (h.level - 1);
 export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
 /** 스킬 피해의 배수 가운데 아이템과 괴수의 힘, 넋의 몫 */
