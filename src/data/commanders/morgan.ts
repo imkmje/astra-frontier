@@ -149,7 +149,7 @@ const commander: CommanderDef = {
     {
       id: 'mrg_overclock',
       name: '진지 과부하',
-      description: '모든 아군의 장갑 +3, 방어 시설·포탑의 공격 속도 67% 증가. 12초 지속.',
+      description: '모든 아군의 장갑이 3 오르고, 방어 시설·포탑의 공격 속도가 67% 빨라집니다. 12초 동안 이어집니다.',
       cooldown: 90,
       etherCost: 45,
       unlockLevel: 4,

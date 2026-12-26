@@ -139,7 +139,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_rime',
       name: '서리 갑주',
-      description: '지정 구역(160) 안의 내 병력이 10초 동안 서리 갑주를 둘러 장갑 +3.',
+      description: '지정 구역(160) 안의 내 병력이 10초 동안 서리 갑주를 둘러 장갑이 3 오릅니다.',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_hail',
       name: '우박 폭풍',
-      description: '지정 구역에 얼음덩이 10개가 쏟아집니다. 한 덩이마다 반경 40 안에 피해 40.',
+      description: '지정 구역에 얼음덩이 10개가 쏟아집니다. 한 덩이마다 반경 40 안에 피해 40을 줍니다.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,

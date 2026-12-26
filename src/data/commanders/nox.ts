@@ -104,7 +104,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_umbra',
       name: '본그림자 거신',
-      description: '해를 가리는 차광판을 등에 진 거대 기체. 두꺼운 보호막(420)과 굵은 빛줄기. 동시에 1기만 둘 수 있습니다.',
+      description: '해를 가리는 차광판을 등에 진 거대 기체. 두꺼운 보호막(420)을 두르고 굵은 빛줄기를 쏩니다. 동시에 1기만 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 375, ether: 55 },
@@ -122,7 +122,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_flare',
       name: '흑점 폭발',
-      description: '지정한 곳에 0.6초 뒤 가둬 둔 햇빛이 터져, 주변(100)에 피해 90.',
+      description: '지정한 곳에 0.6초 뒤 가둬 둔 햇빛이 터져, 주변(100)에 피해 90을 줍니다.',
       cooldown: 35,
       etherCost: 30,
       unlockLevel: 1,
@@ -146,7 +146,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_rain',
       name: '빛살 낙하',
-      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어집니다. 한 줄기마다 반경 40 안에 피해 45.',
+      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어집니다. 한 줄기마다 반경 40 안에 피해 45를 줍니다.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,
@@ -166,7 +166,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'nox_deputyFlare',
       name: '흑점 폭발',
-      description: '지정한 곳에 0.6초 뒤 햇빛이 터져, 주변(90)에 피해 70.',
+      description: '지정한 곳에 0.6초 뒤 햇빛이 터져, 주변(90)에 피해 70을 줍니다.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 1,

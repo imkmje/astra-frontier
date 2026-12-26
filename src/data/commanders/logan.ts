@@ -166,7 +166,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_titanOverdrive',
       name: '거대 병기 과출력',
-      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 33% 높입니다. 12초 지속.',
+      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 33% 높입니다. 12초 동안 이어집니다.',
       cooldown: 100,
       etherCost: 45,
       unlockLevel: 4,

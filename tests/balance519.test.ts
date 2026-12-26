@@ -26,8 +26,8 @@ describe('5.19.0 약한 사령관 상향', () => {
   it('아르케·오드라·크쉬르·리엔·로건: 주력 병력 체력·공격력 소폭', () => {
     expect(unit('arche', 'arc_swarmling')).toMatchObject({ maxHp: 180, attackDamage: 9 });
     expect(unit('arche', 'arc_mother')).toMatchObject({ maxHp: 2800, attackDamage: 44 });
-    expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 255, attackDamage: 14 });
-    expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1610, attackDamage: 33 });
+    expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 280, attackDamage: 15 });
+    expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1770, attackDamage: 36 });
     expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 320, attackDamage: 20 });
     expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2060, attackDamage: 75 });
     expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });

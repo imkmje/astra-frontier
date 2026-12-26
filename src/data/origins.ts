@@ -59,7 +59,7 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
   },
   심층: {
     id: '심층', blurb: '땅속 깊이 사는 하나의 거대한 정신. 숨어서 기다렸다가 덮칩니다.',
-    trait: { name: '잠복', description: '병력이 2초 동안 움직이지도 공격하지도 않으면 땅속에 숨습니다. 숨은 병력은 적이 120 안에 와야 노릴 수 있고, 숨은 채 하는 첫 공격은 피해 +30%. 공격하면 1.2초 드러납니다.' },
+    trait: { name: '잠복', description: '병력이 2초 동안 움직이지도 공격하지도 않으면 땅속에 숨습니다. 숨은 병력은 적이 120 안에 와야 노릴 수 있고, 숨은 채 하는 첫 공격은 피해가 30% 늘어납니다. 공격하면 1.2초 드러납니다.' },
     modifiers: (unitIds) => [{ stat: 'burrow', op: 'add', value: 0.3, filter: { unitIds } }],
   },
   천인: {

@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'dropBeacon',
     name: '강하 신호기',
-    description: '지도에 강하 지점을 찍어 둡니다 (아군 근처 800 안). 그 뒤 생산되는 드랍포드 병종은 기지 대신 신호기에 떨어지고, 착지할 때 주변 적에게 충격 피해 30을 줍니다. 조준 중 [기지로 되돌리기]로 해제.',
+    description: '지도에 강하 지점을 찍어 둡니다 (아군 근처 800 안). 그 뒤 생산되는 드랍포드 병종은 기지 대신 신호기에 떨어지고, 착지할 때 주변 적에게 충격 피해 30을 줍니다. 조준하는 동안 [기지로 되돌리기]를 누르면 풀립니다.',
     maxDistance: 800,
     dropDelay: 1.6,
     impactDamage: 30,

@@ -147,7 +147,7 @@ const commander: CommanderDef = {
     {
       id: 'kt_harden',
       name: '껍질 굳히기',
-      description: '지정한 곳(반경 250)의 아군 껍질이 단단히 굳습니다. 8초 동안 장갑 +3.',
+      description: '지정한 곳(반경 250)의 아군 껍질이 단단히 굳습니다. 8초 동안 장갑이 3 오릅니다.',
       cooldown: 22,
       etherCost: 15,
       unlockLevel: 4,

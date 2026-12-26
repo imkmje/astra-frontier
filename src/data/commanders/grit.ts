@@ -144,7 +144,7 @@ const commander: CommanderDef = {
     {
       id: 'grt_scrapStorm',
       name: '고철 폭풍',
-      description: '모든 그리트 병력의 공격력이 25%, 장갑이 2 늘어납니다. 10초 지속.',
+      description: '모든 그리트 병력의 공격력이 25%, 장갑이 2 늘어납니다. 10초 동안 이어집니다.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,

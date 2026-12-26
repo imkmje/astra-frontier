@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_frenzy',
       name: '광란',
-      description: '모든 생체 병력의 공격 속도가 43%, 이동 속도가 25% 빨라집니다. 10초 지속.',
+      description: '모든 생체 병력의 공격 속도가 43%, 이동 속도가 25% 빨라집니다. 10초 동안 이어집니다.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,

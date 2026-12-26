@@ -134,7 +134,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_call',
       name: '넋 부르기',
-      description: '지정한 곳에 떠도는 넋 6기를 불러냅니다 (20초).',
+      description: '지정한 곳에 떠도는 넋 6기를 20초 동안 불러냅니다.',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
