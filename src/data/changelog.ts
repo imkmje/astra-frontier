@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.149.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '약한 사령관 상향',
+    changes: [
+      { category: '밸런스', text: '컴퓨터끼리 붙인 모의전에서 다섯 작전 내내 뚜렷이 처지던 사령관 여덟 명의 병력을 강화했습니다.' },
+      { category: '밸런스', text: '케흐트, 포르낙스: 병력의 체력과 공격력이 약 25% 늘었습니다.' },
+      { category: '밸런스', text: '그리트, 야누: 병력의 체력과 공격력이 약 15% 늘었습니다. 야누는 층을 바꾼 뒤의 병력까지 여섯 종 모두 해당합니다.' },
+      { category: '밸런스', text: '모르간: 병력의 체력이 약 10%, 보초 보행기 공격력이 12에서 15로, 화염 전차와 정비 보행기 공격력이 조금 늘었습니다.' },
+      { category: '밸런스', text: '라엘, 레테: 약 10%, 마그나: 약 8%씩 병력의 체력과 공격력이 늘었습니다.' },
+    ],
+  },
+  {
     version: '5.148.1',
     date: '2026-12-26',
     kind: 'patch',
