@@ -5,7 +5,7 @@
  * - 진드기 대축제: 연속 처치(콤보)를 센다.
  * - 공통: mission.timeLimit 이 지나면 패배 (목표를 못 이뤘다).
  */
-import type { BattleState, UnitState } from './types';
+import type { BattleState, UnitState, Vec2 } from './types';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { gain } from './economy';
@@ -18,21 +18,26 @@ export const CRATE_PULL_SPEED = 150;
 /** 주운 보급품 중 바로 자재로 받는 몫 */
 export const CRATE_ALLOY_SHARE = 0.5;
 
+/** 상자(별 조각) 떨어뜨리기. 큰 값은 여러 개로 흩뿌린다 (주우러 다니는 맛) */
+export function dropCrates(s: BattleState, pos: Vec2, v: number): void {
+  const list = (s.crates ??= []);
+  const n = Math.max(1, Math.min(6, Math.round(v / 60)));
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + s.time;
+    const r = n > 1 ? 26 + 10 * i : 0;
+    list.push({ id: (s.crateSeq = (s.crateSeq ?? 0) + 1), pos: { x: pos.x + Math.cos(a) * r, y: pos.y + Math.sin(a) * r }, amount: Math.round(v / n), until: s.time + CRATE_LIFE });
+  }
+  emit(s, 'spark', pos, '#ffd36b', { count: 12, speed: 160, life: 0.6, size: 3, drag: 2 });
+}
+
+/** 모으는 것의 이름 (작전마다 다르다) */
+export const haulName = (ctx: BattleCtx): string => ctx.mission.haulName ?? '보급품';
+
 /** 적이 쓰러질 때: 상자 떨어뜨리기 · 콤보 세기 */
 export function onSideKill(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const m = ctx.mission;
-  const v = m.loot?.[u.defId];
-  if (v) {
-    const list = (s.crates ??= []);
-    // 큰 값은 상자 여러 개로 흩뿌린다 (주우러 다니는 맛)
-    const n = Math.max(1, Math.min(6, Math.round(v / 60)));
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + s.time;
-      const r = n > 1 ? 26 + 10 * i : 0;
-      list.push({ id: (s.crateSeq = (s.crateSeq ?? 0) + 1), pos: { x: u.pos.x + Math.cos(a) * r, y: u.pos.y + Math.sin(a) * r }, amount: Math.round(v / n), until: s.time + CRATE_LIFE });
-    }
-    emit(s, 'spark', u.pos, '#ffd36b', { count: 12, speed: 160, life: 0.6, size: 3, drag: 2 });
-  }
+  const v = (m.loot?.[u.defId] ?? 0) + (u.carry ?? 0);
+  if (v) { u.carry = 0; dropCrates(s, u.pos, v); }
   if (m.combo) {
     const c = (s.combo ??= { n: 0, best: 0, lastAt: -99 });
     c.n = s.time - c.lastAt <= m.combo.window ? c.n + 1 : 1;
@@ -62,7 +67,7 @@ export function updateSideOps(s: BattleState, ctx: BattleCtx, dt: number): void 
         keep.push(c); continue;
       }
       s.haul = (s.haul ?? 0) + c.amount;
-      gain(s, 'salvage', Math.round(c.amount * CRATE_ALLOY_SHARE), c.pos, `보급품 +${c.amount}`);
+      gain(s, 'salvage', Math.round(c.amount * CRATE_ALLOY_SHARE), c.pos, `${haulName(ctx)} +${c.amount}`);
       emit(s, 'ring', c.pos, '#ffd36b', { life: 0.4, size: 40 });
       sound(s, 'ready');
     }

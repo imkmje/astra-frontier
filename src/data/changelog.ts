@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.133.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '별 줍는 밤',
+    changes: [
+      { category: '신규', text: '새 외전 작전 「별 줍는 밤」을 추가했습니다. 일 년에 하루 별똥별이 쏟아지는 밤, 붉은 원을 피했다가 식은 별 조각을 주워 11분 안에 5600을 모으면 승리합니다.' },
+      { category: '신규', text: '이 작전의 강습 수송차는 싸우는 대신 별 조각을 싣고 달아납니다. 부수면 실은 조각을 도로 쏟아 냅니다. 별은 적도 가리지 않고 다치게 합니다.' },
+      { category: '변경', text: '떨어진 보급 상자와 별 조각, 별이 떨어질 자리가 작은 지도에도 보입니다. 「열차 강도」에서도 상자의 위치를 지도에서 찾을 수 있습니다.' },
+    ],
+  },
+  {
     version: '5.132.0',
     date: '2026-12-26',
     kind: 'minor',

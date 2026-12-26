@@ -119,6 +119,19 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     // 추격 표적·보스: 다른 유닛보다 크게, 깜빡이는 마름모
     const marked = ob?.type === 'chase' && s.chase?.obId === ob.id ? s.chase.uid : ob?.type === 'bossRush' && s.bossRush?.obId === ob.id ? s.bossRush.uid : null;
 
+    // 떨어진 상자·별 조각 (5.133), 별이 떨어질 자리
+    for (const c of s.crates ?? []) {
+      const [x, y] = P(c.pos.x, c.pos.y);
+      g.fillStyle = '#ffe08a';
+      g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x + 3, y); g.lineTo(x, y + 3); g.lineTo(x - 3, y); g.closePath(); g.fill();
+    }
+    for (const f of s.falling ?? []) {
+      if (!f.warned) continue;
+      const [x, y] = P(f.pos.x, f.pos.y);
+      g.strokeStyle = '#ff7a5c'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(x, y, Math.max(3, f.r * k), 0, Math.PI * 2); g.stroke();
+    }
+
     // 유닛
     for (const u of s.units) {
       if (u.hp <= 0 || u.riftHeld) continue;
