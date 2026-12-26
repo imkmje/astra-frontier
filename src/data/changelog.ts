@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.141.0',
+    date: '2026-12-26',
+    kind: 'minor',
+    title: '승리의 순간',
+    changes: [
+      { category: '신규', text: '작전에서 이기면 화면이 결정타가 난 자리로 옮겨 갑니다. 방금 쓰러뜨린 보스, 무너지는 목표물, 끝까지 지킨 기지를 비춘 뒤 결과를 띄웁니다. 전에는 화면이 그대로 멈췄다가 결과가 떴습니다.' },
+      { category: '신규', text: '이긴 순간 남아 있던 적은 등을 돌려 달아납니다. 처치 수와 보상은 이긴 순간의 기록 그대로입니다.' },
+      { category: '수정', text: '전투가 끝난 뒤에도 다음 공세까지 남은 시간이 표시되던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.140.1',
     date: '2026-12-26',
     kind: 'patch',

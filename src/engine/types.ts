@@ -3027,6 +3027,8 @@ export interface BattleState {
   flash: number;
   /** 4.77 히트스톱: 이 전투 시각에 묵직한 일격이 들어갔다 (화면 루프가 아주 잠깐 멈춘다) */
   hitStopAt?: number;
+  /** 5.141 적 보스가 마지막으로 쓰러진 자리와 시각 (이긴 순간 화면이 비출 곳) */
+  bossFell?: { at: number; x: number; y: number };
   nextId: number;
 }
 
