@@ -86,6 +86,8 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       if (p.kind !== 'spawn') continue;
       const ws = loop.ctx.mission.waves.filter((w) => w.spawnPointId === p.id && !w.allied);
       if (!ws.length) continue;
+      // 곧 올 공세의 삼각형이 같은 자리에 뜨면 그것만 보인다 (둘이 겹쳐 복잡해 보이지 않게)
+      if (forecast.some((f) => f.pos && Math.abs(f.pos.x - p.pos.x) < 1 && Math.abs(f.pos.y - p.pos.y) < 1)) continue;
       const mood = breachMood(s, ws), [x, y] = P(p.pos.x, p.pos.y), r = 4 + (mood.warn > 0 ? 1.5 * Math.abs(Math.sin(t * (2 + mood.warn * 3))) : 0);
       g.fillStyle = mood.spent ? '#5b5850' : mood.warn > 0 ? '#ff7a4a' : '#b8483e';
       g.beginPath(); g.moveTo(x, y + r); g.lineTo(x + r, y - r * 0.8); g.lineTo(x - r, y - r * 0.8); g.closePath(); g.fill();

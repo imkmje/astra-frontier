@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.146.1',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '겹치지 않는 표시',
+    changes: [
+      { category: '수정', text: '미니맵에서 곧 올 공세를 알리는 삼각형과 적이 나오는 자리의 쐐기가 같은 자리에 겹쳐 그려지던 것을 고쳤습니다. 삼각형이 뜨는 동안에는 삼각형만 보입니다.' },
+    ],
+  },
+  {
     version: '5.146.0',
     date: '2026-12-26',
     kind: 'minor',
