@@ -92,15 +92,23 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
   }
 }
 
+type InterceptDef = Extract<ObjectiveDef, { type: 'intercept' }>;
+/** (5.121) 통과 허용 수: 표적 지휘관·작전 변수로 적의 수가 늘면 허용도 같은 비율로 는다 (99 = 사실상 제한 없음) */
+export function leakLimit(s: Pick<BattleState, 'waveMods'>, ob: InterceptDef): number {
+  return ob.maxLeaks >= 99 ? ob.maxLeaks : Math.round(ob.maxLeaks * Math.max(1, s.waveMods?.count ?? 1));
+}
+/** 목표 이름에 적힌 「8마리까지」도 실제 허용 수로 바꿔 보여 준다 */
+const leakLabel = (s: BattleState, ob: InterceptDef): string => ob.label.replace(/\d+(?=(마리|대|회)까지)/, String(leakLimit(s, ob)));
+
 export function updateObjectives(s: BattleState, ctx: BattleCtx): void {
   const obs = ctx.mission.objectives;
   if (!obs.length || s.outcome !== 'running') return;
 
   // 요격 목표: 허용 횟수를 넘겨 통과하면 즉시 패배 (지금 목표가 아니어도)
   for (const ob of obs) {
-    if (ob.type === 'intercept' && (s.leaks[ob.id] ?? 0) > ob.maxLeaks) {
+    if (ob.type === 'intercept' && (s.leaks[ob.id] ?? 0) > leakLimit(s, ob)) {
       s.outcome = 'defeat';
-      s.endReason = `너무 많이 통과시켰습니다 (${ob.label})`;
+      s.endReason = `너무 많이 통과시켰습니다 (${leakLabel(s, ob)})`;
       return;
     }
   }
@@ -170,8 +178,8 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
     case 'intercept': {
       const cleared = ob.waveIds.filter((id) => s.waveClearedAt[id] !== undefined).length;
       return {
-        ...base, progress: cleared / ob.waveIds.length,
-        detail: `요격 ${cleared}/${ob.waveIds.length} · 통과 ${s.leaks[ob.id] ?? 0}/${ob.maxLeaks}`, pointId: null,
+        ...base, label: leakLabel(s, ob), progress: cleared / ob.waveIds.length,
+        detail: `요격 ${cleared}/${ob.waveIds.length} · 통과 ${s.leaks[ob.id] ?? 0}/${leakLimit(s, ob)}`, pointId: null,
       };
     }
     case 'protect':

@@ -17,6 +17,7 @@ import { S } from '../terrain3d';
 import { Sprites, softDot, hash, smooth, disposeTex, lookPoint } from './kitB';
 import { Clock, Sparks } from './sparks';
 import { thinRing, puffTex } from './fKit';
+import { Pool } from './skillProps';
 import { POLLEN_KEY, ROOT_KEY, stageOf } from '../../engine/garden';
 
 const AMBER = new THREE.Color(0xffc24a);
@@ -26,6 +27,23 @@ const THORN = new THREE.Color(0xc9a46a);
 const LEAF = new THREE.Color(0x6f9a46);
 const SOIL = new THREE.Color(0x8a6a44);
 const DUST = new THREE.Color(0xffd27a);
+
+const CLOD = new THREE.Color(0x5b4128);
+const GREENS = [new THREE.Color(0x5f8f3a), new THREE.Color(0x86b04c), new THREE.Color(0xb9b45a)];
+
+/** 울퉁불퉁한 흙덩이 */
+function clodGeo(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 8, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.2 * Math.sin(x * 5 + y * 4) + 0.14 * Math.sin(z * 6 - y * 3); p.setXYZ(i, x * k * 1.2, y * k * 0.8, z * k); }
+  g.computeVertexNormals(); return g;
+}
+/** 가운데 잎맥에서 살짝 접힌 잎 한 장 (길이 2) */
+function leafGeo(): THREE.BufferGeometry {
+  const pts: number[] = [], idx: number[] = [], n = 6;
+  for (let i = 0; i <= n; i++) { const k = i / n, w = Math.sin(Math.PI * Math.pow(k, 0.8)) * 0.42, x = k * 2 - 1, d = -0.25 * x * x; pts.push(x, d + w * 0.35, -w, x, d, 0, x, d + w * 0.35, w); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 
 type SeasonRun = Extract<UltRun, { kind: 'fullSeason' }>;
 
@@ -41,7 +59,9 @@ export function makeRuenUlt(): UltVfx {
   const glows = new Sprites(260, dot, false, true, 8);
   const haze = new Sprites(90, puff, false, true, 7);
   const sparks = new Sparks(1400, dot, true);
-  group.add(pads.mesh, rings.mesh, haze.mesh, glows.mesh, sparks.mesh);
+  const clods = new Pool(clodGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 160);
+  const leaves = new Pool(leafGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide }), 200);
+  group.add(clods.mesh, leaves.mesh, pads.mesh, rings.mesh, haze.mesh, glows.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -64,6 +84,7 @@ export function makeRuenUlt(): UltVfx {
       }
       group.visible = true;
       for (const sp of [rings, pads, glows, haze]) sp.begin(ctx.camera);
+      clods.begin(); leaves.begin();
 
       // ── 식물 둘레 ──
       for (const p of plants) {
@@ -159,6 +180,22 @@ export function makeRuenUlt(): UltVfx {
         } else if (f.kind === 'fruit') {
           rings.add(x, g + 0.2, z, R * 2 * grow, AMBER, 1.2 * k, 0);
         }
+        // 흙덩이가 튀어 올랐다 떨어지고, 잎이 솟았다가 흔들리며 내려앉는다
+        const dig = f.kind === 'plant' ? 7 : f.kind === 'move' || f.kind === 'grow' ? 12 : f.kind === 'fall' ? 16 : 0;
+        const sheds = f.kind === 'grow' ? 16 : f.kind === 'move' ? 12 : f.kind === 'fall' || f.kind === 'bloom' ? 18 : f.kind === 'wither' ? 8 : 0;
+        const gone = 1 - smooth(Math.max(0, Math.min(1, (age - 1.4) / 0.6)));
+        for (let j = 0; j < dig; j++) {
+          const a = hash(j, f.at + 1) * Math.PI * 2, sp = 2.5 + hash(f.at, j + 7) * 4, up = 7 + hash(j, 31) * 6, sz = (0.32 + hash(j, 5) * 0.4) * gone;
+          const land = up / 11, tt = Math.min(age, land), d = R * 0.35 + sp * tt;
+          const cx = x + Math.cos(a) * d, cz = z + Math.sin(a) * d;
+          clods.put(cx, ctx.ground(cx, cz) + 0.2 + Math.max(0, up * tt - 11 * tt * tt), cz, sz, sz, sz, tt * 6 + j, a, tt * 4, CLOD);
+        }
+        for (let j = 0; j < sheds; j++) {
+          const a = hash(j, f.at + 3) * Math.PI * 2, rise = 1 - Math.exp(-age * 5), d = R * (0.3 + 0.7 * hash(j, 9)) * rise + age * 0.8;
+          const top = 3 + hash(j, 13) * 4, cx = x + Math.cos(a + age * 0.8) * d, cz = z + Math.sin(a + age * 0.8) * d;
+          const h = f.kind === 'wither' ? 3 - age * 2.2 : top * rise - Math.max(0, age - 0.35) * (1.6 + hash(j, 17) * 1.6), sz = (0.6 + hash(j, 19) * 0.45) * gone;
+          leaves.put(cx, ctx.ground(cx, cz) + Math.max(0.12, h), cz, sz, sz, sz, Math.sin(age * 5 + j) * 0.7, a + age * 2, Math.cos(age * 4 + j * 2) * 0.5, f.kind === 'wither' ? CLOD : GREENS[j % 3]);
+        }
         const key = `${f.kind}:${f.at}:${f.x | 0}:${f.y | 0}`;
         if (!burst.has(key)) {
           burst.add(key);
@@ -205,10 +242,12 @@ export function makeRuenUlt(): UltVfx {
       }
 
       for (const sp of [rings, pads, glows, haze]) sp.end();
+      clods.end(); leaves.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, pads, glows, haze]) sp.dispose();
+      clods.dispose(); leaves.dispose();
       sparks.dispose();
       disposeTex(ring, dot, puff);
     },

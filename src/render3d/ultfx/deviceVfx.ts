@@ -26,6 +26,7 @@ import { movementOf } from '../../engine/tempo';
 import { K, clamp01, easeOut } from '../skillVfx';
 import { OWNERS, thinRing } from './fKit';
 import { Beams, Sprites, bandTex, disposeTex, hash, smooth, softDot } from './kitB';
+import { Pool } from './skillProps';
 import type { UltVfx, VfxCtx } from './types';
 
 type P3 = { x: number; y: number; z: number };
@@ -56,6 +57,9 @@ export class DeviceVfx implements UltVfx {
   private solidDots = new Sprites(80, this.tex.dot, false, false);
   private metal: THREE.InstancedMesh;
   private nMetal = 0;
+  /** 아우레아의 천칭: 막대와 오목한 접시 */
+  private rods = new Pool(new THREE.CylinderGeometry(1, 1, 1, 8), new THREE.MeshStandardMaterial({ color: 0xc8923a, roughness: 0.3, metalness: 0.6, emissive: 0x5a3808, emissiveIntensity: 0.6 }), 24);
+  private pans = new Pool(new THREE.LatheGeometry([[0, 0], [0.45, 0.06], [0.8, 0.26], [1, 0.58], [1.06, 0.6], [1.06, 0.52], [0.84, 0.16], [0.45, -0.04], [0, -0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 18), new THREE.MeshStandardMaterial({ color: 0xd9a94e, roughness: 0.3, metalness: 0.6, emissive: 0x5a3808, emissiveIntensity: 0.6, side: THREE.DoubleSide }), 12);
   private bursts: Burst[] = [];
   private prev: Partial<Record<MechanicOwner, Prev>> = {};
   private g: VfxCtx['ground'] = () => 0;
@@ -64,7 +68,7 @@ export class DeviceVfx implements UltVfx {
     this.metal = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.45, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.45 }), METAL_MAX);
     this.metal.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(METAL_MAX * 3), 3);
     this.metal.count = 0; this.metal.frustumCulled = false; this.metal.castShadow = true;
-    this.group.add(this.metal, this.solidRings.mesh, this.solidDots.mesh, this.rings.mesh, this.beams.mesh, this.dots.mesh);
+    this.group.add(this.rods.mesh, this.pans.mesh, this.metal, this.solidRings.mesh, this.solidDots.mesh, this.rings.mesh, this.beams.mesh, this.dots.mesh);
     this.group.visible = false;
   }
 
@@ -75,13 +79,13 @@ export class DeviceVfx implements UltVfx {
       if (m && MINE.has(m.type)) any = true;
     }
     if (!any && !this.bursts.length) { this.group.visible = false; return; }
-    this.g = ctx.ground; this.nMetal = 0;
+    this.g = ctx.ground; this.nMetal = 0; this.rods.begin(); this.pans.begin();
     this.beams.begin(ctx.camera); this.dots.begin(ctx.camera); this.rings.begin(ctx.camera); this.solidRings.begin(ctx.camera); this.solidDots.begin(ctx.camera);
     for (const who of OWNERS) this.owner(s, ctx, who, t);
     this.bursts = this.bursts.filter((b) => b.at - t < 1 && t - b.at < b.dur); // 착지처럼 조금 뒤에 시작하는 것은 기다린다
     for (const b of this.bursts) if (t >= b.at) this.burst(s, ctx, b, clamp01((t - b.at) / b.dur), t);
     this.beams.end(); this.dots.end(); this.rings.end(); this.solidRings.end(); this.solidDots.end();
-    this.metal.count = this.nMetal;
+    this.metal.count = this.nMetal; this.rods.end(); this.pans.end();
     this.metal.instanceMatrix.needsUpdate = true; this.metal.instanceColor!.needsUpdate = true;
     this.group.visible = this.nMetal > 0 || this.beams.mesh.count > 0 || this.dots.mesh.count > 0 || this.rings.mesh.count > 0 || this.solidRings.mesh.count > 0 || this.solidDots.mesh.count > 0;
   }
@@ -209,6 +213,10 @@ export class DeviceVfx implements UltVfx {
       this.beams.add(q.x, q.y + 0.1, q.z, q.x + sway * 1.6, q.y + 1.3, q.z, 0.34, SOUL, 0.55 * k);
       this.beams.add(q.x, q.y - 0.4, q.z, q.x - sway, this.g(q.x, q.z), q.z, 0.12, SOUL, 0.3 * k);
     }
+  }
+  /** 같은 z 에 놓인 두 점을 잇는 쇠막대 */
+  private rod(x: number, y: number, x2: number, y2: number, z: number, w: number): void {
+    const L = Math.hypot(x2 - x, y2 - y); this.rods.put((x + x2) / 2, (y + y2) / 2, z, w, L, w, 0, 0, -Math.atan2(x2 - x, y2 - y));
   }
   private bit(x: number, y: number, z: number, size: number, a: number, i: number): void {
     if (this.nMetal >= METAL_MAX) return;
@@ -356,14 +364,14 @@ export class DeviceVfx implements UltVfx {
         this.dots.add(x, y + R * 0.4, z, 4 * out + 1, IRON, out);
         break;
       case 'scales': { // 금빛 저울이 떠올라, 비운 접시 쪽이 가볍게 솟는다
-        const g = easeOut(clamp01(k * 3)), a = Math.min(1, out * 2.5), H = 9 * g, lean = (b.left && b.right ? 0 : b.left ? 1 : -1) * smooth(clamp01((k - 0.2) * 2.5)) * 0.32, W = 4.2;
-        this.beams.add(x, y, z, x, y + H + 1, z, 0.5, GOLD, a); this.dots.add(x, y + H + 1, z, 2, WHITE, a);
+        const g = easeOut(clamp01(k * 3)), sink = 13 * smooth(clamp01((k - 0.78) / 0.22)), a = Math.min(1, out * 2.5), H = 9 * g - sink, lean = (b.left && b.right ? 0 : b.left ? 1 : -1) * smooth(clamp01((k - 0.2) * 2.5)) * 0.32, W = 4.2;
+        this.rod(x, y - sink, x, y + H + 1, z, 0.34); this.pans.put(x, y + 1 - sink, z, 1.9, 1.1, 1.9, Math.PI); this.pans.put(x, y + H + 1.3, z, 0.4, 0.9, 0.4); this.dots.add(x, y + H + 1.5, z, 1.6, WHITE, a);
         const lx = -Math.cos(lean) * W, ly = Math.sin(lean) * W;
-        this.beams.add(x + lx, y + H + ly, z, x - lx, y + H - ly, z, 0.45, GOLD, a);
+        this.rod(x + lx, y + H + ly, x - lx, y + H - ly, z, 0.3);
         for (const e of [1, -1]) {
           const px = x + lx * e, py = y + H + ly * e, pan = py - 3.2, spent = e > 0 ? b.left : b.right, col = e > 0 ? PEARL : HOT;
-          for (const o of [-1.3, 1.3]) this.beams.add(px, py, z, px + o, pan, z, 0.14, GOLD, 0.8 * a);
-          this.rings.add(px, pan, z, 3, GOLD, a); this.rings.add(px, pan - 0.15, z, 2.2, GOLD, 0.7 * a);
+          for (const o of [-1.3, 1.3]) this.rod(px, py, px + o, pan, z, 0.08);
+          this.pans.put(px, pan - 0.55, z, 1.65, 1, 1.65);
           if (!spent) continue;
           this.dots.add(px, pan + 0.4, z, 3.4 * out + 0.6, col, a);
           for (let i = 0; i < 8; i++) { const v = clamp01(k * 1.6 - i * 0.05), c = i * 0.785; if (v > 0) this.dots.add(px + Math.cos(c) * v * 7, pan + 0.4 + Math.sin(v * Math.PI) * 2.4 - v * 2, z + Math.sin(c) * v * 7, 0.8, col, 1 - v); }
@@ -418,7 +426,7 @@ export class DeviceVfx implements UltVfx {
   }
 
   dispose(): void {
-    this.beams.dispose(); this.dots.dispose(); this.rings.dispose(); this.solidRings.dispose(); this.solidDots.dispose();
+    this.rods.dispose(); this.pans.dispose(); this.beams.dispose(); this.dots.dispose(); this.rings.dispose(); this.solidRings.dispose(); this.solidDots.dispose();
     this.metal.geometry.dispose(); (this.metal.material as THREE.Material).dispose(); this.metal.dispose();
     disposeTex(this.tex.band, this.tex.dot, this.tex.ring);
   }

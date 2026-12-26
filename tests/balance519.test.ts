@@ -31,7 +31,13 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 320, attackDamage: 20 });
     expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2060, attackDamage: 75 });
     expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });
-    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 14 });
+    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 18 });
+    // 5.120: 화력이 모자라 지던 것을 고침
+    expect(unit('logan', 'lgn_ironHowitzer')).toMatchObject({ attackDamage: 44, attackCooldown: 2.1 });
+    expect(unit('logan', 'lgn_rockCitadel')).toMatchObject({ attackDamage: 40 });
+    const lm = cmd('logan').mechanic!;
+    if (lm.type !== 'titanCannon') throw new Error('mech');
+    expect([lm.chargeTime, lm.damage]).toEqual([34, 560]);
   });
 });
 

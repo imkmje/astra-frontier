@@ -103,16 +103,16 @@ describe('표적 지휘관 공세 간격 (4.82)', () => {
 });
 
 describe('작전별 표적 지휘관 공세 간격 (4.83)', () => {
-  it('봉인 통로는 표적 모드에서 공세를 markedWaveGap(35초)씩 떨어뜨린다', () => {
+  it('봉인 통로는 표적 모드에서 공세를 markedWaveGap(50초)씩 떨어뜨린다', () => {
     const mission = missions.find((m) => m.id === 'sealConduit')!;
-    expect(mission.markedWaveGap).toBe(35);
+    expect(mission.markedWaveGap).toBe(50);
     const w1 = { ...mission.waves[0], id: 'g1', trigger: { type: 'time' as const, at: 5 } };
     const w2 = { ...mission.waves[0], id: 'g2', trigger: { type: 'time' as const, at: 6 } };
     const { state: s, ctx } = createBattle({
       mission: { ...mission, waves: [w1, w2] }, loadout: { mainCommanderId: 'borea', deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' },
       commanderLevel: 20, seed: 1, marked: true,
     });
-    while (s.time < 60) step(s, ctx);
-    expect(s.waveStartedAt.g2 - s.waveStartedAt.g1).toBeGreaterThanOrEqual(35 - 0.1);
+    while (s.time < 75) step(s, ctx);
+    expect(s.waveStartedAt.g2 - s.waveStartedAt.g1).toBeGreaterThanOrEqual(50 - 0.1);
   });
 });
