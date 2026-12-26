@@ -44,7 +44,8 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
     const full = armyCount(s) >= armyCap(s) - 1;
     out.push({
       id: 'alloy', fact: `자재 ${josa(left.toLocaleString('ko-KR'), '을/를')} 쓰지 않고 남겼습니다.`,
-      tip: full ? '병력이 가득 찼을 때는 업그레이드나 방어 시설에 쓰면 좋습니다.' : '[자동]을 켜 두면 자재가 모이는 대로 병력을 생산합니다.',
+      tip: full ? '병력이 가득 찼을 때는 업그레이드나 방어 시설에 쓰면 좋습니다.'
+        : s.auto.produceSet.length ? '자동 생산만으로는 다 쓰지 못합니다. 남는 자재는 업그레이드나 방어 시설에 쓰세요.' : '[자동]을 켜 두면 자재가 모이는 대로 병력을 생산합니다.',
     });
   }
   const ult = s.ult?.player;
@@ -54,7 +55,7 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   const uses = s.skillUses ?? 0;
   if (s.skills.length && s.time >= 120 && uses < s.time / 60) out.push({
     id: 'skills', fact: uses ? `스킬을 ${Math.floor(s.time / 60)}분 동안 ${uses}번만 썼습니다.` : '스킬을 한 번도 쓰지 않았습니다.',
-    tip: '스킬 옆의 자동 단추를 켜면 알맞은 때에 알아서 씁니다.',
+    tip: s.auto.skillSet.length ? '자동은 알맞은 적이 있을 때만 씁니다. 큰 공세 앞에서는 직접 눌러 쓰세요.' : '스킬 옆의 자동 단추를 켜면 알맞은 때에 알아서 씁니다.',
   });
   const nodes = pts.filter((p) => p.kind === 'alloyNode');
   const held = nodes.filter((p) => s.points[p.id]?.owner === 'player').length;

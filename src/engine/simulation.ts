@@ -1046,7 +1046,7 @@ function moveToward(u: UnitState, goal: Vec2, speed: number, dt: number): boolea
 }
 
 /** 길찾기를 거쳐 목표로 간다 (3.3.0): 목표가 바위에 가려 있으면 돌아가는 길의 다음 꺾이는 점으로 */
-function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
+export function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
   // 위상 관문 (3.5): 관문을 거치는 편이 훨씬 가까우면 먼저 들어갈 관문으로 간다 (들어가면 updateGates 가 건네준다)
   const via = gateDetour(s, u, goal);
   if (via) { goal = via; }

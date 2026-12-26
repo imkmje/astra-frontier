@@ -13,6 +13,7 @@ import { endDot } from './endDot';
 import { commandDodge } from '../engine/dodge';
 import { commandGoal, goalMarch } from '../engine/goalMarch';
 import { BaseAlarm, StrikeAlarm } from './BaseAlarm';
+import { fleeStep, victorySpot } from '../engine/victoryScene';
 import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
@@ -164,6 +165,8 @@ function heroCard(s: BattleState): InfoTarget | null {
 
 /** 본기지가 무너지는 모습을 보여 주는 시간 (ms) */
 const FALL_SHOW = 3200;
+/** 이긴 뒤 적이 달아나는 모습을 보여 주는 시간 (ms) */
+const WIN_SHOW = 2800;
 
 export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
@@ -241,6 +244,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
   const lastSpeed = useRef<GameSpeed>(1);
   const [slowHint, setSlowHint] = useState(false);
+  // 5.141 한 번 읽으면 되는 안내라 15초 뒤에 스스로 닫힌다
+  useEffect(() => { if (!slowHint) return; const t = setTimeout(() => setSlowHint(false), 15000); return () => clearTimeout(t); }, [slowHint]);
   const [rallyMode, setRallyMode] = useState(false);
   const [attackMoving, setAttackMoving] = useState(false);
   useEffect(() => { if (aimingSlot !== null) setAttackMoving(false); }, [aimingSlot]);
@@ -350,11 +355,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       ...(expedition || abyss ? { carry: carryOut(s, loop.ctx) } : {}),
     };
   };
+  /** 5.141 이긴 순간의 성적. 그 뒤로는 적이 달아나는 장면이라 전장이 바뀐다 */
+  const won = useRef<BattleSummary | null>(null);
   const finish = (outcome: BattleSummary['outcome']) => {
     if (result) return; // 보상은 한 번만
     ended.current = true;
     loop.setSpeed(0);
-    const summary = makeSummary(outcome);
+    const summary = won.current ?? makeSummary(outcome);
     const r = onFinish(summary);
     setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier, suggest: r.suggest });
   };
@@ -366,13 +373,19 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (s.outcome === 'running' || result) return;
     // 5.140 본기지가 부서졌으면 화면을 기지로 옮겨 무너지는 모습을 보여 준 뒤 결과를 띄운다
     const base = loop.ctx.mission.map.points.find((p) => p.kind === 'playerBase'), fell = s.outcome === 'defeat' && !!base && (s.points[base.id]?.hp ?? 1) <= 0;
-    const t = setTimeout(() => finishRef.current(s.outcome === 'victory' ? 'victory' : 'defeat'), fell ? FALL_SHOW : 1200);
-    if (!fell) return () => clearTimeout(t);
+    // 5.141 이겼으면 결정타가 난 자리를 비추고, 남은 적이 달아나는 모습을 보여 준다
+    const win = s.outcome === 'victory', spot = fell ? base!.pos : win ? victorySpot(s, loop.ctx) : null;
+    if (win) won.current ??= makeSummary('victory');
+    const t = setTimeout(() => finishRef.current(win ? 'victory' : 'defeat'), fell ? FALL_SHOW : win ? WIN_SHOW : 1200);
+    if (!spot && !win) return () => clearTimeout(t);
     const from = { ...loop.camera }, t0 = performance.now();
+    let last = t0;
     let raf = requestAnimationFrame(function pan() {
-      const k = Math.min(1, (performance.now() - t0) / 600), e = 1 - (1 - k) ** 3;
-      loop.setCamera({ ...loop.camera, x: from.x + (base!.pos.x - from.x) * e, y: from.y + (base!.pos.y - from.y) * e });
-      if (k < 1) raf = requestAnimationFrame(pan);
+      const now = performance.now(), k = Math.min(1, (now - t0) / 600), e = 1 - (1 - k) ** 3;
+      if (spot && last - t0 < 600) loop.setCamera({ ...loop.camera, x: from.x + (spot.x - from.x) * e, y: from.y + (spot.y - from.y) * e });
+      if (win) fleeStep(s, loop.ctx, Math.min(0.05, (now - last) / 1000));
+      last = now;
+      if (k < 1 || win) raf = requestAnimationFrame(pan);
     });
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [s.outcome, result]);
@@ -514,7 +527,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const aimingMechanic = aimingSlot === MECHANIC_SLOT && mech;
   const aimingDefenseId = defenseAt(aimingSlot, s);
   const aimingDefense = aimingDefenseId ? unitById.get(aimingDefenseId) : undefined;
-  const forecast = forecastWaves(s, loop.ctx, 3);
+  const forecast = s.outcome === 'running' ? forecastWaves(s, loop.ctx, 3) : []; // 끝난 뒤에는 더 올 공세가 없다
   // 화면 정보 창들의 자리를 엔진에 알려 준다 (지도 이름표·공세 예고가 그 밑으로 파고들지 않게)
   useEffect(() => {
     const measure = () => {

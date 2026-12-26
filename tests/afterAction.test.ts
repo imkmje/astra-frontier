@@ -35,6 +35,14 @@ describe('전투 되짚기', () => {
     for (const u of b.state.units) u.pos = { x: base.pos.x + 1500, y: base.pos.y };
     expect(ids(b)[0]).toBe('away');
   });
+  it('자동을 이미 켜 두었으면 켜라고 하지 않는다', () => {
+    const b = lost();
+    b.state.resources.alloy = 1240; b.state.skillUses = 0;
+    const tips = () => battleNotes(b.state, b.ctx).map((n) => n.tip).join(' ');
+    expect(tips()).toContain('[자동]을 켜 두면'); expect(tips()).toContain('자동 단추를 켜면');
+    b.state.auto.produceSet = [...b.state.buildable]; b.state.auto.skillSet = b.state.skills.map((k) => k.skillId);
+    expect(tips()).not.toMatch(/켜 두면|켜면/);
+  });
   it('많아도 셋까지만 말한다', () => {
     const b = lost();
     b.state.resources.alloy = 5000; b.state.skillUses = 0;
