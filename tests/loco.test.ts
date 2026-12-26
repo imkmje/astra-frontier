@@ -43,7 +43,7 @@ describe('로코 (5.24)', () => {
     expect(c.order).toBe(41);
     expect(c.hero).toBeUndefined();
     expect(c.units.map((u) => [u.id, u.cost.alloy, u.cost.ether, u.stats.maxHp])).toEqual([
-      ['lc_stoker', 60, 0, 355], ['lc_signal', 100, 10, 435], ['lc_railcar', 150, 20, 1170], ['lc_crane', 350, 80, 2930]]);
+      ['lc_stoker', 60, 0, 375], ['lc_signal', 100, 10, 455], ['lc_railcar', 150, 20, 1230], ['lc_crane', 350, 80, 3080]]);
     const m = c.mechanic!;
     if (m.type !== 'railway') throw new Error('mech');
     expect([m.recharge, m.maxLength, m.speedBuff]).toEqual([30, 900, 0.6]);

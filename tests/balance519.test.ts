@@ -14,9 +14,9 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1470, attackDamage: 40 });
   });
   it('마렌(57%): 병력 강화 + 물보라 샘 충전 20초·피해 55 + 수룡 기갑 값 270/50', () => {
-    expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 600, attackDamage: 23 });
-    expect(unit('maren', 'mar_spout')).toMatchObject({ maxHp: 800, attackDamage: 46 });
-    expect(unit('maren', 'mar_serpent')).toMatchObject({ maxHp: 2500, attackDamage: 62 });
+    expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 635, attackDamage: 24 });
+    expect(unit('maren', 'mar_spout')).toMatchObject({ maxHp: 850, attackDamage: 49 });
+    expect(unit('maren', 'mar_serpent')).toMatchObject({ maxHp: 2650, attackDamage: 66 });
     expect(cmd('maren').units.find((u) => u.id === 'mar_serpent')!.cost).toEqual({ alloy: 270, ether: 50 });
     const m = cmd('maren').mechanic!;
     if (m.type !== 'tideSpring') throw new Error('mech');
@@ -28,17 +28,23 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('arche', 'arc_mother')).toMatchObject({ maxHp: 2800, attackDamage: 44 });
     expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 255, attackDamage: 14 });
     expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1610, attackDamage: 33 });
-    expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 270, attackDamage: 17 });
-    expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 1750, attackDamage: 64 });
+    expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 320, attackDamage: 20 });
+    expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2060, attackDamage: 75 });
     expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });
-    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 320, attackDamage: 10 });
+    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 18 });
+    // 5.120: 화력이 모자라 지던 것을 고침
+    expect(unit('logan', 'lgn_ironHowitzer')).toMatchObject({ attackDamage: 44, attackCooldown: 2.1 });
+    expect(unit('logan', 'lgn_rockCitadel')).toMatchObject({ attackDamage: 40 });
+    const lm = cmd('logan').mechanic!;
+    if (lm.type !== 'titanCannon') throw new Error('mech');
+    expect([lm.chargeTime, lm.damage]).toEqual([34, 560]);
   });
 });
 
 describe('5.19.0 너무 센 영웅 소폭 하향 (약 5%)', () => {
   it('카론·할바르·자르칸', () => {
     expect(heroStats('charon')).toMatchObject({ maxHp: 1900, attackDamage: 32 });
-    expect(heroStats('halvar')).toMatchObject({ maxHp: 2180, attackDamage: 40 });
+    expect(heroStats('halvar')).toMatchObject({ maxHp: 2290, attackDamage: 42 });
     expect(heroStats('zarkan')).toMatchObject({ maxHp: 1920, attackDamage: 31 });
   });
 });

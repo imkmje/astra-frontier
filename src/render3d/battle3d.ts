@@ -228,8 +228,8 @@ export class Battle3D {
   readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
   /** 그리기 프로그램(셰이더) 만들기 실패 횟수 — 기기 한도에 걸리면 그 물체가 통째로 안 보인다 */
   private shaderErrors = 0;
-  /** 해를 그림자 지도의 칸에 맞춰 옮긴다. 화면이 움직일 때 나무와 건물 그림자의 가장자리가 떨리지 않는다 (아레나가 켠다) */
-  calmSun = false;
+  /** 해를 그림자 지도의 칸에 맞춰 옮긴다. 화면이 움직일 때 나무와 건물 그림자의 가장자리가 떨리지 않는다 */
+  calmSun = true;
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
     this.hf = hf; setDrapeGround(hf);

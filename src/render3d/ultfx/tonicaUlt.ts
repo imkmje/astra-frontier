@@ -18,6 +18,7 @@ import type { UltVfx, VfxCtx } from './types';
 import { BEAT_SEC } from '../../engine/tempo';
 import { S } from '../terrain3d';
 import { Beams, Sprites, canvasTex, softDot, smooth, hash, disposeTex } from './kitB';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Pool } from './skillProps';
 import { Clock, Sparks } from './sparks';
 import { thinRing } from './fKit';
@@ -39,6 +40,13 @@ function pipeGeo(): THREE.BufferGeometry {
     for (let k = 0; k < 3; k++) a.set(mouth ? [0.3, 1.9, 1.7] : rim ? [0.75, 0.6, 0.32] : [0.36, 0.44, 0.52], (i + k) * 3);
   }
   g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
+
+/** 입체 음표: 기운 머리, 기둥, 휘어 내린 꼬리 (높이 2) */
+function noteGeo(): THREE.BufferGeometry {
+  const flag = new THREE.Shape(); flag.moveTo(0, 2); flag.quadraticCurveTo(0.12, 1.55, 0.55, 1.3); flag.quadraticCurveTo(0.75, 1.05, 0.52, 0.7); flag.quadraticCurveTo(0.6, 1.05, 0, 1.3);
+  const parts = [new THREE.SphereGeometry(0.4, 12, 8).scale(1.15, 0.78, 0.7).rotateZ(0.4).translate(-0.36, 0.3, 0), new THREE.CylinderGeometry(0.07, 0.07, 1.7, 6).translate(0, 1.15, 0), new THREE.ExtrudeGeometry(flag, { depth: 0.14, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -0.07)];
+  return mergeGeometries(parts.map((g) => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); return o; }))!;
 }
 
 export function makeTonicaUlt(): UltVfx {
@@ -67,7 +75,9 @@ export function makeTonicaUlt(): UltVfx {
   const sparks = new Sparks(500, dot, true);
   // 5.111 크레셴도: 박마다 한 겹씩, 바깥으로 갈수록 높은 관이 선다
   const pipes = new Pool(pipeGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.6 }), 170);
-  group.add(pipes.mesh, rings.mesh, beams.mesh, glows.mesh, notes.mesh, sparks.mesh);
+  const tunes = new Pool(noteGeo(), new THREE.MeshStandardMaterial({ color: 0xe9b84c, roughness: 0.35, metalness: 0.55, emissive: 0x6a4208, emissiveIntensity: 0.6 }), 40);
+  const armed = new Map<string, { at: number; x: number; z: number; end: number }>();
+  group.add(tunes.mesh, pipes.mesh, rings.mesh, beams.mesh, glows.mesh, notes.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -80,12 +90,12 @@ export function makeTonicaUlt(): UltVfx {
       const list = state.tempoFx;
       const req = state.ultRuns?.find((r) => r.kind === 'requiem' && t < r.until + 1.5);
       const cresc = state.effects.filter((e) => e.effect.kind === 'crescendo' && !e.done);
-      if (!list?.length && !req && !cresc.length && sparks.live === 0) {
+      if (!list?.length && !req && !cresc.length && !state.roundArm?.player && !state.roundArm?.allyAI && !armed.size && sparks.live === 0) {
         if (group.visible) group.visible = false;
         return;
       }
       group.visible = true;
-      pipes.begin(); rings.begin(ctx.camera); glows.begin(ctx.camera); notes.begin(ctx.camera); beams.begin(ctx.camera);
+      pipes.begin(); tunes.begin(); rings.begin(ctx.camera); glows.begin(ctx.camera); notes.begin(ctx.camera); beams.begin(ctx.camera);
 
       if (list) for (const f of list) {
         const age = t - f.at;
@@ -177,12 +187,35 @@ export function makeTonicaUlt(): UltVfx {
         if (t < req.until && req.lastAt > 0 && t - req.lastAt < 0.05) vfx.kick = Math.max(vfx.kick, 0.04);
       }
 
-      pipes.end(); rings.end(); glows.end(); notes.end(); beams.end();
+      // 돌림노래 준비: 다음 스킬을 쓸 때까지 내 병력 위에서 음표가 줄지어 돈다. 쓰는 순간 솟아올라 사라진다
+      for (const who of ['player', 'allyAI'] as const) {
+        const arm = state.roundArm?.[who]; let a = armed.get(who);
+        if (a && (a.at > t || t - a.end > 6)) { armed.delete(who); a = undefined; }
+        if (arm) {
+          let sx = 0, sz = 0, n = 0;
+          for (const u of state.units) if (u.controller === who && u.hp > 0) { sx += u.pos.x; sz += u.pos.y; n++; }
+          if (n) {
+            const tx = sx / n * S, tz = sz / n * S;
+            if (!a || a.at !== arm.at) armed.set(who, a = { at: arm.at, x: tx, z: tz, end: t });
+            const f = 1 - Math.exp(-dt * 2); a.x += (tx - a.x) * f; a.z += (tz - a.z) * f; a.end = t;
+          }
+        }
+        if (!a) continue;
+        const gone = arm ? 0 : t - a.end;
+        if (gone > 0.7) { armed.delete(who); continue; }
+        const born = smooth(Math.min(1, (t - a.at) / 0.5)), out = 1 - smooth(gone / 0.7), g = ctx.ground(a.x, a.z);
+        for (let i = 0; i < 7; i++) {
+          const c = i * 0.52 + t * 1.1, rr = 6 * (0.4 + 0.6 * born) + gone * 5, hop = Math.abs(Math.sin((t / BEAT_SEC) * Math.PI - i * 0.35)), sz = 1.15 * born * out;
+          tunes.put(a.x + Math.cos(c) * rr, g + 7 + hop * 1.1 + gone * 7, a.z + Math.sin(c) * rr, sz, sz, sz, 0, Math.sin(t + i) * 0.35, Math.sin(t * 3 + i) * 0.18);
+        }
+      }
+
+      pipes.end(); tunes.end(); rings.end(); glows.end(); notes.end(); beams.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, glows, notes]) sp.dispose();
-      beams.dispose(); sparks.dispose(); pipes.dispose();
+      beams.dispose(); sparks.dispose(); pipes.dispose(); tunes.dispose();
       disposeTex(ring, dot, band, noteTex);
     },
   };

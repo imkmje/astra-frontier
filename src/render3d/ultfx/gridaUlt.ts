@@ -43,6 +43,13 @@ function moundGeo(): THREE.BufferGeometry {
   g.computeVertexNormals(); return g;
 }
 
+/** 부서진 눈 조각: 울퉁불퉁하고 한쪽이 뜯긴 덩이 */
+function lumpGeo(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 9, 7), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.16 * Math.sin(x * 4 + y * 5) + 0.12 * Math.sin(z * 6 - y * 3); p.setXYZ(i, x * k * 1.15, Math.max(-0.55, y * k), z * k * 0.9); }
+  g.computeVertexNormals(); return g;
+}
+
 export function makeGridaUlt(): UltVfx {
   const group = new THREE.Group();
   group.visible = false;
@@ -69,7 +76,10 @@ export function makeGridaUlt(): UltVfx {
   const glows = new Sprites(80, dot, false, true, 8);
   const sparks = new Sparks(900, dot, true);
   const mounds = new Pool(moundGeo(), new THREE.MeshStandardMaterial({ color: 0x9fb2cc, roughness: 1 }), 90);
-  group.add(mounds.mesh, balls, frost.mesh, rings.mesh, clouds.mesh, clouds2.mesh, glows.mesh, sparks.mesh);
+  // 5.120 터진 눈덩이 조각과, 급속 동결로 땅에서 솟는 얼음
+  const chunks = new Pool(lumpGeo(), new THREE.MeshStandardMaterial({ color: 0xb9c9de, roughness: 1 }), 160);
+  const spikes = new Pool(new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x5fa4d4, roughness: 0.25, emissive: 0x174a72, emissiveIntensity: 0.5, flatShading: true }), 120);
+  group.add(chunks.mesh, spikes.mesh, mounds.mesh, balls, frost.mesh, rings.mesh, clouds.mesh, clouds2.mesh, glows.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -94,7 +104,7 @@ export function makeGridaUlt(): UltVfx {
         return;
       }
       group.visible = true;
-      mounds.begin();
+      mounds.begin(); chunks.begin(); spikes.begin();
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.begin(ctx.camera);
 
       // ── 눈덩이 ──
@@ -136,10 +146,31 @@ export function makeGridaUlt(): UltVfx {
         } else if (f.kind === 'release' || f.kind === 'stop') {
           rings.add(x, g + 0.2, z, R * 2 * (0.4 + 0.6 * grow), ICE, 0.9 * k, 0);
         } else {
-          rings.add(x, g + 0.2, z, R * 2 * grow, SNOW_HOT, 1.4 * k, 0);
-          if (f.kind === 'burst') rings.add(x, g + 0.22, z, R * 2 * grow * 0.75, ICE_HOT, 1.3 * k, 0);
-          frost.add(x, g + 0.1, z, R * 2.2, FROST, 0.6 * k);
-          if (age < 0.3) glows.add(x, g + 1.5, z, R * 1.2, SNOW_HOT, 1.2 * (1 - age / 0.3));
+          rings.add(x, g + 0.2, z, R * 2 * grow, SNOW, 0.8 * k, 0);
+          frost.add(x, g + 0.1, z, R * 2.2, FROST, 0.45 * k);
+          if (age < 0.2) glows.add(x, g + 1.5, z, R * 0.8, SNOW_HOT, 0.7 * (1 - age / 0.2));
+          // 눈덩이 조각: 포물선으로 튀어 나가 떨어진 자리에서 작아진다
+          const cn = ctx.heavy ? 26 : 14, spread = Math.min(R, 16);
+          for (let j = 0; j < cn; j++) {
+            const a = j * 2.39996 + f.at, far = spread * (0.35 + 0.65 * hash(j, f.at)), air = 0.55 + 0.45 * hash(f.at, j), u = Math.min(1, age / air);
+            const w = (0.45 + 0.75 * hash(j, 5)) * (age > air ? Math.max(0, 1 - (age - air) / Math.max(0.1, 1.55 - air)) : 1);
+            if (w <= 0) continue;
+            const o = far * (1 - (1 - u) * (1 - u) * 0.6 - 0.4 * (1 - u)), cx = x + Math.cos(a) * o, cz = z + Math.sin(a) * o;
+            chunks.put(cx, ctx.ground(cx, cz) + w * 0.4 + 4 * u * (1 - u) * (3 + 5 * hash(j, 9)), cz, w, w * 0.8, w * 0.9, u * 7 * hash(j, 2), a, u * 6 * hash(j, 3));
+          }
+          // 눈보라: 가운데에서 바깥으로 밀려나며 옅어진다
+          const pn = ctx.heavy ? 14 : 8, pk = Math.max(0, 1 - age / 1.1);
+          if (pk > 0) for (let j = 0; j < pn; j++) {
+            const a = j * 2.39996 + f.at * 3, o = spread * (0.15 + 0.7 * grow) * (0.4 + 0.6 * hash(j, 8)), cx = x + Math.cos(a) * o, cz = z + Math.sin(a) * o;
+            (j % 2 ? clouds : clouds2).add(cx, ctx.ground(cx, cz) + 1.1 + age * 1.6 * hash(j, 4), cz, 4.5 + 4 * grow, WALL, 0.62 * pk, a);
+          }
+          if (f.kind === 'burst') {
+            const sn = ctx.heavy ? 22 : 13, up = smooth(Math.min(1, Math.max(0, age - 0.08) / 0.22)) * smooth(Math.min(1, Math.max(0, 1.6 - age) / 0.4));
+            for (let j = 0; j < sn; j++) {
+              const a = (j / sn) * Math.PI * 2 + hash(j, 6) * 0.3, o = spread * (0.5 + 0.35 * hash(j, 12)), cx = x + Math.cos(a) * o, cz = z + Math.sin(a) * o, h = (1.8 + 2.2 * hash(j, 13)) * up;
+              spikes.put(cx, ctx.ground(cx, cz) - 0.2, cz, 0.55 * up, h, 0.55 * up, Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22);
+            }
+          }
         }
         const key = `${f.kind}:${f.at}:${f.x | 0}:${f.y | 0}`;
         if (!burst.has(key)) {
@@ -227,13 +258,13 @@ export function makeGridaUlt(): UltVfx {
         else if (age < 6) vfx.kick = Math.max(vfx.kick, 0.08);
       }
 
-      mounds.end();
+      mounds.end(); chunks.end(); spikes.end();
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
       for (const sp of [rings, frost, clouds, clouds2, glows]) sp.dispose();
-      sparks.dispose(); mounds.dispose();
+      sparks.dispose(); mounds.dispose(); chunks.dispose(); spikes.dispose();
       ballGeo.dispose(); ballMat.dispose(); balls.dispose();
       disposeTex(ring, dot, puff, puff2);
     },
