@@ -85,7 +85,7 @@ const commander: CommanderDef = {
       description: '첼로 활을 검처럼 쥔 현악 수석의 메아리. 앞줄을 막아서고 활로 앞을 벱니다. 강박에는 활을 크게 그어 앞쪽 반원(반경 80)의 적을 모두 휩씁니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
-      cost: { alloy: 110, ether: 10 },
+      cost: { alloy: 110, ether: 0 },
       buildTime: 7,
       unlockLevel: 1,
       deployMode: 'factory',
