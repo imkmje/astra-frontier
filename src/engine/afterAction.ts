@@ -25,7 +25,7 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
     const far = mine.filter((u) => Math.hypot(u.pos.x - base.pos.x, u.pos.y - base.pos.y) > FAR).length;
     if (far >= mine.length * 0.6) out.push({
       id: 'away', fact: far === mine.length ? `본기지가 무너질 때 병력 ${mine.length}기가 모두 멀리 나가 있었습니다.` : `본기지가 무너질 때 병력 ${mine.length}기 가운데 ${far}기가 멀리 나가 있었습니다.`,
-      tip: '기지 경보가 뜨면 [전군 방어]를 눌러 병력을 불러들이세요.',
+      tip: '기지 경보가 뜨면 [전군 방어]나 [일부만 방어]를 눌러 병력을 불러들이세요.',
     });
   }
   const goal = ctx.mission.objectives[s.objectiveIndex], missed = Math.round((s.haulLost ?? 0) + (s.crates ?? []).reduce((t, c) => t + c.amount, 0));

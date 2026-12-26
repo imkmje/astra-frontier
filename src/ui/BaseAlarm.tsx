@@ -1,6 +1,7 @@
 /**
  * 5.124 기지 경보: 본기지가 맞는 동안 위쪽 가운데에 뜬다.
  * 왼쪽을 누르면 화면이 기지로 옮겨 가고, [전군 방어]를 누르면 병력이 모두 기지로 돌아와 싸운다.
+ * 5.129 [일부만 방어]: 기지에 가까운 병력부터 막기에 충분한 만큼만 돌아온다. 나머지는 하던 일을 계속한다.
  */
 import type { CSSProperties } from 'react';
 import type { BattleCtx } from '../engine/combat';
@@ -8,7 +9,7 @@ import { baseAlarmOf } from '../engine/radio';
 import { KeyHint } from './KeyHint';
 import type { BattleState, Vec2 } from '../engine/types';
 
-export function BaseAlarm({ state: s, ctx, onLook, onDefend }: { state: BattleState; ctx: BattleCtx; onLook: (p: Vec2) => void; onDefend: () => void }) {
+export function BaseAlarm({ state: s, ctx, onLook, onDefend }: { state: BattleState; ctx: BattleCtx; onLook: (p: Vec2) => void; onDefend: (some: boolean) => void }) {
   const a = baseAlarmOf(s, ctx);
   if (!a) return null;
   return (
@@ -17,7 +18,8 @@ export function BaseAlarm({ state: s, ctx, onLook, onDefend }: { state: BattleSt
         <b>기지 공격받는 중</b>
         <span style={S.hp}>내구 {Math.max(1, Math.round(a.ratio * 100))}%</span>
       </button>
-      <button className="cbtn cut" style={S.defend} onClick={onDefend}>전군 방어<KeyHint action="defendBase" style={{ right: 6, bottom: 16 }} /></button>
+      <button className="cbtn cut" style={S.defend} onClick={() => onDefend(false)}>전군 방어<KeyHint action="defendBase" style={{ right: 6, bottom: 16 }} /></button>
+      <button className="cbtn cut" style={{ ...S.defend, ...S.some }} onClick={() => onDefend(true)}>일부만 방어<KeyHint action="defendSome" style={{ right: 6, bottom: 16 }} /></button>
     </div>
   );
 }
@@ -27,4 +29,5 @@ const S = {
   look: { minHeight: 48, padding: '0 14px', display: 'flex', alignItems: 'center', gap: 10, color: '#ffd2c4', whiteSpace: 'nowrap', fontSize: 15 },
   hp: { fontVariantNumeric: 'tabular-nums', color: '#ff9a7c' },
   defend: { position: 'relative', minHeight: 48, minWidth: 96, padding: '0 30px 0 14px', fontWeight: 700, color: '#1a0d08', background: '#ff9a5c', whiteSpace: 'nowrap', fontSize: 15 },
+  some: { color: '#ffd2c4', background: 'rgba(255,154,92,0.18)' },
 } satisfies Record<string, CSSProperties>;

@@ -449,9 +449,28 @@ export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<nu
   return units.length;
 }
 
-/** 5.124 전군 방어: 병력을 모두 본기지 앞으로 불러, 오는 길과 기지 곁의 적과 싸우게 한다 */
-export function commandDefendBase(s: BattleState, ctx: BattleCtx): number {
-  const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
+/** 싸우는 힘의 어림값: 체력 합 × 초당 피해 합 */
+const might = (list: UnitState[]) =>
+  list.reduce((a, u) => a + u.hp, 0) * list.reduce((a, u) => a + u.stats.attackDamage / Math.max(0.2, u.stats.attackCooldown), 0);
+
+/** 5.129 일부만 방어: 기지에 가까운 병력부터, 기지 곁의 적보다 두 배 강해질 때까지 고른다 (적어도 3기) */
+function enoughForBase(s: BattleState, ctx: BattleCtx, all: UnitState[]): UnitState[] {
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (!base) return all;
+  const far = (u: UnitState) => Math.hypot(u.pos.x - base.pos.x, u.pos.y - base.pos.y);
+  const need = 2 * might(s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && far(e) < base.radius + 420));
+  const picked: UnitState[] = [];
+  for (const u of [...all].sort((a, b) => far(a) - far(b))) {
+    if (picked.length >= 3 && might(picked) >= need) break;
+    picked.push(u);
+  }
+  return picked;
+}
+
+/** 5.124 전군 방어 (5.129 some 이면 필요한 만큼만): 병력을 모두 본기지 앞으로 불러, 오는 길과 기지 곁의 적과 싸우게 한다 */
+export function commandDefendBase(s: BattleState, ctx: BattleCtx, some = false): number {
+  const all = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
+  const units = some ? enoughForBase(s, ctx, all) : all;
   for (const [u, slot] of roleFormation(units, rallyPoint({ ...s, rally: null }, ctx))) {
     const order: UnitOrder = { type: 'attackMove', pos: slot };
     u.targetUid = null;

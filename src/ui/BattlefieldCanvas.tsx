@@ -36,6 +36,8 @@ const TOUCH_PAD = 16;         // 손가락 오차 보정: 유닛 판정 반경�
 
 interface Props {
   loop: GameLoop;
+  /** 이 기기에서 3D 화면이 계속 느릴 때 한 번 (안내는 위쪽 안내 줄에 띄운다) */
+  onSlow?: () => void;
   aimingSlot: number | null;
   onAimDone: (result: 'cast' | 'fail' | 'cancel') => void;
   onSelectionChange: () => void;
@@ -51,7 +53,7 @@ interface Props {
 
 interface Ptr { id: number; start: Vec2; cur: Vec2; startedAt: number }
 
-export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick, onSiegeHeld, attackMoving = false, onAttackMoveDone }: Props) {
+export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick, onSiegeHeld, attackMoving = false, onAttackMoveDone }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const aimRef = useRef(aimingSlot);
   aimRef.current = aimingSlot;
@@ -71,8 +73,8 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => clearInterval(id);
   }, [loop]);
 
+  const slowRef = useRef(onSlow); slowRef.current = onSlow;
   // 3D 가 이 기기에서 계속 버거우면(해상도를 낮춰 봐도 초당 20장 미만이 18초) 한 번만 그래픽 '절전'을 권한다
-  const [slowHint, setSlowHint] = useState(false);
   useEffect(() => {
     let slow = 0;
     const id = setInterval(() => {
@@ -82,7 +84,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       if (slow >= 18) { // 해상도를 낮춰 보는 데 8초쯤 걸리므로 그 뒤까지 본다
         clearInterval(id);
         try { if (sessionStorage.getItem('astra-frontier.slowHint')) return; sessionStorage.setItem('astra-frontier.slowHint', '1'); } catch { /* 무시 */ }
-        setSlowHint(true);
+        slowRef.current?.();
       }
     }, 1000);
     return () => clearInterval(id);
@@ -534,12 +536,6 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   return (
     <>
       <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />
-      {slowHint && (
-        <button className="cbtn cut" onClick={() => setSlowHint(false)}
-          style={{ position: 'absolute', left: '50%', top: 140, transform: 'translateX(-50%)', maxWidth: '70%', minHeight: 48, padding: '8px 16px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, zIndex: 6 }}>
-          이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 그래픽 품질에서 '절전'을 고르세요. (눌러서 닫기)
-        </button>
-      )}
       {stage === 'loading' && <div style={{ position: 'absolute', inset: 0, zIndex: 40 }}><BattleLoading mission={loop.ctx.mission} commanderId={loop.state.loadout.mainCommanderId} deputyId={loop.state.loadout.deputyId} allyId={loop.state.loadout.allyId} /></div>}
       {stage !== 'ready' && stage !== 'loading' && (
         <div role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', zIndex: 4 }}>
