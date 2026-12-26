@@ -178,7 +178,7 @@ export interface HeroSt {
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
   levelAt: number; streak: number; streakAt: number;
   /** 요즘 받은 피해 (쓰러졌을 때 까닭을 보여 준다. 내 영웅만 적는다) */
-  woes: Array<{ at: number; dmg: number; who: number | null; what: string }>;
+  woes: Array<{ at: number; dmg: number; who: number | null; what: string; /** 스킬이면 몇 번째 스킬인가 (1부터. 모르면 0) */ art?: number }>;
   /** 나를 때린 적 영웅 → 때린 시각 (도움 판정) */
   hurtBy: Map<number, number>;
   lastHurt: number; lastHit: number;
@@ -625,7 +625,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     i.struck = { at: b.time, k: Math.min(1, 0.35 + dmg / t.stats.maxHp * 3), color: src.def.color };
     if (src.me) cue(a, who ? 'artHit' : 'artGraze', t.pos, true); else if (who?.me) cue(a, 'artHurt', undefined, true);
   }
-  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : from.sear ? '화상' : from.uid !== null && a.info.get(from.uid)?.sentry ? '자동 포탑' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : unitOf(a, from.uid)?.defId === 'sel_brood' ? '군체충' : a.info.get(from.uid)?.pup ? unitById.get(unitOf(a, from.uid)?.defId ?? '')?.name ?? '새끼' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
+  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, art: was % 8, what: from.burn ? '균열' : from.sear ? '화상' : from.uid !== null && a.info.get(from.uid)?.sentry ? '자동 포탑' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : unitOf(a, from.uid)?.defId === 'sel_brood' ? '군체충' : a.info.get(from.uid)?.pup ? unitById.get(unitOf(a, from.uid)?.defId ?? '')?.name ?? '새끼' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
   if (!from.burn) weigh(a, t, who, from.poured ? null : src, dmg);
   if (who) {
     rimeBite(a, t, from);

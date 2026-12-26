@@ -14,6 +14,7 @@ import { CLASSES, CLASS_KEYS } from './classes';
 import { prefetchBattle } from '../render3d/prefetch';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ClassKey, type HeroKey } from './heroes';
 import { useHint } from './hint';
+import { LOW, buyable, lastBlow, lowGlow } from './mystate';
 import { passiveOf } from './passive';
 import { PassiveIcon, PassiveRow, PassiveSlot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
@@ -98,6 +99,7 @@ function AimSwitch({ on, set }: { on: boolean; set: (v: boolean) => void }) {
 /** 전장 이름표에 뜨는 글자의 뜻. 숫자는 규칙에서 가져온다 */
 const WORDS: Array<[string, string]> = [
   ['묶임', '잠깐 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
+  ['발 묶임', '걷거나 뛰어들지 못합니다. 닿는 적을 공격하고 다른 스킬을 쓰는 것은 됩니다.'],
   ['공포', '소리에서 달아납니다. 뜻대로 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
   ['겁먹음', `공포에서 막 벗어났습니다. ${FEAR.cow}초 동안 오연에게 ${pct(GRIEF)} 더 다칩니다.`],
   ['냉기 1~4', `한 겹마다 ${pct(CHILL.slow)} 느려집니다. ${CHILL.max}겹이 되면 ${CHILL.freeze}초 동안 얼어붙습니다. ${CHILL.keep}초 동안 새로 쌓이지 않으면 사라집니다.`],
@@ -615,7 +617,7 @@ function Signals({ a, pc }: { a: ArenaState; pc: boolean }) {
 
 /** 손으로 할 때 엄지 곁에 두는 단추 하나. 싸움터에서는 귀환, 살 수 있는 곳(쉼터)이나 쓰러져 있을 때는 상점이 된다 */
 function Errand({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHome: () => void }) {
-  const h = a.heroes[0], u = bodyOf(a, h), open = canShop(a, h) && (!u || atFountain(a, h)), rich = canBuy(a, h);
+  const h = a.heroes[0], u = bodyOf(a, h), open = canShop(a, h) && (!u || atFountain(a, h)), rich = !!buyable(a, h);
   if (!open && !u) return null;
   return (
     <button className={`ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
@@ -631,15 +633,12 @@ function Feed({ a }: { a: ArenaState }) {
 
 const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, acid: { icon: 'urs_acidBog', word: '공격 강화' }, giant: { icon: 'ksh_rend', word: '거수의 힘' } } as const;
 
-/** 다음에 살 만한 물건을 살 돈과 자리가 있다 */
-const canBuy = (a: ArenaState, h: HeroSt): boolean => { const next = buyNext(a, h); if (!next) return false; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS; };
-
 /** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템·상점·귀환 */
 function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () => void; onHome: () => void }) {
   const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
   const last = useRef(0); if (u) last.current = u.stats.maxHp; // 쓰러져 있는 동안에도 최대 체력은 보인다
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || heroHp(h));
-  const rich = canBuy(a, h), open = canShop(a, h);
+  const rich = !!buyable(a, h), open = canShop(a, h);
   const buffs = (Object.keys(BUFF) as Array<keyof typeof BUFF>).filter((k) => h.buffs[k] > now);
   const [hint, hintOn] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
   const shown = hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
@@ -651,7 +650,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">
         <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
-        <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
+        <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
         <div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</div>
       </div>
@@ -685,7 +684,7 @@ function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof t
 /** 체력이 얼마 안 남으면 가장자리가 붉어진다 */
 function Low({ a }: { a: ArenaState }) {
   const u = bodyOf(a, a.heroes[0]), r = u ? u.hp / u.stats.maxHp : 1;
-  return <div className="ar-low" style={{ opacity: r < 0.35 ? (0.35 - r) * 2.6 : 0 }} />;
+  return <div className="ar-low" style={{ opacity: lowGlow(r) }} />;
 }
 
 /** 상점. 판은 멈추지 않는다. 본진 밖에서는 구경만 할 수 있다 */
@@ -742,9 +741,9 @@ function Calls({ a }: { a: ArenaState }) {
 
 function Dead({ h, a, pc }: { h: HeroSt; a: ArenaState; pc: boolean }) {
   if (h.uid !== null || a.winner) return null;
-  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1;
-  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
-    {list.length > 0 && <ul aria-label="쓰러지기 전 10초 동안 받은 피해">{list.map((x) => <li key={x.name}>{x.who === null ? <i /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
+  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, blow = lastBlow(a, h);
+  return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
+    {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <i /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
 }
 
 /** 효과음과 음악 크기, 모두 끄기 */
@@ -760,7 +759,7 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['귀환과 상점', '스킬 왼쪽 단추 누르기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['동료에게 신호', '스킬 위쪽 신호 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
 const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;

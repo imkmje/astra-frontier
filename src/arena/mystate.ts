@@ -1,0 +1,70 @@
+/**
+ * 싸우는 동안 '내 영웅'에게 생긴 일을 제때 알아보게 한다: 왜 못 움직이는지와 남은 시간, 엉킨 싸움에서 내 자리, 무엇에 쓰러졌는지, 골드가 모인 때.
+ * 규칙은 읽기만 한다. 모두 필요할 때만 잠깐 보인다.
+ */
+import type { UnitState } from '../engine/types';
+import { josa } from '../engine/josa';
+import { tellMe } from './castwhy';
+import { feared } from './dread';
+import { frozen } from './elements';
+import { tauntOf } from './hatch';
+import { SLOTS, priceOf, type Item } from './items';
+import { rooted } from './links';
+import { bodyOf, buyNext, canShop, dist, heroOf, inSky, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
+
+/** 체력이 이보다 적으면 위험하다고 알린다 (막대 빛깔과 붉은 가장자리) */
+export const LOW = 0.35;
+/** 붉은 가장자리의 짙기. 켜지는 순간부터 알아볼 만하고, 줄수록 짙어진다 */
+export const lowGlow = (r: number): number => (r >= LOW ? 0 : Math.min(1, 0.36 + (LOW - r) * 2));
+
+export interface Plight { word: string; until: number; /** 걷지 못하거나 뜻대로 움직이지 못한다 */ hard: boolean }
+/** 지금 몸이 뜻대로 안 움직이는 까닭. 여럿이면 가장 센 것 */
+export function plightOf(a: ArenaState, u: UnitState): Plight | null {
+  const i = a.info.get(u.uid), now = a.b.time; if (!i || inSky(a, u)) return null;
+  if (stunned(a, u)) return { word: frozen(a, u) ? '얼어붙음' : '묶임', until: u.slowUntil, hard: true };
+  if (feared(a, u)) return { word: '공포', until: i.fear!.until, hard: true };
+  if (tauntOf(a, u)) return { word: '도발', until: i.taunt!.until, hard: true };
+  if (rooted(a, u)) return { word: '발 묶임', until: i.rootUntil ?? now, hard: true };
+  return now < u.slowUntil && u.slowFactor < 1 ? { word: '느려짐', until: u.slowUntil, hard: false } : null;
+}
+
+/** 이보다 짧은 것은 읽을 틈이 없어 띄우지 않는다. 느려짐은 자리에 서 있는 동안 짧게 되풀이되기도 하므로 더 길어야 띄운다 (초) */
+export const BRIEF = { hard: 0.3, slow: 0.8 };
+export interface PlightNow extends Plight { left: number; /** 남은 몫 0~1 */ k: number }
+/** 남은 시간을 줄어드는 막대로 보이려고 처음 길이를 기억한다 */
+export class PlightWatch {
+  private word = ''; private until = 0; private full = 0;
+  step(p: Plight | null, now: number): PlightNow | null {
+    if (!p) { this.word = ''; this.full = 0; return null; }
+    const left = p.until - now; if (p.word !== this.word) { this.word = p.word; this.full = left; } else if (p.until > this.until + 0.02) this.full = Math.max(this.full, left); // 이어서 걸리면 늘어난다
+    this.until = p.until; return this.full < (p.hard ? BRIEF.hard : BRIEF.slow) ? null : { ...p, left, k: Math.max(0, Math.min(1, left / this.full)) };
+  }
+}
+
+/** 내 둘레 near 안에 다른 영웅이 many 이상이면 엉킨 싸움으로 본다 */
+export const CROWD = { near: 260, many: 2 };
+export const crowded = (a: ArenaState, u: UnitState): boolean => a.b.units.filter((o) => o !== u && o.hp > 0 && heroOf(a, o) && seen(a, 'player', o) && dist(o.pos, u.pos) < CROWD.near).length >= CROWD.many;
+
+/** 나를 쓰러뜨린 마지막 한 대: 누가, 무엇으로 */
+export function lastBlow(a: ArenaState, h: HeroSt): string {
+  const w = h.woes[h.woes.length - 1]; if (!w) return '';
+  const src = w.who === null ? null : a.heroes[w.who]?.def, name = w.what === '스킬' && src && w.art ? src.skills[w.art - 1]?.name : undefined;
+  return `${src ? `${src.name}의 ` : ''}${name ? `「${name}」` : w.what}에 쓰러졌습니다`;
+}
+
+/** 다음에 살 만한 물건. 살 돈과 자리가 있을 때만 */
+export const buyable = (a: ArenaState, h: HeroSt): Item | null => { const next = buyNext(a, h); if (!next) return null; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS ? next : null; };
+
+/** calm 맞거나 때린 지 이만큼 지나야 · far 보이는 적 영웅이 이보다 멀어야 · gap 알린 뒤 이만큼은 다시 알리지 않는다 */
+export const PURSE = { calm: 4, far: 700, gap: 45 };
+/** 다음 물건을 살 골드가 모인 때를 한 번 알린다. 싸우는 중이면 끝날 때까지 기다린다 */
+export class PurseWatch {
+  private was = true; private due = false; private told = -99;
+  step(a: ArenaState): void {
+    const h = a.heroes[0], u = bodyOf(a, h), it = buyable(a, h), now = a.b.time; if (it && !this.was) this.due = true; this.was = !!it;
+    if (!it || canShop(a, h)) { this.due = false; return; }
+    if (!this.due || !u || a.winner || h.recallAt || now - this.told < PURSE.gap || now - Math.max(h.lastHurt, h.lastHit) < PURSE.calm) return;
+    if (a.heroes.some((o) => { const v = o.side === h.side ? null : unitOf(a, o.uid); return !!v && seen(a, 'player', v) && dist(v.pos, u.pos) < PURSE.far; })) return;
+    this.due = false; this.told = now; tellMe(a, `${josa(it.name, '을/를')} 살 골드가 모였습니다`);
+  }
+}
