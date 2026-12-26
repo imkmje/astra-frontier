@@ -626,6 +626,7 @@ export class ArenaView {
     const s = this.at({ x: D.at.x, y: D.at.y + D.r + 62 }, 0); if (!s || s.x < -40 || s.x > this.vp.width + 40 || s.y < -20 || s.y > this.vp.height + 40) return;
     const rings = [['rgba(8,10,20,0.88)', 4]] as const, A: Lettering = { weight: 700, px: 16, fill: w.color, rings }, B: Lettering = { weight: 600, px: 14, fill: '#f3eee0', rings }, dpr = this.vp.dpr, half = Math.max(this.letters.width(w.name, A, dpr), this.letters.width(w.text, B, dpr)) / 2 + 4;
     const o = put({ x0: s.x - half, x1: s.x + half, y0: s.y - 30, y1: s.y + 11 }); if (!o.free) return; // 놓을 데가 없으면 쓰지 않는다. 장치가 깨어 있는지는 작은 지도에도 보인다
+    this.boxes.push({ x0: s.x - half + o.dx, x1: s.x + half + o.dx, y0: s.y - 30 + o.dy, y1: s.y + 11 + o.dy }); // 뜨는 숫자가 이 글을 덮지 않게
     this.letters.put(this.top, w.name, A, dpr, s.x + o.dx, s.y - 18 + o.dy); this.letters.put(this.top, w.text, B, dpr, s.x + o.dx, s.y + o.dy);
   }
   /** 머리 위 작은 이름표 */
@@ -735,6 +736,7 @@ export class ArenaView {
   private boxes: Box[] = [];
   /** 첫판 안내 카드가 놓인 자리. 괴수와 영웅의 이름표가 이것을 피해 선다 (GuideCard.tsx 가 적는다) */ card: Box | null = null;
   /** 위쪽 가운데 알림 줄이 놓인 자리 (ArenaApp 의 Notes 가 적는다). 이름표가 그 밑에 깔리지 않게 비킨다 */ note: Box | null = null;
+  /** 왼쪽 위 작은 지도와 동료 칸이 놓인 자리 (ArenaApp 의 Allies 가 적는다). 영웅 이름표는 비켜 서고 괴수 글은 옅어진다 */ corner: Box[] = [];
   /**
    * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것을 가장 먼저, 내가 노리는 적 것을 그다음에 놓아 제자리를 지키게 하고, 나머지는 번호 순으로(차례가 뒤바뀌며 튀지 않게)
    * 가장 가까운 빈자리에 선다. 포탑·본진 이름표와 점수 칸, 안내 카드도 피한다. 밀려난 이름표는 주인 머리와 가는 선으로 잇는다.
@@ -745,8 +747,9 @@ export class ArenaView {
     const bar = topBar(W, !!a.gate); put.push(bar);
     if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다. 이름표끼리 조금 겹치는 것보다 카드에 가리는 것이 더 나쁘다
     if (this.note) put.push(this.note);
+    put.push(...this.corner);
     if (this.woe) put.push(this.woe.box); // 내가 묶인 까닭과 남은 시간
-    shown.push(...put); const room = { W, H, reach: 230, hard: [bar, this.card, this.note] }, dt = this.tags.begin(this.real);
+    shown.push(...put); const room = { W, H, reach: 230, hard: [bar, this.card, this.note, ...this.corner] }, dt = this.tags.begin(this.real);
     const turn = (u: UnitState) => (heroOf(a, u)?.me ? 0 : u.uid === prey ? 1 : 2), heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => turn(p) - turn(q) || p.uid - q.uid);
     for (const u of heroes) {
       const p = this.headY(u), h = heroOf(a, u); if (!p || !h || p.x < -90 || p.x > W + 90 || p.y > H + 60) continue;
@@ -850,7 +853,7 @@ export class ArenaView {
     if (named) {
       const base = g.globalAlpha; let seat: { name: number; gain: number } | undefined = this.fade.get(u.uid); if (!seat) this.fade.set(u.uid, seat = { name: 1, gain: 1 });
       for (const [key, t, L, y] of [['name', named.name, A, by - 28], ['gain', gain, B, by - 12]] as const) {
-        const q = this.letters.width(t, L, dpr) / 2, free = !this.boxes.some((o) => o !== this.card && o !== this.note && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표 밑에 깔리는 줄은 옅어지며 물러난다
+        const q = this.letters.width(t, L, dpr) / 2, free = !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표, 위쪽 알림 줄 밑에 깔리는 줄은 옅어지며 물러난다
         seat[key] = Math.max(0, Math.min(1, seat[key] + (free ? 0.08 : -0.16))); if (seat[key] <= 0) continue;
         g.globalAlpha = base * seat[key]; this.letters.put(g, t, L, dpr, tx, y); if (free) this.notes.push({ x0: tx - q, x1: tx + q, y0: y - 9, y1: y + 9 });
       }

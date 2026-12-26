@@ -11,7 +11,7 @@ export function levelNote(h: HeroSt): string {
   const S = h.def.skills, open = (UNLOCK as readonly number[]).indexOf(h.level), left = pointsLeft(h), last = h.picks[h.picks.length - 1], out: string[] = [];
   if (open > 0) out.push(`${open === 3 ? '궁극기' : '새 스킬'} 「${S[open].name}」`);
   if (h.level === ULT_AT) out.push(`궁극기 「${S[3].name}」 2단계`);
-  if (left && !h.auto && !h.ai) out.push(left > 1 ? `스킬 강화 ${left}번 할 수 있음` : '스킬 강화 할 수 있음');
+  if (left && !h.auto && !h.ai) out.push(left > 1 ? `스킬을 ${left}번 강화할 수 있음` : '스킬을 강화할 수 있음');
   else if (last !== undefined && (POINTS_AT as readonly number[]).includes(h.level)) out.push(`「${S[last].name}」 ${rankOf(h, last)}단계`);
   return out.join(', ');
 }
