@@ -1589,6 +1589,13 @@ export interface MissionDef {
   reinforcements?: Array<{ id: Id; trigger: WaveTrigger; spawnPointId: Id; targetPointId: Id; groups: WaveGroupDef[]; label: string; who?: string; text?: string }>;
   /** 5.4 외전: 이 병종이 쓰러지면 그 자리에 보급 상자(값)가 떨어진다. 내 병력·AI 아군이 지나가면 줍는다 */
   loot?: Record<Id, number>;
+  /** 모으는 것의 이름 (생략 = 보급품) */
+  haulName?: string;
+  /** 5.133 별똥별: start 초부터 interval 마다 count 개씩, warn 초 예고 뒤 떨어져 amount 어치 조각을 남긴다. big = 정한 시각에 떨어지는 큰별 */
+  starfall?: { start: number; interval: number; count: number; radius: number; damage: number; warn: number; amount: number;
+    big?: { at: number[]; radius: number; damage: number; amount: number } };
+  /** 5.133 떨어진 것을 싣고 달아나는 적 병종 */
+  thieves?: Id[];
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
   enemyCap?: number;
   /** 5.4 외전: 궁극기 게이지가 이 배수로 찬다 */
@@ -2176,6 +2183,8 @@ export type UnitOrder =
 export interface UnitState {
   /** 5.132 포격을 피하는 중: until 에 back 명령으로 돌아간다 (to 는 피하는 이동 명령) */
   dodge?: { until: number; to: UnitOrder; back: UnitOrder };
+  /** 5.133 싣고 달아나는 조각 값 (starfall.ts) */
+  carry?: number;
   /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
   leapFrom?: Vec2;
   leapAt?: number;
@@ -2974,6 +2983,10 @@ export interface BattleState {
   convoy?: { uid: number; index: number; arrived: boolean; halted: boolean; alone?: boolean; /** 목적지에 닿아 전장을 떠났다 (leaveOnArrive) */ gone?: boolean };
   /** 5.4 외전: 땅에 떨어진 보급 상자 */
   crateSeq?: number;
+  /** 5.133 떨어지는 중인 별 · 다음 별이 떨어질 때 · 다음 큰별 차례 */
+  falling?: Array<{ pos: Vec2; r: number; damage: number; amount: number; warnAt: number; at: number; warned?: boolean; shown?: boolean; done?: boolean }>;
+  starNext?: number;
+  starBig?: number;
   crates?: Array<{ id: number; pos: Vec2; amount: number; until: number }>;
   /** 5.4 외전: 주워 모은 보급품 양 */
   haul?: number;

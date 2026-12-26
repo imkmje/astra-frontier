@@ -12,6 +12,7 @@ import { QUEEN_CAP, arcDoctrine } from './archeDoc';
 import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
+import { updateStarfall, updateThieves } from './starfall';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
@@ -1509,7 +1510,9 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateRelics(s, ctx);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
+  updateStarfall(s, ctx);
   updateDodge(s, ctx);
+  updateThieves(s, ctx);
   updateSideOps(s, ctx, STEP);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);

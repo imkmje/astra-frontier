@@ -36,6 +36,12 @@ export function haulPlan(s: BattleState, ctx: BattleCtx, mine: UnitState[]): Hau
   const c = { x: mine.reduce((t, u) => t + u.pos.x, 0) / mine.length, y: mine.reduce((t, u) => t + u.pos.y, 0) / mine.length };
   let train: UnitState | null = null;
   for (const u of s.units) if (u.side === 'enemy' && u.hp > 0 && isLootTrain(ctx, u) && (!train || d2(u.pos, c) < d2(train.pos, c))) train = u;
+  // 5.133 별 줍는 밤: 조각을 싣고 달아나는 차량 → 가장 가까운 조각 → 전장 한가운데
+  if (ctx.mission.starfall) {
+    const by = <T extends { pos: Vec2 }>(l: T[]) => l.sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0]?.pos;
+    const at = by(s.units.filter((u) => u.side === 'enemy' && u.hp > 0 && !!u.carry)) ?? by([...(s.crates ?? [])]);
+    return { pickers, spot: at ? { ...at } : { x: ctx.mission.map.width / 2, y: ctx.mission.map.height / 2 } };
+  }
   const path = ctx.mission.map.paths[0];
   return { pickers, spot: train ? { ...train.pos } : (path && chokeOf(ctx, path.points)?.pos) ?? null };
 }

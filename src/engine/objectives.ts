@@ -8,6 +8,7 @@
  *
  * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
  */
+import { haulName } from './sideOps';
 import { battleUpgrades, commanderById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
@@ -188,7 +189,7 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const got = s.haul ?? 0;
       const lim = ctx.mission.timeLimit;
       const left = lim ? ` · 남은 ${Math.max(0, Math.ceil(lim - s.time))}초` : '';
-      return { ...base, progress: Math.min(1, got / ob.amount), detail: `챙긴 보급품 ${got}/${ob.amount}${left}`, pointId: null };
+      return { ...base, progress: Math.min(1, got / ob.amount), detail: `챙긴 ${haulName(ctx)} ${got}/${ob.amount}${left}`, pointId: null };
     }
     case 'escape': {
       const got = s.escape?.obId === ob.id ? s.escape.count : 0;

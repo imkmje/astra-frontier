@@ -59,7 +59,7 @@ function middle(us: Array<{ pos: Vec2 }>): Vec2 | null {
   if (!us.length) return null;
   return { x: us.reduce((a, u) => a + u.pos.x, 0) / us.length, y: us.reduce((a, u) => a + u.pos.y, 0) / us.length };
 }
-function pushFx(s: BattleState, f: NonNullable<BattleState['starFx']>[number]): void {
+export function pushFx(s: BattleState, f: NonNullable<BattleState['starFx']>[number]): void {
   const list = (s.starFx ??= []);
   list.push(f);
   if (list.length > 64) list.shift();

@@ -141,6 +141,21 @@ const DAY_GOLD = new THREE.Color();
 /** 낙하 껍데기의 꼬리빛 */
 const POD_TAIL = Object.fromEntries(Object.entries(PODS).map(([k, v]) => [k, new THREE.Color(v.tail)])) as Record<PodLook, THREE.Color>;
 
+/** 5.133 별 조각: 스무 면마다 뾰족한 가시가 솟은 별 */
+function starShard(): THREE.BufferGeometry {
+  const src = new THREE.IcosahedronGeometry(0.62, 0).getAttribute('position'), out: number[] = [];
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], tip = new THREE.Vector3();
+  for (let i = 0; i < src.count; i += 3) {
+    v.forEach((p, k) => p.fromBufferAttribute(src, i + k));
+    tip.copy(v[0]).add(v[1]).add(v[2]).normalize().multiplyScalar((i / 3) % 3 === 0 ? 1.75 : 1.15);
+    for (let k = 0; k < 3; k++) out.push(...v[k].toArray(), ...v[(k + 1) % 3].toArray(), ...tip.toArray());
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -313,9 +328,12 @@ export class Battle3D {
 
     this.scene.add(this.pods.group);
     this.scene.add(this.drones.group);
-    if (mission.loot) {
-      const crateMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.45, metalness: 0.55, emissive: 0x6b4a10, emissiveIntensity: 0.8 });
-      this.crateMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.6, 2), crateMat, 64);
+    if (mission.loot || mission.starfall) {
+      const star = !!mission.starfall;
+      const crateMat = star
+        ? new THREE.MeshStandardMaterial({ color: 0xdcecff, roughness: 0.18, metalness: 0.1, emissive: 0x5f9cff, emissiveIntensity: 1.1, flatShading: true })
+        : new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.45, metalness: 0.55, emissive: 0x6b4a10, emissiveIntensity: 0.8 });
+      this.crateMesh = new THREE.InstancedMesh(star ? starShard() : new THREE.BoxGeometry(2, 1.6, 2), crateMat, 64);
       this.crateMesh.castShadow = true; this.crateMesh.frustumCulled = false; this.crateMesh.count = 0; this.scene.add(this.crateMesh);
     }
 
@@ -951,7 +969,15 @@ export class Battle3D {
       const sc = 0.8 + Math.min(1, k.amount / 120) * 0.6;
       this.m4.compose(this.tmpA.set(X, y, Z), this.q4.setFromAxisAngle(this.tmpB.set(0, 1, 0), t * 1.4 + k.id), this.s4.setScalar(sc));
       this.crateMesh!.setMatrixAt(c++, this.m4);
-      if (this.frame % 6 === 0) this.fx.glow.add({ x: X, y: y, z: Z, life: 0.25, s0: 3.2 * sc, s1: 2.2 * sc, r: 1, g: 0.8, b: 0.35, a: 0.5 });
+      if (this.frame % 6 === 0) this.fx.glow.add({ x: X, y: y, z: Z, life: 0.25, s0: 3.2 * sc, s1: 2.2 * sc, ...(this.mission.starfall ? { r: 0.6, g: 0.8, b: 1 } : { r: 1, g: 0.8, b: 0.35 }), a: 0.5 });
+    }
+    // 5.133 조각을 싣고 달아나는 차량: 지붕 위에 실은 조각이 보인다
+    if (this.mission.thieves) for (const u of state.units) {
+      if (!u.carry || u.hp <= 0 || c >= 64) continue;
+      const X = u.pos.x * S, Z = u.pos.y * S, y = this.hf.at(X, Z) + 4.6 + Math.sin(t * 4 + u.uid) * 0.2;
+      this.m4.compose(this.tmpA.set(X, y, Z), this.q4.setFromAxisAngle(this.tmpB.set(0, 1, 0), t * 2.4), this.s4.setScalar(1.05));
+      this.crateMesh!.setMatrixAt(c++, this.m4);
+      if (this.frame % 6 === 0) this.fx.glow.add({ x: X, y, z: Z, life: 0.25, s0: 3.6, s1: 2.6, r: 1, g: 0.55, b: 0.35, a: 0.55 });
     }
     this.crateMesh!.count = c; this.crateMesh!.instanceMatrix.needsUpdate = true;
   }

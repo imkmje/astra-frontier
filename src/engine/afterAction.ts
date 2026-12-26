@@ -2,6 +2,7 @@
  * 5.125 전투 되짚기: 진 전투가 끝난 순간의 상태를 보고, 바꿔 볼 만한 점을 몇 가지 짚어 준다.
  * 상태에서 바로 확인되는 사실만 말한다 (짐작으로 원인을 지어내지 않는다). 상태는 바꾸지 않는다.
  */
+import { haulName } from './sideOps';
 import type { BattleCtx } from './combat';
 import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
@@ -30,8 +31,8 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   }
   const goal = ctx.mission.objectives[s.objectiveIndex], missed = Math.round((s.haulLost ?? 0) + (s.crates ?? []).reduce((t, c) => t + c.amount, 0));
   if (goal?.type === 'haul' && missed >= 200) out.push({
-    id: 'crates', fact: `떨어진 보급품 ${josa(missed.toLocaleString('ko-KR'), '을/를')} 줍지 못했습니다.`,
-    tip: '상자는 40초 뒤에 사라집니다. 병력 몇 기를 따로 떼어 주우러 보내세요.',
+    id: 'crates', fact: `떨어진 ${haulName(ctx)} ${josa(missed.toLocaleString('ko-KR'), '을/를')} 줍지 못했습니다.`,
+    tip: '떨어진 것은 40초 뒤에 사라집니다. 병력 몇 기를 따로 떼어 주우러 보내세요.',
   });
   const left = Math.floor(s.resources.alloy);
   if (left >= 500 && s.time >= 60) {
