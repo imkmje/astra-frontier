@@ -29,6 +29,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { HOMES, HOME_SEC } from '../src/arena/hero/home';
 import { readRig } from '../src/arena/hero/rig';
+import { BLIGHT, blightOf, infect } from '../src/arena/relic';
+import { fear, feared } from '../src/arena/dread';
 
 const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (a.b.time < to && !a.winner) stepArena(a); };
 /** 판단하지 않는 허수아비로 */
@@ -316,6 +318,13 @@ describe('아레나', () => {
     flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, HAVEN_POS.player)).toBeLessThan(200 ** 2);
     a.b.time = 1260; run(a, 3); expect(towersLeft(a, 'player')).toBe(3); // 균열이 넘치지 않는다
     hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
+  }, 60000);
+  it('연습 판: 맞지 않은 허수아비에게 피해 없이 건 상태는 제 시간만큼 남고, 맞은 뒤 쉬면 한 번 씻긴다', () => {
+    const a = createArena({ hero: 'evan', seed: 5, practice: true }), h = a.heroes[0]; run(a, 3.5);
+    const v = bodyOf(a, a.heroes[4])!, home = { ...v.pos }; infect(a, h, v, 3); run(a, 1); expect(blightOf(a, v)).toBe(3); run(a, BLIGHT.sec); expect(blightOf(a, v)).toBe(0);
+    infect(a, h, v, 3); hurt(a, v, 40, from(0, h.uid)); run(a, 2); expect(blightOf(a, v)).toBeGreaterThan(0); run(a, 1.3); expect(blightOf(a, v)).toBe(0); expect(v.hp).toBe(v.stats.maxHp);
+    infect(a, h, v, 2); run(a, 0.5); expect(blightOf(a, v)).toBe(2); // 씻긴 뒤에 새로 걸린 것은 남는다
+    fear(a, v, 1.5, { x: home.x - 100, y: home.y }); run(a, 1); expect(feared(a, v)).toBe(true); expect(v.pos.x).toBeGreaterThan(home.x + 30); run(a, 1.2); expect(dist2(v.pos, home)).toBeLessThan(100); // 달아났다가 공포가 끝나면 제자리로
   }, 60000);
 
   it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {

@@ -1,7 +1,7 @@
 /** 연습 판: 허수아비를 세워 두고 스킬과 아이템을 마음껏 시험한다. 전적에는 남지 않는다 */
 import type { UnitState, Vec2 } from '../engine/types';
-import { calm as soothe } from './dread';
-import { clearHatch, rinse } from './hatch';
+import { calm as soothe, feared } from './dread';
+import { clearHatch, rinse, tauntOf } from './hatch';
 import { cleanse } from './elements';
 import { clearOutpost } from './outpost';
 import { clearRelic, unblight } from './relic';
@@ -19,6 +19,8 @@ export interface Drill {
   sum: number; from: number; last: number; was: number;
   /** 영웅 id → 이미 자리를 잡아 준 몸 */
   placed: Map<number, number>;
+  /** 영웅 id → 마지막으로 씻어 준 때의 '맞은 시각'. 한 번 맞은 뒤에는 한 번만 씻는다 */
+  washed: Map<number, number>;
 }
 export type DrillSwitch = 'free' | 'tough' | 'fight' | 'mates' | 'waves';
 /** 허수아비가 서는 자리 (두 바깥 포탑이 모두 닿지 않는 한복판)와 내가 서는 자리 */
@@ -30,7 +32,7 @@ const BACK = 2, REST = 3;
 /** '스킬 대기 없음'이어도 이만큼은 쉰다: 소환 스킬을 연달아 눌러 병력이 끝없이 불어나지 않게 */
 export const FREE_CD = 0.3;
 
-export const newDrill = (): Drill => ({ free: false, tough: true, fight: false, mates: false, waves: false, sum: 0, from: 0, last: -99, was: 0, placed: new Map() });
+export const newDrill = (): Drill => ({ free: false, tough: true, fight: false, mates: false, waves: false, sum: 0, from: 0, last: -99, was: 0, placed: new Map(), washed: new Map() });
 /** 가만히 서 있는 허수아비인가 */
 export const isDummy = (a: ArenaState, h: HeroSt): boolean => !!a.drill && !a.drill.fight && h.side === 'enemy';
 /** 이어진 싸움의 피해와 초당 피해 */
@@ -68,8 +70,10 @@ export function drillStep(a: ArenaState): void {
     if (!u) { if (h.uid === null && (h.me || isDummy(a, h))) h.respawnAt = Math.min(h.respawnAt, t + BACK); continue; }
     if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, here(DRILL_AT)); else if (isDummy(a, h)) { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
     if (!isDummy(a, h) || t - h.lastHurt < REST) continue;
-    // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다
-    u.hp = u.stats.maxHp; calm(a, u); const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6) put(u, p); u.facing = u.turretAngle = Math.PI;
+    // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다.
+    // 상태를 씻는 것은 맞은 뒤 한 번뿐이다: 그 뒤에 피해 없이 걸린 것(포자 속의 잠식, 공포, 분석)은 설명에 적힌 시간만큼 남아야 시험해 볼 수 있다
+    u.hp = u.stats.maxHp; if (d.washed.get(h.id) !== h.lastHurt) { d.washed.set(h.id, h.lastHurt); calm(a, u); }
+    const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6 && !feared(a, u) && !tauntOf(a, u)) put(u, p); u.facing = u.turretAngle = Math.PI;
   }
   if (me.dealt > d.was) { if (t - d.last > REST) { d.sum = 0; d.from = t; } d.sum += me.dealt - d.was; d.last = t; }
   d.was = me.dealt;

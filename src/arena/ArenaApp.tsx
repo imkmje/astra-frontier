@@ -65,7 +65,7 @@ import { readArenaLogs, syncArena } from './record';
 import { Keeper, dropRun, findRun, openRun } from './resume';
 import { ResumeCard } from './ResumeCard';
 import { bust, face } from './pics';
-import { GATES, ZONE_R } from './gate';
+import { CHIEF, GATES, ZONE_R } from './gate';
 import { quitRun } from './gatekeep';
 import { daySeed, enter, loadRun, mineIs, newRun, planNow, saveRun, startOf, today, type GateRun } from './gates';
 import { Boons, GateBar, GateCard, GateEnd, GateRoom } from './GateRoom';
@@ -156,6 +156,10 @@ const WORDS: Array<[string, string]> = [
   ['공중, 땅속', '스킬로 날아오르거나 땅속으로 들어갔습니다. 그동안 맞지 않습니다.'],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진 쉼터로 돌아갑니다. 쉼터에서는 체력이 빨리 차고 물건을 살 수 있습니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
+  ['모이는 중, 미는 중, 물러나는 중, 거수 사냥', `내가 보낸 신호를 동료가 따르는 동안 그 동료의 이름 옆에 뜹니다. 「${SIGNALS.gather.name}」는 ${SIGNALS.gather.sec}초, 「${SIGNALS.push.name}」는 ${SIGNALS.push.sec}초, 「${SIGNALS.back.name}」는 ${SIGNALS.back.sec}초, 「${SIGNALS.giant.name}」는 ${SIGNALS.giant.sec}초까지 따릅니다. 체력이 얼마 남지 않은 동료는 따르지 않습니다.`],
+  ['적장', `관문 「${GATES.chief.name}」에서 쓰러뜨려야 하는 적 영웅입니다. 다른 적보다 최대 체력이 ${pct(CHIEF.hp - 1)}, 주는 피해가 ${pct(CHIEF.dmg - 1)} 많고 물러서지 않습니다. 작은 지도에서는 노란 고리를 두릅니다.`],
+  ['숙주', '베스파가 「군락 점령」으로 빼앗은 적 병사입니다. 옆에 적힌 시간이 지나면 쓰러집니다.'],
+  ['싹, 덤불, 나무', '루엔이 심은 식물이 자란 단계입니다. 옆의 숫자는 다음 단계로 자라기까지 남은 시간이고, 나무는 시들기까지 남은 시간입니다.'],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],
   ['허물 벗음', `케흐트의 「탈피」나 「대탈피」로 허물을 벗었습니다. ${HUSK.haste}초 동안 이동 속도가 ${pct(HUSK.speed)} 빨라집니다.`],

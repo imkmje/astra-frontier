@@ -135,7 +135,7 @@ function End({ r }: { r: GateRun }) {
     </div>
   );
 }
-const bestWord = (b: GateBest): string => (b.t !== null ? `다 깸, ${clock(b.t)}` : b.runs ? `${b.n}관문까지` : '아직 없음');
+const bestWord = (b: GateBest): string => (b.t !== null ? `다 깸, ${clock(b.t)}` : b.runs ? (b.n ? `${b.n}관문까지` : '깬 관문 없음') : '아직 없음');
 
 /* ───────────── 고르기 화면 ───────────── */
 
