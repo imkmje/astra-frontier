@@ -60,18 +60,28 @@ const standing = (a: ArenaState, h: HeroSt): number | null => { const u = bodyOf
  * 어느 길로 갈까: 우리 편이 없는 길을 채우고, 우리 건물이 맞는 길을 지키고, 앞이 뚫린 길을 민다.
  * 12분이 지나면 흩어지지 않고 모여 민다.
  */
+/** 사람이 모는 우리 영웅이 밀리고 있으면 그 자리: 곁에 보이는 적 영웅이 둘 이상이거나, 다쳤는데 적이 붙었을 때 */
+export function troubled(a: ArenaState, h: HeroSt): { h: HeroSt; u: UnitState } | null {
+  for (const m of a.heroes) {
+    if (m.ai || m === h || m.side !== h.side) continue; const u = bodyOf(a, m); if (!u || atFountain(a, m)) return null;
+    const by = a.heroes.filter((f) => { const e = f.side !== h.side ? bodyOf(a, f) : null; return !!e && seen(a, h.side, e) && dist(e.pos, u.pos) < 480; }).length, us = a.heroes.filter((q) => q !== m && q !== h && q.side === h.side && (bodyOf(a, q) ? dist(bodyOf(a, q)!.pos, u.pos) < 480 : false)).length;
+    return by > us + 1 || by > us && u.hp < u.stats.maxHp * 0.5 ? { h: m, u } : null;
+  }
+  return null;
+}
 export function pickRoad(a: ArenaState, h: HeroSt): number {
   const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720 || !!a.gate && together(a);
   const hot = (u: UnitState) => t - (u.hurtAt ?? -99) < 4;
   const base = [a.cores[h.side], ...towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === undefined)].some(hot);
   const told = a.gate && gateRoad(a, h); if (typeof told === 'number') return told;
-  let best = br.road, top = -Infinity;
+  let best = br.road, top = -Infinity; const call = troubled(a, h);
   MAP.roads.forEach((_, r) => {
     const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
     let s = r === br.road ? 25 : 0;
     for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : -45;
     for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
     if (mine.some(hot)) s += 60;
+    if (call && standing(a, call.h) === r) s += 80; // 사람이 밀리는 길로 도우러 간다
     // 손발이 맞는 편은 그 길에 홀로 나온 다친 적을 덮치러 간다
     const lone = a.heroes.filter((f) => f.side === foe && standing(a, f) === r).map((f) => bodyOf(a, f)!).filter((u) => seen(a, h.side, u));
     if (lone.length === 1 && lone[0].hp < lone[0].stats.maxHp * 0.55) s += 40 * skillOf(a, h).team;
@@ -303,6 +313,9 @@ export function think(a: ArenaState, h: HeroSt): void {
 
   /* 5-1. 별다리 (스텔라 브리지) */
   if (a.skyway && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
+
+  /* 5-2. 가까이에서 밀리는 사람을 도우러 간다 */
+  if (hp > 0.5 && !near.length) { const m = troubled(a, h); if (m && dist(m.u.pos, u.pos) < 1100 && !enemyTowerAt(a, h, m.u.pos, 0)) { go({ x: m.u.pos.x - dir * 50, y: m.u.pos.y }, 60); return; } }
 
   /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
   if (!near.length && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }

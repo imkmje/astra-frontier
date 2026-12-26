@@ -487,7 +487,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: false, hp: 1115, hpUp: 121, atk: 65, atkUp: 6.1, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 적에게는 가까이에서만 보입니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다. 지뢰는 한 번 터지면 사라집니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 80, hits: 6 },
-      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 33 },
+      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다. 영웅에게는 덜 아픕니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 33 },
       { id: 'overclock', use: 'buff', icon: 'mrg_overclock', name: '진지 과부하', desc: '5초 동안 직접 세운 자동 포탑이 60% 빨리 쏩니다. 둘레에 있던 우리 영웅도 공격 속도가 20% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'fortress', use: 'mass', icon: 'ult_morgan', name: '요새화', desc: '고른 자리에 10초 동안 자동 포탑 세 개와 낮은 방벽, 지뢰 여섯 개가 한꺼번에 내려옵니다. 방벽을 넘는 적은 40% 느려집니다. 이 포탑은 두 개까지인 자동 포탑과 따로 셉니다.', aim: 'point', range: 360, size: 170, cd: 90, dmg: 80, hits: 6 },
     ],

@@ -590,6 +590,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (b.time < who.spinUntil) dmg *= 0.75;
     if (b.time < who.brandUntil) dmg *= 0.8;
     if (who.def.key === 'ruen' && b.time - who.movedAt >= STILL.sec) dmg *= 1 - STILL.taken; // 서두르지 않는 걸음
+    if (from.uid !== null && a.info.get(from.uid)?.sentry) dmg *= SENTRY.hero;
     if (!from.burn) dmg *= coverMul(a, who, t); // 철벽 진형과 방벽
     if (!from.burn) dmg *= tideMul(a, who, t); // 서리 숨결과 얼음 성소, 고물상 장부
     if (!from.burn) dmg *= orbitMul(a, who, t); // 함선 보급
