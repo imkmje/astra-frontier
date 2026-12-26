@@ -12,6 +12,12 @@ export const APEX_TITLE = '정점';
 export const ULT_EFFECT_SCALE = 1.3;
 export const ULT_COOLDOWN_MUL = 0.85;
 
+/**
+ * 5.130 초반 지원: 연구 없는 낮은 레벨에서 유독 밀리던 사령관들. 12·14·18·19레벨에 나눠 받던 체력·공격력을
+ * 레벨 1에 미리 받고, 그 자리에는 자재·에테르·생산 속도가 온다 (다 키웠을 때의 병력 수치는 전과 거의 같다).
+ */
+export const EARLY_GROWTH: ReadonlySet<string> = new Set(['fornax', 'lethe', 'rael', 'valkyrie07', 'riko', 'seraph', 'janu']);
+
 export function extendedLevels(c: CommanderDef): CommanderLevelDef[] {
   const mine = { unitIds: c.units.map((u) => u.id) };
   const ult = c.skills[c.skills.length - 1];
@@ -30,8 +36,20 @@ export function extendedLevels(c: CommanderDef): CommanderLevelDef[] {
     [20, ult ? [{ type: 'skillTweak', skillId: ult.id, effectScale: ULT_EFFECT_SCALE, cooldownMul: ULT_COOLDOWN_MUL,
       label: `[강화판] ${ult.name} 효과 +${Math.round((ULT_EFFECT_SCALE - 1) * 100)}%, 재사용 -${Math.round((1 - ULT_COOLDOWN_MUL) * 100)}%` }] : []],
   ];
+  let base = c.levels;
+  if (EARLY_GROWTH.has(c.id)) {
+    const later: Record<number, LevelPerk> = {
+      12: mod('startAlloy', 'add', 30, '시작 자재 +30', false),
+      14: mod('buildTime', 'mul', -0.05, `${c.name}의 병력 생산 시간 -5%`),
+      18: mod('startEther', 'add', 20, '시작 에테르 +20', false),
+      19: mod('startAlloy', 'add', 30, '시작 자재 +30', false),
+    };
+    for (const row of plan) if (later[row[0]]) row[1] = [later[row[0]]];
+    const first = [mod('maxHp', 'mul', 0.08, `${c.name}의 병력 최대 체력 +8%`), mod('attackDamage', 'mul', 0.08, `${c.name}의 병력 공격력 +8%`)];
+    base = c.levels.map((l) => (l.level === 1 ? { ...l, perks: [...l.perks, ...first] } : l));
+  }
   const have = new Set(c.levels.map((l) => l.level));
-  return [...c.levels, ...plan.filter(([lv]) => !have.has(lv)).map(([level, perks]) => ({ level, perks }))];
+  return [...base, ...plan.filter(([lv]) => !have.has(lv)).map(([level, perks]) => ({ level, perks }))];
 }
 
 function m(stat: import('../engine/types').StatKey, op: 'add' | 'mul', value: number, label: string, filter?: { unitIds: string[] }): LevelPerk {

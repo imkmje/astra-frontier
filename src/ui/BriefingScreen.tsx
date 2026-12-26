@@ -43,6 +43,13 @@ export function saveDifficulty(d: Difficulty): void {
   try { localStorage.setItem(DIFF_KEY, d); } catch { /* 무시 */ }
 }
 
+/** 5.131 「그만 권하기」를 누른 난이도 */
+const SUGGEST_KEY = 'astra-frontier.noSuggest';
+export const suggestOff = (d: Difficulty): boolean => { try { return (localStorage.getItem(SUGGEST_KEY) ?? '').split(',').includes(d); } catch { return false; } };
+export function stopSuggest(d: Difficulty): void {
+  try { localStorage.setItem(SUGGEST_KEY, [...new Set([...(localStorage.getItem(SUGGEST_KEY) ?? '').split(',').filter(Boolean), d])].join(',')); } catch { /* 무시 */ }
+}
+
 interface Props {
   mission: MissionDef;
   save: SaveData;

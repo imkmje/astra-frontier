@@ -18,7 +18,7 @@ const mission: MissionDef = {
   recommendedLevel: 12,
   startResources: { alloy: 440, ether: 160 },
   baseAlloyPerSecond: 7,
-  orbitalStrike: { start: 45, interval: 24, radius: 95, damage: 240, spotterUnitId: 'un_spotter', spotterMul: 0.55 },
+  orbitalStrike: { start: 45, interval: 24, radius: 95, damage: 170, warn: 4, spotterUnitId: 'un_spotter', spotterMul: 0.55 },
   map: {
     width: 3200,
     height: 1800,

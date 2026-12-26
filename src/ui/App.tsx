@@ -23,8 +23,8 @@ import {
 } from '../store/saveManager';
 import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice, supplyRewardMul } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
-import { difficultyOf } from '../engine/difficulty';
-import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
+import { difficultyOf, suggestDifficulty } from '../engine/difficulty';
+import { BriefingScreen, loadDifficulty, saveDifficulty, stopSuggest, suggestOff } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
 import { applyDailyGoals } from '../data/dailyGoals';
 import { DailyGoalsCard } from './DailyGoalsCard';
@@ -313,6 +313,14 @@ function soundLoadout(lo: Loadout): Loadout {
     if (id && id !== save.loadout.mainCommanderId) pick('main', id);
   };
 
+  /** 같은 편성으로 다시. 레벨은 방금 오른 것을 반영 */
+  const retry = (to?: Difficulty) => {
+    if (!battle) return;
+    const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
+    clearBattleSnapshot();
+    setBattle({ ...battle, difficulty: to ?? battle.difficulty, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined, supplies: undefined });
+  };
+
   const onFinish = (summary: BattleSummary): FinishResult => {
     const mission = battle?.mission;
     const save = saveRef.current;
@@ -435,8 +443,19 @@ function soundLoadout(lo: Loadout): Loadout {
       return [{ name: commanders.find((c) => c.id === id)?.name ?? id, gained: total - masteryPoints(b, progression), total, max: MASTERY_MAX_POINTS, toNext: expToNextPoint(a, progression),
         medal: md.open ? { name: md.tier?.name, next: md.next?.name, toNext: md.toNext, gained: medalsGained(b, a, progression).map((t) => t.name) } : undefined }];
     });
+    // 5.131 난이도 권하기: 이야기 작전에서만. 특별 규칙이 걸린 판은 난이도 탓인지 알 수 없어 권하지 않는다
+    const lowestBase = Math.min(1, ...(summary.timeline ?? []).map((t) => t.baseHp));
+    const plain = !summary.endless && !summary.noReward && !battle.expedition && !battle.abyss && !battle.frontier && !battle.marked && !battle.weekly && !battle.daily
+      && mission.map.points.some((p) => p.kind === 'playerBase' && p.hp);
+    const sg = plain ? suggestDifficulty({ outcome: summary.outcome, difficulty: battle.difficulty, lowestBase, cleared: Object.values(final.missions).filter((r) => r.clears > 0).length }) : undefined;
+    const suggest = sg && !(sg.up && (difficulty !== battle.difficulty || suggestOff(battle.difficulty))) ? {
+      up: sg.up, label: sg.to.label, rewardPct: Math.round(sg.to.rewardMul * 100),
+      onAccept: () => { setDifficulty(sg.to.id); saveDifficulty(sg.to.id); if (!sg.up) retry(sg.to.id); },
+      onNever: sg.up ? () => stopSuggest(battle.difficulty) : undefined,
+    } : undefined;
     return {
       mastery,
+      suggest,
       abyss: abyssRes,
       frontier: frontierRes,
       reward: { ...reward, frontierData: reward.frontierData + expBonus + abyssEnd + frontierEnd + dg.completed.reduce((a, g) => a + g.reward, 0) + (rec.awards ?? []).reduce((a, x) => a + x.data, 0) },
@@ -581,12 +600,7 @@ function soundLoadout(lo: Loadout): Loadout {
       onAbyssEnd={() => { clearBattleSnapshot(); setBattle(null); endAbyss(); }}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
-      onRetry={battle.expedition || battle.abyss || battle.frontier ? undefined : () => {
-        // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
-        const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
-        clearBattleSnapshot();
-        setBattle({ ...battle, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined, supplies: undefined });
-      }}
+      onRetry={battle.expedition || battle.abyss || battle.frontier ? undefined : () => retry()}
       onExit={() => { clearBattleSnapshot(); setBattle(null); }} /></Suspense>;
   }
 

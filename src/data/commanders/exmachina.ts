@@ -116,7 +116,7 @@ const commander: CommanderDef = {
       description: '도자기 고리 한가운데 금빛 눈 하나가 박힌 작은 비행 드론. 하늘에서 빛살을 쏩니다. 값이 싸고 빠릅니다.',
       side: 'player',
       tags: ['air', 'mech', 'light'],
-      cost: { alloy: 60, ether: 10 },
+      cost: { alloy: 70, ether: 0 },
       buildTime: 5,
       unlockLevel: 1,
       deployMode: 'factory',

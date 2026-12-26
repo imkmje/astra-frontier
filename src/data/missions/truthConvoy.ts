@@ -11,7 +11,7 @@ const mission: MissionDef = {
   name: '이백 년의 진실',
   chapter: 7,
   markedWaveGap: 45,
-  enemyBoost: { hp: 0.6, damage: 0.4 },
+  enemyBoost: { hp: 0.52, damage: 0.3 },
   briefing:
     '깨어난 요람호 승무원 412명을 수송대에 태워 서쪽 본기지로 옮긴다. 허기 무리는 사람의 체온을 따라 몰려온다. 수송대는 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 길목을 치우며 함께 가고, 본기지에 닿으면 모두 들어갈 때까지 지켜라. 뒤에 남은 요람호 거점도 잃으면 안 된다.',
   order: 22,
