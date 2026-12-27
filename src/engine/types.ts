@@ -2959,6 +2959,8 @@ export interface BattleState {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */
     produceSet: Id[];
     produceNext: number;
+    /** 5.149.1 에테르를 남겨 두느라 차례를 건너뛴 병종이 처음 밀린 시각 (생산하면 지운다) */
+    produceHeld?: Record<string, number>;
     /** 알아서 쓸 스킬 (스킬 버튼을 길게 눌러 넣고 뺀다) */
     skillSet: Id[];
     skillTimer: number;
