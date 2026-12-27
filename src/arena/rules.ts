@@ -552,10 +552,12 @@ export function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'],
 export const SIEGE_TIME = { from: 5, up: 1.6 };
 export const siegeTime = (t: number): number => 1 + SIEGE_TIME.up * Math.max(0, t / 60 - SIEGE_TIME.from);
 
-/** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
+/** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이긴다. 건물 하나가 sec 초에 다 타므로, 아무것도 무너지지 않은 외길도 넘친 뒤 200초면 끝난다 */
 export const FLOOD = { at: RULES.std.flood, sec: 50 };
+/** 이 판에서 균열이 넘치는 때. 전장에 더 이른 때가 적혀 있으면 그때. 관문은 관문의 때를 그대로 쓴다 */
+export const floodAt = (a: ArenaState): number => Math.min(RULES[a.rule].flood, a.gate ? Infinity : MAP.flood ?? Infinity);
 export function flood(a: ArenaState): void {
-  const t = a.b.time, at = RULES[a.rule].flood; if (a.winner || a.drill || t < at - 60) return; // 연습 판은 오래 켜 두어도 균열이 넘치지 않는다
+  const t = a.b.time, at = floodAt(a); if (a.winner || a.drill || t < at - 60) return; // 연습 판은 오래 켜 두어도 균열이 넘치지 않는다
   const s = Math.floor(t); if (s === Math.floor(t - STEP)) return;
   if (s === at - 60) { say(a, '1분 뒤 균열이 넘칩니다', null); cue(a, 'giant'); }
   if (s === at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }

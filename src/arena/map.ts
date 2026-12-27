@@ -38,6 +38,7 @@ export interface ArenaMap {
   /** 길마다 가운데에서 벌어진 높이. 길이 하나면 [0] */
   roads: number[]; roadName: string[];
   towers: Record<Side, TowerDef[]>; posts: Vec2[]; gate: Vec2; bushes: Bush[]; camps: CampDef[]; mission: MissionDef;
+  /** 이 전장에서 균열이 넘치기 시작하는 때(초). 없으면 규칙(modes.ts)에 적힌 때 */ flood?: number;
   /** 별다리가 놓이는 전장만: 장치와 다리 자리 (규칙은 skyway.ts) */ skyway?: SkywayDef;
   /** 거울탑이 선 전장만: 탑 둘과 빛의 길 (규칙은 mirrors.ts) */ mirrors?: MirrorsDef;
 }
@@ -81,9 +82,12 @@ function mission(id: string, name: string, briefing: string, h: number, mid: num
 
 /* ───────────── 호라이즌 로드: 길 하나 ───────────── */
 
+/** 외길에서는 셋이 늘 한데 맞붙어, 앞선 편도 본진 포탑까지 가지 못한 채 가운데에서 오래 버틴다. 그래서 균열이 일찍 넘친다: 다 타도 20분 안에 끝나는 때 */
+const ONE_ROAD_FLOOD = 960;
+
 const line = (xs: number[], y: number): Record<Side, TowerDef[]> => ({ player: xs.map((x, tier) => ({ x, y, tier, road: tier < 2 ? 0 : undefined })), enemy: xs.map((x, tier) => ({ x: flip(x), y, tier, road: tier < 2 ? 0 : undefined })) });
 const HORIZON: ArenaMap = {
-  id: 'horizon', hues: ['#7a4532', '#c79a72', '#4a2418', '#d3a85a'], h: 1000, mid: 500, roads: [0], roadName: ['길'],
+  id: 'horizon', hues: ['#7a4532', '#c79a72', '#4a2418', '#d3a85a'], h: 1000, mid: 500, roads: [0], roadName: ['길'], flood: ONE_ROAD_FLOOD,
   towers: line([1500, 1030, 565], 500),
   posts: [800, 1265, 1720].flatMap((x) => [x, flip(x)]).flatMap((x) => [{ x, y: 408 }, { x, y: 592 }]),
   gate: { x: MAP_W / 2, y: 18 },
@@ -261,7 +265,7 @@ const QMIRROR: [Vec2, Vec2] = [{ x: MAP_W / 2, y: 352 }, { x: MAP_W / 2, y: 2 * 
 /** 빛의 길: 탑에서 큰길로 내려와 그 편의 바깥 포탑 앞까지 */
 const beamWays = (X: (x: number) => number): [Vec2[], Vec2[]] => QMIRROR.map((m) => [{ ...m }, { x: X(1745), y: QM }, { x: X(1500), y: QM }]) as [Vec2[], Vec2[]];
 const SOLIS: ArenaMap = {
-  id: 'solis', hues: ['#5a4a34', '#d2b47c', '#8c6a34', '#5f9a84'], h: 1400, mid: QM, roads: [0], roadName: ['큰길'],
+  id: 'solis', hues: ['#5a4a34', '#d2b47c', '#8c6a34', '#5f9a84'], h: 1400, mid: QM, roads: [0], roadName: ['큰길'], flood: ONE_ROAD_FLOOD,
   towers: line([1500, 1030, 565], QM),
   posts: [800, 1265, 1720].flatMap((x) => [x, flip(x)]).flatMap((x) => [{ x, y: QM - 100 }, { x, y: QM + 100 }]),
   gate: { x: MAP_W / 2, y: 18 },

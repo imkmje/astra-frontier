@@ -8,7 +8,7 @@ import { itemById } from './items';
 import { CAMPS } from './map';
 import { RULES } from './modes';
 import { DEED, TIP, TREND, type Beat, type Deed, type Mark, type Review, type Tip, type Who } from './review';
-import { BEASTS, bodyOf, buyNext, cdOf, dist, killsOf, skillOpen, type ArenaState, type HeroSt } from './rules';
+import { BEASTS, bodyOf, buyNext, cdOf, dist, floodAt, killsOf, skillOpen, type ArenaState, type HeroSt } from './rules';
 
 /** 벌어진 일 하나. by 는 쓰러뜨린 영웅(-1 이면 영웅이 아님), who 는 쓰러진 영웅 */
 export interface Act { t: number; k: number; s: Who; by: number; who: number; tier: number; road: number; loose: boolean }
@@ -69,7 +69,7 @@ export function tapeStep(a: ArenaState, dt: number): void {
     }
     w.k = h.kills; w.d = h.deaths; if (u) { w.x = u.pos.x; w.y = u.pos.y; }
   });
-  const flood = t >= RULES[a.rule].flood;
+  const flood = t >= floodAt(a);
   if (T.towers.length) {
     const up = new Set(a.b.units.flatMap((u) => (u.hp > 0 ? [u.uid] : [])));
     for (const w of T.towers) if (!up.has(w.uid)) act(DEED.tower, who(w.side === 'player' ? 'enemy' : 'player'), { tier: w.tier, road: w.road, loose: flood });

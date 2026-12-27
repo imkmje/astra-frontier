@@ -10,10 +10,11 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/
 import { BUILD, ITEMS, itemById, nextBuy, planFor, priceOf } from '../src/arena/items';
 import { CORE, Guide, STEPS } from '../src/arena/guide';
 import { ARENA_CHANGELOG } from '../src/arena/version';
-import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
-import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, heal, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAPS, MAP_H, MAP_IDS, MAP_W, type MapId, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
+import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, heal, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood, floodAt } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { fxOf, upgrade } from '../src/arena/grade';
+import type { RuleKey } from '../src/arena/modes';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
 import type { UnitState } from '../src/engine/types';
@@ -607,10 +608,21 @@ describe('아레나', () => {
     for (const v of z.b.units) expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true);
   }, 60000);
 
-  it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
-    const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
+  it('균열 범람: 외길 전장에서는 16분에 넘쳐, 포탑이 하나도 무너지지 않았어도 20분 안에 끝난다', () => {
+    const make = (map: MapId, rule: RuleKey = 'std') => createArena({ hero: 'velo', seed: 5, auto: true, map, rule });
+    for (const map of MAP_IDS) expect(floodAt(make(map)), map).toBe(MAPS[map].roads.length > 1 ? 1200 : 960);
+    expect(floodAt(make('horizon', 'blitz'))).toBe(480); // 규칙이 더 이르면 규칙대로
+    const gate = make('horizon'); gate.gate = {} as ArenaState['gate']; expect(floodAt(gate)).toBe(1200); // 관문은 그대로
+    for (const map of ['horizon', 'solis'] as const) {
+      const a = make(map); a.b.time = 890; const burn = (s: number) => { for (let i = 0; i < s * 30 && !a.winner; i++) { a.b.time += 1 / 30; flood(a); } };
+      burn(12); expect(a.feed.some((f) => f.text.includes('1분 뒤 균열이')), map).toBe(true); expect(towersOf(a, 'player').every((t) => t.hp === t.stats.maxHp)).toBe(true);
+      burn(60); expect(towersOf(a, 'player').some((t) => t.hp < t.stats.maxHp), map).toBe(true); burn(240); expect(a.winner, map).not.toBeNull(); expect(a.b.time, map).toBeLessThan(1200);
+    }
+  });
+  it('균열 범람: 길이 여럿이면 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 이긴다', () => {
+    const a = createArena({ hero: 'velo', seed: 5, auto: true, map: 'sylvan' }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
     const lost = T('enemy')[0]; lost.hp = 0; a.b.time = 1199; const burn = (s: number) => { for (let i = 0; i < s * 30 && !a.winner; i++) { a.b.time += 1 / 30; flood(a); } };
-    const p0 = T('player')[0].hp; burn(0.9); expect(T('player')[0].hp).toBe(p0); burn(3); expect(T('player')[0].hp).toBeLessThan(p0); burn(230); expect(a.winner).toBe('player'); expect(a.b.time).toBeLessThan(1440);
+    const p0 = T('player')[0].hp; burn(0.9); expect(T('player')[0].hp).toBe(p0); burn(3); expect(T('player')[0].hp).toBeLessThan(p0); burn(270); expect(a.winner).toBe('player'); expect(a.b.time).toBeLessThan(1500); // 남은 건물 다섯이 50초씩
   });
 
   it('본진은 포탑보다 멀리 닿는 불덩이로 다가온 영웅과 곁의 적까지 때리고, 이어 맞을수록 아프다', () => {
