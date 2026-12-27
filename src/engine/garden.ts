@@ -390,6 +390,10 @@ export function gardenSkillOk(s: BattleState, ctx: BattleCtx, kind: string, pos:
   return true;
 }
 
+/** 정원 스킬을 그 자리에 쓸 수 없는 까닭 */
+export const gardenWhy = (es: ReadonlyArray<{ kind: string }>): string =>
+  es.some((e) => e.kind === 'ruFertilize') ? '가까운 곳에 내 식물이 없습니다. 식물 곁을 누르세요' : '심을 수 없는 땅입니다. 빈 땅을 고르세요';
+
 /** 스킬 효과 한 번 (effects.run) */
 export function gardenEffect(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, own: MechanicOwner | null): void {
   const e = fx.effect;

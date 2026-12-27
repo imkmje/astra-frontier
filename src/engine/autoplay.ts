@@ -30,6 +30,7 @@ import { rescueTargets } from './bulkhead';
 import { burstWantedHusk, shedSpot, wallSpot } from './shed';
 import { flareWanted, mirrorSpot, polishWanted } from './mirror';
 import { fertilizeSpot, seedSpot, transplantSpot } from './garden';
+import { shareTier } from './forge';
 import { axesOf } from './axes';
 
 const AUTO_QUEUE = 2;
@@ -351,7 +352,7 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const fight = engaged(mine, foes);
     let best: UnitState | null = null, bs = 0;
     for (const u of mine) {
-      const half = Math.floor((u.forgeTier ?? 0) / 2);
+      const half = Math.floor((s ? shareTier(s, who, u) : u.forgeTier ?? 0) / 2);
       if (half < 1) continue;
       const n = fight.filter((f) => f !== u && d2(f.pos, u.pos) <= share.radius * share.radius).length;
       if (n < 3) continue;

@@ -106,7 +106,7 @@ const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.p
 /** 끝난 강화·회복·방해를 그림이 읽어 갈 때까지 남겨 두는 시간 (초) */
 const CAST_KEEP = 0.5;
 /** 걸리는 즉시 끝나 화면에 남지 않던 효과들 */
-export const CAST_SHOWN: ReadonlySet<string> = new Set(['buff', 'heal', 'freeze', 'mark', 'strip', 'fear', 'shove', 'web', 'ward', 'daze', 'equalize', 'sendBack', 'tremor', 'evidence', 'refuge', 'forgeShare', 'layerSwap', 'ruSnare', 'glare']);
+export const CAST_SHOWN: ReadonlySet<string> = new Set(['buff', 'heal', 'freeze', 'mark', 'strip', 'fear', 'shove', 'web', 'ward', 'daze', 'equalize', 'sendBack', 'tremor', 'evidence', 'refuge', 'forgeShare', 'layerSwap', 'ruSnare', 'glare', 'cone']);
 
 export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, controllerOfSide: (side: Side) => Controller): void {
   for (const fx of s.effects) {

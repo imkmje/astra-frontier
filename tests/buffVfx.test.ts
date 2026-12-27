@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { makeBuffVfx, shownBuff } from '../src/render3d/ultfx/buffVfx';
+import { buffKind, makeBuffVfx, shownBuff } from '../src/render3d/ultfx/buffVfx';
 import { CAST_SHOWN } from '../src/engine/effects';
 import type { BattleState } from '../src/engine/types';
 
@@ -24,6 +24,13 @@ describe('5.99 강화·방해 스킬 표시', () => {
     v.update(st(1.1, us), ctx); expect(v.group.visible).toBe(true);
     v.update(st(9.1, us), ctx); expect(v.group.visible).toBe(false);
     v.dispose();
+  });
+  it('5.172 제 규칙으로 거는 스킬(실라 신경 자극·고치 감싸기)도 병력에 표시된다', () => {
+    const u = (key: string) => ({ ...unit(1, []), buffs: [{ modifiers: [], until: 9, key }] });
+    expect(shownBuff(u('slSpur'), 1)?.from).toBe('sl_spur');
+    expect(shownBuff(u('slCocoon'), 1)?.from).toBe('sl_cocoonWrap');
+    expect(shownBuff(u('other'), 1)).toBeNull();
+    expect([buffKind('sl_spur'), buffKind('sl_cocoonWrap')]).toEqual(['fast', 'hard']);
   });
   it('방금 끝난 것을 남겨 두는 목록에 강화·회복·방해가 들어 있다', () => {
     for (const k of ['buff', 'heal', 'freeze', 'mark', 'shove']) expect(CAST_SHOWN.has(k)).toBe(true);

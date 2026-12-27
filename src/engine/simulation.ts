@@ -41,8 +41,8 @@ import {
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { roundOnCast } from './tempo';
-import { gardenSkillOk } from './garden';
-import { shareSource } from './forge';
+import { gardenSkillOk, gardenWhy } from './garden';
+import { shareSource, shareTier } from './forge';
 import { lightIdOf } from './janu';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
@@ -556,12 +556,12 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
   // 5.33 불씨 나누기 (포르낙스): 누른 곳 곁에 2단계 이상 벼린 내 병력이 있어야 쓴다 (헛쓰지 않게)
   const share = skill.effects.find((e) => e.kind === 'forgeShare');
-  if (share?.kind === 'forgeShare' && (shareSource(s, 'player', at, share.pick)?.forgeTier ?? 0) < 2) return { ok: false, reason: 'range' };
+  if (share?.kind === 'forgeShare' && shareTier(s, 'player', shareSource(s, 'player', at, share.pick)) < 2) return { ok: false, reason: 'range', why: castIdle(s, skill) ?? '2단계 이상 벼린 내 병력을 바로 눌러야 합니다' };
   // 5.84 업어 나르기 (마르타): 다친 아군이 없으면 쓰지 않는다 (헛쓰지 않게)
   const carry = skill.effects.find((e) => e.kind === 'rescue');
-  if (carry?.kind === 'rescue') { const h = heroUnit(s); if (h && !rescueTargets(s, h, carry.radius, carry.count).length) return { ok: false, reason: 'range' }; }
+  if (carry?.kind === 'rescue') { const h = heroUnit(s); if (h && !rescueTargets(s, h, carry.radius, carry.count).length) return { ok: false, reason: 'range', why: '데려올 다친 아군이 없습니다 (체력 70% 아래만)' }; }
   // 5.36 거름 주기·옮겨 심기·씨앗 한 줌 (루엔): 줄 식물·옮길 식물·심을 땅이 있어야 쓴다 (헛쓰지 않게)
-  if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range' };
+  if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range', why: castIdle(s, skill) ?? gardenWhy(skill.effects) };
   // 5.100 거울판·눈덩이처럼 있어야 할 것이 없어 아무 일도 없을 스킬은 쓰지 않는다
   const idle = castIdle(s, skill) ?? castMiss(s, skill, at);
   if (idle) return { ok: false, reason: 'idle', why: idle };

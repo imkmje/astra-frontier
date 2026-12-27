@@ -9,7 +9,7 @@ import { RING_FLOOR } from '../src/engine/renderer';
 const start = (id: string) => createBattle({ mission: missions[0], loadout: { mainCommanderId: id, deputyId: 'dp_hana' }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 20, allyLevel: 5 } as Parameters<typeof createBattle>[0]);
 
 describe('5.100 헛쓰지 않게', () => {
-  for (const [cm, sk, word] of [['cecilia', 'cc_polish', '거울판'], ['cecilia', 'cc_flare', '거울판'], ['grida', 'gd_flash', '눈덩이'], ['aurea', 'au_settle', '접시'], ['silla', 'sl_spur', '신경 실']] as const) {
+  for (const [cm, sk, word] of [['cecilia', 'cc_polish', '거울판'], ['cecilia', 'cc_flare', '거울판'], ['grida', 'gd_flash', '눈덩이'], ['aurea', 'au_settle', '접시'], ['silla', 'sl_spur', '신경 실'], ['fornax', 'fx_share', '벼린 병력'], ['ruen', 'ru_compost', '식물'], ['ruen', 'ru_transplant', '식물']] as const) {
     it(`${cm} ${sk}: 할 일이 없으면 에테르·대기 시간을 쓰지 않고 까닭을 말한다`, () => {
       const { state: s, ctx } = start(cm);
       const i = s.skills.findIndex((k) => k.skillId === sk);
