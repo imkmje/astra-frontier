@@ -5,6 +5,7 @@
 import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
 import { ballsOf } from './avalanche';
+import { liveMouths } from './deep';
 import { canSlip } from './cards';
 import { ventsOf } from './vents';
 import { sleepers } from './dreams';
@@ -13,7 +14,8 @@ import { starsOf } from './stars';
 import { mstate } from './mechanics';
 import { platesOf } from './mirror';
 import { matchesFilter } from './stats';
-import type { BattleState, Effect, SkillDef } from './types';
+import { dist2 } from './combat';
+import type { BattleState, Effect, SkillDef, Vec2 } from './types';
 
 /** 이 효과가 지금 헛도는 까닭. 할 일이 있으면 null */
 function idleWhy(s: BattleState, e: Effect): string | null {
@@ -40,6 +42,11 @@ function idleWhy(s: BattleState, e: Effect): string | null {
       return starsOf(s).length ? null : '떠 있는 별이 없습니다';
     case 'cardSlip':
       return canSlip(s) ? null : '이미 여섯 패를 모두 쥐었습니다';
+    // 5.157 공성으로 고정된 포대가 없으면 아무도 쏘지 않고, 굴 입구가 없으면 아무도 옮겨 가지 않는다
+    case 'siegeVolley':
+      return s.units.some((u) => u.side === 'player' && u.hp > 0 && u.siegeState === 'sieged') ? null : '공성 모드로 고정된 포대가 없습니다';
+    case 'tunnelRecall':
+      return liveMouths(s, 'player').length ? null : '파 둔 굴 입구가 없습니다';
     case 'mechCharge':
       return mstate(s, 'player').charge < 1 ? null : '고유 장치가 이미 다 찼습니다';
     case 'buff': {
@@ -63,6 +70,14 @@ export function castIdle(s: BattleState, skill: SkillDef): string | null {
     first ??= w;
   }
   return first;
+}
+
+/** 5.157 누른 자리 때문에 헛쓰는가: 일제 사격은 포대가 닿는 곳이어야 한다 */
+export function castMiss(s: BattleState, skill: SkillDef, at: Vec2): string | null {
+  const v = skill.effects.find((e) => e.kind === 'siegeVolley');
+  if (v?.kind !== 'siegeVolley' || skill.effects.length > 1) return null;
+  const reach = s.units.some((u) => u.side === 'player' && u.hp > 0 && u.siegeState === 'sieged' && dist2(u.pos, at) <= (u.stats.attackRange * v.rangeMul) ** 2);
+  return reach ? null : '포대가 닿지 않는 곳입니다. 더 가까운 곳을 고르세요';
 }
 
 /** 쓰는 순간에는 아무 일도 없고 다음 행동에 걸리는 스킬: 무엇을 기다리는지 알려 준다 */

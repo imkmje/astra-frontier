@@ -35,7 +35,7 @@ export const ULT_START = 0.25;
 export const ULT_COLOR = '#ffd36b';
 const FALLEN_MAX = 12;
 
-export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' | 'empty' };
+export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' | 'empty'; /** 화면에 보여 줄 까닭 (empty) */ why?: string };
 
 /** 전투 시작 때 게이지를 만든다 (해금이 안 됐거나 궁극기가 없으면 만들지 않는다) */
 export function initUlt(main: CommanderDef, level: number, ally: CommanderDef | null, allyLevel: number): BattleState['ult'] {
@@ -126,6 +126,10 @@ export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastRe
     const R = ult.special.radius;
     if (h && !s.units.some((u) => u.side === 'enemy' && u.hp > 0 && (u.pos.x - h.pos.x) ** 2 + (u.pos.y - h.pos.y) ** 2 <= R * R)) return { ok: false, reason: 'empty' };
   }
+  // 5.157 일으킬 넋이 없으면 게이지만 날린다 → 막는다
+  const sp = ult.special;
+  if (sp?.kind === 'deadMarch' && !(s.graves ?? []).some((g) => g.who === who && g.at >= s.time - sp.window)) return { ok: false, reason: 'empty', why: `최근 ${sp.window}초 안에 쓰러진 내 병력이 없습니다 (게이지는 그대로입니다)` };
+  if (sp?.kind === 'procession' && !s.ultFallen?.length) return { ok: false, reason: 'empty', why: '아직 쓰러진 적이 없습니다 (게이지는 그대로입니다)' };
   return { ok: true };
 }
 

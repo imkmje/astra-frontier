@@ -1,5 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
-import { castArmedNote } from '../engine/castReady';
+import { castArmedNote, castIdle } from '../engine/castReady';
 import { doctrineText } from './doctrineText';
 import { loadTapAttack } from './movePrefs';
 import { outroWithCommander } from '../data/lore/commanderLines';
@@ -415,6 +415,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       rerender();
       return;
     }
+    // 5.157 어디를 골라도 헛쓸 스킬은 조준하기 전에 까닭을 알려 준다
+    const idle = sk && castIdle(s, sk);
+    if (idle) { setToast(idle); return; }
     setAimingSlot(slot);
   };
 
@@ -625,12 +628,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         loop={loop}
         onSlow={() => setSlowHint(true)}
         aimingSlot={aimingSlot}
-        onAimDone={(r) => {
+        onAimDone={(r, why) => {
           const wasUlt = aimingSlot === ULT_SLOT;
           const wasMechanic = aimingSlot === MECHANIC_SLOT;
           const wasDefense = defenseAt(aimingSlot, s) !== null;
           setAimingSlot(null);
           if (r !== 'fail') { if (wasDefense) setToast('건설을 시작했습니다. 다 지어지면 무전으로 알려 드립니다.'); return; }
+          if (why) { setToast(why); return; }
           if (wasUlt) { setToast('지도 안쪽을 골라야 합니다'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)

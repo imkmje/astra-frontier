@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.157.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '헛쓰지 않게',
+    changes: [
+      { category: '변경', text: '아이언클레드 「일제 사격」은 공성 모드로 고정된 포대가 없거나 포대가 닿지 않는 곳을 누르면 쓰이지 않습니다. 에테르와 재사용 대기는 그대로 남습니다.' },
+      { category: '변경', text: '오드라 「대이동」은 파 둔 굴 입구가 없으면 쓰이지 않습니다.' },
+      { category: '변경', text: '카론의 궁극기 「망자의 행진」은 최근에 쓰러진 내 병력이 없을 때, 에코의 궁극기 「망자의 행렬」은 쓰러진 적이 아직 없을 때 쓰이지 않습니다. 궁극기 게이지는 그대로 남습니다.' },
+      { category: '변경', text: '어디를 골라도 헛쓸 스킬은 버튼을 누르는 순간 까닭을 알려 줍니다. 전에는 지도에서 자리까지 고른 뒤에야 쓸 수 없다고 했습니다.' },
+    ],
+  },
+  {
     version: '5.156.0',
     date: '2026-12-27',
     kind: 'minor',

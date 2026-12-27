@@ -31,7 +31,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
     if (!r.ok) {
       onToast(r.reason === 'charge' ? `궁극기 충전 ${Math.floor(st.charge * 100)}%. 시간이 지나거나 적을 잡으면 찹니다`
         : r.reason === 'hero' ? '사령관이 다시 출격해야 쓸 수 있습니다'
-        : r.reason === 'empty' ? '주변에 적이 없습니다. 적 가까이 가서 쓰세요 (게이지는 그대로입니다)' : '지금은 쓸 수 없습니다');
+        : r.why ? r.why : r.reason === 'empty' ? '주변에 적이 없습니다. 적 가까이 가서 쓰세요 (게이지는 그대로입니다)' : '지금은 쓸 수 없습니다');
       return;
     }
     onUse();

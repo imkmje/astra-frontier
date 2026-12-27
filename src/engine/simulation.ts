@@ -4,7 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { updateBaseGuard } from './baseGuard';
-import { castIdle } from './castReady';
+import { castIdle, castMiss } from './castReady';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
 import { updateBranDoc } from './branDoc';
@@ -546,7 +546,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   // 5.36 거름 주기·옮겨 심기·씨앗 한 줌 (루엔): 줄 식물·옮길 식물·심을 땅이 있어야 쓴다 (헛쓰지 않게)
   if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range' };
   // 5.100 거울판·눈덩이처럼 있어야 할 것이 없어 아무 일도 없을 스킬은 쓰지 않는다
-  const idle = castIdle(s, skill);
+  const idle = castIdle(s, skill) ?? castMiss(s, skill, at);
   if (idle) return { ok: false, reason: 'idle', why: idle };
   s.resources.ether -= skillEtherCost(s, slotIndex);
   s.skillUses = (s.skillUses ?? 0) + 1;

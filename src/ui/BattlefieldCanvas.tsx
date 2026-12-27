@@ -39,7 +39,7 @@ interface Props {
   /** 이 기기에서 3D 화면이 계속 느릴 때 한 번 (안내는 위쪽 안내 줄에 띄운다) */
   onSlow?: () => void;
   aimingSlot: number | null;
-  onAimDone: (result: 'cast' | 'fail' | 'cancel') => void;
+  onAimDone: (result: 'cast' | 'fail' | 'cancel', /** 못 쓴 까닭 (엔진이 알려 줄 때) */ why?: string) => void;
   onSelectionChange: () => void;
   /** 켜져 있으면 다음 탭 위치를 넘긴다 (선택·명령 대신) */
   picking?: boolean;
@@ -442,7 +442,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
           return;
         }
         const r = castSkill(loop.state, loop.ctx, aimRef.current, aim.pos, aim.dir);
-        cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+        cbRef.current.onAimDone(r.ok ? 'cast' : 'fail', r.ok ? undefined : r.why);
         return;
       }
 
