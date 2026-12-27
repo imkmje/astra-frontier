@@ -86,11 +86,11 @@ const creature = (def: UnitDef): boolean => materialOf(def) === 'flesh' && (def.
 
 /** 쏘는 소리: 탄 모양만으로 정하던 것을 누가 얼마나 센 것을 쏘는지까지 본다 (5.60) */
 export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base: SoundKind): SoundKind {
+  if (FLIGHT[def.id]?.way) return FLIGHT[def.id].way === 'jet' ? 'shotJet' : 'shotHurl';
   if (style === 'beam' || style === 'rail' || style === 'missile') return base;
   if (BOW.has(def.id)) return 'shotBow';
   // 5.152 총성·대포 소리가 나던 빛 덩이, 소리 물결, 물줄기, 무거운 물건
   const fly = FLIGHT[def.id];
-  if (fly?.way) return 'shotHurl';
   if (fly?.body === 'ice' && isSmall(style)) return 'shotShard';
   if (fly && !fly.body && fly.burst === 'light') return 'shotGlow';
   if (fly && !fly.body && fly.burst === 'sound') return 'shotWave';
@@ -116,6 +116,7 @@ export function weaponOf(def: UnitDef | undefined, style: UnitDef['projectile'][
   if (def) {
     if (def.projectile.cleave?.flame || FLAME.has(def.id)) return 'beam';
     if (isClose(def)) return isBlunt(def) ? 'blunt' : 'blade';
+    if (style === 'beam' || style === 'rail') { const way = FLIGHT[def.id]?.way; if (way === 'limb') return 'blunt'; if (way) return 'shell'; } // 5.155 광선처럼 셈하지만 채찍·갈고리·물줄기
   }
   return style === 'beam' ? 'beam' : style === 'shell' || style === 'grenade' || style === 'missile' ? 'shell' : 'bullet';
 }

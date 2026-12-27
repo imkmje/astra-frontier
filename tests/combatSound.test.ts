@@ -47,6 +47,11 @@ describe('맞는 소리', () => {
     // 사거리 80 넘게 떨어져 치는 병종을 근접으로 잘못 넣지 않았나 (몸집 큰 병종은 140 까지)
     for (const u of unitById.values()) if (isClose(u)) { expect(u.stats.attackRange, u.id).toBeLessThanOrEqual(150); expect(isThrown(u), u.id).toBe(false); }
   });
+  it('5.155 뿌리 채찍·갈고리·물줄기는 광선 소리를 내지 않는다', () => {
+    for (const [id, w, shot] of [['cd15_core', 'blunt', 'shotHurl'], ['cd_tangle', 'blunt', 'shotHurl'], ['lc_crane', 'blunt', 'shotHurl'], ['mar_serpent', 'shell', 'shotJet']] as const) {
+      const d = def(id); expect(weaponOf(d, d.projectile.style), id).toBe(w); expect(shotOf(d, d.projectile.style, 'shotRail'), id).toBe(shot);
+    }
+  });
   it('느낌 (5.77): 총·광선·기계는 옛 칼과 주먹 소리를 내지 않고, 기사와 맨손은 그대로 낸다', () => {
     const feel = (id: string) => feelOf(def(id), weaponOf(def(id), def(id).projectile.style));
     for (const [id, f] of [['v07_shockRifleman', 'bullet'], ['v07_orbitalSniper', 'bullet'], ['v07_jumpAssaulter', 'vibro'], ['v07_heavyDropper', 'bullet'],

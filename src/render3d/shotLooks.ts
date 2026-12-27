@@ -22,9 +22,9 @@ export type ShotLook =
 
 const BY_ID: Record<string, ShotLook> = {
   vel_lancer: 'thrust', lin_warden: 'thrust', bor_lancer: 'thrust', jn_spear: 'thrust', hlv_spear: 'thrust', mag_scrapWall: 'thrust',
-  urs_tendril: 'whip', cd_tendril: 'whip', cd_tangle: 'whip', cd15_core: 'whip',
+  urs_tendril: 'whip', cd_tendril: 'whip',
   ech_mourner: 'sound', oy_keener: 'sound', rie_requiem: 'sound', en_voice: 'sound',
-  en_siphon: 'drain', un_gateEngine: 'drain',
+  en_siphon: 'drain', un_gateEngine: 'drain', en_abyss: 'drain',
 };
 const cache = new Map<UnitDef, ShotLook>();
 export function shotLook(d: UnitDef): ShotLook {

@@ -1835,7 +1835,15 @@ export class Battle3D {
         if (Math.random() < 0.8) this.fx.glow.add({ x: x - ux * R, y: Y, z: z - uz * R, life: 0.35, s0: R * 1.3, s1: 0.1, r: c.r, g: c.g, b: c.b, a: 0.7 });
         continue;
       }
-      if (own?.flight && own.style === d.style) { // 5.151 던지고 뱉는 것은 제 모양으로
+      if (own?.flight?.way && own.style === d.style && (d.style === 'beam' || d.style === 'rail')) { // 5.155 광선 자리의 채찍·갈고리·물줄기
+        next.delete(p.id);
+        if (!known) {
+          const g = this.hf.at(tx, tz), root = own.flight.way !== 'limb' || own.flight.body ? undefined : state.units.find((u) => u.uid === p.ownerUid); // 뿌리 채찍은 흔들리는 끝이 아니라 몸 한가운데서 뻗는다
+          const from = root ? { x: root.pos.x * S, y: this.hf.at(root.pos.x * S, root.pos.y * S) + this.topOf(root) * 0.35, z: root.pos.y * S } : path;
+          this.flights.strike(own.flight, from, tx, g + path.end, tz, p.id, g, c, (d.splashRadius ?? 0) / 60);
+        }
+        if (own.flight.way !== 'jet') continue;
+      } else if (own?.flight && own.style === d.style) { // 5.151 던지고 뱉는 것은 제 모양으로
         if (!p.impacted) this.flights.fly(own.flight, x, own.flight.way === 'ground' ? this.hf.at(x, z) : y, z, dx, (d.arc ? Math.cos(p.progress * Math.PI) * Math.PI * dist * 0.22 : 0) + path.end - (fy - this.hf.at(fx, fz)), dz, c, state.time, p.id, seg, path);
         continue;
       }

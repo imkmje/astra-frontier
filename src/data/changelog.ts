@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.155.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '채찍과 갈고리와 물줄기',
+    changes: [
+      { category: '변경', text: '뿌리 군락 「얽힘」과 뿌리 군락의 핵, 뿌리 짐승 「진창」이 굵은 뿌리를 뻗어 내려칩니다. 몸 한가운데에서 뻗어 나갔다가 거두어집니다.' },
+      { category: '변경', text: '로코의 증기 기중기가 쇠사슬 끝의 갈고리를 던집니다. 전에는 설명과 달리 빛줄기를 쏘았습니다.' },
+      { category: '변경', text: '마렌의 수룡 기갑이 쏘는 물줄기에서 물방울이 흩어지고, 스카디의 서리늑대 기갑은 얼음덩이를 쏩니다. 심연의 어미 「모라」는 온기를 빨아들이는 모습으로 공격합니다.' },
+      { category: '변경', text: '위 병력의 공격 소리도 광선 소리에서 휘두르는 소리와 물줄기 소리로 바뀌었습니다.' },
+    ],
+  },
+  {
     version: '5.154.0',
     date: '2026-12-27',
     kind: 'minor',

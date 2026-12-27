@@ -6,7 +6,7 @@
 import type { Id } from '../engine/types';
 
 /** 손에 잡히는 물건: 입체로 날아간다 */
-export type FlightBody = 'arrow' | 'spear' | 'spike' | 'rock' | 'ice' | 'card' | 'rivet' | 'log' | 'cone' | 'plate' | 'crate' | 'bottle' | 'blob';
+export type FlightBody = 'arrow' | 'spear' | 'spike' | 'rock' | 'ice' | 'card' | 'rivet' | 'log' | 'cone' | 'plate' | 'crate' | 'bottle' | 'blob' | 'hook';
 /** 터지는 모습 */
 export type FlightBurst = 'stone' | 'frost' | 'acid' | 'ink' | 'spore' | 'web' | 'water' | 'light' | 'sound' | 'chip' | 'fire';
 export interface Flight {
@@ -17,8 +17,8 @@ export interface Flight {
   big?: number;
   /** 물건의 바탕색을 따로 정할 때 */
   paint?: number;
-  /** 5.153 날아가지 않고 닿는 공격. limb: 촉수나 팔이 뻗어 내려쳤다가 거두어진다 · ground: 땅을 쳐서 충격이 땅을 타고 간다 */
-  way?: 'limb' | 'ground';
+  /** 5.153 날아가지 않고 닿는 공격. limb: 촉수나 팔이 뻗어 내려쳤다가 거두어진다 · ground: 땅을 쳐서 충격이 땅을 타고 간다 · jet: 물줄기로 꿰뚫는다 (5.155). limb 에 hook 을 달면 쇠사슬 끝의 갈고리다 */
+  way?: 'limb' | 'ground' | 'jet';
 }
 
 const f = (burst: FlightBurst, body?: FlightBody, big = 1): Flight => ({ burst, body, big });
@@ -37,13 +37,16 @@ export const FLIGHT: Readonly<Record<Id, Flight>> = {
   // 뿜거나 뱉는 덩이
   sel_spitter: f('acid', 'blob'), arc_hornbug: f('acid', 'blob'), ves_queen: f('acid', 'blob', 1.4), odr_spitter: f('acid', 'blob', 0.9), cd_spitter: f('acid', 'blob', 0.9),
   en_spitter: f('acid', 'blob', 1.1), en_hiveMother: f('acid', 'blob', 1.4), en_festKing: f('acid', 'blob', 1.6), cd_blackMother: f('acid', 'blob', 1.6),
-  urs_inker: f('ink', 'blob'), cd_inker: f('ink', 'blob'), cd15_bog: f('ink', 'blob', 1.8),
+  urs_inker: f('ink', 'blob'), cd_inker: f('ink', 'blob'),
   ru_pollen: f('spore', 'blob', 0.9), nb_blower: f('spore', 'blob', 0.7), sel_broodmother: f('spore', 'blob', 0.7),
   sl_webber: f('web', 'blob', 0.9), cd_trapper: f('web', 'blob', 0.7), ksh_trapper: f('web', 'blob', 0.7),
   mar_spout: f('water', 'blob', 1.4), mar_skiff: f('water', 'blob', 0.8),
   // 5.153 멀리까지 내려치는 거대한 적: 쏘아 보내지 않고 직접 닿는다
   en_brood: { burst: 'stone', way: 'limb', paint: 0x4a3560 }, en_agwi: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x5a2226 }, cd_rootHeart: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x3a2434 },
   en_sunHand: { burst: 'stone', way: 'ground', big: 1.5 },
+  // 5.155 뿌리 채찍 · 갈고리 · 물줄기 · 얼음포
+  cd_tangle: { burst: 'stone', way: 'limb', big: 1.1, paint: 0x3a2434 }, cd15_core: { burst: 'stone', way: 'limb', big: 1.2, paint: 0x3a2434 }, cd15_bog: { burst: 'ink', way: 'limb', big: 1.4, paint: 0x3b3a2c },
+  lc_crane: { burst: 'chip', way: 'limb', body: 'hook', big: 1.5, paint: 0x9a9da3 }, mar_serpent: { burst: 'water', way: 'jet' }, ska_wolf: f('frost', 'ice', 0.8),
   // 5.153 방어 시설
   df_thornSpine: f('acid', 'spike'), arc_nest: f('acid', 'spike', 0.8), df_sporePod: f('acid', 'blob', 1.3), df_acidGeyser: f('acid', 'blob', 1.4),
   df_frostSpire: f('frost', 'ice', 0.6), df_hailMortar: f('frost', 'ice', 1.3), df_resonator: f('sound', undefined, 1.2), df_echoBattery: f('sound', undefined, 1.1),

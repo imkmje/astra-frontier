@@ -10,7 +10,7 @@ type Seg = (ax: number, ay: number, az: number, bx: number, by: number, bz: numb
 export const MAX_BODIES = 48;
 /** 뻗은 팔 하나의 고리 수 · 고리마다 점 수 · 거두는 데 걸리는 초 · 한꺼번에 뻗을 수 있는 수 */
 const JOINTS = 18, SIDES = 10, FOLD = 0.32, MAX_LIMBS = 8;
-interface Limb { a: THREE.Vector3; b: THREE.Vector3; l: Flight; id: number; seen: boolean; hit: number }
+interface Limb { a: THREE.Vector3; b: THREE.Vector3; l: Flight; id: number; seen: boolean; hit: number; /** 단숨에 뻗는 것: 뻗기 시작한 시각 */ born?: number }
 
 /** 앞이 +x */
 const cyl = (r0: number, r1: number, len: number, n: number, x = 0) => new THREE.CylinderGeometry(r1, r0, len, n).rotateZ(-Math.PI / 2).translate(x, 0, 0);
@@ -41,6 +41,7 @@ export const BODY_GEO: Record<FlightBody, () => THREE.BufferGeometry> = {
   crate: () => join(new THREE.BoxGeometry(1, 0.8, 0.8), new THREE.BoxGeometry(1.06, 0.16, 0.86), new THREE.BoxGeometry(0.18, 0.86, 0.86)),
   bottle: () => join(cyl(0.3, 0.3, 0.8, 8), cyl(0.28, 0.1, 0.3, 8, 0.55), cyl(0.1, 0.1, 0.35, 6, 0.85)),
   blob: () => drop(0.6),
+  hook: () => join(cyl(0.2, 0.2, 0.5, 8, -0.75), new THREE.TorusGeometry(0.62, 0.17, 7, 14, 4.3).rotateZ(-2.6).translate(0.05, 0, 0), cyl(0.17, 0, 0.55, 7).rotateZ(2.3).translate(-0.42, 0.5, 0)),
 };
 /** 물건의 바탕색. 없으면 병력의 탄 색을 쓴다 */
 const PAINT: Partial<Record<FlightBody, number>> = { arrow: 0xb7a78c, rock: 0x8d8478, log: 0x7a5a3e, cone: 0x7b5c43, crate: 0x9a7650, bottle: 0x5c7d55, rivet: 0xc9ccd2, card: 0xf1e8d2 };
@@ -140,6 +141,17 @@ export class Flights {
     m.seen = true; m.b.set(x, y, z);
   }
 
+  /** 5.155 쏘자마자 닿는 공격(광선 자리)을 제 모습으로: 채찍과 갈고리는 단숨에 뻗고, 물줄기는 방울을 흩뿌린다 */
+  strike(l: Flight, from: { x: number; y: number; z: number }, x: number, y: number, z: number, id: number, floor: number, color: THREE.Color, splash: number): void {
+    if (l.way === 'limb') this.limbs.set(id, { a: new THREE.Vector3(from.x, from.y, from.z), b: new THREE.Vector3(x, y, z), l, id, seen: true, hit: this.now + 0.12, born: this.now });
+    else if (l.way === 'jet') {
+      const dx = x - from.x, dy = y - from.y, dz = z - from.z, n = Math.min(30, 8 + Math.round(Math.hypot(dx, dz) * 0.8)), r = () => Math.random() - 0.5;
+      for (let i = 0; i < n; i++) { const u = (i + Math.random()) / n;
+        this.fx.smoke.add({ x: from.x + dx * u + r() * 0.5, y: from.y + dy * u + r() * 0.5, z: from.z + dz * u + r() * 0.5, vx: dx * 0.5 + r() * 2, vy: r() * 2, vz: dz * 0.5 + r() * 2, drag: 2.2, life: 0.28 + Math.random() * 0.25, s0: 0.7, s1: 1.7, r: 0.78, g: 0.92, b: 1, a: 0.42 }); }
+    }
+    this.burst(l.burst, this.p.set(x, y, z).clone(), floor, color, splash);
+  }
+
   /** 팔 하나의 살: 고리를 이어 붙인 관. 모양은 프레임마다 drawLimbs 가 고친다 */
   private arm(i: number): THREE.Mesh {
     let m = this.arms[i];
@@ -159,14 +171,14 @@ export class Flights {
     let n = 0;
     for (const [id, m] of this.limbs) {
       if (!m.seen && m.hit < 0) m.hit = this.now;
-      const back = m.hit < 0 ? 0 : (this.now - m.hit) / FOLD;
-      if (back >= 1 || back < 0) { this.limbs.delete(id); continue; }
+      const back = m.hit < 0 ? 0 : Math.max(0, (this.now - m.hit) / FOLD);
+      if (back >= 1 || (m.born !== undefined && this.now < m.born)) { this.limbs.delete(id); continue; }
       if (n >= MAX_LIMBS) continue;
       const mesh = this.arm(n++), P = mesh.geometry.getAttribute('position') as THREE.BufferAttribute, N = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
-      const big = m.l.big ?? 1, out = 1 - back * back, d = m.a.distanceTo(m.b) * out, H = 1.2 + d * 0.16, sway = Math.sin(m.id * 2.4) * d * 0.07;
+      const chain = m.l.body === 'hook', big = m.l.big ?? 1, out = (1 - back * back) * (m.born === undefined ? 1 : Math.min(1, 0.15 + (this.now - m.born) / 0.1)), d = m.a.distanceTo(m.b) * out, H = chain ? 0.4 + d * 0.03 : 1.2 + d * 0.16, sway = chain ? 0 : Math.sin(m.id * 2.4) * d * 0.07;
       this.dir.subVectors(m.b, m.a); this.side.set(-this.dir.z, 0, this.dir.x).normalize();
       for (let i = 0; i <= JOINTS; i++) {
-        const u = i / JOINTS, h = 4 * u * (1 - u), dh = 4 - 8 * u, r = i === JOINTS ? 0.02 : (1.05 - 0.85 * u) * big;
+        const u = i / JOINTS, h = 4 * u * (1 - u), dh = 4 - 8 * u, r = chain ? (i % 2 ? 0.2 : 0.12) : i === JOINTS ? 0.02 : (1.05 - 0.85 * u) * big;
         this.p.copy(m.a).addScaledVector(this.dir, u * out).addScaledVector(this.side, h * sway).setY(m.a.y + this.dir.y * u * out + h * H);
         this.s.copy(this.dir).multiplyScalar(out).addScaledVector(this.side, dh * sway); this.s.y += dh * H; this.q.setFromUnitVectors(X, this.s.normalize());
         for (let k = 0; k < SIDES; k++) {
@@ -174,6 +186,7 @@ export class Flights {
           P.setXYZ(i * SIDES + k, this.p.x + this.v.x * r, this.p.y + this.v.y * r, this.p.z + this.v.z * r); N.setXYZ(i * SIDES + k, this.v.x, this.v.y, this.v.z);
         }
       }
+      if (m.l.body) { const tip = this.pool(m.l.body); if (tip.count < MAX_BODIES) { const j = tip.count++; tip.setMatrixAt(j, this.m.compose(this.p, this.q, this.s.setScalar(big))); tip.setColorAt(j, this.c.set(m.l.paint ?? 0x9a9da3)); } }
       P.needsUpdate = N.needsUpdate = true; (mesh.material as THREE.MeshStandardMaterial).color.set(m.l.paint ?? 0x6a5a55);
     }
     this.arms.forEach((m, i) => { m.visible = i < n; });

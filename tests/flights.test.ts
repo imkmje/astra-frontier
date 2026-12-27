@@ -12,7 +12,7 @@ const C = new THREE.Color(1, 0.8, 0.4);
 
 describe('무엇이 날아가나', () => {
   it('적어 둔 병력은 모두 있고, 탄을 쏘는 병력이다', () => {
-    for (const id of Object.keys(FLIGHT)) { const u = unitById.get(id); expect(u, id).toBeTruthy(); expect(shotLook(u!), id).toBe('shot'); expect(['beam', 'rail'], id).not.toContain(u!.projectile.style); }
+    for (const id of Object.keys(FLIGHT)) { const u = unitById.get(id); expect(u, id).toBeTruthy(); expect(shotLook(u!), id).toBe('shot'); if (!FLIGHT[id].way) expect(['beam', 'rail'], id).not.toContain(u!.projectile.style); }
   });
   it('불이 붙은 것만 불꽃 폭발이 남고, 총과 대포는 그대로다', () => {
     expect(burstsSoft('sel_spitter')).toBe(true); expect(burstsSoft('ign_tosser')).toBe(false); expect(burstsSoft('icl_siegeWalker')).toBe(false);
@@ -55,5 +55,17 @@ describe('날아가는 물건', () => {
   it('5.153 땅을 치는 공격은 물건 없이 흙만 솟는다', () => {
     const a = fx(), f = new Flights(a as unknown as FX); f.begin(1); f.fly(FLIGHT.en_sunHand, 5, 0, 0, 1, 0, 0, C, 1, 3, vi.fn(), { x: 0, y: 2, z: 0 }); f.end();
     expect(f.group.children.length).toBe(0); expect(a.smoke.add.mock.calls.length).toBeGreaterThan(0);
+  });
+  it('5.155 채찍과 갈고리는 단숨에 뻗었다가 거두어지고, 물줄기는 방울을 남긴다', () => {
+    for (const id of ['cd15_core', 'lc_crane']) {
+      const f = new Flights(fx() as unknown as FX), arm = () => f.group.children.find((x) => x.name === 'flight:limb') as THREE.Mesh, end = () => { const p = arm().geometry.getAttribute('position'); return p.getX(p.count - 1); };
+      f.begin(1); f.strike(FLIGHT[id], { x: 0, y: 3, z: 0 }, 12, 1, 0, 7, 0, C, 0); f.end(); const first = end();
+      f.begin(1.1); f.end(); expect(end(), id).toBeGreaterThan(first); expect(end(), id).toBeGreaterThan(11);
+      f.begin(1.35); f.end(); expect(end(), id).toBeLessThan(11);
+      f.begin(1.7); f.end(); expect(arm().visible, id).toBe(false);
+    }
+    const a = fx(), b = fx(), f = new Flights(a as unknown as FX); f.begin(1); f.strike(FLIGHT.mar_serpent, { x: 0, y: 3, z: 0 }, 12, 1, 0, 7, 0, C, 0); f.end();
+    new Flights(b as unknown as FX).burst('water', new THREE.Vector3(), 0, C, 0);
+    expect(a.smoke.add.mock.calls.length).toBeGreaterThan(b.smoke.add.mock.calls.length + 7); expect(f.group.children.some((x) => x.name === 'flight:limb')).toBe(false);
   });
 });
