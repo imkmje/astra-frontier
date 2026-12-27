@@ -505,7 +505,7 @@ describe('아레나', () => {
     cast(z.a, z.h, 0, { x: z.u.pos.x - 80, y: z.u.pos.y }); expect(plantsOf(z.a, z.h)[0].defId).toBe('ru_sprout'); cast(z.a, z.h, 3, z.u.pos); expect(plantsOf(z.a, z.h)[0].defId).toBe('ru_tree'); expect(z.a.fields[0].kind).toBe('pollen');
     z.u.hp = 300; run(z.a, 0.2); expect(p.slowFactor).toBeCloseTo(0.75, 2); expect(p.slowUntil).toBeGreaterThan(z.a.b.time); expect(q.slowUntil).toBeLessThan(z.a.b.time);
     const pa = z.a.info.get(p.uid)!.armor, qa = z.a.info.get(q.uid)!.armor; z.a.info.get(p.uid)!.armor = z.a.info.get(q.uid)!.armor = 0; p.shield = q.shield = 0;
-    const inside = hurt(z.a, p, 100, from(1, z.mate.uid)), outside = hurt(z.a, q, 100, from(1, z.mate.uid)); expect(inside / outside).toBeCloseTo(1.1, 2); z.a.info.get(p.uid)!.armor = pa; z.a.info.get(q.uid)!.armor = qa;
+    const inside = hurt(z.a, p, 100, from(1, z.mate.uid)), outside = hurt(z.a, q, 100, from(1, z.mate.uid)); const own = (u: typeof p) => z.a.heroes[z.a.info.get(u.uid)!.hero!].def.cls === 'bulwark' ? 1 - CLASS_RULE.bulwark.self : 1; expect((inside / own(p)) / (outside / own(q))).toBeCloseTo(1.1, 2); z.a.info.get(p.uid)!.armor = pa; z.a.info.get(q.uid)!.armor = qa;
     run(z.a, 2); expect(z.u.hp - 300).toBeGreaterThan(z.u.stats.maxHp * 0.015); run(z.a, SEASON.sec); expect(z.a.fields.length).toBe(0);
     // 서두르지 않는 걸음: 1.5초 넘게 서 있으면 8% 덜 받고, 걸으면 사라진다
     const w = duo('ruen'); for (const e of w.foes) e.pos = { x: w.u.pos.x + 900, y: 900 }; w.h.move = { x: -1, y: 0 }; run(w.a, 0.3); w.h.move = { x: 0, y: 0 }; w.u.shield = 0;
