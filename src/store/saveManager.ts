@@ -3,9 +3,9 @@
  * - src/data 를 import 하지 않는다. 필요한 데이터(사령관 id, 연구 id, 진행표)는 인자로 받는다.
  * - localStorage 가 막혀 있어도(사생활 보호 모드/용량 초과) 예외 대신 결과 객체를 돌려준다.
  */
-import { DIFFICULTIES, isDifficulty } from '../engine/difficulty';
+import { DIFFICULTIES, higherDifficulty, isDifficulty } from '../engine/difficulty';
 import { CURRENT_SAVE_VERSION } from '../engine/types';
-import type { ArenaLog } from '../engine/types';
+import type { ArenaLog, Difficulty } from '../engine/types';
 import { sanitizeArenaLog, withArenaLogs } from './arenaRecords';
 import { researchRewardMul } from '../engine/perks';
 import { ascensionOf } from '../data/ascension';
@@ -218,6 +218,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
         bestTimeSec: typeof m.bestTimeSec === 'number' && Number.isFinite(m.bestTimeSec) && m.bestTimeSec >= 0 ? m.bestTimeSec : null,
         firstClearedAt: typeof m.firstClearedAt === 'string' ? m.firstClearedAt : null,
         ...(typeof m.bestWaves === 'number' && m.bestWaves > 0 ? { bestWaves: Math.floor(m.bestWaves) } : {}),
+        ...(isDifficulty(m.bestDifficulty) ? { bestDifficulty: m.bestDifficulty } : {}),
       };
     }
   }
@@ -264,6 +265,11 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     const OUT = ['victory', 'defeat', 'retreat'], DIFF = DIFFICULTIES.map((d) => d.id) as string[];
     records.history = rec.history.filter((l): l is PlayLog => isRecord(l) && typeof l.at === 'string' && typeof l.m === 'string' && typeof l.c === 'string'
       && OUT.includes(l.o as string) && DIFF.includes(l.d as string) && [l.t, l.b, l.k, l.u].every((x) => typeof x === 'number' && Number.isFinite(x))).slice(0, 300);
+    // (5.163) 최고 난이도를 적기 전에 깬 작전은 남아 있는 플레이 기록에서 채운다
+    for (const l of records.history) {
+      const m = l.o === 'victory' ? missions[l.m] : undefined;
+      if (m && m.clears > 0) m.bestDifficulty = higherDifficulty(m.bestDifficulty, l.d);
+    }
   }
   const arena = rec ? sanitizeArenaLog(rec.arena) : [];
   if (arena.length) records.arena = arena;
@@ -650,6 +656,8 @@ export interface MissionResultInput {
   rewards: MissionRewardDef;
   clearTimeSec: number;
   victory: boolean;
+  /** (5.163) 치른 난이도: 성공하면 작전 기록에 가장 높은 것을 남긴다 */
+  difficulty?: Difficulty;
   /** 승리가 아닐 때의 보상 비율 (partialRewardRatio). 없으면 패배 30% */
   ratio?: number;
   /** 난이도 보상 배율 (기본 1). 보너스 목표 보상에는 곱하지 않는다 */
@@ -721,10 +729,13 @@ export function applyMissionResult(save: SaveData, input: MissionResultInput): M
   const missions = { ...save.missions };
   if (victory) {
     const best = prev?.bestTimeSec ?? null;
+    const top = higherDifficulty(prev?.bestDifficulty, input.difficulty);
     missions[missionId] = {
       clears: (prev?.clears ?? 0) + 1,
       bestTimeSec: best === null ? input.clearTimeSec : Math.min(best, input.clearTimeSec),
       firstClearedAt: prev?.firstClearedAt ?? (input.now ?? new Date()).toISOString(),
+      ...(prev?.bestWaves ? { bestWaves: prev.bestWaves } : {}),
+      ...(top ? { bestDifficulty: top } : {}),
     };
   }
 

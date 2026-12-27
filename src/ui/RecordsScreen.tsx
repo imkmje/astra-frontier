@@ -18,7 +18,7 @@ import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
 import { commanders, missions, progression } from '../data/registry';
 import type { SaveData } from '../engine/types';
 import { emptyRecords, summarizeHistory } from '../store/records';
-import { DIFFICULTIES } from '../engine/difficulty';
+import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import { fmtTime } from './TopBar';
 
 interface Props { save: SaveData; onCommit: (next: SaveData) => void; onBack: () => void }
@@ -89,6 +89,8 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
 
           <section className="cut" style={S.panel}>
             <h3 style={S.h3}>미션별 기록</h3>
+            <p style={{ ...S.dim, margin: 0 }}>{[...DIFFICULTIES].reverse().map((d) => [d, missions.filter((m) => save.missions[m.id]?.bestDifficulty === d.id).length] as const).filter(([, n]) => n > 0)
+              .map(([d, n]) => `${d.label} ${n}곳`).join(', ') || '작전을 성공하면 가장 높은 난이도가 여기 남습니다'}</p>
             {[...new Set(missions.map(chapterOf))].map((ch) => (
               <div key={ch} style={{ display: 'grid', gap: 6 }}>
                 <span style={{ ...S.dim, marginTop: 6 }}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name.replace(' · ', ' ')}</span>
@@ -104,6 +106,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                             ? `최고 ${rec?.bestWaves ?? 0}웨이브`
                             : rec?.clears ? `성공 ${rec.clears}회${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '아직 성공 못 함'}
                         </span>
+                        {m.mode !== 'endless' && rec?.bestDifficulty && <span className="rec-diff" data-top={rec.bestDifficulty === 'extreme' || undefined}>{difficultyOf(rec.bestDifficulty).label}</span>}
                       </div>
                     );
                   })}

@@ -24,6 +24,8 @@ export const DIFFICULTIES: DifficultyDef[] = [
 
 /** 저장된 값이 아는 난이도인가 */
 export const isDifficulty = (v: unknown): v is Difficulty => DIFFICULTIES.some((d) => d.id === v);
+/** 둘 중 높은 난이도 (없으면 있는 쪽) */
+export const higherDifficulty = (a: Difficulty | undefined, b: Difficulty | undefined): Difficulty | undefined => (!a ? b : !b ? a : atLeast(a, b) ? a : b);
 /** 이 난이도 이상인가 (업적·적 수법) */
 export const atLeast = (d: Difficulty | undefined, min: Difficulty): boolean =>
   DIFFICULTIES.findIndex((x) => x.id === d) >= DIFFICULTIES.findIndex((x) => x.id === min);
