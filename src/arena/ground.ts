@@ -24,7 +24,7 @@ export const SEASON = { sec: 8, slow: 0.25, taken: 0.1, heal: 0.01 };
 /** 서두르지 않는 걸음 */
 export const STILL = { sec: 1.5, taken: 0.08 };
 /** 정원. 단계는 0 싹 · 1 덤불 · 2 나무. thorn 은 가시 한 번(0.5초)이 열매 피해의 몇 배인가 */
-export const GARDEN = { max: 3, ids: ['ru_sprout', 'ru_bush', 'ru_tree'], names: ['싹', '덤불', '나무'], stay: [4, 6, 10], hp: [150, 280, 440], body: [9, 14, 17], armor: 10, r: 150, heal: [0.02, 0, 0.01], slow: 0.3, thorn: 0.25, every: 2, reach: 300, burst: 60, more: 5, mend: 90, mendUp: 16 } as const;
+export const GARDEN = { max: 3, ids: ['ru_sprout', 'ru_bush', 'ru_tree'], names: ['싹', '덤불', '나무'], stay: [4, 6, 10], hp: [150, 280, 440], body: [9, 14, 17], armor: 10, r: 150, heal: [0.02, 0, 0.01], slow: 0.3, thorn: 0.25, every: 2, reach: 300, burst: 60, more: 5, mend: 100, mendUp: 18 } as const;
 const LEAF = '#8fd468', AMBER = '#ffc24a';
 
 const inMap = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };

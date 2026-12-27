@@ -136,6 +136,10 @@ describe('비아토르·나디르: 글과 소리, 컴퓨터', () => {
     const play = () => createArena({ hero: 'viator', seed: 77, auto: true, teams }), sig = (a: ArenaState) => JSON.stringify([a.b.units.map((u) => [u.uid, u.hp, u.pos.x, u.pos.y, u.lofted]), a.treks.map((p) => [p.kind, p.n, p.pos.x]), a.heroes.map((h) => [h.trek, h.gold, h.kills])]);
     const a = play(), b = play(); run(a, 200); run(b, 200); expect(sig(b)).toBe(sig(a)); const c = unpack(pack(b)); run(a, 40); run(c, 40); expect(sig(c)).toBe(sig(a));
   }, 120000);
+  it('컴퓨터 나디르는 띄우자마자 던지지 않고, 떨어지기 직전에 던져 오래 묶어 둔다', () => {
+    const { a, h, s, v, far } = duo('nadir'); v.pos = { x: s.x + 250, y: s.y }; far[0].pos = { x: s.x + 400, y: s.y }; cast(a, h, 0, v.pos); run(a, LIFT.late + 0.1); expect(aloft(a, v)).toBe(true); h.ai = true; const at = a.b.time; let gone = 0;
+    while (a.b.time < at + LIFT.sec + 0.2 && !gone) { stepArena(a); if (a.treks.some((p) => p.kind === 'drop')) gone = a.b.time - at; } expect(gone).toBeGreaterThan(LIFT.sec - 0.55); expect(gone).toBeLessThan(LIFT.sec);
+  });
   it('네 전장과 여러 규칙에서 컴퓨터가 여덟 스킬을 모두 쓰고, 이정표에 닿고, 띄운 적을 던진다', () => {
     const used = new Set<string>(); let reached = 0, posts = 0, thrown = 0, lifts = 0, top = 0; const seen = new Set<number>();
     MAP_IDS.forEach((map, i) => { const a = createArena({ hero: 'viator', seed: 300 + i, auto: true, map, rule: RULE_KEYS[i % RULE_KEYS.length], teams });

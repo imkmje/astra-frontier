@@ -34,7 +34,7 @@ export const STORM = { late: 0.6, sec: 6 };
 export const CREEPING = { speed: 0.12, heal: 0.012 };
 /** 산성 비: 뱉는 때 · 떨어지기까지 · 다음 방울까지 · 깎이는 방어력 · 깎인 채로 있는 시간 */
 export const ACID = { late: 0.45, fly: 0.35, every: 0.4, armor: 0.3, sec: 3 };
-export const NEST = { late: 0.5, fly: 0.3, sec: 16, max: 2, every: 4, brood: 4, hp: 330, hpUp: 48, armor: 20, body: 16 };
+export const NEST = { late: 0.5, fly: 0.3, sec: 16, max: 2, every: 4, brood: 4, hp: 370, hpUp: 53, armor: 20, body: 16 };
 export const BROOD = { sec: 14, hp: 135, hpUp: 20, armor: 8, cd: 0.85, range: 30, speed: 152, body: 8 };
 export const HIVE = { late: 0.35, sec: 5, aspd: 0.3, taken: 0.15 };
 export const MOTHER = { late: 0.7, sec: 12, nestHp: 800, nestUp: 100, hp: 900, hpUp: 125, armor: 32, atk: 0.75, cd: 1.5, range: 58, speed: 112, body: 22, late2: 0.45, reach: 62, r: 72 };

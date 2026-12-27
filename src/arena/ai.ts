@@ -215,8 +215,8 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (foes.some((f) => on(f.u)) || mob > 2 || b.time > x.at + 1.4 && near[0] && near[0].d < 130 || hp < 0.35) cast(a, h, 0, u.pos);
   }
 
-  // 나디르: 띄운 적을 곁의 다른 적 위로, 없으면 우리 편 쪽으로 던진다. 다쳐서 쫓기면 멀리 내던진다
-  if (canThrow(a, h) && canCast(a, h, 0)) {
+  // 나디르: 띄운 적을 곁의 다른 적 위로, 없으면 우리 편 쪽으로 던진다. 다쳐서 쫓기면 멀리 내던진다. 떨어지기 직전까지 띄워 두었다가 던진다: 그만큼 오래 묶이고, 그사이 짓누르기가 더 아프다
+  if (canThrow(a, h) && canCast(a, h, 0) && liftOf(a, h)!.until - b.time < Math.max(0.3, K.think * 1.3)) {
     const L = liftOf(a, h)!, far = (p: Vec2) => dist(p, L.pos), hit = foes.filter((f) => !L.uids.includes(f.u.uid) && far(f.u.pos) < LIFT.far + LIFT.land * 0.5).sort((p, q) => far(p.u.pos) - far(q.u.pos))[0], mate = pals.filter((f) => far(f.u.pos) < 700).sort((p, q) => far(p.u.pos) - far(q.u.pos))[0];
     const l = far(u.pos) || 1, flee = hp < 0.4 && l < 280;
     cast(a, h, 0, flee ? { x: L.pos.x + (L.pos.x - u.pos.x) / l * LIFT.far, y: L.pos.y + (L.pos.y - u.pos.y) / l * LIFT.far } : hit ? hit.u.pos : mate ? mate.u.pos : { x: L.pos.x + (u.pos.x - L.pos.x) * 0.45, y: L.pos.y + (u.pos.y - L.pos.y) * 0.45 });
@@ -657,8 +657,8 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'analyze') { if (t.d > s.range || fleeing && thin > 0.4) continue; at = { x: t.u.pos.x + t.u.vel.x * 0.25, y: t.u.pos.y + t.u.vel.y * 0.25 }; }
     else if (s.id === 'gather') { if (t.d > s.range + 120) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.7, s.range / Math.max(1, t.d))); }
     else if (s.id === 'swarmstorm') { const n = near.filter((f) => f.d < s.size * 0.9).length; if (dronesAway(a, h) && thin > 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
-    // 아르케: 둥지는 싸움터와 나 사이에, 의식은 새끼가 있거나 붙었을 때
-    else if (s.id === 'broodnest') { if (fleeing && t.d < 160 || t.d > s.range + 220 || nestsOf(a, h).filter((v) => dist(v.pos, t.u.pos) < 260).length > 1) continue; at = toward(fleeing ? 0.2 : Math.min(0.6, s.range / Math.max(1, t.d))); }
+    // 아르케: 둥지는 싸움터와 나 사이에서 내 쪽으로 (적 앞에 심으면 새끼를 낳기도 전에 부서진다), 의식은 새끼가 있거나 붙었을 때
+    else if (s.id === 'broodnest') { if (fleeing && t.d < 160 || t.d > s.range + 220 || nestsOf(a, h).filter((v) => dist(v.pos, t.u.pos) < 260).length > 1) continue; at = toward(fleeing ? 0.2 : Math.min(0.35, s.range / Math.max(1, t.d))); }
     else if (s.id === 'hivemind') { if (fleeing || !(t.d < u.stats.attackRange + 40 || pupsOf(a, h).some((v) => dist(v.pos, t.u.pos) < 160))) continue; }
     else if (s.id === 'matriarch') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size).length; if (t.d > s.range + 40 || n < (thin < 0.65 || fleeing || u.hp / u.stats.maxHp < 0.6 || pals(a, h, u, 420).length > 1 ? 1 : 2) || nestsOf(a, h).some((v) => v.radius > MOTHER.body)) continue; if (fleeing) at = toward(0.6); }
     // 에코: 통곡은 다가오거나 느려진 적에게, 망령은 넋이 모였거나 붙었을 때, 행렬은 줄지어 선 적에게

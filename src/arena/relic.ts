@@ -253,7 +253,7 @@ export function tickRelic(a: ArenaState): void {
       } break;
       case 'chain': if (!p.n && u) {
         p.n = 1; const hosts = [...preyOf(a, p.side)].filter((t) => !guarded(a, t) && d2(t.pos, p.pos) <= (p.r + t.radius) ** 2 && blightOf(a, t) > 0 && a.info.get(t.uid)!.blight!.by === h.id).map((t) => ({ t, at: { ...t.pos }, n: blightOf(a, t) }));
-        for (const e of hosts) { const i = a.info.get(e.t.uid)!; i.blight!.spent = true; hurt(a, e.t, p.dmg * e.n, from); i.blight = undefined; make(a, h, 'burst', e.at, 40, 0, 0, u.pos, 0, 0.9).n = e.n; }
+        for (const e of hosts) { const i = a.info.get(e.t.uid); if (!i?.blight) continue; i.blight.spent = true; hurt(a, e.t, p.dmg * e.n, from); i.blight = undefined; make(a, h, 'burst', e.at, 40, 0, 0, u.pos, 0, 0.9).n = e.n; }
         for (const e of hosts) for (const v of [...preyOf(a, p.side)]) if (v !== e.t && !rock(a, v) && d2(v.pos, e.at) <= (CHAIN.near + v.radius) ** 2) { const n = Math.ceil(e.n * CHAIN.share); infect(a, h, v, n); make(a, h, 'hop', v.pos, 20, 0, 0, e.at, 0, 0.5).n = n; }
         if (hosts.length) { b.shake = Math.max(b.shake, h.me ? 0.35 : 0.15); sound(b, 'shotShard', hosts[0].at); }
       } break;

@@ -93,11 +93,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   lennox: {
     key: 'lennox', unitId: 'lnx_suit', name: '레녹스', role: '원거리 사수', cls: 'marksman', color: '#8ff5e8',
     blurb: '강화복의 광선과 미사일로 멀리서 때립니다. 몸이 약해 거리를 두고 싸워야 합니다. 「잔여 출력」: 스킬을 쓰고 4초 안에 쏘는 첫 평타는 피해가 35% 늘어납니다.',
-    melee: false, hp: 895, hpUp: 98, atk: 73, atkUp: 7.3, armor: 25, armorUp: 3.3, speed: 128, range: 215, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 895, hpUp: 98, atk: 70, atkUp: 7, armor: 25, armorUp: 3.3, speed: 128, range: 215, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'unibeam', icon: 'lnx_unibeam', name: '가슴 광선', desc: '한 방향으로 굵은 광선을 1.6초 동안 내뿜습니다. 쏘는 동안 걸음이 느려집니다.', aim: 'dir', range: 400, size: 58, cd: 9, dmg: 35, hits: 8 },
       { id: 'dive', use: 'dash', icon: 'lnx_dive', name: '추진 강하', desc: '고른 자리로 날아가 내려꽂힙니다. 달아날 때도 쓸 수 있습니다.', aim: 'point', range: 300, size: 100, cd: 14, dmg: 112 },
-      { id: 'swarm', icon: 'lnx_swarm', name: '어깨 미사일 일제 사격', desc: '고른 자리에 미사일 열 발을 흩뿌립니다.', aim: 'point', range: 360, size: 120, cd: 11, dmg: 50, hits: 10 },
+      { id: 'swarm', icon: 'lnx_swarm', name: '어깨 미사일 일제 사격', desc: '고른 자리에 미사일 열 발을 흩뿌립니다.', aim: 'point', range: 360, size: 120, cd: 11, dmg: 46, hits: 10 },
       { id: 'sky', use: 'mass', icon: 'ult_lennox', name: '전 출력 비행 포격', desc: '5초 동안 하늘로 솟아 둘레에 포격을 쏟습니다. 그동안 공격받지 않지만 움직일 수 없습니다.', aim: 'self', range: 300, size: 300, cd: 75, dmg: 78, hits: 26 },
     ],
   },
@@ -293,7 +293,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '석탄 삽을 든 늙은 기관사. 선로를 깔아 우리 편을 빨리 들이고 빼며, 기관차로 길을 엽니다. 「증기 정비」: 내 선로 곁의 우리 영웅과 자신은 초마다 최대 체력의 1%씩 낫습니다.',
     melee: true, hp: 1270, hpUp: 138, atk: 71, atkUp: 6.5, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'coal', icon: 'lc_coal', name: '석탄 투척', desc: '고른 자리에 불붙은 석탄 한 삽을 던집니다. 맞은 자리는 4초 동안 불타 안에 선 적을 계속 태웁니다.', aim: 'point', range: 320, size: 105, cd: 8, dmg: 120 },
+      { id: 'coal', icon: 'lc_coal', name: '석탄 투척', desc: '고른 자리에 불붙은 석탄 한 삽을 던집니다. 맞은 자리는 4초 동안 불타 안에 선 적을 계속 태웁니다.', aim: 'point', range: 320, size: 105, cd: 8, dmg: 107 },
       { id: 'rail', use: 'path', icon: 'mech_loco', name: '선로 깔기', desc: '발밑에서 고른 쪽으로 선로를 8초 동안 깝니다. 선로 위의 우리 편은 걸음이 25% 빨라집니다.', aim: 'dir', range: 520, size: 110, cd: 16, dmg: 0 },
       { id: 'whistle', use: 'close', icon: 'lc_whistle', name: '기적 소리', desc: '귀를 찢는 기적을 울려 둘레의 적을 밀어내고 1.5초 동안 35% 느리게 합니다.', aim: 'self', range: 190, size: 190, cd: 12, dmg: 85 },
       { id: 'runaway', use: 'mass', icon: 'ult_loco', name: '폭주 기관차', desc: '고른 쪽으로 기관차를 풀어 보냅니다. 길 위의 적을 들이받아 옆으로 튕기고, 끝에서 보일러가 터집니다. 내 선로 위에서 보내면 더 멀리 달리고 더 세게 받습니다.', aim: 'dir', range: 800, size: 90, cd: 72, dmg: 190 },
@@ -313,10 +313,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ruen: {
     key: 'ruen', unitId: 'ru_hero', born: { style: 'bullet', speed: 700, trail: 8 }, name: '루엔', role: '정원사', cls: 'support', color: '#8fd468',
     blurb: '싸움터에 정원을 가꿉니다. 싹은 우리 편을 아물게 하고, 덤불은 적의 발을 붙잡고, 나무는 열매를 던집니다. 「서두르지 않는 걸음」: 1.5초 넘게 제자리에 서 있으면 받는 피해가 8% 줄어듭니다.',
-    melee: false, hp: 1090, hpUp: 111, atk: 64, atkUp: 5.8, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1200, hpUp: 122, atk: 69, atkUp: 6.2, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'seed', use: 'plant', icon: 'mech_ruen', name: '씨앗 심기', desc: '고른 자리에 씨앗을 심습니다. 싹(4초)은 둘레의 우리 영웅을 고치고, 덤불(6초)은 둘레의 적을 찌르며 30% 느리게 하고, 나무(10초)는 2초마다 열매를 던집니다. 셋까지 심을 수 있고, 적이 부술 수 있습니다.', aim: 'point', range: 300, size: 150, cd: 9, dmg: 60 },
-      { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 90 },
+      { id: 'seed', use: 'plant', icon: 'mech_ruen', name: '씨앗 심기', desc: '고른 자리에 씨앗을 심습니다. 싹(4초)은 둘레의 우리 영웅을 고치고, 덤불(6초)은 둘레의 적을 찌르며 30% 느리게 하고, 나무(10초)는 2초마다 열매를 던집니다. 셋까지 심을 수 있고, 적이 부술 수 있습니다.', aim: 'point', range: 300, size: 150, cd: 9, dmg: 66 },
+      { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 98 },
       { id: 'compost', use: 'aid', icon: 'ru_compost', name: '거름 주기', desc: '고른 자리의 우리 영웅을 고치고, 그 안의 내 식물을 곧바로 한 단계 키웁니다. 나무는 5초 더 삽니다.', aim: 'point', range: 300, size: 150, cd: 11, dmg: 0 },
       { id: 'season', use: 'call', icon: 'ult_ruen', name: '한철', desc: '내 식물이 모두 곧바로 나무가 되고, 8초 동안 루엔 둘레에 꽃가루 폭풍이 붑니다. 안에 든 적은 25% 느려지고 피해를 10% 더 받으며, 우리 영웅은 초마다 최대 체력의 1%씩 낫습니다.', aim: 'self', range: 420, size: 420, cd: 78, dmg: 0 },
     ],
@@ -423,7 +423,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   helia: {
     key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
     blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다. 깎인 보호막도 다시 6초 동안 맞지 않아야 찹니다.',
-    melee: false, hp: 910, hpUp: 94, atk: 64, atkUp: 6, armor: 23, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 990, hpUp: 102, atk: 64, atkUp: 6, armor: 23, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sunray', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데(반지름의 40%)에서 맞은 적은 1.35배로 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7.5, dmg: 120 },
       { id: 'lens', use: 'plant', icon: 'mech_helia', name: '집광 렌즈', desc: '고른 자리를 7초 동안 비춥니다. 빛의 원 안에 선 우리 영웅은 공격력이 18% 늡니다. 헬리아가 안에 서 있으면 모든 스킬의 사거리도 15% 늘어납니다.', aim: 'point', range: 280, size: 150, cd: 14, dmg: 0 },
@@ -533,10 +533,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   arche: {
     key: 'arche', unitId: 'arc_hero', born: { style: 'tracer', speed: 0 }, name: '아르케', role: '군체 모체', cls: 'vanguard', color: '#b8e05a',
     blurb: '군체의 어미 개체와 신경을 이은 지휘관. 둥지를 심어 자리를 넓힙니다. 「점막」: 둥지 둘레의 점막 위에서 아르케와 우리 영웅은 12% 빨리 걷고, 아르케는 1초마다 최대 체력의 1.2%를 되찾습니다.',
-    melee: true, hp: 1280, hpUp: 131, atk: 79, atkUp: 7, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1340, hpUp: 137, atk: 79, atkUp: 7, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 다섯 번 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 30% 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 40, hits: 5 },
-      { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 심자마자 새끼를 한 마리 낳고, 그 뒤로 4초마다 한 마리씩 더 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다. 적이 둥지를 때려 부술 수 있습니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },
+      { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 다섯 번 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 30% 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 43, hits: 5 },
+      { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 심자마자 새끼를 한 마리 낳고, 그 뒤로 4초마다 한 마리씩 더 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다. 적이 둥지를 때려 부술 수 있습니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 26 },
       { id: 'hivemind', use: 'buff', icon: 'arc_hiveMind', name: '군체 의식', desc: '5초 동안 아르케와 아르케가 낳은 새끼, 모체의 공격이 30% 빨라지고 받는 피해가 15% 줄어듭니다. 멀리 있는 새끼에게도 듣습니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'matriarch', use: 'mass', icon: 'ult_arche', name: '모체 강림', desc: '고른 자리에 거대한 둥지가 솟아 둘레의 적에게 피해를 주고 넓은 점막을 깝니다. 둥지에서 커다란 모체가 나와 12초 동안 함께 싸우며 두 낫으로 앞쪽의 적을 한꺼번에 찍습니다.', aim: 'point', range: 340, size: 210, cd: 92, dmg: 140 },
     ],
@@ -621,9 +621,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rien: {
     key: 'rien', unitId: 'arie_hero', born: { style: 'tracer', speed: 900, trail: 18 }, name: '리엔', role: '잔향 공명 사령관', cls: 'hunter', color: '#b9a6ff',
     blurb: '무너진 옛 개척지의 신호를 쫓다 몸의 절반이 메아리가 된 공명 연구자. 「메아리」: 평타가 적에게 메아리를 한 겹씩 세 겹까지 남기고, 장막과 분신도 메아리를 쌓습니다. 세 겹이 쌓인 적을 평타로 때리면 0.35초 뒤 같은 타격이 한 번 더 울려 피해를 45% 더 줍니다. 5초 동안 새로 쌓이지 않으면 메아리가 사라집니다.',
-    melee: false, hp: 1125, hpUp: 119, atk: 75, atkUp: 7.1, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1190, hpUp: 126, atk: 75, atkUp: 7.1, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적을 다치게 합니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 104 },
+      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적을 다치게 합니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 112 },
       { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '0.5초 뒤 고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 19, hits: 8 },
       { id: 'echodouble', use: 'call', icon: 'mech_rien', name: '잔향 분신', desc: '서 있는 자리에 반투명한 분신을 8초 동안 남깁니다. 리엔이 평타로 맞힌 적이 분신에게서 280 안에 있으면 분신이 0.3초 뒤 따라 때려 피해의 40%를 주고 메아리를 한 겹 쌓습니다. 분신이 서 있는 동안 다시 쓰면 한 번 자리를 바꿉니다. 묶여 있거나 분신이 700보다 멀면 바꿀 수 없습니다.', aim: 'self', range: 280, size: 280, cd: 15, dmg: 0 },
       { id: 'thousandechoes', use: 'mass', icon: 'ult_rien', name: '천의 잔상', desc: '0.6초 뒤 분신 다섯이 둘레에서 일어나 6초 동안 리엔을 따라다닙니다. 1초마다 분신들이 한꺼번에 울려 안의 적을 다치게 하고 메아리를 한 겹 쌓습니다. 모두 여섯 번 울립니다.', aim: 'self', range: 260, size: 260, cd: 90, dmg: 46, hits: 6 },
@@ -665,9 +665,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   viator: {
     key: 'viator', unitId: 'avia_hero', born: { style: 'tracer', speed: 0 }, name: '비아토르', role: '순례 인도자', cls: 'vanguard', color: '#d98a5c',
     blurb: '하늘을 나는 대신 땅을 걷기로 한 천인. 긴 지팡이를 짚고 맨 앞에서 길을 엽니다. 「걸음」: 120만큼 걸을 때마다 걸음이 하나씩 여덟까지 쌓입니다. 하나마다 공격력이 2% 오르고 받는 피해가 1% 줄어듭니다. 4초 동안 걷지 않으면 1.5초마다 하나씩 사라집니다.',
-    melee: true, hp: 1180, hpUp: 138, atk: 76, atkUp: 7.4, armor: 32, armorUp: 4, speed: 127, range: 88, atkCd: 1.0, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1180, hpUp: 138, atk: 70, atkUp: 6.8, armor: 32, armorUp: 4, speed: 127, range: 88, atkCd: 1.0, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'staffdown', icon: 'wa_staff', name: '지팡이 내리치기', desc: '0.4초 뒤 고른 자리에 지팡이를 내리꽂아 피해를 주고 0.7초 동안 묶습니다. 쌓인 걸음 하나마다 피해가 5% 늘어납니다.', aim: 'point', range: 210, size: 95, cd: 9, dmg: 100 },
+      { id: 'staffdown', icon: 'wa_staff', name: '지팡이 내리치기', desc: '0.4초 뒤 고른 자리에 지팡이를 내리꽂아 피해를 주고 0.7초 동안 묶습니다. 쌓인 걸음 하나마다 피해가 5% 늘어납니다.', aim: 'point', range: 210, size: 95, cd: 9, dmg: 90 },
       { id: 'waypost', use: 'dash', icon: 'mech_viator', name: '순례길', desc: '고른 자리에 이정표를 세웁니다. 5초 동안 걸음이 35% 빨라지고 받는 피해가 10% 줄어듭니다. 그 안에 이정표에 닿으면 걸음이 가득 차고 최대 체력의 6%를 되찾으며, 이정표가 빛나 둘레 140 안의 적을 다치게 하고 1.5초 동안 30% 느리게 합니다. 닿지 못하면 이정표는 그냥 사라집니다.', aim: 'point', range: 480, size: 140, cd: 14, dmg: 80 },
       { id: 'leadlight', use: 'buff', icon: 'wa_light', name: '앞장서는 빛', desc: '등불을 들어 올립니다. 반경 250 안의 우리 영웅은 5초 동안 걸음이 20%, 공격 속도가 15% 빨라지고, 비아토르는 걸음을 셋 얻습니다.', aim: 'self', range: 250, size: 250, cd: 15, dmg: 0 },
       { id: 'endlessmarch', use: 'mass', icon: 'ult_viator', name: '끝없는 행렬', desc: '고른 쪽으로 길이 760, 폭 180의 길이 열리고 앞서 걸어간 순례자들의 행렬이 7초 동안 지나갑니다. 길 위의 적은 0.5초마다 다치고 35% 느려집니다. 길 위의 우리 영웅은 1초마다 최대 체력의 2%를 되찾고, 비아토르는 길 위에 있는 동안 1초마다 걸음을 하나 얻습니다.', aim: 'dir', range: 760, size: 180, cd: 90, dmg: 22, hits: 14 },
@@ -676,10 +676,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   nadir: {
     key: 'nadir', unitId: 'anad_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '나디르', role: '거꾸로 걷는 이', cls: 'controller', color: '#8fb4ff',
     blurb: '위아래가 뒤집힌 채 태어난 위상 종족. 적을 하늘로 떨어뜨렸다가 원하는 곳에 내려놓습니다. 「남은 무게」: 나디르가 띄웠다 떨어뜨린 적은 3초 동안 25% 느려지고 받는 피해가 6% 늘어납니다.',
-    melee: false, hp: 980, hpUp: 113, atk: 60, atkUp: 6.8, armor: 26, armorUp: 3.4, speed: 122, range: 170, atkCd: 1.0, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1040, hpUp: 120, atk: 60, atkUp: 6.8, armor: 26, armorUp: 3.4, speed: 122, range: 170, atkCd: 1.0, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'liftup', use: 'hold', icon: 'mech_nadir', name: '들어 올리기', desc: '0.35초 뒤 고른 자리의 적 영웅과 병사를 1.1초 동안 공중에 띄웁니다. 뜬 적은 움직이지도 공격하지도 못합니다. 그동안 다시 쓰면 뜬 적을 모두 고른 자리(띄운 곳에서 260 안)로 던져, 떨어진 자리 둘레 100 안의 적까지 함께 다치게 합니다. 던진 적 하나마다 피해가 10%씩, 40%까지 늘어납니다. 던지지 않으면 제자리에 떨어져 피해의 60%만 입습니다. 괴수와 건물은 뜨지 않습니다.', aim: 'point', range: 320, size: 100, cd: 17, dmg: 80 },
-      { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 78 },
+      { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 85 },
       { id: 'gathering', icon: 'nd_gather', name: '한데 모으기', desc: '고른 자리의 적을 조금 다치게 하고 0.8초에 걸쳐 가운데로 110만큼 끌어당깁니다. 괴수와 건물은 끌려오지 않습니다.', aim: 'point', range: 330, size: 180, cd: 16, dmg: 40 },
       { id: 'threefalls', use: 'mass', icon: 'ult_nadir', name: '세 번 뒤집히는 하늘', desc: '고른 자리의 위아래가 0.6초 뒤부터 1.2초마다 세 번 뒤집힙니다. 뒤집힐 때마다 안의 적 영웅과 병사가 0.4초 동안 떠올랐다가 땅에 처박혀 다칩니다. 세 번째에는 피해가 60% 더 큽니다. 괴수와 건물은 뜨지 않고 피해만 입습니다.', aim: 'point', range: 400, size: 220, cd: 100, dmg: 50, hits: 3 },
     ],
@@ -698,11 +698,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   lethe: {
     key: 'lethe', unitId: 'alt_hero', born: { style: 'tracer', speed: 700, trail: 18 }, name: '레테', role: '밤 간호사의 넋', cls: 'support', color: '#b8c4ff',
     blurb: '숨을 거둔 뒤에도 밤 병실을 돌보는 간호사의 넋. 자장가로 적을 재우고 우리 편을 쉬게 합니다. 「이어진 꿈」: 잠든 적이 맞으면, 320 안에서 함께 잠든 적 둘까지 그 피해의 25%를 나눠 입습니다. 나눠 입은 피해로는 깨지 않습니다.',
-    melee: false, hp: 985, hpUp: 106, atk: 58, atkUp: 5.6, armor: 24, armorUp: 3.2, speed: 121, range: 185, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1085, hpUp: 116, atk: 62, atkUp: 6, armor: 24, armorUp: 3.2, speed: 121, range: 185, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'lullaby', use: 'hold', icon: 'mech_lethe', name: '자장가', desc: '고른 자리에 4초 동안 자장가를 띄웁니다. 안의 적은 20% 느려지고 0.5초마다 조금씩 다치며, 1초를 머물면 1.6초 동안 잠듭니다. 잠든 적은 최대 체력의 12%만큼 맞으면 깨고, 깬 뒤 5초 동안은 다시 졸리지 않습니다. 괴수와 건물은 잠들지 않습니다.', aim: 'point', range: 340, size: 130, cd: 14, dmg: 16, hits: 8 },
-      { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적을 다치게 하고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 94 },
-      { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 12%를 되찾습니다. 그 자리에서 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 되찾습니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
+      { id: 'lullaby', use: 'hold', icon: 'mech_lethe', name: '자장가', desc: '고른 자리에 4초 동안 자장가를 띄웁니다. 안의 적은 20% 느려지고 0.5초마다 조금씩 다치며, 1초를 머물면 1.6초 동안 잠듭니다. 잠든 적은 최대 체력의 12%만큼 맞으면 깨고, 깬 뒤 5초 동안은 다시 졸리지 않습니다. 괴수와 건물은 잠들지 않습니다.', aim: 'point', range: 340, size: 130, cd: 14, dmg: 18, hits: 8 },
+      { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적을 다치게 하고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 105 },
+      { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 13%를 되찾습니다. 그 자리에서 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 되찾습니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
       { id: 'longnight', use: 'mass', icon: 'ult_lethe', name: '아무도 깨지 않는 밤', desc: '0.7초 뒤 고른 자리에 4초 동안 밤이 내려앉습니다. 안의 적은 0.5초만 머물러도 잠들고, 잠든 동안에는 맞아도 깨지 않으며, 이어진 꿈으로 나눠 입는 피해가 40%로 늘어납니다. 안의 적은 1초마다 다치고, 동이 트는 마지막에는 2.5배로 다칩니다.', aim: 'point', range: 380, size: 230, cd: 100, dmg: 48, hits: 4 }
     ],
   },
@@ -733,8 +733,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '태양족의 시각을 재던 집안의 마지막 사람. 땅에 해시계를 세워 도는 볕으로 적을 태우고, 볕에 든 적을 골라 쏩니다. 「정각의 종」: 바늘이 한 바퀴를 돌 때마다 해시계 안의 우리 영웅은 최대 체력의 3%를 되찾고 적은 볕 피해의 3배를 받습니다. 볕에 든 적은 메리디아의 평타에 12% 더 다칩니다.',
     melee: false, hp: 910, hpUp: 95, atk: 69, atkUp: 6.3, armor: 23, armorUp: 2.9, speed: 118, range: 210, atkCd: 1.02, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'sundial', use: 'hold', icon: 'mech_meridia', name: '해시계', desc: '고른 자리에 해시계를 9초 동안 세웁니다. 볕 한 줄기가 열두 시부터 4.5초에 한 바퀴를 돌며, 볕에 든 적은 0.4초마다 타고 우리 영웅은 걸음이 12%, 공격 속도가 15% 빨라집니다. 다시 누르면 바늘이 고른 쪽으로 빠르게 돌아가 2.5초 동안 멈추고, 그동안 50% 더 다치게 합니다.', aim: 'point', range: 340, size: 170, cd: 11, dmg: 17, hits: 6 },
-      { id: 'highnoon', icon: 'md_flare', name: '한낮', desc: '0.5초 뒤 고른 자리에 정오의 볕이 내리꽂힙니다. 이미 볕에 든 적은 50% 더 다치고, 맞은 적은 2초 동안 볕에 든 것으로 칩니다.', aim: 'point', range: 380, size: 95, cd: 7, dmg: 75 },
+      { id: 'sundial', use: 'hold', icon: 'mech_meridia', name: '해시계', desc: '고른 자리에 해시계를 9초 동안 세웁니다. 볕 한 줄기가 열두 시부터 4.5초에 한 바퀴를 돌며, 볕에 든 적은 0.4초마다 타고 우리 영웅은 걸음이 12%, 공격 속도가 15% 빨라집니다. 다시 누르면 바늘이 고른 쪽으로 빠르게 돌아가 2.5초 동안 멈추고, 그동안 50% 더 다치게 합니다.', aim: 'point', range: 340, size: 170, cd: 11, dmg: 16, hits: 6 },
+      { id: 'highnoon', icon: 'md_flare', name: '한낮', desc: '0.5초 뒤 고른 자리에 정오의 볕이 내리꽂힙니다. 이미 볕에 든 적은 50% 더 다치고, 맞은 적은 2초 동안 볕에 든 것으로 칩니다.', aim: 'point', range: 380, size: 95, cd: 7, dmg: 71 },
       { id: 'windup', use: 'buff', icon: 'md_wind', name: '태엽 감기', desc: '5초 동안 해시계의 바늘이 2.5배 빠르게 돌고, 멈춘 바늘도 다시 돕니다. 메리디아는 그동안 걸음이 12%, 공격 속도가 25% 빨라집니다.', aim: 'self', range: 60, size: 60, cd: 14, dmg: 0 },
       { id: 'twelvenoons', use: 'mass', icon: 'ult_meridia', name: '열두 번의 정오', desc: '0.6초 뒤 고른 자리에 커다란 해시계 판이 펼쳐집니다. 열두 시부터 시계 방향으로 0.3초마다 한 시각씩 볕이 내리쳐, 그 자리의 적이 다치고 1초 동안 25% 느려집니다. 열두 번을 모두 치고 0.6초 뒤에는 판 전체가 터져 2배로 다칩니다. 판 안의 우리 영웅은 공격 속도가 20% 빨라집니다.', aim: 'point', range: 420, size: 250, cd: 100, dmg: 78, hits: 4 },
     ],

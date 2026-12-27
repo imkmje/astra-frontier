@@ -79,6 +79,10 @@ describe('에반', () => {
     expect(three).toBeGreaterThan(0); expect(w.hp).toBe(90000); expect(o.hp).toBe(90000); expect(far.hp).toBe(90000); expect(blightOf(a, t)).toBe(0); expect(blightOf(a, w)).toBe(2); expect(blightOf(a, o)).toBe(0); expect(blightOf(a, far)).toBe(5);
     t.hp = 90000; infect(a, h, t, 6); a.info.get(w.uid)!.blight = undefined; h.cds[2] = 0; cast(a, h, 2, s); run(a, CHAIN.late + 0.05); expect((90000 - t.hp) / three).toBeCloseTo(2, 1);
   });
+  it('결정화 연쇄로 터지던 적이 다른 적까지 쓰러뜨려도 (잠든 적끼리 피해를 나눠 입을 때) 판이 멈추지 않는다', () => {
+    const { a, h, s } = duo('evan', 'halvar', { teams: { player: ['evan', 'lethe', 'velo'], enemy: ['halvar', 'orr', 'velo'] } as never }), t = troop(a, s.x + 100, s.y), w = troop(a, s.x + 180, s.y); infect(a, h, t, 9); infect(a, h, w, 9);
+    for (const e of [t, w]) { e.slowFactor = 0; e.slowUntil = a.b.time + 3; a.info.get(e.uid)!.sleep = { from: a.b.time, until: a.b.time + 3, by: 1, took: 0 }; } w.hp = 1; cast(a, h, 2, s); run(a, CHAIN.late + 0.2); expect(w.hp).toBeLessThanOrEqual(0); expect(t.hp).toBeLessThan(90000);
+  });
   it('포자 폭풍의 기억: 6초 동안 따라다니며 열두 번, 폭풍 안에서 쓰러지면 겹이 모두 옮겨 간다', () => {
     const { a, h, u, s } = duo('evan'), t = troop(a, s.x + 100, s.y), x = troop(a, s.x + 100, s.y + 60, 'enemy', 90000), n = troop(a, s.x + 100, s.y + 170); cast(a, h, 3, s); run(a, SPORES.late - 0.05); expect(t.hp).toBe(90000); const l = hits(a, t, 6.6); expect(l.length).toBe(12); expect(blightOf(a, t)).toBe(BLIGHT.max);
     h.cds[3] = 0; for (const e of [t, n]) a.info.get(e.uid)!.blight = undefined; a.info.get(x.uid)!.blight = undefined; infect(a, h, x, 7); u.pos.x -= 60; cast(a, h, 3, s); run(a, SPORES.late + 0.02); a.info.get(t.uid)!.blight = undefined; kill(a, h, x); expect(blightOf(a, t)).toBeGreaterThanOrEqual(7); expect(blightOf(a, n)).toBeGreaterThanOrEqual(7); expect(a.relics.some((p) => p.kind === 'hop')).toBe(true);
