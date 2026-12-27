@@ -180,7 +180,7 @@ const commander: CommanderDef = {
     {
       id: 'hlv_hail',
       name: '고드름 비',
-      description: '하늘에 던진 창이 부서져 고른 곳에 고드름이 쏟아집니다. 넓게 흩어져 떨어집니다.',
+      description: '하늘에 던진 창이 부서져 고른 곳(반경 150)에 고드름 10개가 쏟아집니다. 고드름마다 떨어진 자리(50)에 피해 45를 줍니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -200,7 +200,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'hlv_deputyThrow',
       name: '먼 빙창',
-      description: '케일이 멀리서 얼음 창을 던져 지정 구역을 꿰뚫고 얼립니다.',
+      description: '케일이 멀리서 얼음 창을 던져 지정한 곳 주변(90)의 적에게 피해 115를 주고 1초 동안 얼립니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

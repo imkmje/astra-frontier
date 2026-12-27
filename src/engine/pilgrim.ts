@@ -15,7 +15,7 @@ import { addTakenBuff, keyedBuff } from './fear';
 import { addShake, emit, sound } from './fx';
 import { dazeUnit } from './rift';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
-import { formationSlots } from './simulation';
+import { formationSlots, keepInArea } from './simulation';
 import { refreshUnitStats } from './stats';
 import type { BattleState, CommanderMechanic, Effect, MechanicOwner, MechanicState, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
@@ -116,6 +116,7 @@ export function startPilgrimage(s: BattleState, ctx: BattleCtx, pos: Vec2, who: 
   while (list.length > 2) list.shift();
   // 앞줄이 먼저 서도록 앞 열부터 자리를 나눠 준다
   const slots = formationSlots(pos, group), order = [...group].sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos) || a.uid - b.uid);
+  keepInArea(slots, s.area, Math.max(...group.map((u) => u.radius)));
   slots.sort((a, b) => dist2(b, order[0].pos) - dist2(a, order[0].pos));
   order.forEach((u, i) => {
     u.targetUid = null; u.targetPointId = null;

@@ -142,7 +142,7 @@ function startBuild(s: BattleState, a: AllyState, id: string): void {
 
 function moveAll(s: BattleState, units: UnitState[], pos: Vec2): void {
   if (!units.length) return;
-  for (const [u, slot] of roleFormation(units, pos)) {
+  for (const [u, slot] of roleFormation(units, pos, s.area)) {
     const order: UnitOrder = { type: 'attackMove', pos: slot };
     if (u.siegeState !== 'mobile') {
       // 공성 중인 포대는 목표가 멀 때만 접고 이동

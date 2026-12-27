@@ -15,14 +15,25 @@ const STAT: Record<string, string> = {
   startAlloy: '시작 자재', startEther: '시작 에테르',
 };
 
+/** 5.157.2 일부 병력에게만 드는 효과는 누구인지 앞에 적는다 ("보병 체력 +8%"). 없으면 모든 병력에게 드는 줄 알게 된다 */
+const TAG: Record<string, string> = {
+  infantry: '보병', vehicle: '차량', mech: '기계', drone: '드론', structure: '방어 시설', air: '공중', bio: '생체', light: '경장갑', dropTroop: '강하 부대', armored: '중장갑', support: '지원',
+};
+const whoText = (m: StatModifier): string => {
+  const tags = (m.filter?.tagsAny ?? []).map((t) => TAG[t]).filter(Boolean);
+  return tags.length ? `${tags.join('·')} ` : '';
+};
+
 /** 0.002 → 0.2, 0.12 → 12 (작은 값은 소수 한 자리) */
 const pc = (v: number) => (Math.abs(v) < 0.1 ? +(v * 100).toFixed(1) : Math.round(v * 100));
 /** 수정자 하나 → "사거리 +12%" */
 export function modText(m: StatModifier): string {
-  const name = STAT[m.stat] ?? m.stat;
+  if (m.stat === 'drone') return `기계 병력마다 드론 +${m.value}`; // 볼코바
+  if (m.stat === 'nerveLink') return `곁의 병력과 이어질 때마다 받는 피해 -${pc(m.value)}%`; // 실라
+  const name = whoText(m) + (STAT[m.stat] ?? m.stat);
   // 공격 대기(attackCooldown)가 줄면 공격 속도가 빨라진다: 대기 -20% 는 같은 시간에 1/0.8 = 1.25 번, 곧 공격 속도 +25%
   const v = m.stat === 'attackCooldown' && m.op === 'mul' ? Math.round((1 / (1 + m.value) - 1) * 100) / 100 : m.value;
-  if (m.stat === 'regen' && m.op === 'add') return `재생 초당 ${pc(v)}%`;
+  if (m.stat === 'regen' && m.op === 'add') return `${whoText(m)}재생 초당 ${pc(v)}%`;
   if (m.op === 'mul') return `${name} ${v > 0 ? '+' : ''}${pc(v)}%`;
   const pct = m.stat === 'regen' || m.stat === 'burrow' || m.stat === 'revive' || m.stat === 'grace' || m.stat === 'halo' || m.stat === 'dread' || m.stat === 'chill' || m.stat === 'shatter' || m.stat === 'lifesteal' || m.stat === 'scrapRefund' || m.stat === 'echoPulse';
   return pct ? `${name} +${pc(v)}%` : `${name} ${v > 0 ? '+' : ''}${v}`;
@@ -31,9 +42,9 @@ export function modText(m: StatModifier): string {
 function effectText(e: Effect): string {
   switch (e.kind) {
     case 'damageArea': return `범위 피해 ${e.damage}`;
-    case 'bombardment': return `포격 ${e.shells}발`;
+    case 'bombardment': return `포격 ${e.shells}발 · 발당 ${e.damagePerShell}`;
     case 'beam': return `광선 초당 ${e.damagePerSecond}`;
-    case 'zone': return e.slow ? `지대 감속 ${Math.round(e.slow * 100)}%` : `지대 피해`;
+    case 'zone': return e.slow ? `지대 감속 ${Math.round(e.slow * 100)}%` : `지대 초당 피해 ${Math.round((e.damagePerTick ?? 0) / e.tickInterval)}`;
     case 'spawnUnits': return `${unitById.get(e.unitId)?.name ?? '병력'} ${e.count}기`;
     case 'barrier': return `방벽 ${e.hp}`;
     case 'mark': return `${e.single ? '가장 큰 적 하나' : '표식'} 받는 피해 +${Math.round(e.damageTaken * 100)}%`;
@@ -83,7 +94,7 @@ function effectText(e: Effect): string {
     case 'sweetRest': return `회복 ${Math.round(e.heal * 100)}% · 잠든 적마다 +${Math.round(e.perDream * 100)}%`;
     case 'ventStoke': return `화구 압력 +${Math.round(e.amount * 100)}%`;
     case 'warmSteam': return `화구 곁 아군 회복 ${Math.round(e.heal * 100)}% · 받는 피해 -${Math.round(e.guard * 100)}% ${e.duration}초`;
-    case 'skyFall': return `피해 ${e.damage} · 별자리 안이면 +${Math.round(e.inStar * 100)}%`;
+    case 'skyFall': return `피해 ${e.damage}${e.inStar > 0 ? ` · 별자리 안이면 +${Math.round(e.inStar * 100)}%` : ''}`;
     case 'starShower': return `별자리 안 아군 회복 ${Math.round(e.heal * 100)}% · 적 이동 -${Math.round(e.slow * 100)}% ${e.duration}초`;
     case 'starMove': return `별자리를 옮김 · 별 수명 +${e.extend}초`;
     case 'cardSlip': return `겹치지 않는 패 ${e.count}장`;
@@ -126,7 +137,7 @@ function effectText(e: Effect): string {
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');
     case 'siegeVolley': return '공성 일제 사격';
     case 'freeze': return `얼리기 ${e.seconds}초`;
-    case 'shove': return e.distance >= 0 ? `밀쳐 내기 ${e.distance}` : `끌어당기기 ${-e.distance}`;
+    case 'shove': return [e.distance > 0 ? `밀치기 ${e.distance}` : e.distance < 0 ? `끌어당기기 ${-e.distance}` : '', e.stun ? `기절 ${e.stun}초` : ''].filter(Boolean).join(' · ');
     case 'mechCharge': return `고유 장치 충전 +${Math.round(e.amount * 100)}%`;
     case 'tunnelRecall': return `굴로 모으기 ${e.max}기`;
   }
@@ -141,5 +152,7 @@ export function skillSummary(s: SkillDef): string {
 /** 패시브 → 수정자 한두 개. 수정자가 없으면 이름 */
 export function passiveSummary(p: PassiveDef): string {
   const mods = p.modifiers ?? [];
-  return mods.length ? mods.slice(0, 2).map(modText).join(' · ') : p.name;
+  if (!mods.length) return p.name;
+  const [a, b] = mods.slice(0, 2), same = b && whoText(a) && whoText(a) === whoText(b);
+  return b ? `${modText(a)} · ${same ? modText({ ...b, filter: undefined }) : modText(b)}` : modText(a);
 }

@@ -237,7 +237,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'zrk_deputyStomp',
       name: '먼 진각',
-      description: '자르칸이 멀리서 달려와 지정 구역의 땅을 굴러 적을 잠깐 기절시킵니다.',
+      description: '자르칸이 멀리서 달려와 땅을 굴러 지정한 곳 주변(100)의 적에게 피해 110을 주고 0.6초 동안 기절시킵니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

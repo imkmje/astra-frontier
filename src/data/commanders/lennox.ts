@@ -159,7 +159,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_dive',
       name: '추진 강하',
-      description: '강화복이 지정한 곳으로 날아가 내려찍습니다. 바위·절벽을 만나면 그 앞에서 내려앉습니다. 강화복 곁에서만 쓸 수 있습니다.',
+      description: '강화복이 지정한 곳으로 날아가 내려찍어 주변(110)의 적에게 피해 130을 줍니다. 바위·절벽을 만나면 그 앞에서 내려앉습니다. 강화복 곁에서만 쓸 수 있습니다.',
       cooldown: 18,
       etherCost: 20,
       unlockLevel: 1,
@@ -205,7 +205,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'lnx_deputyStrike',
       name: '무인 강화복 낙하',
-      description: '빈 강화복 한 벌을 원격으로 날려 지정 구역에 들이박습니다.',
+      description: '빈 강화복 한 벌을 지정한 곳에 들이박아 주변(100)의 적에게 피해 125를 줍니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
