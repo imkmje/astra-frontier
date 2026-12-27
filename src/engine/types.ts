@@ -3098,7 +3098,11 @@ export interface RenderOverlay {
     /** 4.75.1 방어 시설: 사거리 원은 늘 아군 색, 놓을 수 있는지는 가운데 발판(반지름)으로만 보인다 */
     footprint?: number;
     /** 5.160 이 모양 안에 든 상대를 표시하고 센다 (공격 스킬은 적, 회복·강화 스킬은 내 병력) */
-    count?: 'foe' | 'ally' } | null;
+    count?: 'foe' | 'ally';
+    /** 5.161 고유 장치처럼 받을 상대를 따로 고르는 것: 모양 대신 이 목록을 센다 */
+    targets?: () => UnitState[];
+    /** 표시할 수 없는 상대(되살아날 병력)까지 더한 수 */
+    tally?: () => number } | null;
   /** 이동/공격 명령 지점 표시 (age: 생성 후 경과 실제 시간 초) */
   markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
   /** 화면 정보 창들이 덮는 자리 (전장 화면 기준 CSS px). 지도 이름표를 이 밑에 그리지 않는다 */

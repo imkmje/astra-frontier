@@ -37,7 +37,7 @@ export function insideAim(t: SkillTargeting, at: Vec2, dir: number, p: Vec2, r: 
 }
 
 /** 숨어 있는 적은 세지 않는다 (숫자로 자리를 들키지 않게) */
-const seen = (s: BattleState, u: UnitState) => !u.burrowed && !u.riftHeld
+export const seen = (s: BattleState, u: UnitState) => !u.burrowed && !u.riftHeld
   && !((u.veiledUntil ?? 0) > s.time && !((u.exposedUntil ?? 0) > s.time));
 
 export function aimHits(s: BattleState, aim: { pos: Vec2; dir: number; targeting: SkillTargeting }, side: AimSide): UnitState[] {

@@ -70,6 +70,7 @@
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
+import { aimHits, seen, type AimSide } from './aimHits';
 import { masteredMechanic } from '../data/mastery';
 import { plainMech, ratio } from './docMastery';
 import { scaleMechanic } from './areaScale';
@@ -87,7 +88,7 @@ import { updateVkDoc, vkDoctrine, vkDropProduced, vkLanded } from './valkyrieDoc
 import { FLEET_COMBAT, astDocOf, updateAstDoc } from './asterDoc';
 import { HEAT_COLOR, HEAT_SEC, STALL_SEC, VENT_HEAL, VENT_MIN, WING, WING_OD, heatK, landSuitDrops, lxDocOf, scaleMods, setWing, stallSuit } from './lennoxDoc';
 import { updateBrawl, useGrab } from './brawl';
-import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
+import { ambushTargets, bloodTrail, digMouth, emergeProduced, grabTarget, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
 import { liveBells, placeBell, ringBell } from './bell';
 import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
@@ -234,6 +235,46 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
+}
+
+const MECH_FOE = new Set<CommanderMechanic['type']>(['titanCannon', 'blizzard', 'eclipse', 'gravity', 'lullaby', 'descent', 'tideSpring', 'tentacle', 'hostTakeover']);
+const MECH_ALLY = new Set<CommanderMechanic['type']>(['biomass', 'echoClone', 'rewind', 'solarLens', 'frostSanctum', 'furnace', 'ambushMark', 'iceHunt']);
+/** 교리가 받는 쪽을 바꾸는 장치 (광륜은 적을 태우고, 합창은 아군을 살린다…) */
+const DOC_SIDE: Record<string, AimSide> = { hel_docHalo: 'foe', ska_docPack: 'foe', exm_docChoir: 'ally', mar_docCurrent: 'ally', mag_docForge: 'foe' };
+/** 5.161 겨누는 동안 누구를 세어 보여 줄까 (원 하나로 닿는 상대를 알 수 있는 장치만) */
+export function mechanicAimSide(s: BattleState): AimSide | undefined {
+  const m = mechanicOf(s);
+  if (!m) return undefined;
+  if (m.type === 'orbitalShip') return shipPickOf(s, 'player') === 'barrage' ? 'foe' : 'ally';
+  const byDoc = DOC_SIDE[s.loadout.doctrineId ?? ''];
+  if (byDoc) return byDoc;
+  if (m.type === 'gravity' && mstate(s, 'player').gravHeld) return undefined; // 던질 곳을 고르는 중
+  if (m.type === 'rewind' && orrDocOf(s, 'player') === 'loop') return undefined; // 시간 고리는 나중에 들어온 병력에게 듣는다
+  return MECH_FOE.has(m.type) ? 'foe' : MECH_ALLY.has(m.type) ? 'ally' : undefined;
+}
+/** 여기에 쓰면 실제로 받을 상대. 한 번에 받는 수가 정해진 장치는 그 수까지만 */
+export function mechanicAimTargets(s: BattleState, pos: Vec2): UnitState[] {
+  const m = mechanicOf(s), side = mechanicAimSide(s);
+  if (!m || !side) return [];
+  if (m.type === 'biomass') return mutableIn(s, pos, m.radius);
+  if (m.type === 'echoClone') return echoSources(s, pos, m.radius).slice(0, m.maxClones);
+  if (m.type === 'hostTakeover') return takeoverTargets(s, pos, m).slice(0, m.maxUnits).filter((u) => seen(s, u));
+  if (m.type === 'ambushMark') return ambushTargets(s, pos, m.radius, 'player');
+  if (m.type === 'magnet') return pullAllTargets(s, pos, m.pullRadius + PULL_MORE).filter((u) => seen(s, u));
+  if (m.type === 'tentacle') { const e = grabTarget(s, pos, m.grabRadius); return e && seen(s, e) ? [e] : []; }
+  if (m.type === 'rewind') {
+    if (orrDocOf(s, 'player') === 'haste') return hasteTargets(s, pos, m.radius, 'player');
+    const back = new Set(rewindTargets(s, pos, m).map((q) => q[0]));
+    return s.units.filter((u) => u.hp > 0 && back.has(u.uid));
+  }
+  return aimHits(s, { pos, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(s) ?? 0 } }, side);
+}
+
+/** 받을 상대의 수. 되감기는 쓰러졌다가 되살아날 병력까지 센다 */
+export function mechanicAimTally(s: BattleState, pos: Vec2): number {
+  const m = mechanicOf(s), n = mechanicAimTargets(s, pos).length;
+  if (m?.type !== 'rewind' || orrDocOf(s, 'player') === 'haste') return n;
+  return n + Math.min(m.maxRevive, rewindTargets(s, pos, m).length - n);
 }
 
 /** 이 지점에 장치를 쓸 수 있는가 (조준 중 초록/빨강 표시) */
