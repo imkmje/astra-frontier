@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.149.2',
+    date: '2026-12-26',
+    kind: 'patch',
+    title: '모르간의 초반',
+    changes: [
+      { category: '밸런스', text: '모르간의 화염 전차 사거리가 110에서 150으로 늘었습니다. 적에게 닿기도 전에 쓰러지는 일이 줄어듭니다.' },
+      { category: '밸런스', text: '모르간의 「자동 포탑 투하」에 드는 에테르가 30에서 20으로 줄고, 떨어지는 포탑이 2기에서 3기로 늘었습니다. 4레벨부터는 3기에서 4기로 늘었습니다.' },
+    ],
+  },
+  {
     version: '5.149.1',
     date: '2026-12-26',
     kind: 'patch',
