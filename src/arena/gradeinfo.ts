@@ -14,6 +14,7 @@ import { BASH, CLOSE, HIVE, HOLD, MOTHER, NEST, OVERLOAD, SCAN } from './hatch';
 import { RAISE, REBUILD, SPINNING, TITAN } from './relic';
 import { FIELD, JAIL, POLE, RAMPART, SANCTUM, THAW, TUG } from './tide';
 import { DOUBLE, GUNS, SHOCK, SUPPLY } from './orbit';
+import { ATTEN, AWARD, BEAM, CHARGE, ICE, DOME as NIGHT, VEIL, VOLLEY } from './muster';
 import { REST, SONG, STOKE, VENT, WHISPER } from './vigil';
 import { LEAD, LIFT, MARCH as ROAD, POST, PRESS, STAFF } from './trek';
 import { AXE, CHOP, LASSO, REVEL, SMOKE, TIMBER, TOSS, TREE, TURN } from './rove';
@@ -65,6 +66,8 @@ export const GROWS: Record<string, Grow[]> = {
   axe: [ice(AXE.freeze)], chop: [{ k: 's', label: '솟은 얼음이 얼리는 시간', v: CHOP.freeze }], timber: [ice(TIMBER.freeze), { k: 's', label: '나무가 남는 시간', v: TIMBER.sec }], greattree: [ice(TREE.freeze)],
   staffdown: [hold(STAFF.stun)], waypost: [last(POST.sec), mend(POST.heal), drag(POST.slowFor)], leadlight: [last(LEAD.sec)], endlessmarch: [{ k: 'p', label: '1초마다 회복(최대 체력)', v: ROAD.heal }],
   liftup: [{ k: 's', label: '떠 있는 시간', v: LIFT.sec }], pressdown: [drag(PRESS.slowFor)],
+  focusfire: [drag(VOLLEY.slowFor)], chargecall: [hold(CHARGE.stun), { k: 's', label: '구령이 이어지는 시간', v: CHARGE.sec }], awardmedal: [{ k: 's', label: '계급이 이어지는 시간', v: AWARD.sec }, { k: 'p', label: '영웅의 회복(최대 체력)', v: AWARD.heal }], attention: [mend(ATTEN.heal), { k: 's', label: '힘이 이어지는 시간', v: ATTEN.sec }],
+  auroraveil: [last(VEIL.sec), drag(VEIL.slowFor)], lampsweep: [{ k: 's', label: '물든 적을 묶는 시간', v: BEAM.stun }], icehunt: [drag(ICE.slowFor)], skyfall: [ice(NIGHT.freeze)],
   crater: [{ k: 's', label: '가득 찼을 때 묶는 시간', v: VENT.stun }], stokeup: [drag(STOKE.slowFor)], lullaby: [last(SONG.sec)], hushword: [drag(WHISPER.slowFor)], deeprest: [mend(REST.heal), { k: 'p', label: '잠든 적 하나마다 회복', v: REST.more }],
 };
 

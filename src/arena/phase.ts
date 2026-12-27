@@ -10,6 +10,7 @@ import { STEP } from '../engine/simulation';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import { CORE_POS } from './map';
+import { eyeRange } from './muster';
 import { drag, mend, push } from './moves';
 import {
   blast, bodyOf, d2, guarded, heal, heroOf, hurt, kindOf, leap, preyOf, refreshHero, stun,
@@ -47,7 +48,7 @@ export const phaseAtk = (h: HeroSt, now: number): number =>
 export const phaseArmor = (h: HeroSt, now: number): number =>
   h.def.key === 'janu' ? (!h.shade || now < h.marchUntil ? LAYER.armor : 0) : now < h.siegeUntil ? SIEGE.armor : 0;
 export const rangeOf = (h: HeroSt, now: number): number =>
-  h.def.key === 'janu' ? (h.shade || now < h.marchUntil ? LAYER.range : h.def.range) : h.def.range * (now < h.siegeUntil ? 1 + SIEGE.range : 1);
+  h.def.key === 'janu' ? (h.shade || now < h.marchUntil ? LAYER.range : h.def.range) : h.def.range * (now < h.siegeUntil ? 1 + SIEGE.range : 1) * eyeRange(h);
 
 /* ───────────── 야누 ───────────── */
 

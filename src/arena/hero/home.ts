@@ -43,6 +43,8 @@ import { phaseGate, veilHome } from './veil';
 import { viatorHome } from './viator';
 import { nadirHome } from './nadir';
 import { velkenHome } from './velken';
+import { hagenHome } from './hagen';
+import { ivarHome } from './ivar';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -651,6 +653,32 @@ export const HOMES: Record<string, Home> = {
       return (t, B) => { const end = S(4.8, 5.6, t); size(shade, S(0.2, 1.4, t) * (1 - end)); size(rim, (0.4 + 0.6 * S(0.4, 2.2, t)) * (1 - end)); rim.visible = t > 0.4 && end < 1; rim.rotation.y = -t * 0.8;
         for (const q of bits) { const e = t - q.at; q.o.visible = e > 0 && end < 1; if (e <= 0) continue; const up = q.v * e + 1.6 * Math.max(0, t - 3.6) ** 2 * 3; q.o.position.set(Math.cos(q.a + t * 0.5) * q.r, 0.03 + up, Math.sin(q.a + t * 0.5) * q.r); q.o.rotation.set(e * 1.3 + q.a, e * 0.9, q.a); q.o.scale.setScalar(Math.max(0.001, S(0, 0.3, e) * (1 - end))); }
         if (B.hit(3.62)) for (let i = 0; i < 6; i++) B.puff('spark', [Math.cos(i) * 0.3, 1.2 + 0.2 * i, Math.sin(i) * 0.3], 0.4); };
+    },
+  },
+  /* 하겐: 외운 이름들이 놋쇠 인식표로 하나씩 떠올라 줄지어 선다. 경례를 받은 이름표들과 함께 아침 햇살 속으로 사라진다 */
+  ahag_hero: {
+    turn: -1.57, act: hagenHome,
+    body: (t) => ({ up: 0.25 * S(4.0, 4.8, t), melt: S(4.3, 4.85, t), flash: 0.4 * S(3.8, 4.5, t) }),
+    build: (g) => {
+      const brass = solid(0xc99a45, 0.3, 0.9, { emissive: 0x8a5a18, emissiveIntensity: 0.5 }), dark = solid(0x4a3413, 0.6, 0.3), tag = new THREE.CapsuleGeometry(0.05, 0.075, 5, 14).scale(1, 1, 0.12), line = new THREE.BoxGeometry(0.055, 0.009, 0.004);
+      const tags = Array.from({ length: 20 }, (_, i) => { const o = new THREE.Group(); g.add(o); mesh(o, tag, brass); for (const y of [0.02, 0, -0.02]) mesh(o, line, dark, [0, y, 0.0075]); const row = i % 2, a = (Math.floor(i / 2) - 4.5) / 4.5 * 1.25 + (row ? 0.07 : 0); return { o, a, r: 0.78 + row * 0.2, y: 0.62 + row * 0.42, at: 0.5 + 0.09 * ((i * 7) % 20) }; });
+      const pool = mesh(g, pond(1.05, 0.1), fading(light(0xffc46a, 0.6, 1.6)), [0, Y, 0]), ray = mesh(g, beam(0.55, 0.8, 2.7), beamMat(0xffd890, 0.55, 1.2));
+      return (t, B) => { const end = S(4.8, 5.5, t), go = S(3.9, 4.8, t); size(pool, S(0.3, 1.4, t) * (1 - end)); size(ray, S(3.6, 4.5, t) * (1 - end), S(3.6, 4.5, t) * (1 - end));
+        for (const q of tags) { const k = S(q.at, q.at + 0.4, t) * (1 - end); q.o.visible = k > 0.01; if (!q.o.visible) continue; const r = q.r * (1 - 0.6 * go); q.o.position.set(Math.sin(q.a) * r, q.y - 0.35 * (1 - S(q.at, q.at + 0.5, t)) + 0.02 * Math.sin(t * 2.2 + q.a * 5) + 1.3 * go ** 2, Math.cos(q.a) * r); q.o.rotation.set(0, q.a + (1 - S(q.at, q.at + 0.6, t)) * 4 + go * 3, 0); q.o.scale.setScalar(k); if (B.hit(q.at + 0.2)) B.puff('spark', [q.o.position.x, q.y, q.o.position.z], 0.16); }
+        if (t > 3.9 && t < 4.9 && B.tick(8)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.4, 0.4 + rnd(t * 3) * 1.6, Math.sin(a) * 0.4], 0.25); } };
+    },
+  },
+  /* 이바르: 곁에 작은 등대가 서고 불빛이 바다를 한 바퀴 돈다. 오로라가 내려와 그를 감싸고, 빛이 지나간 자리는 비어 있다 */
+  aiva_hero: {
+    turn: -1.57, act: ivarHome,
+    body: (t) => ({ up: 0.3 * S(3.7, 4.7, t), melt: S(4.25, 4.85, t) }),
+    build: (g) => {
+      const white = solid(0xc9d2d6, 0.7), red = solid(0x2f4a58, 0.7), iron = solid(0x20272c, 0.5, 0.6), tower = new THREE.Group(); g.add(tower); tower.position.set(0.86, 0, -0.42);
+      for (let i = 0; i < 5; i++) mesh(tower, new THREE.CylinderGeometry(0.15 - i * 0.017, 0.167 - i * 0.017, 0.24, 18), i % 2 ? red : white, [0, 0.12 + i * 0.24, 0]); mesh(tower, new THREE.CylinderGeometry(0.13, 0.11, 0.03, 18), iron, [0, 1.215, 0]); const lamp = mesh(tower, new THREE.CylinderGeometry(0.055, 0.055, 0.14, 14), light(0xd8ffe8, 1, 3), [0, 1.3, 0]); mesh(tower, new THREE.ConeGeometry(0.1, 0.11, 18), iron, [0, 1.425, 0]); for (let i = 0; i < 6; i++) mesh(tower, new THREE.CylinderGeometry(0.005, 0.005, 0.14, 5), iron, [Math.cos(i * PI / 3) * 0.08, 1.3, Math.sin(i * PI / 3) * 0.08]);
+      const ray = new THREE.Group(); tower.add(ray); ray.position.y = 1.3; for (const s of [1, -1]) mesh(ray, new THREE.ConeGeometry(0.24, 1.7, 20, 1, true).rotateZ(PI / 2).translate(-0.85, 0, 0).rotateY(s > 0 ? 0 : PI), fading(light(0xbfffe0, 0.3, 1.4)));
+      const pool = mesh(g, pond(1.0, 0.1), fading(light(0x6ff0bc, 0.5, 1.4)), [0, Y, 0]), veils = Array.from({ length: 5 }, (_, i) => mesh(g, new THREE.CylinderGeometry(0.62 + i * 0.05, 0.56 + i * 0.05, 1.9, 18, 1, true, i * 1.27, 0.95), beamMat(i % 2 ? 0x9a7cf0 : 0x6ff0bc, 0.5, 1.5), [0, 0.95, 0]));
+      return (t, B) => { const end = S(4.8, 5.6, t), k = S(0.3, 1.2, t) * (1 - end); tower.visible = k > 0.01; tower.scale.set(1, Math.max(0.001, k), 1); size(pool, S(0.6, 1.8, t) * (1 - end)); lamp.visible = t > 1.1; ray.visible = t > 1.2 && end < 1; ray.rotation.y = 0.6 + (t - 1.2) * 2.1; ray.scale.setScalar(Math.max(0.001, S(1.2, 1.6, t) * (1 - end)));
+        veils.forEach((v, i) => { const q = S(2.2 + i * 0.22, 3.2 + i * 0.22, t) * (1 - end); v.visible = q > 0.01; v.scale.set(1 - 0.35 * S(3.9, 4.8, t), Math.max(0.001, q), 1 - 0.35 * S(3.9, 4.8, t)); v.position.y = 0.95 + 1.5 * (1 - q); v.rotation.y = t * (0.35 + 0.08 * i); }); if (t > 2.4 && t < 4.9 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.5, 0.3 + rnd(t * 3) * 1.5, Math.sin(a) * 0.5], 0.22); } };
     },
   },
   /* 벨켄: 발밑에 돌 테가 솟아 화구가 되고, 차오른 용암 속으로 천천히 가라앉는다 */

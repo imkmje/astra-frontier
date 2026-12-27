@@ -8,6 +8,7 @@ import { segD2 } from './ground';
 import { coming, isLine, type Rove } from './rove';
 import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
+import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import type { ArenaState } from './rules';
 
 export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
@@ -48,6 +49,14 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     for (const f of p.falls) { const k = Math.min(1, (f.at - now) / DANGER.out); if (!f.hit && k > 0 && inView(a, { ...p, pos: f, r: f.r })) out.push({ pos: { x: f.x, y: f.y }, r: f.r, k }); }
     if (p.kind === 'bombs' || p.kind === 'mount' && now >= p.at || p.kind === 'vent' && p.press < 0.25) continue; const end = p.kind === 'mount' || p.kind === 'hush' || p.kind === 'stoke' || p.kind === 'blow' ? p.at : p.until, k = Math.min(1, (now - p.born) / DANGER.in, (end - now) / DANGER.out);
     if (k > 0 && inView(a, p)) out.push({ pos: p.pos, r: p.kind === 'vent' ? blowR(p) : p.kind === 'mount' ? 120 : p.r, k });
+  }
+  // 하겐·이바르의 것: 떨어질 포탄과 고드름, 부딪힐 자리, 구를 발, 드리운 장막과 닫힌 밤
+  for (const p of a.musters) {
+    if (p.side !== 'enemy' || !standing(a, p)) continue;
+    for (const f of p.falls) { const k = Math.min(1, (f.at - now) / DANGER.out); if (!f.hit && k > 0 && inView(a, { ...p, to: undefined, pos: f, r: f.r })) out.push({ pos: { x: f.x, y: f.y }, r: f.r, k }); }
+    const soon = (p.kind === 'charge' || p.kind === 'atten') && mustering(a, p); if (!soon && p.kind !== 'veil' && p.kind !== 'dome') continue;
+    const k = Math.min(1, (now - p.born) / DANGER.in, ((soon ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
+    if (p.kind === 'veil') { if (inView(a, p)) out.push({ pos: p.pos, r: p.r, k, to: p.to, wide: VEIL.wide }); } else if (inView(a, { ...p, to: undefined })) out.push({ pos: p.pos, r: p.kind === 'atten' ? ATTEN.r : p.r, k });
   }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;

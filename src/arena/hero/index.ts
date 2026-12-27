@@ -60,6 +60,8 @@ import { veil, veilMoves, veilShape } from './veil';
 import { viator, viatorMoves, viatorShape } from './viator';
 import { nadir, nadirMoves, nadirShape } from './nadir';
 import { velken, velkenMoves, velkenShape } from './velken';
+import { hagen, hagenMoves, hagenShape } from './hagen';
+import { ivar, ivarMoves, ivarShape } from './ivar';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -180,7 +182,7 @@ export const DESIGNS: Record<string, Design> = {
     hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.1, ready: { spine_03: [0.08, 0, 0], Head: [-0.08, 0, 0], upperarm_r: [0.12, 0, -0.16], lowerarm_r: [-0.6, 0, 0], upperarm_l: [-0.15, 0, 0.16], lowerarm_l: [-0.6, 0, 0] } } },
   // 아우레아: 금빛 실금이 간 하얀 도자기 두건과 갑옷, 얼굴 자리에 푸른 빛만 비치는 천인
   aur_hero: { frame: { sex: 'f', hand: 'open', bones: { thigh: [1.1, 0.95], calf: [1.13, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.08, 0.92], neck_01: [1.2, 0.9] } }, build: aurea, moves: aureaMoves, tall: 12.6,
-    shape: aureaShape, habit: { hunch: -0.05, spread: -0.08 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.8, shift: 0 } },
+    shape: aureaShape, habit: { hunch: 0.09, spread: -0.08 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.8, shift: 0 } },
   // 보레아: 서리 낀 은빛 갑옷에 모피 깃과 짙은 망토를 두른 지휘관
   bor_hero: { frame: { sex: 'f' }, build: borea, moves: boreaMoves, tall: 10.7,
     shape: { clavicle: [1.05, 1.02], neck_01: [1.08, 1], pelvis: [1, 1.0], spine_01: [1.01, 0.98], spine_02: [1.01, 1.0], spine_03: [1.02, 1.05, 1.02], upperarm: [1.02, 1.0], lowerarm: [1.03, 1.0], thigh: [1.08, 1.0], calf: [1.1, 1.0], Head: [1, 0.95] }, habit: { hunch: -0.05, arms: 0.05, spread: -0.04 },
@@ -247,6 +249,10 @@ export const DESIGNS: Record<string, Design> = {
   anad_hero: { frame: { hand: 'open', bones: { upperarm: [1.05, 0.92], lowerarm: [1.1, 0.9], neck_01: [1.2, 0.85] } }, build: nadir, moves: nadirMoves, tall: 11.2,
     shape: nadirShape, habit: { arms: 0.05 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
   // 벨켄: 돌로 굳은 심층의 늙은 파수꾼. 어깨와 주먹이 크고 걸음이 무겁다
+  ahag_hero: { frame: { bones: { upperarm: [1.01, 1.06], lowerarm: [1.02, 1.08], neck_01: [0.96, 1.08], thigh: [1, 1.05] } }, build: hagen, moves: hagenMoves, tall: 10.9,
+    shape: hagenShape, habit: { spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.55, shift: 0.15 } },
+  aiva_hero: { frame: { bones: { upperarm: [1.01, 1.08], lowerarm: [1.02, 1.1], neck_01: [0.95, 1.1], thigh: [1, 1.07] } }, build: ivar, moves: ivarMoves, tall: 11.1,
+    shape: ivarShape, habit: { hunch: 0.09, spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.7, shift: 0.35 } },
   avk_hero: { frame: { bones: { upperarm: [1.02, 1.14], lowerarm: [1.03, 1.18], hand: [1.08, 1.12], thigh: [0.98, 1.1], calf: [0.96, 1.12], neck_01: [0.95, 1.1] } }, build: velken, moves: velkenMoves, tall: 11.8,
     shape: velkenShape, habit: { hunch: 0.07, spread: 0.06, arms: 0.08 }, stand: { calm: 'idle', breath: 0.7, shift: 0.4 } },
   // 레테: 밤 간호사의 넋. 가늘고 긴 몸이 흰 옷과 면사포에 싸여 떠 있다

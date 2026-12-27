@@ -7,9 +7,10 @@
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
+ * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -701,6 +702,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적을 다치게 하고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 94 },
       { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 12%를 되찾습니다. 그 자리에서 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 되찾습니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
       { id: 'longnight', use: 'mass', icon: 'ult_lethe', name: '아무도 깨지 않는 밤', desc: '0.7초 뒤 고른 자리에 4초 동안 밤이 내려앉습니다. 안의 적은 0.5초만 머물러도 잠들고, 잠든 동안에는 맞아도 깨지 않으며, 이어진 꿈으로 나눠 입는 피해가 40%로 늘어납니다. 안의 적은 1초마다 다치고, 동이 트는 마지막에는 2.5배로 다칩니다.', aim: 'point', range: 380, size: 230, cd: 100, dmg: 48, hits: 4 }
+    ],
+  },
+  hagen: {
+    key: 'hagen', unitId: 'ahag_hero', born: { style: 'tracer', speed: 0 }, name: '하겐', role: '이름을 외우는 교관', cls: 'vanguard', color: '#d9a94a',
+    blurb: '신병 훈련소의 늙은 교관. 진압봉을 들고 맨 앞에서 싸워 공을 쌓고, 그렇게 얻은 훈장으로 곁의 병사와 우리 영웅을 승진시킵니다. 「끝까지 부르는 이름」: 계급을 단 우리 병사나 영웅이 600 안에서 쓰러지면 그 이름을 부릅니다. 반경 600 안의 우리 영웅은 6초 동안 공격력이 6% 오르고, 하겐의 공이 50% 찹니다.',
+    melee: true, hp: 1060, hpUp: 116, atk: 69, atkUp: 6.2, armor: 30, armorUp: 3.6, speed: 123, range: 84, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'focusfire', icon: 'hg_volley', name: '집중 사격', desc: '0.2초 뒤 진압봉으로 앞을 후려쳐 125 안의 적에게 아래 피해의 1.3배를 주고 1.5초 동안 25% 느리게 합니다. 봉이 가리킨 쪽으로 0.5초 뒤부터 0.15초마다 포탄이 하나씩, 점점 멀리 셋 떨어집니다. 포탄마다 둘레 70 안의 적이 다칩니다.', aim: 'dir', range: 300, size: 130, cd: 8, dmg: 68, hits: 4 },
+      { id: 'chargecall', use: 'dash', icon: 'hg_order', name: '돌격 구령', desc: '호각을 불며 고른 자리로 뛰어들어, 0.3초 뒤 둘레 85 안의 적을 다치게 하고 0.6초 동안 묶습니다. 구령을 들은 반경 340 안의 우리 영웅과 병사는 4초 동안 걸음이 18%, 영웅은 공격 속도도 15% 빨라집니다.', aim: 'point', range: 240, size: 85, cd: 13, dmg: 90 },
+      { id: 'awardmedal', use: 'buff', icon: 'mech_hagen', name: '훈장 수여', desc: '훈장 하나로 420 안의 가장 가까운 우리 영웅(없으면 하겐)과 병사 넷까지를 12초 동안 한 계급 올립니다(상병, 하사, 상사). 계급마다 영웅은 공격력이 5% 오르고 받는 피해가 3% 줄며, 병사는 피해가 15% 오르고 받는 피해가 10% 줄어듭니다. 그 자리에서 영웅은 체력 5%, 병사는 15%를 되찾습니다. 공은 적 영웅을 평타로 맞히면 20%, 스킬로 15%, 다른 적은 3% 차고, 가득 차면 훈장이 됩니다(셋까지).', aim: 'self', range: 420, size: 420, cd: 5, dmg: 0 },
+      { id: 'attention', use: 'mass', icon: 'ult_hagen', name: '전원 차렷', desc: '0.4초 뒤 발을 굴러 둘레 210 안의 적을 다치게 하고 1.5초 동안 40% 느리게 합니다. 반경 400 안의 우리 영웅과 병사는 모두 최대 체력의 8%를 되찾고 한 계급씩 오르며, 8초 동안 쓰러질 피해를 한 번 버티고 체력 20%로 일어섭니다. 우리 영웅은 그동안 공격력이 8%, 공격 속도가 10% 오르고 받는 피해가 8% 줄어듭니다.', aim: 'self', range: 400, size: 400, cd: 95, dmg: 150 },
+    ],
+  },
+  ivar: {
+    key: 'ivar', unitId: 'aiva_hero', born: { style: 'tracer', speed: 900, trail: 20 }, name: '이바르', role: '극야의 등대수', cls: 'hunter', color: '#7ff0c4',
+    blurb: '석 달 동안 해가 뜨지 않는 해안에서 마흔 해 등대를 지킨 이. 땅에 오로라를 드리워 지나는 적을 물들이고, 물든 적을 등대 불빛으로 쫓습니다. 「극야의 눈」: 300 안에 내 오로라 장막이 있으면 평타 사거리가 12% 늘어납니다. 장막 너머로 쏜 평타는 15% 더 아프고 적을 물들입니다.',
+    melee: false, hp: 890, hpUp: 93, atk: 70, atkUp: 6.3, armor: 25, armorUp: 3.2, speed: 122, range: 215, atkCd: 1.15, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'auroraveil', use: 'plant', icon: 'mech_ivar', name: '오로라 드리우기', desc: '고른 자리에, 겨눈 쪽을 가로질러 길이 290의 오로라 장막을 7초 동안 드리웁니다. 장막에 닿은 적은 다치고 1.5초 동안 30% 느려지며, 0.5초마다 세 번 더 타서 한 번에 25%씩 다칩니다. 닿은 적은 5초 동안 오로라에 물들어 숨거나 멀어져도 우리 편에게 보입니다. 같은 적에게는 2초마다 다시 듣습니다.', aim: 'point', range: 320, size: 145, cd: 10, dmg: 40 },
+      { id: 'lampsweep', icon: 'iv_lamp', name: '등대 불빛', desc: '0.3초 뒤 등대 불빛을 켜 고른 쪽을 부채꼴로 0.9초 동안 쓸어 냅니다. 불빛은 이바르를 따라다니며 지나간 적을 한 번씩 다치게 하고 잠깐 드러냅니다. 오로라에 물든 적은 50% 더 다치고 0.4초 동안 묶이며, 물든 시간이 5초로 다시 늘어납니다.', aim: 'dir', range: 370, size: 40, cone: true, cd: 10, dmg: 75 },
+      { id: 'icehunt', icon: 'iv_icicle', name: '고드름', desc: '0.5초 뒤부터 0.15초마다 고드름이 하나씩 여섯 떨어집니다. 고른 자리에서 450 안에 오로라에 물든 적이 있으면 영웅부터 그 자리를 찾아 떨어지고, 없으면 고른 자리에 흩어져 떨어집니다. 고드름마다 둘레 60 안의 적이 다치고 1초 동안 20% 느려집니다.', aim: 'point', range: 360, size: 120, cd: 11, dmg: 22, hits: 6 },
+      { id: 'skyfall', use: 'mass', icon: 'ult_ivar', name: '하늘이 내려앉는 밤', desc: '0.6초 뒤 고른 자리 둘레를 여섯 장막이 닫아 4초 동안 가둡니다. 안의 적은 20% 느려지고 0.5초마다 다칩니다. 닫힌 장막에 닿은 적은 오로라에 물들고 1초 동안 얼어붙으며, 3초 뒤에 다시 얼 수 있습니다. 끝나는 순간 하늘이 내려앉아 안의 적이 3.5배로 다칩니다.', aim: 'point', range: 400, size: 210, cd: 100, dmg: 27, hits: 8 },
     ],
   },
 };

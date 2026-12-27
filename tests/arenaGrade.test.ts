@@ -63,7 +63,7 @@ describe('영웅 모두 무언가 는다', () => {
   });
   /** 스킬 하나를 쓴 뒤 0.1초마다 판을 재어 적은 것 */
   const trace = (k: HeroKey, i: number, level: number, picks: number[]): string => {
-    const { a, h, s } = still(k, level, picks); a.heroes.forEach((o, n) => { const v = bodyOf(a, o)!; if (n >= 3) { v.stats.maxHp = v.hp = 90000; } else v.hp = v.stats.maxHp * 0.4; }); h.elem.panL = 0.5; h.relic.souls = 3; if (k === 'evan') for (const o of a.heroes.slice(3)) infect(a, h, bodyOf(a, o)!, 5);
+    const { a, h, s } = still(k, level, picks); a.heroes.forEach((o, n) => { const v = bodyOf(a, o)!; if (n >= 3) { v.stats.maxHp = v.hp = 90000; } else v.hp = v.stats.maxHp * 0.4; }); h.elem.panL = 0.5; h.relic.souls = 3; h.muster.medals = 1; if (k === 'evan') for (const o of a.heroes.slice(3)) infect(a, h, bodyOf(a, o)!, 5);
     if (k === 'odra' || k === 'ruen') { cast(a, h, k === 'ruen' ? 0 : 1, { x: s.x + 30, y: s.y }); run(a, 1.5); }
     h.cds = [0, 0, 0, 0]; const s0 = a.b.time; expect(cast(a, h, i, { x: s.x + 70, y: s.y }), `${k} ${i}`).toBe(true); const out: string[] = [];
     while (a.b.time < s0 + 13) { run(a, 0.1); if (k === 'velken' && i === 0 && a.b.time > s0 + 3 && craters(a, h).length === 1 && !a.vigils.some((p) => p.kind === 'blow')) cast(a, h, i, { x: s.x + 70, y: s.y }); /* 화구는 다시 눌러 터뜨린다 */

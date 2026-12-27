@@ -13,6 +13,7 @@ import { BLIGHT, MARCHING, blightOf, raisedOf, scrapsOf } from './relic';
 import { WHIRL, rampartsOf, sheltered, soaked } from './tide';
 import { DOUBLE, ECHO, GUNS, canSwap, doubleOf, echoOf, mended } from './orbit';
 import { asleep, blowAt, blowR, canBlow, coming as brewing, craters, lasting, rested, ripeOf, drowsy, type Vigil } from './vigil';
+import { AWARD, BEAM, DOME, ICE, VEIL, coming as mustering, dyed, lasting as laid, type Muster } from './muster';
 import { LIFT, aloft, canThrow, coming as nearing, liftOf, onRoad as onMarch, postOf, type Trek } from './trek';
 import { AXE, FACES, MASK, canRecall, coming, eyeMul, isLine, nextFace, onLine, planted, type Rove } from './rove';
 import { HUSK, hostsAt, husksOf } from './brood';
@@ -123,6 +124,12 @@ function obey(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ u: UnitState
 
 export function think(a: ArenaState, h: HeroSt): void {
   decide(a, h);
+  // 하겐: 훈장이 있으면 싸움이 붙었거나 병사들과 함께 밀 때 곧바로 단다
+  if (h.def.key === 'hagen' && h.muster.medals && a.b.time >= h.brain.castAt && canCast(a, h, 2)) {
+    const u = bodyOf(a, h)!, close = (r: number) => a.heroes.some((f) => { const v = f.side !== h.side ? bodyOf(a, f) : null; return !!v && seen(a, h.side, v) && dist(v.pos, u.pos) < r; });
+    const l = a.b.units.filter((m) => m.side === h.side && m.hp > 0 && soldier(kindOf(a, m)) && kindOf(a, m) !== 'larva' && kindOf(a, m) !== 'wraith' && dist(m.pos, u.pos) < AWARD.far).length;
+    if (close(330) || l > 2 && h.attack && (h.muster.medals > 1 || close(620))) cast(a, h, 2, u.pos);
+  }
   // 비아토르: 세워 둔 이정표가 가까우면 마저 걸어가 닿는다
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
   const l = dist(p.pos, u.pos); if (l > 12 && l < 280) h.move = { x: (p.pos.x - u.pos.x) / l, y: (p.pos.y - u.pos.y) / l };
@@ -310,6 +317,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || !lasting(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeVigil(a, h, u, p, hp); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 떨어질 포탄과 고드름, 뛰어들 자리, 펼쳐질 장막과 쓸어 오는 불빛, 닫히는 밤
+  for (const p of a.musters) {
+    if (p.side === side || !laid(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeMuster(a, h, u, p, hp); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   for (const f of foes) {
     const r = f.h.dread.ray; if (!r || (f.h.id * 7 + h.id * 13 + Math.floor(r.at)) % 10 >= K.dodge) continue;
     const cx = Math.cos(r.dir), cy = Math.sin(r.dir), rx = u.pos.x - f.u.pos.x, ry = u.pos.y - f.u.pos.y, al = rx * cx + ry * cy, off = ry * cx - rx * cy;
@@ -415,6 +427,18 @@ function dodgeVigil(a: ArenaState, h: HeroSt, u: UnitState, p: Vigil, hp: number
   const hot = p.kind === 'blow' || p.kind === 'hush' || p.kind === 'stoke' || p.kind === 'mount' && brewing(a, p) ? true : p.kind === 'vent' ? p.press > (brave ? 0.8 : 0.5) : p.kind === 'song' ? !rested(a, u) && !(brave && drowsy(a, u) < 0.3) : p.kind === 'night' ? !rested(a, u) || !brave : false;
   const r = p.kind === 'vent' ? blowR(p) : p.kind === 'mount' ? 120 : p.r; return hot && inside(p.pos, r) ? out(p.pos) : null;
 }
+function dodgeMuster(a: ArenaState, h: HeroSt, u: UnitState, p: Muster, hp: number): number | null {
+  const now = a.b.time, brave = h.def.melee && hp > 0.55, out = (c: Vec2) => (dist(c, u.pos) < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - c.y, u.pos.x - c.x)), inside = (c: Vec2, r: number) => d2(c, u.pos) < (r + u.radius + 8) ** 2;
+  for (const f of p.falls) if (!f.hit && f.at - now < 0.6 && inside(f, f.r)) return out(f);
+  if (p.kind === 'charge' || p.kind === 'atten' && !brave) return mustering(a, p) && inside(p.pos, p.kind === 'atten' ? 210 : p.r) ? out(p.pos) : null;
+  if (p.kind === 'veil') { // 막 펼쳐질 때만 비켜선다. 펼쳐진 뒤에는 다쳤을 때만 돌아선다
+    if (!mustering(a, p) && (brave || hp > 0.6) || segD2(u.pos, p.pos, p.to) >= (VEIL.wide + u.radius + 14) ** 2) return null;
+    return p.dir + ((u.pos.x - p.pos.x) * Math.cos(p.dir) + (u.pos.y - p.pos.y) * Math.sin(p.dir) >= 0 ? 0 : Math.PI);
+  }
+  if (p.kind === 'beam') { const w = Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x) - p.dir, off = Math.atan2(Math.sin(w), Math.cos(w)); return p.uids.includes(u.uid) || !inside(p.pos, p.r) || off < 0 && !mustering(a, p) || Math.abs(off) > BEAM.arc + 0.15 || brave ? null : p.dir + off + Math.PI / 2 * (off > 0.2 ? 1 : -1); }
+  // 밤: 닫히기 전이면 가까운 쪽으로 나가고, 닫힌 뒤에는 얼더라도 하늘이 내려앉기 한참 전에 나간다
+  if (p.kind !== 'dome' || !inside(p.pos, p.r)) return null; const left = p.until - now; return mustering(a, p) || left > DOME.freeze + 0.8 && !brave ? out(p.pos) : null;
+}
 function dodgeRove(a: ArenaState, h: HeroSt, u: UnitState, p: Rove, hp: number): number | null {
   if (isLine(p.kind)) { if (!coming(a, p) || !onLine(p, u.pos, u.radius + 14)) return null; return p.dir + ((u.pos.y - p.pos.y) * Math.cos(p.dir) - (u.pos.x - p.pos.x) * Math.sin(p.dir) >= 0 ? 1 : -1) * Math.PI / 2; }
   const brave = h.def.melee && hp > 0.55, hot = (p.kind === 'lasso' || p.kind === 'ice' || p.kind === 'toss' && p.face !== 2) && coming(a, p) || p.kind === 'noon' && !brave || p.kind === 'revel' && !brave || p.kind === 'smoke' && !h.def.melee;
@@ -466,9 +490,12 @@ function lost(a: ArenaState, h: HeroSt, r: number): boolean {
 }
 /** 둘레의 우리 영웅 (자신 포함) */
 const pals = (a: ArenaState, h: HeroSt, u: UnitState, r: number): UnitState[] => a.heroes.map((o) => (o.side === h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && dist(v.pos, u.pos) < r);
+/** 눈에 보이는 적 영웅 */
+const foes = (a: ArenaState, h: HeroSt): UnitState[] => a.heroes.map((o) => (o.side !== h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && v.hp > 0 && seen(a, h.side, v));
 /** 쓰고 나서 한참 뒤에 떨어지는 스킬: 그만큼 더 앞을 내다보고 겨눈다 (초) */
 const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3, blizzard: 0.1, iceage: 0.15, oil: 0.2, firestorm: 0.5, ironrain: 0.35, citadel: 0.75, foldspace: 0.2, cutrift: 0.05, bigfold: 0.35, overloadwave: 0.1, acidrain: 0.3, matriarch: 0.2, wail: 0.2, sporenade: 0.45, junkfall: 0.5, scraptitan: 0.4,
   glacierjail: 0.12, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
+Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
 Object.assign(LATE, { cinderfall: 0.25, wakemount: 0.3, lullaby: 0.1, hushword: 0.2, longnight: 0.3 });
 Object.assign(LATE, { staffdown: 0.2, liftup: 0.15, pressdown: 0.2, gathering: 0.1, threefalls: 0.3 });
 Object.assign(LATE, { shipsalvo: 0.4, shockshell: 0.35, twilightguns: 0.3, echoburst: 0.05, echoshroud: 0.1, deadeye: 0.1, timber: 0.1, greattree: 0.6 });
@@ -671,6 +698,16 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'lullaby') { if (t.d > s.range + s.size * 0.4 || rested(a, t.u) || asleep(a, t.u)) continue; if (fleeing) at = toward(0.5); }
     else if (s.id === 'hushword') { const doze = near.find((f) => f.d < s.range + s.size * 0.4 && drowsy(a, f.u) > 0.3); if (!doze && t.d > s.range + s.size * 0.4) continue; if (doze) at = lead(a, doze.u, 0.6, K.miss); }
     else if (s.id === 'wakemount' || s.id === 'longnight') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; }
+    // 하겐: 집중 사격은 봉이나 첫 포탄이 닿을 때, 돌격은 이길 만한 싸움에 먼저 뛰어들 때, 훈장은 think 가 단다, 차렷은 함께 맞붙었거나 누가 쓰러질 때
+    else if (s.id === 'focusfire') { if (t.d > s.range * 0.92) continue; }
+    else if (s.id === 'chargecall') { if (fleeing || t.d < 80 || t.d > s.range + s.size * 0.6 || u.hp / u.stats.maxHp < 0.45 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 ? 1 : 0)) continue; at = lead(a, t.u, 0.4, K.miss * 0.6); }
+    else if (s.id === 'awardmedal') continue;
+    else if (s.id === 'attention') { const m = pals(a, h, u, s.size), low = Math.min(...m.map((v) => (b.time - (v.hurtAt ?? -99) < 2 ? v.hp / v.stats.maxHp : 1))); if (!(low < 0.38 && t.d < 420 || t.d < 220 && (m.length > 1 && low < 0.75 || hit.filter((f) => f.d < 220).length > 1))) continue; }
+    // 이바르: 장막은 적의 발밑이나 쫓아오는 길목에, 불빛과 고드름은 물든 적부터, 밤은 여럿이 모였을 때
+    else if (s.id === 'auroraveil') { if (t.d > s.range + 90) continue; at = fleeing ? toward(Math.min(0.5, 90 / Math.max(1, t.d))) : t.d < s.range ? lead(a, t.u, 0.35, K.miss * 0.5) : toward(s.range / t.d); }
+    else if (s.id === 'lampsweep') { const v = near.find((f) => dyed(a, f.u, h.side) && f.d < s.range * 0.9) ?? t; if (v.d > s.range * 0.88) continue; at = { ...v.u.pos }; }
+    else if (s.id === 'icehunt') { const v = foes(a, h).find((f) => dyed(a, f, h.side) && dist(f.pos, u.pos) < s.range + ICE.seek * 0.7); if (v) { const l = dist(v.pos, u.pos), k = Math.min(1, s.range / Math.max(1, l)); at = { x: u.pos.x + (v.pos.x - u.pos.x) * k, y: u.pos.y + (v.pos.y - u.pos.y) * k }; } else if (t.d > s.range + s.size * 0.3 || !fleeing && h.cds[0] < 1.2 && thin > 0.35) continue; }
+    else if (s.id === 'skyfall') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다

@@ -229,11 +229,11 @@ describe('아레나', () => {
       const a = createArena({ hero: k, seed: 31, teams: { player: [k, 'velo', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
       const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!, s = h.def.skills[n];
       expect(existsSync(`src/assets/icons/${s.icon}.webp`), s.icon).toBe(true);
-      h.level = 10; me.pos = { x: 1250, y: 500 }; foe.pos = { x: 1310, y: 500 }; me.stats.maxHp = me.hp = 9000; foe.stats.maxHp = foe.hp = 9000; look(a);
+      h.level = 10; h.muster.medals = 1; me.pos = { x: 1250, y: 500 }; foe.pos = { x: 1310, y: 500 }; me.stats.maxHp = me.hp = 9000; foe.stats.maxHp = foe.hp = 9000; look(a);
       expect(cast(a, h, n, foe.pos), `${k} ${s.id}`).toBe(true); expect(cast(a, h, n, foe.pos)).toBe(false);
       run(a, 6);
       if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);
-      run(a, s.id === 'mutate' ? 10 : 5); // 2단계 대변이는 고치까지 15.4초 이어진다
+      run(a, s.id === 'mutate' ? 10 : s.id === 'awardmedal' || s.id === 'attention' ? 9 : 5); // 2단계 대변이는 고치까지 15.4초, 하겐이 단 계급은 끝까지 강화하면 14.4초 이어진다
       expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false);
       // 무영이 쓴 탈의 힘은 살아 있는 동안 늘 켜져 있다 (0.8초짜리를 0.5초마다 다시 건다). 스킬이 남긴 것이 아니므로 뺀다
       // 비아토르의 걸음도 패시브다: 걸어서 쌓이고 서 있으면 하나씩 사라진다

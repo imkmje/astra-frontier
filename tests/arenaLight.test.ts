@@ -29,9 +29,9 @@ describe('작은 초상', () => {
       expect(marks[k], `${k} 초상이 바뀌었다. python3 scripts/arena/faces.py 를 돌린다`).toBe(createHash('sha1').update(readFileSync(file(bust(k)))).digest('hex'));
     }
   });
-  it('배율 2인 화면에서 110px 칸까지 또렷하고, 모두 더해 700KB 를 넘지 않는다', () => {
+  it('배율 2인 화면에서 110px 칸까지 또렷하고, 모두 더해 750KB 를 넘지 않는다', () => {
     for (const k of HERO_KEYS) expect(sizeOf(file(face(k))), k).toEqual([240, 300]);
-    expect(HERO_KEYS.reduce((n, k) => n + statSync(file(face(k))).size, 0)).toBeLessThan(700_000);
+    expect(HERO_KEYS.reduce((n, k) => n + statSync(file(face(k))).size, 0)).toBeLessThan(750_000);
   });
 });
 

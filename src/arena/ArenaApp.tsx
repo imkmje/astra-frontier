@@ -33,6 +33,7 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { ATTEN, AWARD, DYE, MERIT, NAME, RANK } from './muster';
 import { DREAM, SLEEP, VENT, blowNext, canBlow } from './vigil';
 import { LIFT, STEPS, WEIGHT, canThrow, liftOf } from './trek';
 import { DARK, STILL } from './ground';
@@ -149,6 +150,10 @@ const WORDS: Array<[string, string]> = [
   ['졸음', `레테의 자장가나 밤 안에 머물렀거나 속삭임에 맞아 쌓였습니다. 가득 차면 ${SLEEP.sec}초 동안 잠들고, 자리를 벗어나면 빠르게 가십니다.`],
   ['잠듦', `레테가 재웠습니다. 최대 체력의 ${pct(SLEEP.wake)}만큼 맞으면 깹니다. 함께 잠든 적끼리는 피해의 ${pct(DREAM.share)}(밤 안에서는 ${pct(DREAM.night)})를 나눠 입습니다. 밤 안에서는 맞아도 깨지 않습니다.`],
   ['잠 깸', `레테의 잠에서 막 깨어났습니다. ${SLEEP.rest}초 동안 다시 졸리지 않습니다.`],
+  ['상병, 하사, 상사', `하겐에게 훈장을 받아 오른 계급입니다. ${AWARD.sec}초 동안 한 계급마다 영웅은 공격력이 ${pct(RANK.atk)} 오르고 받는 피해가 ${pct(RANK.taken)} 줄며, 병사는 피해가 ${pct(RANK.hit)} 오르고 받는 피해가 ${pct(RANK.cut)} 줄어듭니다. 계급을 단 이가 쓰러지면 하겐이 이름을 불러 ${NAME.sec}초 동안 곁의 우리 영웅 공격력이 ${pct(NAME.atk)} 오릅니다.`],
+  [`훈장 1~${MERIT.max}`, `하겐이 싸워서 얻은 훈장의 수입니다. 적 영웅을 평타로 맞히면 공이 ${pct(MERIT.swing)}, 스킬로 맞히면 ${pct(MERIT.art)}, 다른 적을 맞히면 ${pct(MERIT.mob)} 찹니다. 가득 차면 하나가 생기고, 「훈장 수여」에 씁니다. 쓰러져도 잃지 않습니다.`],
+  ['버티기', `하겐의 「전원 차렷」을 받았습니다. 쓰러질 피해를 한 번 버티고 체력 ${pct(ATTEN.save)}로 일어섭니다.`],
+  ['물듦', `이바르의 오로라에 닿았습니다. ${DYE.sec}초 동안 숨거나 멀어져도 상대 편에게 보이고, 이바르의 불빛과 고드름이 노립니다.`],
   [`나이테 1~${RINGS.max}`, `시구르가 돌아오는 도끼로 적을 벨 때마다 늘어납니다. 한 줄마다 공격력이 ${pct(RINGS.atk)} 오르고 받는 피해가 ${pct(RINGS.taken)} 줄어듭니다.`],
   ['서리 갑주', `보레아가 둘러 준 얼음 갑옷입니다. ${RIME.sec}초 동안 받는 피해가 ${pct(RIME.taken)} 줄고, 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.`],
   ['공성 모드', `아이언클레드가 그 자리에 몸을 고정했습니다. 걷지 못하는 대신 사거리가 ${pct(SIEGE.range)}, 공격력이 ${pct(SIEGE.atk)} 늘고 방어력이 ${SIEGE.armor} 오릅니다.`],
@@ -595,8 +600,9 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 0 && cd <= 0 && canRecall(a, h) && <strong>부르기 {Math.ceil(planted(a, h)!.until - a.b.time)}</strong>}
             {i === 0 && cd <= 0 && canThrow(a, h) && <strong>던지기 {Math.max(0, liftOf(a, h)!.until - a.b.time).toFixed(1)}</strong>}
             {i === 0 && cd <= 0 && canBlow(a, h) && <strong>터뜨리기 {Math.floor(blowNext(a, h) * 100 + 1e-6)}%</strong>}
+            {s.id === 'awardmedal' && open(i) && cd <= 0 && <strong>{h.muster.medals ? `훈장 ${h.muster.medals}` : `공 ${Math.floor(h.muster.merit * 100)}%`}</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && <strong>새 스킬</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && s.id !== 'awardmedal' && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
             {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}

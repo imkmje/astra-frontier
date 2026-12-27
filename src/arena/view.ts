@@ -69,6 +69,8 @@ import { asleep, vigilWord } from './vigil';
 import { RoveFx } from './rovefx';
 import { TrekFx } from './trekfx';
 import { VigilFx } from './vigilfx';
+import { musterWord } from './muster';
+import { MusterFx } from './musterfx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
@@ -127,7 +129,7 @@ export class ArenaView {
   /** 허물·구름·빼앗긴 병사의 그림 */
   private brood: BroodFx | null = null; private phase: PhaseFx | null = null; private links: LinksFx | null = null; private dread: DreadFx | null = null; private elements: ElementsFx | null = null; private outpost: OutpostFx | null = null; private hatch: HatchFx | null = null;
   private relic: RelicFx | null = null;
-  private tide: TideFx | null = null; private rove: RoveFx | null = null; private trek: TrekFx | null = null; private vigil: VigilFx | null = null;
+  private tide: TideFx | null = null; private rove: RoveFx | null = null; private trek: TrekFx | null = null; private vigil: VigilFx | null = null; private muster: MusterFx | null = null;
   private orbit: OrbitFx | null = null;
   private skyway: SkywayFx | null = null; private mirrors: MirrorsFx | null = null;
   /** 스킬 그림의 셰이더를 판이 끝날 때까지 붙들어 둔 것 (rehearse.ts) */ private pins: Pins | null = null;
@@ -172,7 +174,7 @@ export class ArenaView {
     // 원작 그림이 영웅의 포구 섬광과 무기 끝 불꽃을 무릎 높이에 그리므로, 실제 무기 끝을 알려 준다
     { const L = (b3 as unknown as { units: { muzzleOf: (u: UnitState, ...z: [unknown, unknown, Vector3]) => Vector3 } }).units, was = L.muzzleOf.bind(L); L.muzzleOf = (u, def, ground, out) => this.phase?.tipOf(u.uid, out) ?? was(u, def, ground, out); }
     this.relic = new RelicFx(b3, gfx === 'saver');
-    this.tide = new TideFx(b3, gfx === 'saver'); this.rove = new RoveFx(b3, gfx === 'saver'); this.trek = new TrekFx(b3, gfx === 'saver'); this.vigil = new VigilFx(b3, gfx === 'saver');
+    this.tide = new TideFx(b3, gfx === 'saver'); this.rove = new RoveFx(b3, gfx === 'saver'); this.trek = new TrekFx(b3, gfx === 'saver'); this.vigil = new VigilFx(b3, gfx === 'saver'); this.muster = new MusterFx(b3, gfx === 'saver');
     this.orbit = new OrbitFx(b3, gfx === 'saver');
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
@@ -219,7 +221,7 @@ export class ArenaView {
     const pins = await rehearse(b3, this.a, (st) => { // 이 판에서 쓰는 것과 같은 묶음을 새로 만들어 가짜 무대에 세운다
       const late = <T extends { update(a: ArenaState, real: number): void; dispose(): void }>(x: T): Act => ({ show: (a, real) => x.update(a, real), dispose: () => x.dispose() }), u = new UltFx(st, lite), g = new GroundFx(st, lite);
       return [{ show: (a, _r, dt) => { u.take(a, dt, false); u.draw(a); }, dispose: () => u.dispose() }, { show: (a, real) => g.draw(a, real), dispose: () => g.dispose() },
-        late(new PhaseFx(st)), late(new LinksFx(st)), late(new DreadFx(st)), late(new ElementsFx(st, lite)), late(new OutpostFx(st, lite)), late(new HatchFx(st, lite)), late(new RelicFx(st, lite)), late(new TideFx(st, lite)), late(new RoveFx(st, lite)), late(new TrekFx(st, lite)), late(new VigilFx(st, lite)), late(new OrbitFx(st, lite))];
+        late(new PhaseFx(st)), late(new LinksFx(st)), late(new DreadFx(st)), late(new ElementsFx(st, lite)), late(new OutpostFx(st, lite)), late(new HatchFx(st, lite)), late(new RelicFx(st, lite)), late(new TideFx(st, lite)), late(new RoveFx(st, lite)), late(new TrekFx(st, lite)), late(new VigilFx(st, lite)), late(new MusterFx(st, lite)), late(new OrbitFx(st, lite))];
     }, alive);
     if (!alive()) { pins.release(); return; }
     this.pins = pins;
@@ -244,7 +246,7 @@ export class ArenaView {
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
     this.orbit?.dispose(); this.orbit = null;
     this.skyway?.dispose(); this.skyway = null; this.mirrors?.dispose(); this.mirrors = null;
-    cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.rove?.dispose(); this.rove = null; this.trek?.dispose(); this.trek = null; this.vigil?.dispose(); this.vigil = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+    cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.rove?.dispose(); this.rove = null; this.trek?.dispose(); this.trek = null; this.vigil?.dispose(); this.vigil = null; this.muster?.dispose(); this.muster = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   /** 요즘 초당 장면 수 (잰 것이 없으면 0) */
   get fps(): number { return this.paused ? 0 : this.b3d?.status.fps ?? 0; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
@@ -469,7 +471,7 @@ export class ArenaView {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
       this.ufx?.draw(a); this.gfx?.draw(a, this.real); this.links?.update(a, this.real); this.dread?.update(a, this.real); this.elements?.update(a, this.real); this.outpost?.update(a, this.real); this.hatch?.update(a, this.real);
       this.relic?.update(a, this.real);
-      this.tide?.update(a, this.real); this.rove?.update(a, this.real); this.trek?.update(a, this.real); this.vigil?.update(a, this.real);
+      this.tide?.update(a, this.real); this.rove?.update(a, this.real); this.trek?.update(a, this.real); this.vigil?.update(a, this.real); this.muster?.update(a, this.real);
       this.orbit?.update(a, this.real);
       this.skyway?.update(a, this.real); this.mirrors?.update(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
@@ -823,7 +825,7 @@ export class ArenaView {
     const veil = h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? (smoked(a, u) ? '연막' : '어둠') : '';
     const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) && !asleep(a, u) ? '묶임' : rooted(a, u) ? '발 묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.boosts.some((x) => x.id === 'shed' && x.until > a.b.time) ? '허물 벗음' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? `${marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층'}${veil ? ` · ${veil}` : ''}` : veil ? veil : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
     const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
-    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
+    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
     const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name;
     t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(600, 13, told ? '#ffd15c' : '#f3eee0'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
   }
