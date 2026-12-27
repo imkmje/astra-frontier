@@ -2,11 +2,14 @@
  * 5.136 설명 카드에 적는 지금 수치.
  * 정의에 적힌 기본값이 아니라 레벨·연구·업그레이드가 모두 붙은 값을 보여 주고, 달라졌으면 기본값을 곁에 적는다.
  */
-import { unitById, skillById } from '../data/registry';
-import { scaleEffect } from '../engine/areaScale';
+import { commanderById, unitById, skillById } from '../data/registry';
+import { scaleEffect, scaleSpecialArea } from '../engine/areaScale';
 import { heroDefOf, heroState, heroUnit } from '../engine/hero';
 import { resolveForUnit, resolveGlobal, resolveUnitStats } from '../engine/stats';
 import { skillTweakOf } from '../engine/perks';
+import { mechanicOf, rechargeSeconds } from '../engine/mechanics';
+import { ultDefOf } from '../engine/ultimate';
+import { isDamageUlt, scaleUltEffect, scaleUltSpecial, ultMulOf, ultPowerOf } from '../engine/ultPower';
 import type { BattleState, CommanderDef, Effect, SkillDef } from '../engine/types';
 import { modText } from './effectSummary';
 
@@ -89,6 +92,51 @@ export function slotFacts(s: BattleState, slot: number): Fact[] {
   return sk ? skillFacts(sk, sl.effectScale ?? 1, s.areaMul?.player ?? 1) : [];
 }
 
+type Nums = Record<string, unknown>;
+const numOf = (o: unknown, k: string): number | undefined => { const v = (o as Nums | undefined)?.[k]; return typeof v === 'number' && v > 0 ? v : undefined; };
+const first = <T,>(list: readonly T[], f: (x: T) => number | undefined): number | undefined => { for (const x of list) { const v = f(x); if (v !== undefined) return v; } return undefined; };
+/** 숙련으로 반경이 넓어지는 궁극기 규칙 (나머지 규칙의 반경은 늘 같다) */
+const GROWS = new Set(['firestorm', 'maelstrom', 'heartbeat']);
+
+/** radius 가 구역이 아니라 떨어지는 한 발의 크기인 규칙: 구역 반경처럼 읽히지 않게 적지 않는다 */
+const SHOT_SIZE = new Set(['genesis', 'allIn', 'poleStar', 'wokenPeak']);
+
+/** 5.159 궁극기의 지금 수치: 게이지, 그리고 레벨·장·숙련으로 달라지는 것 (피해는 설명에 적힌 그대로라 다시 적지 않는다) */
+export function ultFacts(s: BattleState): Fact[] {
+  const ult = ultDefOf(s, 'player'), st = s.ult?.player;
+  if (!ult || !st) return [];
+  const mul = ultMulOf(s, 'player'), power = ultPowerOf(s, 'player'), area = s.areaMul?.player ?? 1, grow = !isDamageUlt(ult);
+  const now = ult.effects.map((e) => scaleEffect(grow ? scaleUltEffect(e, mul, power) : e, area));
+  const sp = ult.special, spNow = sp && scaleSpecialArea(grow ? scaleUltSpecial(sp, mul) : sp, area);
+  const out: Fact[] = [['게이지', `${Math.floor(Math.min(1, st.charge) * 100)}%`]];
+  const add = (label: string, b: number | undefined, n: number | undefined, unit = '') => { if (b !== undefined && n !== undefined) out.push(fact(label, `${unit ? n1(n) : n0(n)}${unit}`, `${unit ? n1(b) : n0(b)}${unit}`)); };
+  const size = (e: Effect) => (e.kind === 'bombardment' ? e.spread : e.kind === 'buff' || (e.kind === 'fear' && e.global) ? undefined : numOf(e, 'radius'));
+  const wide = (o: typeof sp) => (o?.kind === 'rampage' ? undefined : numOf(o, 'reach')) ?? (o && SHOT_SIZE.has(o.kind) ? undefined : numOf(o, 'radius'));
+  const spSize = wide(sp);
+  if (spSize !== undefined) add('반경', spSize, sp && GROWS.has(sp.kind) ? spSize * area : wide(spNow));
+  else add('반경', first(ult.effects, size), first(now, size));
+  const last = (e: Effect) => (e.kind === 'spawnUnits' ? numOf(e, 'life') : numOf(e, 'duration') ?? numOf(e, 'seconds'));
+  const spLast = (o: typeof sp) => numOf(o, 'duration') ?? numOf(o, 'seconds') ?? numOf(o, 'life');
+  add('지속', spLast(sp) ?? first(ult.effects, last), spLast(spNow) ?? first(now, last), '초');
+  const wall = (e: Effect) => (e.kind === 'barrier' ? e.hp : undefined), mend = (e: Effect) => (e.kind === 'heal' ? e.amount : undefined);
+  add('방벽 체력', first(ult.effects, wall), first(now, wall));
+  add('회복', first(ult.effects, mend), first(now, mend));
+  if (ult.effects.some((e) => e.kind === 'spawnUnits')) out.push(fact('부른 병력 세기', `${n2(power)}배`, '1배'));
+  return out;
+}
+
+/** 5.159 고유 장치의 지금 수치: 연구·숙련·레벨·교리로 달라지는 반경, 충전, 지속 */
+export function mechanicFacts(s: BattleState): Fact[] {
+  const m = mechanicOf(s), b = commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+  if (!m || !b) return [];
+  const out: Fact[] = [];
+  for (const [label, key, unit] of [['반경', 'radius', ''], ['충전', 'recharge', '초'], ['지속', 'duration', '초']] as const) {
+    const n = key === 'recharge' ? rechargeSeconds(s) ?? undefined : numOf(m, key), o = numOf(b, key);
+    if (n !== undefined && o !== undefined) out.push(fact(label, `${unit ? n1(n) : n0(n)}${unit}`, `${unit ? n1(o) : n0(o)}${unit}`));
+  }
+  return out;
+}
+
 /** 전장에 직접 나온 사령관의 설명 카드 */
 export function heroInfo(s: BattleState): { title: string; body: string; how: string; facts: Fact[] } | null {
   const def = heroDefOf(s), st = heroState(s);
@@ -112,3 +160,6 @@ export function heroInfo(s: BattleState): { title: string; body: string; how: st
     facts,
   };
 }
+
+/** 설명 카드에 지금 수치를 붙인다 */
+export const withFacts = <T extends object>(info: T | null, facts: Fact[]): (T & { facts: Fact[] }) | null => (info ? { ...info, facts } : null);

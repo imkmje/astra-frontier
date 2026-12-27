@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { commanders, missions, skillById, enemyUnits } from '../src/data/registry';
 import { castSkill, createBattle, step } from '../src/engine/simulation';
+import { rechargeSeconds } from '../src/engine/mechanics';
 import { spawnUnit } from '../src/engine/spawn';
-import { heroInfo, skillCooldownFact, skillFacts, skillLine, slotFacts, unitFacts } from '../src/ui/cardFacts';
+import { heroInfo, mechanicFacts, skillCooldownFact, skillFacts, skillLine, slotFacts, ultFacts, unitFacts } from '../src/ui/cardFacts';
 
 const front = missions.find((m) => m.id === 'endlessFront')!;
 const battle = (id: string, level: number) => createBattle({ mission: front, loadout: { mainCommanderId: id, deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: level }).state;
@@ -75,5 +76,31 @@ describe('스킬 카드의 피해와 크기 (5.158)', () => {
     expect(before - inside.hp).toBeGreaterThan(hit * 0.95);
     expect(before - inside.hp).toBeLessThan(hit * 1.3); // 기지 포탑이 함께 때려도 크게 어긋나지 않는다
     expect(outside.hp).toBe(full);
+  });
+});
+
+describe('궁극기·고유 장치 카드의 지금 수치 (5.159)', () => {
+  const make = (id: string, doctrineId?: string) => createBattle({ mission: front, loadout: { mainCommanderId: id, deputyId: 'dp_hana', ...(doctrineId ? { doctrineId } : {}) }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 20 });
+  it.each(commanders.map((c) => [c.name, c.id]))('%s: 빈칸·0 이 없고, 적힌 충전 시간이 실제와 같다', (_, id) => {
+    const c = commanders.find((x) => x.id === id)!;
+    for (const doc of [undefined, ...c.doctrines.map((d) => d.id)]) {
+      const { state: s, ctx } = make(id, doc);
+      for (const [k, v, b] of [...ultFacts(s), ...mechanicFacts(s)]) {
+        expect(`${k}${v}${b ?? ''}`).not.toMatch(/NaN|undefined|Infinity/);
+        expect(v).not.toBe(b);
+        if (k !== '게이지') expect(parseFloat(v), `${c.name} ${k}`).toBeGreaterThan(0);
+      }
+      const shown = rechargeSeconds(s);
+      if (shown === null) continue;
+      for (let i = 0; i < 5; i++) step(s, ctx, 1 / 30); // 첫 번만 빨리 차는 장치가 있어 몇 틱 흘린 뒤 잰다
+      s.mechanic.charge = 0;
+      for (let i = 0; i < 30; i++) step(s, ctx, 1 / 30);
+      if (s.mechanic.charge > 0) expect(1 / s.mechanic.charge, `${c.name} ${doc ?? '기본'}`).toBeCloseTo(shown, 0);
+    }
+  });
+  it('레벨이 오르면 부른 병력의 세기와 기본값을 함께 적는다', () => {
+    const { state: s } = make('valkyrie07');
+    expect(ultFacts(s).find((f) => f[0] === '반경')).toHaveLength(3);
+    expect(ultFacts(make('nox').state).find((f) => f[0] === '지속')).toHaveLength(3);
   });
 });

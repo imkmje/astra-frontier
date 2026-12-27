@@ -6,7 +6,7 @@ import { outroWithCommander } from '../data/lore/commanderLines';
 import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { HeroButton } from './HeroButton';
-import { heroInfo, skillCooldownFact, slotFacts, unitFacts } from './cardFacts';
+import { heroInfo, mechanicFacts, skillCooldownFact, slotFacts, ultFacts, unitFacts, withFacts } from './cardFacts';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
 import { endDot } from './endDot';
@@ -470,8 +470,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           nodesOwned: mission.map.points.filter((p) => p.kind === 'alloyNode' && s.points[p.id]?.owner === 'player').length,
           nodesTotal: mission.map.points.filter((p) => p.kind === 'alloyNode').length,
         }
-          : info.kind === 'mechanic' ? mechanicInfo(s, mechanicAutoable(s) ? !!s.auto.mechanic : undefined)
-          : info.kind === 'ult' ? ultInfo(s)
+          : info.kind === 'mechanic' ? withFacts(mechanicInfo(s, mechanicAutoable(s) ? !!s.auto.mechanic : undefined), mechanicFacts(s))
+          : info.kind === 'ult' ? withFacts(ultInfo(s), ultFacts(s))
           : info.kind === 'hero' ? heroCard(s)
           : info;
 

@@ -10,7 +10,7 @@
 import { sortieOnUlt } from './sortieFx';
 import { commanderById, unitById } from '../data/roster';
 import { dropDive, holdDive, rayInside, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
-import { scaleEffect } from './areaScale';
+import { scaleEffect, scaleSpecialArea } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
 import { heroDefOf, heroUnit } from './hero';
@@ -157,7 +157,8 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
       fx.ult = true;
       fx.owner = who;
     }
-    const sp = ult.special && grow ? scaleUltSpecial(ult.special, mul) : ult.special;
+    const lv = ult.special && grow ? scaleUltSpecial(ult.special, mul) : ult.special;
+    const sp = lv && scaleSpecialArea(lv, k);
     if (sp && !startUltRun(s, ctx, sp, at, dir, who, ult.targeting.type === 'line' ? Math.min(ult.targeting.length, len ?? Infinity) : 0)) ultSpecial(s, ctx, sp, at, who);
   });
   if (who === 'player' && s.sortieFx) sortieOnUlt(s); // 출격 보급품 「궁극 고양」

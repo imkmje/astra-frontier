@@ -111,8 +111,8 @@ import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
 import { axeValid, trimAxeFx, updateAxes, updateLooseTrees, useAxe } from './axes';
-import { changeMask, trimMaskFx, updateMasks } from './masks';
-import { deadeyeReach, deadeyeValid, trimBountyFx, updateDeadeye, updateSmokes, useDeadeye } from './bounty';
+import { changeMask, maskRecharge, trimMaskFx, updateMasks } from './masks';
+import { deadeyeReach, deadeyeRecharge, deadeyeValid, trimBountyFx, updateDeadeye, updateSmokes, useDeadeye } from './bounty';
 import { flockValid, sendFlock, updateFlock, updateSpores } from './flock';
 import { startPilgrimage, updatePilgrimage, updateWays, wayValid } from './pilgrim';
 import { medalValid, updateMedals, updateRanks, useMedal } from './medal';
@@ -1109,6 +1109,19 @@ function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
 /** 4.85 장치 예열 연구: 한 틱 동안 오른 충전량을 배율만큼 키운다 (장치마다 충전 방식이 달라 바깥에서 한 번에) */
 export function mechChargeMul(s: BattleState, who: MechanicOwner): number {
   return resolveGlobal('mechCharge', 1, s.modifiers[who]);
+}
+
+/** 5.159 설명 카드용: 연구·교리까지 붙은 실제 충전 시간(초). 충전 시간이 없는 장치는 null */
+export function rechargeSeconds(s: BattleState, who: MechanicOwner = 'player'): number | null {
+  const m = mechanicOf(s, who), base = (m as { recharge?: unknown } | undefined)?.recharge;
+  if (!m || typeof base !== 'number') return null;
+  const doc = m.type === 'echoClone' ? rieRechargeMul(s, who) : m.type === 'rewind' ? orrRechargeMul(s, who) : m.type === 'magnet' ? magRechargeMul(s, who)
+    : m.type === 'eclipse' ? noxRechargeMul(s, who) : m.type === 'hostTakeover' ? hostRechargeMul(s, who) : m.type === 'bulkhead' ? bulkRecharge(s, who)
+    : m.type === 'phaseShift' ? jnRechargeMul(s, who) : m.type === 'mirror' ? 1 / ccRechargeMul(s, who) : m.type === 'phaseDash' ? ionRechargeMul(s, who)
+    : m.type === 'phaseGate' ? vlRechargeMul(s, who) : m.type === 'solarLens' ? lensRechargeMul(s, who) : m.type === 'reassemble' ? grtRechargeMul(s, who)
+    : m.type === 'maskDance' ? maskRecharge(s, m, who) / base : m.type === 'deadeye' ? deadeyeRecharge(s, m, who) / base
+    : m.type === 'soulHarvest' && chaDocOf(s, who) === 'pour' ? POUR_RECHARGE : 1;
+  return base * doc / mechChargeMul(s, who);
 }
 
 export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): void {

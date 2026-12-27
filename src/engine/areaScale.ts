@@ -6,7 +6,7 @@
  * - 둘을 더한다: 20레벨 + 숙련 30점 = 반경 1.625배
  * 피해량·지속 시간은 그대로이고, 반경(원 크기·줄 폭·포격 흩어짐)만 키운다.
  */
-import type { CommanderMechanic, Effect, MasteryPoints, SkillTargeting } from './types';
+import type { CommanderMechanic, Effect, MasteryPoints, SkillTargeting, UltSpecial } from './types';
 
 export const AREA_PER_LEVEL = 0.025;
 export const AREA_PER_MASTERY = 0.01;
@@ -51,10 +51,27 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
     case 'beam': return { ...e, width: e.width * k };
+    // 5.160 빠져 있던 것들: 조준 원과 피해 원은 커지는데 얼리기·밀치기·느리게 하는 원만 제자리에 있었다
+    case 'freeze': case 'shove': case 'tremor': case 'evidence': case 'brace': case 'lure': case 'smokeRoll': case 'ruSeed': return { ...e, radius: e.radius * k };
+    case 'harpoon': case 'treeFall': return { ...e, width: e.width * k };
     case 'siegeVolley': return { ...e, splashRadius: e.splashRadius * k };
     case 'spawnUnits': return { ...e, scatter: e.scatter * k };
     default: return e;
   }
+}
+
+/**
+ * 5.160 땅에 원을 놓는 궁극기 규칙. 조준 원은 자란 만큼 넓게 보이는데 규칙은 기본 크기로 돌던 것을 맞춘다.
+ * (불기둥·격류·대맥동은 ultRun.ts 가 시작할 때 스스로 키운다. 영웅 둘레·지도 전체·선 궁극기는 조준 원이 없어 그대로)
+ */
+const AIMED_SPECIAL = new Set<UltSpecial['kind']>(['stasis', 'meteorDive', 'rift', 'takeover', 'tentacles', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'replySky']);
+export function scaleSpecialArea(sp: UltSpecial, k: number): UltSpecial {
+  if (!(k > 1.0001) || !AIMED_SPECIAL.has(sp.kind)) return sp;
+  const o = { ...sp } as unknown as Record<string, unknown>;
+  // 깨어난 산: reach 가 원이고 radius 는 떨어지는 용암덩이 하나의 크기
+  const f = typeof o.reach === 'number' ? 'reach' : 'radius';
+  o[f] = (o[f] as number) * k;
+  return o as unknown as UltSpecial;
 }
 
 /** 조준 미리보기도 같은 배수로 */

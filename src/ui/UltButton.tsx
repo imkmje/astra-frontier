@@ -3,7 +3,7 @@
  * - 버튼: 고유 장치 버튼 위. 게이지가 차는 동안은 조용하고, 가득 차면 금빛으로 빛난다.
  * - 연출: 누르는 순간(또는 AI 아군이 쓸 때) 화면이 잠깐 어두워지고 사령관 초상이 띠를 타고 가로지른다.
  */
-import { ultPowerNote } from '../engine/ultPower';
+import { isDamageUlt, ultPowerNote } from '../engine/ultPower';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { commanderById } from '../data/registry';
 import { HoldButton } from './HoldButton';
@@ -70,7 +70,8 @@ export function ultInfo(s: BattleState): { kind: 'mechanic'; title: string; body
     : '게이지가 가득 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르세요.';
   return {
     kind: 'mechanic', title: `${c?.name ?? ''}의 궁극기 · ${ult.name}`,
-    body: `${ult.description} ${ultPowerNote(ult, s.ult?.player?.level ?? ULT_UNLOCK)} 게이지는 시간이 지나면 조금씩, 적을 잡을 때마다 더 찹니다. (${ULT_UNLOCK}레벨에 열립니다)`,
+    // 5.159 소환·강화형의 배율은 아래 수치 칸에 바로 나오므로 글로 다시 적지 않는다
+    body: `${ult.description}${isDamageUlt(ult) ? ` ${ultPowerNote(ult, s.ult?.player?.level ?? ULT_UNLOCK)}` : ''} 게이지는 시간이 지나면 조금씩, 적을 잡을 때마다 더 찹니다.`,
     how, art: paintedIcon(`ult_${s.loadout.mainCommanderId}`),
   };
 }

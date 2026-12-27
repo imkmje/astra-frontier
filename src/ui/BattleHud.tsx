@@ -329,7 +329,7 @@ export type InfoTarget =
   | { kind: 'skill'; slot: number; cost: number; auto: boolean; cooldown: Fact; /** 지금 피해와 크기 */ power: Fact[] }
   | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean; facts: Fact[] }
   | { kind: 'pad'; key: PadKey }
-  | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean; art?: string }
+  | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean; art?: string; /** 지금 수치 */ facts?: Fact[] }
   | { kind: 'hero'; title: string; body: string; how: string; facts: Fact[]; face: string }
   | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
       earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
@@ -386,7 +386,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
   } else if (target.kind === 'mechanic') {
     title = target.title; body = target.body;
     if (target.art) icon = <img src={target.art} alt="" aria-hidden draggable={false} style={S.artImg} />;
-    facts = [['쓰는 법', target.how]];
+    facts = [...(target.facts ?? []), ['쓰는 법', target.how]];
     if (target.auto !== undefined) { autoLabel = '자동 사용'; auto = target.auto; }
     pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   } else if (target.kind === 'hero') {

@@ -1,9 +1,11 @@
 /* 3.45: 레벨·숙련에 따른 범위 성장 */
 import { describe, it, expect } from 'vitest';
-import { createBattle, castSkill } from '../src/engine/simulation';
+import { createBattle, castSkill, step } from '../src/engine/simulation';
+import { heroUnit } from '../src/engine/hero';
+import { spawnUnit } from '../src/engine/spawn';
 import { mechanicOf } from '../src/engine/mechanics';
-import { areaMul, scaleEffect } from '../src/engine/areaScale';
-import { missions, commanders, skillById } from '../src/data/registry';
+import { areaMul, scaleEffect, scaleSpecialArea } from '../src/engine/areaScale';
+import { missions, commanders, enemyUnits, skillById } from '../src/data/registry';
 
 const mission = missions.find((m) => m.id === 'relayCapture') ?? missions[0];
 const battle = (level: number, mastery?: { troops: number; command: number; signature: number }) => createBattle({
@@ -41,5 +43,42 @@ describe('범위 성장 (3.45)', () => {
     const fx = s.effects.find((f) => f.effect.kind === 'damageArea')!;
     expect((fx.effect as { radius: number }).radius).toBeCloseTo(def.radius * 1.225);
     expect(commanders.find((c) => c.id === 'helia')).toBeTruthy();
+  });
+});
+
+describe('조준 원과 실제 범위 (5.160)', () => {
+  // 땅을 고르는 원이 아니라 고를 상대·놓을 자리를 찾는 거리라 자라지 않는 것
+  const PICK = new Set(['ruTransplant', 'snowSplit', 'rescue', 'banish']);
+  it('조준 원이 넓어지는 스킬은 그 안의 모든 효과가 같이 넓어진다', () => {
+    for (const c of commanders) for (const k of [...c.skills, c.deputy.skill]) for (const e of k.effects) {
+      const r = (e as { radius?: number }).radius;
+      if (PICK.has(e.kind) || typeof r !== 'number' || (e as { global?: boolean }).global) continue;
+      expect((scaleEffect(e, 1.5) as { radius: number }).radius, `${c.name} ${k.name} ${e.kind}`).toBeCloseTo(r * 1.5);
+    }
+  });
+  it('땅을 고르는 궁극기 규칙은 조준 원만큼 넓어진다', () => {
+    const self = new Set(['firestorm', 'maelstrom', 'heartbeat']); // ultRun.ts 가 시작할 때 키운다
+    for (const c of commanders) {
+      const u = c.ultimate, sp = u?.special as { kind: string; radius?: number; reach?: number; global?: boolean } | undefined;
+      if (!u || !sp || u.targeting.type !== 'point' || sp.global || self.has(sp.kind)) continue;
+      const size = sp.reach ?? sp.radius;
+      if (size === undefined || size !== u.targeting.previewRadius) continue; // 원의 크기가 규칙의 크기인 것만
+      const g = scaleSpecialArea(u.special!, 1.5) as { radius?: number; reach?: number };
+      expect(g.reach ?? g.radius, `${c.name} ${u.name}`).toBeCloseTo(size * 1.5);
+    }
+  });
+  it('케일 「서리 휩쓸기」: 넓어진 원 바깥쪽 적도 언다', () => {
+    const { state: s, ctx } = createBattle({ mission, loadout: { mainCommanderId: 'halvar', deputyId: undefined } as never, theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 20 });
+    s.resources.ether = 9999;
+    const def = commanders.find((c) => c.id === s.loadout.mainCommanderId)!.skills.find((k) => k.effects.some((e) => e.kind === 'freeze'))!;
+    const i = s.skills.findIndex((sl) => sl.skillId === def.id), r = (def.effects.find((e) => e.kind === 'freeze') as { radius: number }).radius;
+    s.skills[i].cooldownLeft = 0;
+    for (let k = 0; k < 90 && !heroUnit(s); k++) step(s, ctx, 1 / 30);
+    const h = heroUnit(s)!;
+    const at = { x: h.pos.x + 60, y: h.pos.y };
+    const foe = spawnUnit(s, enemyUnits.find((u) => u.stats.maxHp > 900 && !u.tags.includes('boss') && !u.tags.includes('structure'))!.id, 'enemy', 'enemyAI', { x: at.x, y: at.y + r * 1.2 })!;
+    expect(castSkill(s, ctx, i, at, 0).ok).toBe(true);
+    for (let k = 0; k < 12; k++) step(s, ctx, 1 / 30);
+    expect(foe.slowFactor).toBe(0);
   });
 });
