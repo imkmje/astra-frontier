@@ -6,6 +6,7 @@
 import { cartPos, pushEnds } from '../engine/push';
 import { breachMood } from '../render3d/arrive';
 import { baseAlarmOf } from '../engine/radio';
+import { purgeMarks } from '../engine/objectives';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
 import type { WaveForecast } from '../engine/types';
@@ -144,6 +145,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     }
     // 추격 표적·보스: 다른 유닛보다 크게, 깜빡이는 마름모
     const marked = ob?.type === 'chase' && s.chase?.obId === ob.id ? s.chase.uid : ob?.type === 'bossRush' && s.bossRush?.obId === ob.id ? s.bossRush.uid : null;
+    const marks = marked !== null ? [marked] : purgeMarks(s, ob);
 
     // 떨어진 상자·별 조각 (5.133), 별이 떨어질 자리
     for (const c of s.crates ?? []) {
@@ -168,8 +170,8 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }
 
-    if (marked !== null) {
-      const u = s.units.find((x) => x.uid === marked && x.hp > 0);
+    for (const id of marks) {
+      const u = s.units.find((x) => x.uid === id && x.hp > 0);
       if (u) {
         const [x, y] = P(u.pos.x, u.pos.y);
         const r = 6 + Math.sin(t * 6) * 1.5;

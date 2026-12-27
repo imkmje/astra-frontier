@@ -16,29 +16,33 @@ import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { bossRushInfo, chaseInfo, goalDone, heroRequired } from './goals';
 import { relicEtherPerSecond } from './relics';
+import { waveStartTime } from './waveTime';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import { darkMirrors } from './fieldWorks';
-import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
+import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost, UnitState } from './types';
 
 const CAPTURABLE = new Set(['relay', 'etherNode', 'alloyNode', 'relic']);
 /** 아무도 없을 때 게이지가 소유 상태로 되돌아가는 속도(초당) */
 const DRIFT = 0.05;
+
+/** 지점 안에 있는 우리 편과 적의 수 */
+function crowdAt(s: BattleState, p: { pos: { x: number; y: number }; radius: number }): { ally: number; enemy: number } {
+  let ally = 0, enemy = 0;
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const r = p.radius + u.radius, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y;
+    if (dx * dx + dy * dy > r * r) continue;
+    if (u.side === 'player') ally++; else enemy++;
+  }
+  return { ally, enemy };
+}
 
 export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void {
   for (const p of ctx.mission.map.points) {
     if (!CAPTURABLE.has(p.kind)) continue;
     const st = s.points[p.id];
     if (!st) continue;
-    let ally = 0;
-    let enemy = 0;
-    for (const u of s.units) {
-      if (u.hp <= 0) continue;
-      const r = p.radius + u.radius;
-      const dx = u.pos.x - p.pos.x;
-      const dy = u.pos.y - p.pos.y;
-      if (dx * dx + dy * dy > r * r) continue;
-      if (u.side === 'player') ally++; else enemy++;
-    }
+    const { ally, enemy } = crowdAt(s, p);
     const rate = dt / (p.captureTime ?? 8);
     const before = st.captureProgress;
     if (ally > 0 && enemy === 0) {
@@ -157,6 +161,45 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
   return { ...st, pin: true, warn: st.warn || fw.hold < 30, detail: `문의 힘 ${Math.ceil(fw.hold)}%${low ? '▼' : '▲'} · 자리 ${fw.held}/${fw.need}${st.detail ? ` · ${st.detail}` : ''}` };
 }
 
+/** 요격 목표의 적이 전장에 없을 때, 다음 무리가 올 때까지 남은 초 (전장에 있거나 더 올 것이 없으면 null) */
+function nextWaveIn(s: BattleState, ctx: BattleCtx, ob: InterceptDef): number | null {
+  if (s.units.some((u) => u.hp > 0 && u.waveId && ob.waveIds.includes(u.waveId))) return null;
+  let best: number | null = null;
+  for (const w of ctx.mission.waves) {
+    if (!ob.waveIds.includes(w.id) || s.waveStartedAt[w.id] !== undefined) continue;
+    const at = waveStartTime(s, w);
+    if (at !== null && (best === null || at < best)) best = at;
+  }
+  return best === null ? null : Math.max(0, Math.ceil(best - s.time));
+}
+
+const purgeFoes = (s: BattleState, ob: InterceptDef): UnitState[] => s.units.filter((u) => u.hp > 0 && u.waveId && ob.waveIds.includes(u.waveId));
+const purgeBoss = (foes: UnitState[]): UnitState | null =>
+  foes.reduce<UnitState | null>((b, u) => (unitById.get(u.defId)?.tags.includes('boss') && (!b || u.stats.maxHp > b.stats.maxHp) ? u : b), null);
+/** 「여왕 군체 「모태」」 → 「모태」 (목표 이름에 이미 온전한 이름이 있다) */
+const shortName = (name: string): string => name.match(/「[^」]+」/)?.[0] ?? name;
+
+/** 5.173 작은 지도에 크게 표시할 표적: 보스, 없으면 마지막 셋 이하로 남은 적 (어디 있는지 찾아 헤매지 않게) */
+export function purgeMarks(s: BattleState, ob: ObjectiveDef | undefined): number[] {
+  if (ob?.type !== 'intercept' || ob.maxLeaks < 99) return [];
+  const foes = purgeFoes(s, ob), boss = purgeBoss(foes);
+  return boss ? [boss.uid] : foes.length <= 3 ? foes.map((u) => u.uid) : [];
+}
+
+/** 5.173 전멸·보스 처치 목표. 전에는 뜻 없는 「요격 0/2 · 통과 0/99」였다: 보스 체력과 남은 적을 보인다 */
+function purgeStatus(s: BattleState, ctx: BattleCtx, ob: InterceptDef): Pick<ObjectiveStatus, 'progress' | 'detail' | 'pointId' | 'pin'> {
+  const n = ob.waveIds.length, cleared = ob.waveIds.filter((id) => s.waveClearedAt[id] !== undefined).length;
+  const foes = purgeFoes(s, ob), left = foes.length, boss = purgeBoss(foes);
+  const wait = nextWaveIn(s, ctx, ob), more = n - cleared - new Set(foes.map((u) => u.waveId)).size;
+  const parts: string[] = [];
+  if (boss) parts.push(`${shortName(unitById.get(boss.defId)?.name ?? '보스')} 체력 ${Math.ceil((boss.hp / boss.stats.maxHp) * 100)}%`);
+  if (left > (boss ? 1 : 0)) parts.push(`${boss ? '다른 ' : '남은 '}적 ${left - (boss ? 1 : 0)}기`);
+  if (wait !== null) parts.push(`${wait}초 뒤 나타남`);
+  else if (more > 0) parts.push(`더 올 무리 ${more}`);
+  const part = boss ? 1 - boss.hp / boss.stats.maxHp : 0;
+  return { progress: Math.min(1, (cleared + part) / n), detail: parts.join(' · ') || null, pointId: null, pin: true };
+}
+
 function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
   const obs = ctx.mission.objectives;
   if (!obs.length) return null;
@@ -167,12 +210,15 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
     case 'capture': {
       const st = s.points[ob.pointId];
       const prog = st ? (st.captureProgress + 1) / 2 : 0;
-      const contested = st && st.owner !== 'player' && prog > 0.5 ? '점령 중' : st?.owner === 'enemy' ? '적이 점거 중' : '병력을 보내 점령';
-      return { ...base, progress: prog, detail: contested, pointId: ob.pointId };
+      const p = ctx.pointDefs.get(ob.pointId), c = p ? crowdAt(s, p) : { ally: 0, enemy: 0 };
+      // 5.173 왜 안 차는지 말해 준다: 적이 한 기라도 안에 있으면 점령이 멈춘다
+      const stuck = c.ally > 0 && c.enemy > 0;
+      const detail = stuck ? `안에 적이 ${c.enemy}기 있어 점령이 멈췄습니다` : c.ally > 0 ? `점령하는 중 ${Math.round(prog * 100)}%` : st?.owner === 'enemy' ? '적이 차지한 곳입니다. 병력을 보내세요' : '병력을 보내 점령하세요';
+      return { ...base, progress: prog, detail, pin: c.ally > 0, warn: stuck, pointId: ob.pointId };
     }
     case 'holdOut': {
       const left = Math.max(0, ob.duration - (s.time - s.objectiveStartedAt));
-      return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pointId: ob.pointId ?? null };
+      return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pin: true, pointId: ob.pointId ?? null };
     }
     case 'giveBack': {
       const v = s.fw?.given ?? 0, dark = darkMirrors(s, ctx.mission), n = ctx.mission.giveBack?.pointIds.length ?? 1;
@@ -182,13 +228,16 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const st = s.points[ob.pointId];
       const max = ctx.pointDefs.get(ob.pointId)?.hp ?? 1;
       const hp = Math.max(0, st?.hp ?? 0);
-      return { ...base, progress: 1 - hp / max, detail: `남은 내구도 ${Math.ceil(hp)}`, pointId: ob.pointId };
+      return { ...base, progress: 1 - hp / max, detail: `남은 내구도 ${Math.ceil((hp / max) * 100)}%`, pointId: ob.pointId };
     }
     case 'intercept': {
-      const cleared = ob.waveIds.filter((id) => s.waveClearedAt[id] !== undefined).length;
+      if (ob.maxLeaks >= 99) return { ...base, ...purgeStatus(s, ctx, ob) };
+      const cleared = ob.waveIds.filter((id) => s.waveClearedAt[id] !== undefined).length, leaks = s.leaks[ob.id] ?? 0, lim = leakLimit(s, ob);
+      const wait = nextWaveIn(s, ctx, ob);
       return {
         ...base, label: leakLabel(s, ob), progress: cleared / ob.waveIds.length,
-        detail: `요격 ${cleared}/${ob.waveIds.length} · 통과 ${s.leaks[ob.id] ?? 0}/${leakLimit(s, ob)}`, pointId: null,
+        pin: true, warn: leaks >= lim * 0.75, pointId: null,
+        detail: `막은 무리 ${cleared}/${ob.waveIds.length} · 통과 ${leaks}/${lim}${wait === null ? '' : ` · 다음 ${wait}초 뒤`}`,
       };
     }
     case 'protect':

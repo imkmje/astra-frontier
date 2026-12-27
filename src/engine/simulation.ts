@@ -7,6 +7,7 @@ import { waveFrom } from './waveFrom';
 import { musterSpot } from './muster';
 import { updateBaseGuard } from './baseGuard';
 import { castIdle, castMiss } from './castReady';
+import { waveStartTime } from './waveTime';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
 import { updateBranDoc } from './branDoc';
@@ -28,7 +29,7 @@ import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
 import { initSortieFx, priciestBuildable, sortieOnSkill, sortieOnWave, updateSortieFx } from './sortieFx';
 export { priciestBuildable } from './sortieFx';
-import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT, MARKED_WAVE_GAP } from '../data/marked';
+import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT } from '../data/marked';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/roster';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
@@ -590,25 +591,7 @@ const basePos = (ctx: BattleCtx): Vec2 =>
 
 /* ───────────── 웨이브 ───────────── */
 
-/** 웨이브의 시작 시각을 계산 (아직 알 수 없으면 null) */
-export function waveStartTime(s: BattleState, w: WaveDef): number | null {
-  // 5.11 무너지는 굴에서 솟는 웨이브는 스스로 시작하지 않는다
-  if (w.fromCollapse) return s.waveStartedAt[w.id] ?? null;
-  const k = s.waveMods?.time ?? 1; // 작전 변수: 공세가 더 일찍(1 미만) 온다
-  let at: number | null;
-  if (w.trigger.type === 'time') at = w.trigger.at * k;
-  else {
-    const done = s.objectiveCompletedAt[w.trigger.objectiveId];
-    at = done === undefined ? null : done + w.trigger.delay * k;
-  }
-  // (4.82) 표적 지휘관: 앞 공세와 MARKED_WAVE_GAP 초 이상 떨어뜨린다 (간격이 줄어 공세 2~3개가 한꺼번에 기지에 붙던 문제)
-  if (at !== null && s.marked && !w.allied && !s.dynamicWaves.length && s.waveStartedAt[w.id] === undefined) {
-    let last = -Infinity;
-    for (const t of Object.values(s.waveStartedAt)) if (t > last) last = t;
-    if (last > -Infinity) at = Math.max(at, last + (s.markedWaveGap ?? MARKED_WAVE_GAP));
-  }
-  return at;
-}
+export { waveStartTime };
 
 /** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id. elite 면 (4.77 표적 지휘관) 맨 뒤에 정예가 붙는다 */
 export function waveSchedule(w: WaveDef, countMul = 1, elite = false): Array<{ unitId: Id; at: number; elite?: boolean }> {
