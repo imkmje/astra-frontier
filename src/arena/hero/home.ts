@@ -49,6 +49,7 @@ import { meridiaHome } from './meridia';
 import { nubiHome } from './nubi';
 import { raelHome } from './rael';
 import { rikoHome } from './riko';
+import { dohaHome } from './doha';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -696,6 +697,19 @@ export const HOMES: Record<string, Home> = {
       const pool = mesh(g, pond(1.15, 0.2), fading(light(0xffc04a, 0.5, 1.4)), [0, 0.055, 0]), ray = mesh(g, beam(0.5, 0.85, 3), beamMat(0xffd070, 0.62, 1.4));
       return (t, B) => { const end = S(4.85, 5.6, t), k = S(0.05, 0.6, t) * (1 - end), n = 12 * S(0.8, 3.7, t); dial.visible = k > 0.01; dial.scale.setScalar(Math.max(1e-3, k)); dial.rotation.y = -1.2 * (1 - S(0.05, 0.7, t)); size(hand, t > 0.7 ? k * (1 - S(3.7, 4.0, t)) : 0); hand.rotation.y = -n / 12 * PI * 2; size(pool, S(3.4, 4.1, t) * (1 - end)); size(ray, S(3.7, 4.4, t) * (1 - end), S(3.7, 4.4, t) * (1 - end));
         marks.forEach((q, i) => { const j = (12 - i) % 12, on = S(j, j + 0.6, n) * (1 - end); size(q.o, on * (1 + 0.8 * S(3.7, 3.9, t) * (1 - S(4, 4.4, t)))); if (B.hit(0.8 + j * 0.24)) B.puff('spark', [Math.sin(q.a) * 0.96, 0.12, Math.cos(q.a) * 0.96], 0.2); }); if (t > 3.8 && t < 4.9 && B.tick(8)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.45, 0.3 + rnd(t * 3) * 1.6, Math.sin(a) * 0.45], 0.26); } };
+    },
+  },
+  /* 도하: 작은 모닥불을 피우고 빈자리 셋을 비춘다. 불티가 솟는 사이 창을 메고 연기 속으로 걸어 들어간다 */
+  adoh_hero: {
+    turn: -1.57, act: dohaHome,
+    body: (t) => ({ up: 0, melt: S(4.3, 4.9, t) }),
+    build: (g) => {
+      const wood = solid(0x3a2413, 0.95), stone = solid(0x4d5055, 0.95), fire = new THREE.Group(); g.add(fire); fire.position.set(0, 0, 0.72);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; mesh(fire, new THREE.CylinderGeometry(0.03, 0.036, 0.42, 8), wood, [Math.cos(a) * 0.1, 0.1, Math.sin(a) * 0.1], [Math.sin(a) * 0.95, 0, -Math.cos(a) * 0.95]); } for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; mesh(fire, ball(0.065, 0.045, 0.06, 7), stone, [Math.cos(a) * 0.3, 0.03, Math.sin(a) * 0.3], [0, a, 0]); }
+      const flames = Array.from({ length: 6 }, (_, i) => ({ o: mesh(fire, new THREE.ConeGeometry(0.075, 0.42, 9, 1, true).translate(0, 0.21, 0), light(i % 2 ? 0xffb23a : 0xff7a1e, 0.95, 2.4), [Math.cos(i * 2.4) * 0.07, 0.06, Math.sin(i * 2.4) * 0.07]), i }));
+      const pool = mesh(g, pond(1.35, 0.1), fading(light(0xff9a3a, 0.6, 1.5)), [0, Y, 0.5]), spots = [0.75, 2.2, 3.9].map((a) => mesh(g, pond(0.2, 0.3), fading(light(0xffd08a, 0.8, 1.6)), [Math.cos(a) * 1.05, Y + 0.01, 0.72 + Math.sin(a) * 0.62])), ray = mesh(g, beam(0.5, 0.75, 2.7), beamMat(0xffc27a, 0.4, 1.1));
+      return (t, B) => { const end = S(4.8, 5.5, t), k = S(0.5, 1.1, t) * (1 - end), lit = S(1.2, 1.9, t) * (1 - end); size(fire, k); for (const q of flames) { const w = 0.75 + 0.35 * Math.sin(t * 11 + q.i * 2.1); q.o.visible = lit > 0.01; q.o.scale.set(Math.max(1e-3, lit), Math.max(1e-3, lit * w), Math.max(1e-3, lit)); } size(pool, lit); spots.forEach((o, i) => size(o, S(1.7 + i * 0.35, 2.1 + i * 0.35, t) * (1 - end))); size(ray, S(3.9, 4.6, t) * (1 - end), S(3.9, 4.6, t) * (1 - end));
+        if (t > 1.3 && t < 4.9 && B.tick(t > 3.8 ? 9 : 4)) { const a = rnd(t * 7) * 6.3, r = t > 3.8 ? 0.45 : 0.12; B.puff('spark', [Math.cos(a) * r, 0.3 + rnd(t * 3) * (t > 3.8 ? 1.6 : 0.6), Math.sin(a) * r + (t > 3.8 ? 0 : 0.72)], 0.22); } };
     },
   },
   /* 누비: 편지를 넘겨 보는 동안 발밑에 풀이 돋고, 홀씨 떼가 감아 올라 커다란 홀씨 하나가 되어 그를 태우고 떠오른다 */

@@ -10,9 +10,10 @@
  * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
  * 메리디아·누비의 해시계와 홀씨 떼 규칙은 errand.ts 에 있다.
  * 라엘·리코의 별자리와 패·주사위 규칙은 fate.ts 에 있다.
+ * 도하는 원작에 없는 아레나 오리지널이다. 신상과 이야기는 originals/doha.ts, 전리품과 사냥 규칙은 hunt.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -770,6 +771,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'slipcard', use: 'dash', icon: 'rk_slip', name: '밑장 빼기', desc: '고른 자리로 미끄러지며 지나간 길의 적을 다치게 하고, 손에 없는 패를 한 장 뽑습니다. 겹친 패가 있으면 그것과 바꿉니다.', aim: 'point', range: 240, size: 60, cd: 10, dmg: 65 },
       { id: 'raisestake', icon: 'rk_wager', name: '판돈 걸기', desc: '동전을 던져 0.25초 뒤 적을 다치게 하고 1초 동안 30% 느리게 합니다. 맞은 영웅에게는 5초 동안 판돈이 걸려 우리 편에게 받는 피해가 10% 늘어납니다. 그동안 쓰러지면 리코와 700 안의 우리 영웅이 25골드씩 똑같이 나누고, 「밑장 빼기」를 바로 다시 쓰며 패가 한 장 들어옵니다.', aim: 'point', range: 330, size: 65, cd: 12, dmg: 80 },
       { id: 'allin', use: 'mass', icon: 'ult_riko', name: '올인', desc: '서로 다른 패 넷을 모두 쥐고 「패 펴기」를 바로 다시 씁니다. 0.75초 뒤부터 0.3초마다 큰 주사위가 하나씩 여섯 떨어집니다. 첫 자리는 고른 곳, 다음부터는 그 둘레의 적 영웅입니다. 자리는 0.75초 앞서 보입니다. 눈은 1부터 6까지 하나씩 나와, 눈 하나마다 10%씩 더 아픕니다. 맞은 적은 0.8초 동안 25% 느려집니다.', aim: 'point', range: 400, size: 200, cd: 95, dmg: 92, hits: 6 },
+    ],
+  },
+  doha: {
+    key: 'doha', unitId: 'adoh_hero', born: { style: 'tracer', speed: 0 }, name: '도하', role: '혼자 남은 거수 사냥꾼', cls: 'hunter', color: '#d8a03c',
+    blurb: '갈고리 창 한 자루로 거수를 쫓는 사냥꾼. 「전리품」: 괴수를 잡는 데 거들면 스킬 하나가 판이 끝날 때까지 바뀝니다. 갑각 수호충은 창 찌르기, 산성 포자충은 갈고리 걸기, 대턱 거수는 거수 사냥입니다. 적 영웅 처치나 도움, 곁에서 쓰러진 공성 병사는 쇳조각 하나이고, 넷이면 없는 전리품을 만듭니다(용수철 창대부터). 괴수에게는 20% 더 아픕니다.',
+    melee: true, hp: 1385, hpUp: 145, atk: 83, atkUp: 7.3, armor: 37, armorUp: 4.2, speed: 126, range: 90, atkCd: 0.95, lifesteal: 0.05, splash: 0, body: 10,
+    skills: [
+      { id: 'spearthrust', icon: 'dh_thrust', name: '창 찌르기', desc: '창을 길게 내질러 줄 위의 적을 모두 꿰뚫습니다. 창끝(끝 75)에 맞은 적은 35% 더 다칩니다. 껍질 창날: 0.35초 뒤 한 번 더 긁어 40%를 더 주고, 첫 찌르기에 맞은 적의 방어력을 4초 동안 25% 깎습니다.', aim: 'dir', range: 220, size: 46, cd: 6.5, dmg: 120 },
+      { id: 'cliffhook', use: 'dash', icon: 'mech_doha', name: '갈고리 걸기', desc: '갈고리를 던져 처음 걸린 적이나 고른 땅으로 몸을 끌어갑니다. 걸린 적은 다치고 1.2초 동안 35% 느려집니다. 산 묻은 갈고리: 닿은 자리에 3초 동안 산이 고여, 적이 0.5초마다 20%씩 다치고 20% 느려집니다.', aim: 'point', range: 330, size: 32, cd: 12, dmg: 98 },
+      { id: 'polevault', use: 'dash', icon: 'dh_vault', name: '창대 짚고 넘기', desc: '창대를 짚고 0.35초 동안 뛰어넘습니다. 그동안은 맞지 않고, 3초 안의 다음 평타가 40% 더 아픕니다. 용수철 창대: 80 더 멀리 넘고, 내려선 자리 둘레 95 안의 적이 다치고 1.2초 동안 30% 느려집니다.', aim: 'point', range: 170, size: 40, cd: 12, dmg: 92 },
+      { id: 'beasthunt', use: 'mass', icon: 'ult_doha', name: '거수 사냥', desc: '작살 창을 던져 처음 맞은 적 영웅이나 괴수에게 줄을 겁니다. 1.8초 동안 서로 끌려가고 적은 35% 느려지며, 끝에 뛰어올라 둘레 115 안을 2.2배로 내리찍습니다. 괴수에게는 50% 더 아픕니다. 빗나가면 대기가 절반입니다. 거수의 턱: 커다란 턱이 솟아 둘레 160 안을 25% 더 아프게 물고 0.8초 동안 묶습니다.', aim: 'dir', range: 380, size: 40, cd: 92, dmg: 141, hits: 3 },
     ],
   },
 };

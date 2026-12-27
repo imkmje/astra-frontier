@@ -33,6 +33,9 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { SPOIL, THRUST } from './hunt';
+import { Spoils } from './Spoils';
+import { ORIGINAL_MARK, originalOf } from './originals';
 import { CHIME, DIAL, FLOCK, LIT, MAIL, NOTE, POINT, canPoint, dialOf } from './errand';
 import { ATTEN, AWARD, DYE, MERIT, NAME, RANK } from './muster';
 import { FACE, FALLING, HAND, PLAY, SIGN, STAKE, STAR, starsOf } from './fate';
@@ -157,6 +160,9 @@ const WORDS: Array<[string, string]> = [
   ['바늘 세우기', `해시계가 서 있는 동안 스킬을 다시 누르면 도는 바늘이 고른 쪽으로 돌아가 ${POINT.hold}초 동안 멈춥니다. 돌아간 만큼도 한 바퀴에 셉니다.`],
   ['정각의 종', `메리디아의 바늘이 한 바퀴(${DIAL.turn}초)를 돌 때마다 울립니다. 해시계 안의 우리 영웅은 최대 체력의 ${pct(CHIME.heal)}를 되찾고 적은 다칩니다.`],
   ['꽃가루', `누비의 홀씨 떼가 적에게서 모읍니다. 영웅에게서는 ${pct(FLOCK.hero)}, 다른 적에게서는 ${pct(FLOCK.mob)}씩 차고, 누비 곁에서 쉴 때도 조금씩 찹니다. 우리 영웅에게 닿으면 모두 풀려 최대 체력의 ${pct(MAIL.full)}까지 낫게 합니다.`],
+  ['전리품 1~4', '도하가 얻은 전리품의 수입니다. 하나가 스킬 하나를 판이 끝날 때까지 바꾸고, 쓰러져도 잃지 않습니다. 내 정보 칸 위의 그림이 밝으면 얻은 것입니다.'],
+  ['쇳조각', `도하가 적 영웅을 쓰러뜨리거나 도우면 ${SPOIL.hero}개, 공성 병사가 곁에서 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 아직 없는 전리품 하나를 만듭니다.`],
+  ['금 간 갑옷', `도하의 껍질 창날에 맞았습니다. ${THRUST.sec}초 동안 방어력이 ${pct(THRUST.armor)} 줄어듭니다.`],
   ['받는 이', `누비의 홀씨에 닿은 적입니다. ${NOTE.sec}초 동안 누구에게 맞아도 ${pct(NOTE.more)} 더 다칩니다.`],
   ['상병, 하사, 상사', `하겐에게 훈장을 받아 오른 계급입니다. ${AWARD.sec}초 동안 한 계급마다 영웅은 공격력이 ${pct(RANK.atk)} 오르고 받는 피해가 ${pct(RANK.taken)} 줄며, 병사는 피해가 ${pct(RANK.hit)} 오르고 받는 피해가 ${pct(RANK.cut)} 줄어듭니다. 계급을 단 이가 쓰러지면 하겐이 이름을 불러 ${NAME.sec}초 동안 곁의 우리 영웅 공격력이 ${pct(NAME.atk)} 오릅니다.`],
   [`훈장 1~${MERIT.max}`, `하겐이 싸워서 얻은 훈장의 수입니다. 적 영웅을 평타로 맞히면 공이 ${pct(MERIT.swing)}, 스킬로 맞히면 ${pct(MERIT.art)}, 다른 적을 맞히면 ${pct(MERIT.mob)} 찹니다. 가득 차면 하나가 생기고, 「훈장 수여」에 씁니다. 쓰러져도 잃지 않습니다.`],
@@ -366,11 +372,11 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, s
 
 /** 고른 영웅의 가로 초상. 얼굴이 칸 안에서도 그림에서와 같은 자리에 오게 맞춘다. 이름과 즐겨찾기, 내 기록과 숙련도, 영웅 과제가 함께 선다 */
 function Podium({ hero, mastery, own, logs, fav, onFav }: { mastery: Mastery; own?: { n: number; w: number }; hero: HeroKey; logs: ArenaLog[]; fav: boolean; onFav: () => void }) {
-  const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null);
+  const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null), [tall, setTall] = useState<HeroKey | null>(null); // tall: 가로 초상이 아직 없어 세로 초상을 오른쪽에 세운 영웅
   return (
     <div className="ar-podium" style={vars({ '--x': `${100 * FACE_X[hero]}%` })}>
-      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { setUp(hero); new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = bust(hero); }} /></div>
-      <div className="ar-title" key={hero}><h2>{h.name}</h2><button className="ar-fav" aria-pressed={fav} aria-label={fav ? `${h.name} 즐겨찾기에서 빼기` : `${h.name} 즐겨찾기에 넣기`} onClick={onFav}>{fav ? '★' : '☆'}</button><p>{CLASSES[h.cls].name}, {h.role}</p></div>
+      <div className="ar-art"><img key={hero} className={`${up === hero ? 'up' : ''}${tall === hero ? ' tall' : ''}`} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { setUp(hero); new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; setTall(hero); i.src = bust(hero); }} /></div>
+      <div className="ar-title" key={hero}><h2>{h.name}</h2><button className="ar-fav" aria-pressed={fav} aria-label={fav ? `${h.name} 즐겨찾기에서 빼기` : `${h.name} 즐겨찾기에 넣기`} onClick={onFav}>{fav ? '★' : '☆'}</button><p>{CLASSES[h.cls].name}, {h.role}{originalOf(hero) && <em className="ar-orig">{ORIGINAL_MARK}</em>}</p></div>
       <div className="ar-mine">{mastery.points > 0 ? <MasteryBar m={mastery} /> : <span className="ar-fresh">아직 해 보지 않은 영웅입니다</span>}{own && <p className="rc-own">이 영웅으로 {own.n}판 {own.w}승</p>}<HeroTasks logs={logs} hero={hero} /></div>
     </div>
   );
@@ -778,6 +784,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
     <div className="ar-me" style={vars({ '--hero': h.def.color })}>
       {shown && <Lore h={h} what={shown.k} on={on} left={shown.k === 'own' ? 0 : Math.ceil(h.buffs[shown.k] - now)} up={buffs.length > 0} end={pc ? '' : shown.pin ? '다른 곳을 누르면 닫힙니다.' : '손을 떼면 닫힙니다.'} />}
       {buffs.length > 0 && <ul className="ar-buffs">{buffs.map((k) => <li key={k}><button aria-label={`${BUFF[k].word}, ${BEASTS[k].buff}`} {...hintOn(k)}><SkillIcon id={BUFF[k].icon} size={30} /><span>{BUFF[k].word} <b>{Math.ceil(h.buffs[k] - now)}초</b></span></button></li>)}</ul>}
+      <Spoils a={a} />
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">

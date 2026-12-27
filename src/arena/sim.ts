@@ -1,4 +1,5 @@
 /** 아레나 한 판: 만들기와 한 걸음(1/30초) */
+import { loadoutKey } from './originals';
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { AIR, airborne, rooted } from './links';
@@ -64,14 +65,14 @@ export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 �
 
 export function createArena(setup: ArenaSetup): ArenaState {
   enterMap(setup.practice ? drillMap(setup.map) : setup.gate?.plan.map ?? setup.map ?? 'horizon');
-  const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
+  const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: loadoutKey(setup.hero), deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
   // 원작이 깔아 둔 시작 병력·사령관 특성은 걷어 낸다 (아레나는 모두 같은 조건)
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
   const a = { b, ctx, rule: setup.practice ? 'std' : setup.gate ? 'gate' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
     orbits: [],
-    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [],
+    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 적은 우리 편(skip)을 뽑지 않는다: 같은 얼굴이 양쪽에 서면 헷갈린다.
   // 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다

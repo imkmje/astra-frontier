@@ -14,11 +14,16 @@ keys = re.findall(r'(\w+): [\d.]+', (root / 'src/arena/faces.ts').read_text().sp
 out.mkdir(exist_ok=True)
 old = json.loads(log.read_text()) if log.exists() else {}
 marks, made, big, small = {}, 0, 0, 0
+# 결이 고운 그림 몇 장만 유난히 크다. 한 장이 이보다 크면 질을 조금씩 낮춰(80 → 70) 다시 담는다. 나머지와 나란히 놓고 보아 티가 나지 않는 데까지만 낮춘다
+CAP = 13500
 for k in sorted(keys):
     a, b = src / f'{k}.webp', out / f'{k}.webp'
     marks[k] = hashlib.sha1(a.read_bytes()).hexdigest()
-    if old.get(k) != marks[k] or not b.exists():
-        Image.open(a).convert('RGB').resize((240, 300), Image.LANCZOS).save(b, 'WEBP', quality=80, method=6)
+    if old.get(k) != marks[k] or not b.exists() or b.stat().st_size > CAP:
+        im = Image.open(a).convert('RGB').resize((240, 300), Image.LANCZOS)
+        for q in (80, 77, 74, 70):
+            im.save(b, 'WEBP', quality=q, method=6)
+            if b.stat().st_size <= CAP: break
         made += 1
     big += a.stat().st_size; small += b.stat().st_size
 for f in out.glob('*.webp'):

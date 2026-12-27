@@ -9,6 +9,7 @@ import { coming, isLine, type Rove } from './rove';
 import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
 import { FLOCK, HOURS } from './errand';
+import { HUNT, THRUST, lasting as hunting } from './hunt';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import { FALLING, coming as fated, lasting as hung } from './fate';
 import type { ArenaState } from './rules';
@@ -72,6 +73,14 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     if (p.kind === 'pole' || p.kind === 'allin') for (const f of p.falls) { const k = Math.min(1, (f.at - now) / DANGER.out); if (!f.hit && k > 0 && inView(a, { ...p, to: undefined, pos: f, r: f.r })) out.push({ pos: { x: f.x, y: f.y }, r: f.r, k }); }
     const bomb = p.kind === 'play' && p.cards.includes('bomb') && p.n < 2, soon = (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p); if (!soon && !bomb && p.kind !== 'pole') continue;
     const c = bomb ? p.to : p.pos, r = bomb ? 85 : p.kind === 'fall' ? FALLING.r : p.r, k = Math.min(1, (now - p.born) / DANGER.in, ((soon ? p.at : p.until) - now) / DANGER.out); if (k > 0 && inView(a, { ...p, to: undefined, pos: c, r })) out.push({ pos: c, r, k });
+  }
+  // 도하의 것: 찌를 길, 날아오는 거수 창의 길, 내리찍을 자리, 고인 산
+  for (const p of a.hunts) {
+    if (p.side !== 'enemy' || !hunting(a, p) || p.kind === 'gain' || p.kind === 'hook' || p.kind === 'vault') continue;
+    if (p.kind === 'spear' && p.met) { const r = p.up ? HUNT.jaw : HUNT.r; if (inView(a, { side: p.side, pos: p.to, r } as never)) out.push({ pos: p.to, r, k: 0.35 + 0.65 * Math.min(1, (now - p.met) / HUNT.bind) }); continue; } // 줄이 끊기면 내리찍을 자리
+    const line = p.kind === 'thrust' || p.kind === 'spear', k = Math.min(1, (now - p.born) / DANGER.in, ((p.kind === 'drop' ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
+    if (!line) { if (inView(a, { side: p.side, pos: p.pos, r: p.r } as never)) out.push({ pos: p.pos, r: p.r, k }); continue; }
+    const to = { x: p.pos.x + Math.cos(p.dir) * p.r, y: p.pos.y + Math.sin(p.dir) * p.r }, wide = p.kind === 'spear' ? HUNT.wide : THRUST.wide; if (inView(a, { side: p.side, pos: p.pos, to, r: wide } as never)) out.push({ pos: p.pos, r: wide, k, to, wide });
   }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;

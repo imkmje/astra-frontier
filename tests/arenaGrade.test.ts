@@ -12,6 +12,7 @@ import { RULES, RULE_KEYS } from '../src/arena/modes';
 import { diaryText, DIARY_MAX } from '../src/arena/diarytext';
 import { levelUp } from '../src/arena/practice';
 import { bodyOf, cast, cdOf, give, kindOf, xpNeed, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { gain } from '../src/arena/hunt';
 import { infect } from '../src/arena/relic';
 import { createArena, stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
@@ -63,7 +64,7 @@ describe('영웅 모두 무언가 는다', () => {
   });
   /** 스킬 하나를 쓴 뒤 0.1초마다 판을 재어 적은 것 */
   const trace = (k: HeroKey, i: number, level: number, picks: number[]): string => {
-    const { a, h, s } = still(k, level, picks); a.heroes.forEach((o, n) => { const v = bodyOf(a, o)!; if (n >= 3) { v.stats.maxHp = v.hp = 90000; } else v.hp = v.stats.maxHp * 0.4; }); h.elem.panL = 0.5; h.relic.souls = 3; h.muster.medals = 1; h.fate.hand = ['blade', 'boots', 'heart', 'bomb']; if (k === 'evan') for (const o of a.heroes.slice(3)) infect(a, h, bodyOf(a, o)!, 5);
+    const { a, h, s } = still(k, level, picks); a.heroes.forEach((o, n) => { const v = bodyOf(a, o)!; if (n >= 3) { v.stats.maxHp = v.hp = 90000; } else v.hp = v.stats.maxHp * 0.4; }); h.elem.panL = 0.5; h.relic.souls = 3; h.muster.medals = 1; h.fate.hand = ['blade', 'boots', 'heart', 'bomb']; if (k === 'doha') gain(a, h, 'spring'); if (k === 'evan') for (const o of a.heroes.slice(3)) infect(a, h, bodyOf(a, o)!, 5);
     if (k === 'rael' && i) { for (const [x, y] of [[20, -80], [150, 0], [20, 90]]) { h.cds[0] = 0; cast(a, h, 0, { x: s.x + x, y: s.y + y }); } run(a, 0.5); }
     if (k === 'odra' || k === 'ruen') { cast(a, h, k === 'ruen' ? 0 : 1, { x: s.x + 30, y: s.y }); run(a, 1.5); }
     h.cds = [0, 0, 0, 0]; const s0 = a.b.time; expect(cast(a, h, i, { x: s.x + 70, y: s.y }), `${k} ${i}`).toBe(true); const out: string[] = [];

@@ -5,6 +5,7 @@ import { MAX_LEVEL } from './heroes';
 import { drillRate, flip, levelUp, richer, toDummies, type DrillSwitch } from './practice';
 import { regrade } from './grade';
 import type { ArenaState } from './rules';
+import { SpoilKit } from './Spoils';
 
 const SWITCHES: Array<[DrillSwitch, string]> = [['free', '스킬 대기 없음'], ['tough', '쓰러지지 않음'], ['fight', '적이 맞서 싸움'], ['mates', '우리 편도 싸움'], ['waves', '병사 나옴']];
 
@@ -39,6 +40,7 @@ export function DrillPanel({ a, onAgain }: { a: ArenaState; onAgain: () => void 
           <button className="wide" disabled={!h.picks.length} onClick={act(() => regrade(a, h))}>강화 다시 고르기</button>
         </div>
         {SWITCHES.map(([k, name]) => <button key={k} role="switch" aria-checked={d[k]} className="ar-drill-sw" onClick={act(() => flip(a, k))}><span>{name}</span><i /></button>)}
+        <SpoilKit a={a} act={act} />
         <Sure className="ar-drill-again" label="처음부터 다시" ask="정말 다시 할까요?" onYes={onAgain} />
         {more && <div className="ar-drill-more" aria-hidden="true"><span>밀면 더 있습니다</span></div>}
       </>}

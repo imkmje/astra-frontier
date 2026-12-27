@@ -1,4 +1,6 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
+import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
+import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
 import { passiveIcon, passiveOf } from '../../src/arena/passive';
@@ -61,7 +63,7 @@ ${CAMPS.map((c) => `<circle cx="${c.pos.x}" cy="${c.pos.y}" r="${c.kind === 'gia
 const total = (s: ArenaSkill, l: number): number => Math.round(s.dmg * levelAt(l));
 /** 끝까지 강화하면: 레벨 10 의 피해, 시간과 비율, 대기 */
 const full = (s: ArenaSkill, i: number): string => { const k = topOf(i) - 1; return [...(s.dmg ? [`레벨 ${MAX_LEVEL} 피해 ${total(s, MAX_LEVEL)} → ${Math.round(s.dmg * levelAt(MAX_LEVEL) * dmgAt(i, k))}`] : []), ...(GROWS[s.id] ?? []).map((g) => (g.k === 's' ? `${g.label} ${n(g.v)}초 → ${n(g.v * fxAt(i, k))}초` : g.k === 'p' ? `${g.label} ${n(g.v * 100)}% → ${n(g.v * dmgAt(i, k) * 100)}%` : `${g.label} +${Math.round((dmgAt(i, k) - 1) * 100)}%`)), `대기 ${s.cd}초 → ${n(s.cd * cdAt(i, k))}초`].join(', '); };
-const face = (h: ArenaHero, cls = 'face') => `<a class="${cls}" href="#hero-${h.key}" data-cls="${h.cls}"><img src="portraits/${h.key}.webp" alt="" loading="lazy" width="400" height="500"><b>${e(h.name)}</b><small>${e(CLASSES[h.cls].name)}</small></a>`;
+const face = (h: ArenaHero, cls = 'face') => `<a class="${cls}" href="#hero-${h.key}" data-cls="${h.cls}"><img src="portraits/${h.key}.webp" alt="" loading="lazy" width="400" height="500"><b>${e(h.name)}</b><small>${e(CLASSES[h.cls].name)}${originalOf(h.key) ? `, ${ORIGINAL_MARK}` : ''}</small></a>`;
 const cell = (k: string, v: string | number) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
 const skill = (s: ArenaSkill, i: number) => `<li>${icon(s.icon)}<div><h4>${e(s.name)}${i === 3 ? '<small>궁극기</small>' : ''}</h4><p>${e(s.desc)}</p>
 <dl>${cell('열리는 레벨', UNLOCK[i])}${cell('대기', `${s.cd}초`)}${cell('쓰는 법', AIM[s.aim])}${s.aim === 'self' ? '' : cell('거리', s.range)}${cell(s.cone ? '벌어진 각도' : s.aim === 'dir' ? '폭' : '반지름', s.cone ? `좌우 ${s.size}도` : s.size)}${s.dmg ? cell('피해', `${LV.map((l) => total(s, l)).join(' / ')}${s.hits ? ` <small>최대 ${s.hits}번</small>` : ''}`) : ''}</dl><p class="dim">${i === 3 ? `2단계(레벨 ${ULT_AT})` : `${topOf(i)}단계`}가 되면 ${full(s, i)}</p></div></li>`.replace('<div><dt>피해', '<div class="dmg"><dt>피해');
@@ -78,6 +80,13 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
   ivar: ['장막과 물듦', [`장막은 겨눈 쪽을 가로질러 섭니다. 적은 지나갈 수 있지만 닿는 순간 다치고 느려지고 물듭니다. 우리 편에게는 아무 일도 없습니다.`, `같은 적은 ${VEIL.again}초가 지나야 같은 장막에 다시 다칩니다. 불길은 ${VEIL.every}초마다 ${VEIL.burns}번 이어집니다.`, `물든 적은 ${DYE.sec}초 동안 수풀에 숨거나 멀어져도 보입니다. 건물은 물들지 않습니다.`, `등대 불빛은 이바르가 걸으면 함께 움직입니다. 물든 적은 피해를 ${pc(BEAM.more)} 더 받고 ${BEAM.stun}초 묶입니다.`, `고드름은 고른 자리에서 ${ICE.seek} 안의 물든 적 영웅을 돌아가며 노리고, 영웅이 없으면 물든 병사를 노립니다. 떨어지기 ${ICE.late}초 앞서 자리가 보입니다.`, `평타 사거리는 장막에서 ${POLAR.r} 안에 있을 때만 늘어납니다. 총알이 장막을 지나가야 더 아픕니다.`, `밤이 닫히면 테를 넘는 적은 ${DOME.freeze}초 동안 업니다. 한 번 언 적은 ${DOME.again}초 동안 다시 얼지 않습니다.`]],
   rael: ['별과 별자리', [`별은 ${STAR.max}개까지 ${STAR.sec}초 동안 떠 있습니다. 하나를 더 띄우면 가장 먼저 띄운 별이 떨어집니다.`, `별 셋의 사이가 모두 ${SIGN.far} 안이면 이어집니다. 평균 거리가 ${SIGN.near} 이하면 힘이 ${SIGN.best}배이고, 멀어질수록 줄어 ${SIGN.wide}에서 ${SIGN.low}배가 됩니다. 안의 우리 영웅은 공격력이 ${pc(SIGN.atk)} 오르고 받는 피해가 ${pc(SIGN.taken)} 줄며, 적은 ${SIGN.every}초마다 공격력의 ${pc(SIGN.burn)}로 타고 ${pc(SIGN.slow)} 느려집니다. 모두 이 배수를 곱합니다.`, `별을 옮기는 동안에도 별자리는 이어져 있습니다. 옮길 때마다 별의 시간이 ${SLIDE.more}초 늘어납니다.`, `별똥별은 떨어지는 순간 그 자리가 별자리 안이면 ${pc(COMET.more)} 더 아프고 ${COMET.stun}초 묶습니다. 북극성 안도 별자리로 칩니다.`, `지는 별은 ${FALLING.late}초 앞서 자리가 보입니다. 라엘이 쓰러지면 띄운 별은 떨어지지 않고 꺼집니다.`, `북극성은 ${NORTH.sec}초 동안 ${NORTH.every}초마다 별을 하나씩 떨어뜨립니다. 안의 적 영웅을 돌아가며 노리고, 영웅이 없으면 다른 적을 노립니다. 건물은 노리지 않습니다.`]],
   riko: ['패와 주사위', [`패는 싸우는 동안 ${HAND.every}초마다 한 장, ${HAND.max}장까지 들어옵니다. ${HAND.calm}초 동안 싸우지 않으면 ${HAND.rest}장까지만, 겹치지 않게 모입니다. 쓰러지면 손이 빕니다.`, `서로 다른 패가 하나면 ${PLAY.mul[1]}배, 둘 ${PLAY.mul[2]}배, 셋 ${PLAY.mul[3]}배, 넷 ${PLAY.mul[4]}배입니다. 겹치면 그 절반입니다. 겹친 패는 하나로 칩니다.`, `칼은 부채꼴 피해를 ${FACE.blade}배로, 장화는 ${FACE.run}초 동안 걸음을 ${pc(FACE.speed)} 빠르게, 심장은 최대 체력의 ${Math.round(FACE.heal * 1000) / 10}%를 되찾고, 폭탄은 ${FACE.fuse}초 뒤 둘레 ${FACE.r}를 터뜨립니다. 어떤 패든 뿌리면 부채꼴은 다칩니다.`, `밑장 빼기로 뽑는 패는 손에 있는 패와 절대 겹치지 않습니다.`, `판돈은 영웅에게만 걸립니다. 쓰러뜨리면 ${STAKE.r} 안의 우리 영웅이 ${STAKE.gold}골드씩 나눕니다.`, `올인의 주사위 여섯은 눈이 1부터 6까지 하나씩입니다. 나오는 순서만 운이라 모두 더한 피해는 늘 같습니다. 눈 1은 피해의 ${pc(DICE.base + DICE.pip)}, 눈 6은 ${pc(DICE.base + DICE.pip * 6)}입니다. 자리는 ${DICE.warn}초 앞서 보입니다.`]],
+  doha: ['전리품과 쇳조각', [
+    `괴수를 마지막으로 때리고 ${SPOIL.sec}초 안에 그 자리가 모두 비면 거든 것으로 칩니다. 막타가 아니어도 됩니다.`,
+    ...TROPHIES.map((k) => `${TROPHY[k].name}(${TROPHY[k].from}): ${TROPHY[k].gives}`),
+    `전리품은 저마다 하나씩, 모두 넷뿐입니다. 쓰러져도 잃지 않습니다.`,
+    `적 영웅을 쓰러뜨리거나 도우면 쇳조각 ${SPOIL.hero}개, ${SPOIL.near} 안에서 적 공성 병사가 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 ${SPOIL.order.map((k) => TROPHY[k].name).join(', ')} 차례로 아직 없는 것을 만듭니다. 넷을 다 얻으면 더 줍지 않습니다.`,
+    '거수의 줄은 병사를 지나쳐 영웅과 괴수에게만 걸립니다. 괴수는 끌려오지 않고 도하만 끌려갑니다.',
+  ]],
   loco: ['선로', [`${RAIL.sec}초 동안 남고, 위에 선 우리 편 영웅과 병사가 ${pc(RAIL.speed)} 빨리 걷습니다.`, '적과 괴수에게는 아무 일도 없습니다.', '하나만 둘 수 있어 새로 깔면 옛것은 걷힙니다.']],
   janu: ['두 층', [`빛의 층은 앞에서 싸우며 공격력 +${pc(LAYER.atk)}, 방어력 +${LAYER.armor}입니다. 그늘의 층은 사거리 ${LAYER.range}입니다.`, `두 세계의 행군 ${MARCH.sec}초 동안은 두 층의 이로움을 모두 얻고 공격력이 ${pc(MARCH.atk)} 더 오르며, 평타가 ${pc(MARCH.twin)} 피해로 한 번 더 때립니다.`, `피신은 ${REFUGE.sec}초입니다.`]],
   ironclad: ['공성 모드', [`최대 ${SIEGE.sec}초이고 그동안 걷지 못합니다.`, `사거리 +${pc(SIEGE.range)}, 공격력 +${pc(SIEGE.atk)}, 방어력 +${SIEGE.armor}입니다.`]],
@@ -114,9 +123,9 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
   vespa: ['빼앗긴 병사와 유충', [`빼앗긴 병사는 ${BROOD.takeSec}초 동안 베스파 편으로 싸우다 사라집니다. 발밑이 분홍빛입니다.`, '골드와 경험치는 빼앗는 순간 한 번만 받고, 그 뒤에는 누가 쓰러뜨려도 아무것도 얻지 못합니다.', `유충은 ${BROOD.sec}초 동안 싸우고, 유충이 준 피해는 베스파의 흡혈에 치지 않습니다.`]],
 };
 const hero = (h: ArenaHero, i: number, all: ArenaHero[]) => {
-  const { intro, name, text, named } = passiveOf(h), pic = paintedName(passiveIcon(h.key)), c = CLASSES[h.cls], own = OWN[h.key], prev = all[(i + all.length - 1) % all.length], next = all[(i + 1) % all.length];
+  const { intro, name, text, named } = passiveOf(h), pic = paintedName(passiveIcon(h.key)), c = CLASSES[h.cls], own = OWN[h.key], orig = originalOf(h.key), prev = all[(i + all.length - 1) % all.length], next = all[(i + 1) % all.length];
   return `<article class="hero" id="hero-${h.key}"><div class="step"><a href="#heroes">영웅 모두 보기</a><span><a href="#hero-${prev.key}">이전: ${e(prev.name)}</a><a href="#hero-${next.key}">다음: ${e(next.name)}</a></span></div>
-<div class="top"><img src="portraits/${h.key}.webp" alt="${e(h.name)} 초상" loading="lazy" width="400" height="500"><div><h2>${e(h.name)}</h2><p class="sub">${e(c.name)}, ${e(h.role)}</p><p>${e(intro)}</p>
+<div class="top"><img src="portraits/${h.key}.webp" alt="${e(h.name)} 초상" loading="lazy" width="400" height="500"><div><h2>${e(h.name)}</h2><p class="sub">${e(c.name)}, ${e(h.role)}${orig ? ` <b>${ORIGINAL_MARK}</b>` : ''}</p><p>${e(intro)}</p>${orig ? `<h3>이야기</h3><p>${e(orig.story.bio)}</p><p class="dim">「${e(orig.story.quote)}」 본편에는 나오지 않고 이 외전에만 있는 영웅입니다. 기원은 ${e(orig.origin)}입니다.</p>` : ''}
 <dl class="own">${named ? `<div${pic ? ' class="pas"' : ''}><dt>${pic ? icon(pic) : ''}${e(name)}</dt><dd>${e(text)}</dd></div>` : ''}<div><dt>${e(c.trait)}</dt><dd>${e(c.desc)} <small>${e(c.name)} 병과 공통</small></dd></div></dl></div></div>
 <div class="nums"><div><h3>능력치</h3>${flat(['', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]])}</div>
 <div><h3>움직임과 평타</h3>${flat([], [['이동 속도', h.speed], ['평타 거리', h.range], ['평타 간격', `${n(h.atkCd)}초`], ...(h.lifesteal ? [['흡혈', `준 피해의 ${pc(h.lifesteal)}`]] : []), ...(h.splash ? [['평타 번짐', `둘레 ${h.splash}`]] : [])])}</div></div>

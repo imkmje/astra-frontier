@@ -17,6 +17,7 @@ import { DOUBLE, GUNS, SHOCK, SUPPLY } from './orbit';
 import { ATTEN, AWARD, BEAM, CHARGE, ICE, DOME as NIGHT, VEIL, VOLLEY } from './muster';
 import { DIAL, FLARE, FLOCK, MAIL, POD, REPLY, SNEEZE, WIND } from './errand';
 import { COMET, DICE, FACE, FALLING, SHIFT as SLIDE, STAKE } from './fate';
+import { HOOK, HUNT, VAULT } from './hunt';
 import { REST, SONG, STOKE, VENT, WHISPER } from './vigil';
 import { LEAD, LIFT, MARCH as ROAD, POST, PRESS, STAFF } from './trek';
 import { AXE, CHOP, LASSO, REVEL, SMOKE, TIMBER, TOSS, TREE, TURN } from './rove';
@@ -74,6 +75,7 @@ export const GROWS: Record<string, Grow[]> = {
   sendflock: [{ k: 's', label: '떼가 머무는 시간', v: FLOCK.sec }, { k: 'p', label: '가득 찬 회복(최대 체력)', v: MAIL.full }], seedparcel: [{ k: 's', label: '싹이 남는 시간', v: POD.sec }, mend(POD.heal)], sneezedust: [hold(SNEEZE.stun)], skyreply: [{ k: 'p', label: '0.5초마다 회복(최대 체력)', v: REPLY.heal }],
   starhang: [drag(FALLING.slowFor)], comet: [hold(COMET.stun), drag(COMET.slowFor)], starshift: [drag(SLIDE.slowFor)], polestar: [],
   playhand: [mend(FACE.heal), drag(FACE.slowFor)], slipcard: [], raisestake: [drag(STAKE.slowFor)], allin: [drag(DICE.slowFor)],
+  cliffhook: [drag(HOOK.slowFor)], polevault: [{ k: 'p', label: '다음 평타에 더 실리는 힘', v: VAULT.more }, { k: 's', label: '힘이 남는 시간', v: VAULT.sec }], beasthunt: [drag(HUNT.bind)],
   crater: [{ k: 's', label: '가득 찼을 때 묶는 시간', v: VENT.stun }], stokeup: [drag(STOKE.slowFor)], lullaby: [last(SONG.sec)], hushword: [drag(WHISPER.slowFor)], deeprest: [mend(REST.heal), { k: 'p', label: '잠든 적 하나마다 회복', v: REST.more }],
 };
 

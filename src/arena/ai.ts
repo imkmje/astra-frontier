@@ -36,6 +36,7 @@ import {
   buyNext, skillMul,
 } from './rules';
 import { dmgOf } from './grade';
+import { HUNT, THRUST, coming as aimed, has, type Hunt } from './hunt';
 
 const skillOf = (a: ArenaState, h: HeroSt) => (h.side === 'enemy' ? foeSkill(a) : PAL);
 const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith' || k === 'larva';
@@ -346,6 +347,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || !running(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeErrand(a, h, u, p, hp); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 도하의 창과 내리찍을 자리, 고인 산
+  for (const p of a.hunts) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeHunt(a, h, u, p, hp); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   for (const o of a.heroes) {
     const f = o.side !== side ? o.errand.flock : null; if (!f || f.mode !== 'stay' || f.uid !== null || h.def.melee && hp > 0.5 || (o.id * 7 + h.id * 13 + Math.floor(f.until)) % 10 >= K.dodge || dist(f, u.pos) > FLOCK.r + u.radius + 6) continue;
     const ang = Math.atan2(u.pos.y - f.y, u.pos.x - f.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
@@ -490,6 +496,18 @@ function dodgeFate(a: ArenaState, h: HeroSt, u: UnitState, p: Fate, hp: number):
   if (p.kind === 'star') { if (brave || hp > 0.6) return null; const o = a.heroes[p.hero], l = starsOf(a, o); if (l[0] !== p) return null; const s = signs(a, o); return s && inTri(u.pos, s.p, u.radius) ? out({ x: (s.p[0].x + s.p[1].x + s.p[2].x) / 3, y: (s.p[0].y + s.p[1].y + s.p[2].y) / 3 }) : null; }
   return (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p) && inside(p.pos, p.r) ? out(p.pos) : null;
 }
+function dodgeHunt(a: ArenaState, h: HeroSt, u: UnitState, p: Hunt, hp: number): number | null {
+  const now = a.b.time; if (p.gone || now >= p.until) return null;
+  if (p.kind === 'drop' || p.kind === 'acid') { const l = dist(p.pos, u.pos); if (l > p.r + u.radius + 8 || p.kind === 'drop' && !aimed(a, p) || p.kind === 'acid' && h.def.melee && hp > 0.55) return null; return l < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x); }
+  // 곧게 오는 창: 옆으로 비켜선다
+  if (p.kind !== 'thrust' && p.kind !== 'spear' || p.met || p.kind === 'thrust' && !aimed(a, p)) return null;
+  const rx = u.pos.x - p.pos.x, ry = u.pos.y - p.pos.y, al = rx * Math.cos(p.dir) + ry * Math.sin(p.dir), off = ry * Math.cos(p.dir) - rx * Math.sin(p.dir);
+  return al < 0 || al > p.r + u.radius || Math.abs(off) > (p.kind === 'spear' ? HUNT.wide : THRUST.wide) + u.radius + 10 ? null : p.dir + (off >= 0 ? 1 : -1) * Math.PI / 2;
+}
+/** 도하가 지금 노릴 괴수 자리: 아직 없는 전리품을 줄, 우리 쪽에 서 있는 가장 가까운 것 */
+function prowl(a: ArenaState, h: HeroSt, u: UnitState): number {
+  let best = -1, near = 1500; CAMPS.forEach((c, n) => { const l = dist(c.pos, u.pos); if (c.kind !== 'giant' && c.side === h.side && a.camps[n].left > 0 && !has(h, c.kind) && l < near) { near = l; best = n; } }); return best;
+}
 function dodgeRove(a: ArenaState, h: HeroSt, u: UnitState, p: Rove, hp: number): number | null {
   if (isLine(p.kind)) { if (!coming(a, p) || !onLine(p, u.pos, u.radius + 14)) return null; return p.dir + ((u.pos.y - p.pos.y) * Math.cos(p.dir) - (u.pos.x - p.pos.x) * Math.sin(p.dir) >= 0 ? 1 : -1) * Math.PI / 2; }
   const brave = h.def.melee && hp > 0.55, hot = (p.kind === 'lasso' || p.kind === 'ice' || p.kind === 'toss' && p.face !== 2) && coming(a, p) || p.kind === 'noon' && !brave || p.kind === 'revel' && !brave || p.kind === 'smoke' && !h.def.melee;
@@ -510,7 +528,9 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
     const mates = a.heroes.filter((x) => x.side === h.side && x.uid !== null), foes = a.heroes.filter((x) => x.side !== h.side && x.uid !== null);
     const lv = (l: HeroSt[]) => l.reduce((s, x) => s + x.level, 0);
     const giant = CAMPS.findIndex((c) => c.kind === 'giant');
-    if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = giant;
+    const trophy = h.def.key === 'doha' ? prowl(a, h, u) : -1;
+    if (trophy >= 0) br.hunt = trophy;
+    else if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = giant;
     else if (h.id % 3 === 2) { const n = CAMPS.findIndex((c, k) => c.side === h.side && up(k) && dist(c.pos, u.pos) < 1000); if (n >= 0) br.hunt = n; }
   }
   if (br.hunt === null) return false;
@@ -519,6 +539,8 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   if (!best || dist(best.pos, u.pos) > 420 && br.hunt !== null && dist(CAMPS[br.hunt].pos, u.pos) > 200) { go(CAMPS[br.hunt].pos, 60); return true; }
   h.attack = true; h.focus = best.uid;
   if (!inReach(u, best)) go(best.pos, 4);
+  // 도하: 거수에게는 줄을 걸고 내리찍는다
+  if (h.def.key === 'doha' && CAMPS[br.hunt].kind === 'giant' && a.b.time >= br.castAt && canCast(a, h, 3) && dist(best.pos, u.pos) < h.def.skills[3].range * 0.8 && cast(a, h, 3, best.pos)) br.castAt = a.b.time + 1.2;
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
     const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (s.id === 'axe' && h.rove.axe || s.id === 'liftup' || s.id === 'lullaby') continue; // 되부르기는 think 가 정한다. 괴수는 뜨지 않는다
@@ -547,6 +569,7 @@ const foes = (a: ArenaState, h: HeroSt): UnitState[] => a.heroes.map((o) => (o.s
 const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3, blizzard: 0.1, iceage: 0.15, oil: 0.2, firestorm: 0.5, ironrain: 0.35, citadel: 0.75, foldspace: 0.2, cutrift: 0.05, bigfold: 0.35, overloadwave: 0.1, acidrain: 0.3, matriarch: 0.2, wail: 0.2, sporenade: 0.45, junkfall: 0.5, scraptitan: 0.4,
   glacierjail: 0.12, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
+Object.assign(LATE, { spearthrust: 0.16 });
 Object.assign(LATE, { highnoon: 0.2, twelvenoons: 0.3, seedparcel: 0.25, skyreply: 0.25 });
 Object.assign(LATE, { comet: 0.35, raisestake: 0.15, polestar: 0.3, allin: 0.4, playhand: 0.1 });
 Object.assign(LATE, { cinderfall: 0.25, wakemount: 0.3, lullaby: 0.1, hushword: 0.2, longnight: 0.3 });
@@ -780,6 +803,14 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'playhand') { const l = h.fate.hand, n = kinds(l); if (t.d > s.range * 0.92 || !(n > 2 || broken(l) || n === 2 && (thin < 0.5 || h.cds[1] > 2) || l.length && (thin < 0.25 || fleeing && (l.includes('boots') || l.includes('heart'))))) continue; at = lead(a, t.u, 0.35, K.miss * 0.6); }
     else if (s.id === 'slipcard') { if (fleeing || t.d < 60 || t.d > s.range + 130 || u.hp / u.stats.maxHp < 0.4 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 || staked(a, t.u) ? 1 : 0)) continue; at = toward(Math.max(0.25, Math.min(s.range, t.d - 70) / t.d)); }
     else if (s.id === 'raisestake') { if (t.d > s.range + s.size * 0.4 || !fleeing && staked(a, t.u)) continue; at = lead(a, t.u, STAKE.late, K.miss); }
+    // 도하: 찌르기는 창끝이 닿게, 갈고리는 이길 만한 싸움에 끼어들 때, 넘기는 붙은 적의 옆으로, 사냥은 끝낼 만하거나 함께 싸울 때
+    else if (s.id === 'spearthrust') { if (t.d > s.range * 0.98) continue; }
+    else if (s.id === 'cliffhook') { if (fleeing || t.d < 120 || t.d > s.range * 0.95 || u.hp / u.stats.maxHp < 0.45 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 ? 1 : 0)) continue; at = lead(a, t.u, t.d / 1000, K.miss * 0.6); }
+    else if (s.id === 'polevault') {
+      if (fleeing || t.d > s.range || t.d > 130 && !has(h, 'spring') || u.hp / u.stats.maxHp < 0.35 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3) continue; const w = Math.atan2(t.u.pos.y - u.pos.y, t.u.pos.x - u.pos.x) + br.strafe * 0.5, l = Math.min(s.range, t.d + 45);
+      at = { x: u.pos.x + Math.cos(w) * l, y: u.pos.y + Math.sin(w) * l }; if (!clearPath(at)) continue;
+    }
+    else if (s.id === 'beasthunt') { if (fleeing || t.d > s.range * 0.82 || u.hp / u.stats.maxHp < 0.3 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.4 || !(thin < 0.65 || pals(a, h, u, 460).length > 1 || near.length < 2)) continue; at = lead(a, t.u, HUNT.late + t.d / HUNT.fly, K.miss * 0.8); }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다

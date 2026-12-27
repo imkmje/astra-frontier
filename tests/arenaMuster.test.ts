@@ -111,7 +111,7 @@ describe('하겐·이바르: 글과 소리, 컴퓨터', () => {
   it('같은 씨앗은 같은 판이고, 도중에 저장했다 이어도 똑같이 흐른다. 예전에 적은 판도 읽힌다', () => {
     const play = () => createArena({ hero: 'hagen', seed: 77, auto: true, teams }), sig = (a: ArenaState) => JSON.stringify([a.b.units.map((u) => { const i = a.info.get(u.uid); return [u.uid, u.hp, u.pos.x, u.pos.y, i?.rank, i?.dye, i?.salute, i?.calledUntil]; }), a.musters, a.heroes.map((h) => [h.muster, h.cds, h.gold, h.kills])]);
     const a = play(), b = play(); run(a, 200); run(b, 200); expect(sig(b)).toBe(sig(a)); const c = unpack(pack(b)); run(a, 40); run(c, 40); expect(sig(c)).toBe(sig(a));
-    const o = createArena({ hero: 'velo', seed: 5, auto: true }); run(o, 20); delete (o as Partial<ArenaState>).musters; for (const h of o.heroes) delete (h as Partial<typeof h>).muster; const q = fromText(toText(o)); run(q, 10); expect(q.musters).toEqual([]); expect(q.heroes.every((h) => h.muster.medals === 0)).toBe(true);
+    const o = createArena({ hero: 'velo', seed: 5, auto: true, teams: { player: ['velo', 'lennox', 'orr'], enemy: ['halvar', 'orr', 'velo'] } } as never); run(o, 20); delete (o as Partial<ArenaState>).musters; for (const h of o.heroes) delete (h as Partial<typeof h>).muster; const q = fromText(toText(o)); run(q, 10); expect(q.musters).toEqual([]); expect(q.heroes.every((h) => h.muster.medals === 0)).toBe(true);
   }, 120000);
   it('여러 전장과 규칙에서 컴퓨터가 여덟 스킬을 모두 쓰고, 훈장을 달아 주고, 물든 적을 비춘다', () => {
     const used = new Set<string>(), met = new Set<number>(); let awards = 0, beams = 0, lit = 0, most = 0;
