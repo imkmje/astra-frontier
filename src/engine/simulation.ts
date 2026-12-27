@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { waveFrom } from './waveFrom';
+import { musterSpot } from './muster';
 import { updateBaseGuard } from './baseGuard';
 import { castIdle, castMiss } from './castReady';
 import { fleeStep, updateFear } from './fear';
@@ -1040,8 +1041,11 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   if (u) {
     emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 });
     sound(s, 'ready');
-    // 집결지가 있으면 그리로 합류 (가는 길에 만난 적과는 싸운다)
-    if (s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } };
+    // 집결지(없으면 기지 앞)의 빈자리로 나가 선다. 가는 길에 만난 적과는 싸운다 (5.169 전에는 한곳에 포개져 기지 위까지 밀려 올라갔다)
+    const at = rallyPoint(s, ctx), center = Math.hypot(at.x - base.pos.x, at.y - base.pos.y) < base.radius && !s.rally ? u.pos : at;
+    const spot = u.stats.moveSpeed > 0 ? musterSpot(s, ctx, u, center) : null;
+    if (spot) u.order = { type: 'attackMove', pos: spot };
+    else if (s.rally) u.order = { type: 'attackMove', pos: { ...s.rally } };
   }
 }
 

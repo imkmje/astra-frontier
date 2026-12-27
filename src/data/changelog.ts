@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.169.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '줄지어 서는 병력',
+    changes: [
+      { category: '변경', text: '새로 나온 병력이 기지 앞 빈자리로 나가 줄지어 섭니다. 전에는 기지 바로 옆 한곳에 포개져, 수가 늘면 기지 건물 위까지 밀려 올라갔습니다.' },
+      { category: '변경', text: '전열 병력은 바깥쪽, 후열 병력은 기지 쪽 자리를 먼저 고릅니다. 큰 기체도 하나씩 구분됩니다.' },
+      { category: '변경', text: '집결지를 정해 두었다면 그 둘레에 같은 방식으로 섭니다. 바위나 지도 밖에는 서지 않습니다.' },
+    ],
+  },
+  {
     version: '5.168.0',
     date: '2026-12-27',
     kind: 'minor',
