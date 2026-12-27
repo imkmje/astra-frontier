@@ -353,7 +353,7 @@ function soundLoadout(lo: Loadout): Loadout {
       if (weeklyBonus) { try { localStorage.setItem(WEEKLY_KEY, battle.weekly!.week); } catch { /* 무시 */ } setWeeklyDone(battle.weekly!.week); }
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
-        victory: summary.outcome === 'victory', progression,
+        victory: summary.outcome === 'victory', difficulty: battle.difficulty, progression,
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
         rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1) * weeklyMul * (battle.random ? RANDOM_REWARD_MUL : 1) * (battle.randomCmdr ? RANDOM_CMDR_MUL : 1) * (battle.marked ? MARKED_REWARD_MUL : 1),
         bonus: summary.bonusReward,

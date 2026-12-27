@@ -12,6 +12,7 @@
  *   도전 과제: 양쪽을 모두 (먼저 이룬 날짜).
  */
 import type { MissionRecord, ResearchNodeDef, SaveData } from '../engine/types';
+import { higherDifficulty } from '../engine/difficulty';
 import { deepSpent } from '../data/deepResearch';
 import { mergeArenaLogs } from './arenaRecords';
 
@@ -31,11 +32,13 @@ function mergeMission(a: MissionRecord | undefined, b: MissionRecord | undefined
   const times = [a.bestTimeSec, b.bestTimeSec].filter((t): t is number => t !== null);
   const firsts = [a.firstClearedAt, b.firstClearedAt].filter((t): t is string => t !== null).sort();
   const best = Math.max(a.bestWaves ?? 0, b.bestWaves ?? 0);
+  const top = higherDifficulty(a.bestDifficulty, b.bestDifficulty);
   return {
     clears: Math.max(a.clears, b.clears),
     bestTimeSec: times.length ? Math.min(...times) : null,
     firstClearedAt: firsts[0] ?? null,
     ...(best > 0 ? { bestWaves: best } : {}),
+    ...(top ? { bestDifficulty: top } : {}),
   };
 }
 

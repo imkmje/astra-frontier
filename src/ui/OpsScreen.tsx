@@ -3,6 +3,7 @@
  * 왼쪽 = 작전 목록(특수 작전, 장별 이야기 작전), 오른쪽 = 고른 작전의 설명. 오른쪽 아래 「출격 준비」.
  * 지도 대신 목록을 쓰는 까닭: 이름·진행·권장 레벨을 한눈에 훑고, 손가락으로 줄을 누르는 편이 빠르다.
  */
+import { difficultyOf } from '../engine/difficulty';
 import { FieldPhoto } from './FieldPhoto';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
@@ -160,7 +161,7 @@ export function OpsScreen(p: Props) {
                             <span className="ops-tags">{t && <i>{t}</i>}{boss && t !== '보스 연전' && <i data-boss>보스</i>}</span>) : null; })()}
                         </span>
                         <span className="ops-meta tnum">
-                          {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
+                          {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? (() => { const d = save.missions[x.id]?.bestDifficulty; return d ? <span data-top={d === 'extreme' || undefined}>{difficultyOf(d).label}</span> : `${clears}회 성공`; })() : '첫 도전'}
                           <small>Lv.{x.recommendedLevel}</small>
                         </span>
                       </button>

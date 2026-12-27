@@ -2009,6 +2009,8 @@ export interface MissionRecord {
   firstClearedAt: string | null;
   /** 무한 모드 최고 기록(막은 웨이브 수) */
   bestWaves?: number;
+  /** (5.163) 성공한 가장 높은 난이도. 예전 판에서 깬 작전은 알 수 없으면 없다 */
+  bestDifficulty?: Difficulty;
 }
 
 export interface SaveSettings {

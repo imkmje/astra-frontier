@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.163.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '작전마다 최고 난이도',
+    changes: [
+      { category: '신규', text: '작전마다 성공한 가장 높은 난이도가 남습니다. 작전 목록과 작전 설명, 기록 화면에서 볼 수 있고, 극한으로 깬 작전은 연둣빛으로 표시합니다.' },
+      { category: '신규', text: '기록 화면의 「미션별 기록」 위에 난이도마다 몇 곳을 깼는지 보여 줍니다.' },
+      { category: '변경', text: '이전에 깬 작전은 남아 있는 플레이 기록에서 난이도를 찾아 채웁니다. 기록이 없는 작전은 예전처럼 성공한 횟수만 나옵니다.' },
+    ],
+  },
+  {
     version: '5.162.0',
     date: '2026-12-27',
     kind: 'minor',
