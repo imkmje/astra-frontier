@@ -1993,6 +1993,10 @@ export interface AllyState {
   mode: AllyMode;
   thinkTimer: number;
   skillTimer: number;
+  /** 5.168 자원 거점을 차지하러 간 병력: 어디로, 언제부터 */
+  party?: { id: Id; since: number };
+  /** 차지하지 못해 미뤄 둔 거점 → 다시 살펴볼 시각 */
+  partySkip?: Record<Id, number>;
 }
 
 /* ──────────────────────── 세이브 (영구 상태) ──────────────────────── */

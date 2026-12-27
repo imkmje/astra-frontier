@@ -8,6 +8,7 @@
  *     합류(join)   : 플레이어 부대 한가운데로 따라감
  *     자율(auto)   : 기지 근처에 적이 오면 막으러 가고, 내 지점(중계탑 등)에 적이 몰리거나 적이 그쪽으로
  *                    방향을 틀었다는 무전이 나오면 그리로 간다(4.18). 아니면 6기 이상 모였을 때 지금 목표 지점으로 진격
+ *                    5.168: 5기 이상이면 둘을 떼어 빈 에테르 거점·광맥을 차지한다 (수입은 플레이어 몫)
  * - 스킬은 자동 스킬과 같은 판단(planSkill)으로 1초마다 하나씩 쓴다. 자원 지급 스킬은 쓰지 않는다.
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
@@ -31,7 +32,9 @@ import { roleFormation } from './simulation';
 import { spawnUnit } from './spawn';
 import { roundOnCast } from './tempo';
 import { resolveGlobal } from './stats';
-import type { AllyMode, AllyState, BattleState, CommanderDef, MissionDef, UnitOrder, UnitState, Vec2 } from './types';
+import { josa } from './josa';
+import { radioOnce } from './radio';
+import type { AllyMode, AllyState, BattleState, CommanderDef, MapPointDef, MissionDef, UnitOrder, UnitState, Vec2 } from './types';
 
 const MAX_ARMY = 22;
 const INCOME_SHARE = 0.6;
@@ -163,7 +166,7 @@ const centroid = (us: UnitState[]): Vec2 => ({
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
 function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
-  const mine = allyUnits(s);
+  let mine = allyUnits(s);
   if (!mine.length) return;
   autoSiege(s, mine, 'allyAI');
   const base = basePoint(ctx);
@@ -188,14 +191,16 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
       return;
     }
   }
+  // 5.168 남는 병력 둘은 빈 에테르 거점·광맥을 차지하러 간다
+  // (내 지점이 위험하면 떼어 보내지 않고 모두 막으러 간다)
+  const hot = threatenedPoint(s, ctx), warned = warnedPoint(s, ctx);
+  if (!hot && !warned) mine = sendParty(s, ctx, a, mine);
   // 철수·추격·보스 연전: 목표가 움직이므로 지점 방어보다 먼저 챙긴다
   if (goalOrders(s, ctx, mine)) return;
   // 4.18: 기지 밖의 내 지점(중계탑·광맥 등)에 적이 몰리면 그쪽을 막는다
-  const hot = threatenedPoint(s, ctx);
   // (4.21.1) 한두 기씩 흘려 보내면 차례로 쓰러지므로, 3기 이상 모였을 때만 간다
   if (hot && mine.length >= HOT_MIN_SQUAD) { moveAll(s, mine, hot); return; }
   // 4.18: 적이 '수비가 얇은 곳'으로 방향을 틀었다는 무전이 나왔으면 미리 가서 기다린다
-  const warned = warnedPoint(s, ctx);
   if (warned && mine.length >= 4) { moveAll(s, mine, warned); return; }
   const obj = ctx.mission.objectives[s.objectiveIndex];
   const pointId = obj && 'pointId' in obj ? obj.pointId : null;
@@ -205,6 +210,52 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   const players = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   if (players.length && base && d2(centroid(players), base.pos) > 500 ** 2 && mine.length >= 6) { moveAll(s, mine, centroid(players)); return; }
   moveAll(s, mine, front);
+}
+
+/** 거점을 차지하러 가는 병력 수와, 그러려면 있어야 하는 전체 병력 */
+export const PARTY_SIZE = 2, PARTY_MIN_ARMY = 5;
+/** 이만큼 지나도 차지하지 못하면 그 거점은 한동안 미뤄 둔다 */
+const PARTY_GIVE_UP = 75, PARTY_RETRY = 120;
+/** 병력을 떼어 놓기 어려운 목표 */
+const NO_PARTY = new Set(['escape', 'chase', 'haul', 'race', 'push']);
+
+/** 지금 차지할 만한 자원 거점: 아무도 지키지 않는 곳 가운데 기지에서 가까운 순서 (플레이어에게 에테르 거점이 없으면 에테르부터) */
+export function openNode(s: BattleState, ctx: BattleCtx): MapPointDef | null {
+  const base = basePoint(ctx), later = s.ally?.partySkip ?? {};
+  if (!base) return null;
+  const pts = ctx.mission.map.points;
+  const dry = !pts.some((p) => p.kind === 'etherNode' && s.points[p.id]?.owner === 'player');
+  const rank = (p: MapPointDef) => Math.sqrt(d2(p.pos, base.pos)) + (dry && p.kind === 'etherNode' ? -600 : 0);
+  let best: MapPointDef | null = null;
+  for (const p of pts) {
+    if ((p.kind !== 'etherNode' && p.kind !== 'alloyNode') || s.points[p.id]?.owner === 'player' || (later[p.id] ?? 0) > s.time) continue;
+    if (best && rank(best) <= rank(p)) continue;
+    const near2 = (p.radius + POINT_THREAT_PAD) ** 2;
+    if (s.units.some((u) => u.hp > 0 && (u.side === 'enemy' ? d2(u.pos, p.pos) <= near2 : u.controller === 'player' && d2(u.pos, p.pos) <= (p.radius + 60) ** 2))) continue;
+    if (pts.some((q) => q !== p && s.points[q.id]?.owner === 'enemy' && (q.kind === 'core' || q.kind === 'relay') && d2(q.pos, p.pos) <= 450 ** 2)) continue;
+    best = p;
+  }
+  return best;
+}
+
+/** 거점으로 갈 병력을 떼어 보내고, 남은 병력을 돌려준다 */
+function sendParty(s: BattleState, ctx: BattleCtx, a: AllyState, mine: UnitState[]): UnitState[] {
+  const ob = ctx.mission.objectives[s.objectiveIndex];
+  const at = mine.length >= PARTY_MIN_ARMY && !(ob && NO_PARTY.has(ob.type)) ? openNode(s, ctx) : null;
+  if (!at) { a.party = undefined; return mine; }
+  if (a.party?.id !== at.id) a.party = { id: at.id, since: s.time };
+  else if (s.time - a.party.since > PARTY_GIVE_UP) {
+    (a.partySkip ??= {})[at.id] = s.time + PARTY_RETRY;
+    a.party = undefined;
+    return mine;
+  }
+  const hero = heroUnit(s, 'allyAI');
+  const party = mine.filter((u) => u.siegeState === 'mobile' && u !== hero && u.stats.moveSpeed > 0)
+    .sort((x, y) => d2(x.pos, at.pos) - d2(y.pos, at.pos)).slice(0, PARTY_SIZE);
+  if (!party.length) return mine;
+  moveAll(s, party, at.pos);
+  radioOnce(s, 'allyParty', '관제', `아군 부대가 ${josa(`「${at.label ?? '자원 거점'}」`, '을/를')} 차지하러 갑니다. 들어오는 자원은 우리 몫입니다.`);
+  return mine.filter((u) => !party.includes(u));
 }
 
 /**

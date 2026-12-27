@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.168.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: 'AI 아군이 자원 거점도 챙깁니다',
+    changes: [
+      { category: '신규', text: '협동 작전에서 「자율」로 둔 AI 아군이 병력 둘을 떼어, 비어 있는 에테르 거점과 광맥을 차지합니다. 들어오는 자원은 플레이어 몫입니다.' },
+      { category: '신규', text: '플레이어에게 에테르 거점이 하나도 없으면 에테르부터 차지합니다. 적이 지키는 곳이나 플레이어 병력이 이미 간 곳에는 가지 않습니다.' },
+      { category: '변경', text: '기지나 차지한 지점이 위험하면 거점보다 방어가 먼저입니다. 「기지 방어」와 「내 부대 합류」에서는 병력을 떼지 않습니다.' },
+      { category: '밸런스', text: '「극한」 협동 모의전 195판에서 승률이 58%에서 70%로 올랐습니다. 혼자 하는 작전의 난이도는 그대로입니다.' },
+    ],
+  },
+  {
     version: '5.167.0',
     date: '2026-12-27',
     kind: 'minor',

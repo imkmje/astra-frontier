@@ -32,6 +32,9 @@ export interface BotRun {
   unlockAll?: boolean;
   /** 고유 장치를 쓰지 않는다 (예전 봇과 비교용) */
   noMechanic?: boolean;
+  /** 5.168 협동할 AI 아군 사령관과 레벨 */
+  ally?: string;
+  allyLevel?: number;
   /** 출격 보급품 id (등급이 붙을 수 있다) */
   supplies?: string[];
 }
@@ -40,8 +43,8 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
   const mission = missions.find((m) => m.id === r.missionId);
   if (!mission) throw new Error(`미션 없음: ${r.missionId}`);
   const { state: s, ctx } = createBattle({
-    mission, loadout: { mainCommanderId: r.main, deputyId: r.deputy }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
-    commanderLevel: r.level ?? 1, difficulty: r.difficulty ?? 'normal', seed: r.seed, research: r.research, unlockAll: r.unlockAll, supplies: r.supplies,
+    mission, loadout: { mainCommanderId: r.main, deputyId: r.deputy, ...(r.ally ? { allyId: r.ally } : {}) }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
+    commanderLevel: r.level ?? 1, difficulty: r.difficulty ?? 'normal', seed: r.seed, research: r.research, unlockAll: r.unlockAll, supplies: r.supplies, allyLevel: r.allyLevel,
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);

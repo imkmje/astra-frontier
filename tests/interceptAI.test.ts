@@ -72,6 +72,8 @@ describe('막기 목표에서 설 자리 (5.126)', () => {
   it('AI 아군 부대가 뿌리 마디로 공격 이동한다', () => {
     const a = setup('firstTunnel', 'roots');
     foe(a, 'cd_rootNode', 'n1', a.at('node1'));
+    // 5.168 빈 자원 거점이 있으면 둘을 떼어 보내므로, 모두 차지한 상태에서 본다
+    for (const p of a.ctx.mission.map.points) if (p.kind === 'etherNode' || p.kind === 'alloyNode') a.state.points[p.id].owner = 'player';
     for (let i = 0; i < 6; i++) step(a.state, a.ctx);
     const orders = allyUnits(a.state).map((u) => u.order);
     expect(orders.length).toBeGreaterThan(5);
