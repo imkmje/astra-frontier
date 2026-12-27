@@ -10,6 +10,7 @@ import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
 import { FLOCK, HOURS } from './errand';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
+import { FALLING, coming as fated, lasting as hung } from './fate';
 import type { ArenaState } from './rules';
 
 export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
@@ -65,6 +66,13 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     const k = Math.min(1, (now - p.born) / DANGER.in, (end - now) / DANGER.out); if (k > 0) out.push({ pos: p.pos, r: p.r, k });
   }
   for (const h of a.heroes) { const f = h.side === 'enemy' ? h.errand.flock : null; if (f && f.mode === 'stay' && now < f.until && inView(a, { side: h.side, pos: f, r: FLOCK.r } as never)) out.push({ pos: { x: f.x, y: f.y }, r: FLOCK.r, k: Math.min(1, (f.until - now) / DANGER.out) }); }
+  // 라엘·리코의 것: 떨어질 별과 주사위, 던져진 폭탄과 동전, 떠 있는 북극성
+  for (const p of a.fates) {
+    if (p.side !== 'enemy' || !hung(a, p)) continue;
+    if (p.kind === 'pole' || p.kind === 'allin') for (const f of p.falls) { const k = Math.min(1, (f.at - now) / DANGER.out); if (!f.hit && k > 0 && inView(a, { ...p, to: undefined, pos: f, r: f.r })) out.push({ pos: { x: f.x, y: f.y }, r: f.r, k }); }
+    const bomb = p.kind === 'play' && p.cards.includes('bomb') && p.n < 2, soon = (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p); if (!soon && !bomb && p.kind !== 'pole') continue;
+    const c = bomb ? p.to : p.pos, r = bomb ? 85 : p.kind === 'fall' ? FALLING.r : p.r, k = Math.min(1, (now - p.born) / DANGER.in, ((soon ? p.at : p.until) - now) / DANGER.out); if (k > 0 && inView(a, { ...p, to: undefined, pos: c, r })) out.push({ pos: c, r, k });
+  }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;
 }

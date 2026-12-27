@@ -9,9 +9,10 @@
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
  * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
  * 메리디아·누비의 해시계와 홀씨 떼 규칙은 errand.ts 에 있다.
+ * 라엘·리코의 별자리와 패·주사위 규칙은 fate.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -747,6 +748,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'seedparcel', icon: 'nb_pod', name: '씨앗 소포', desc: '0.6초 뒤 고른 자리에 소포가 떨어지고 싹이 4초 동안 돋습니다. 싹 위의 적은 30% 느려지고 0.5초마다 15%씩 더 다칩니다. 싹을 밟은 우리 영웅은 한 번씩 약을 챙겨 최대 체력의 3%를 되찾습니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 66 },
       { id: 'sneezedust', use: 'call', icon: 'nb_sneeze', name: '재채기 가루', desc: '홀씨 떼가 있는 자리에서 가루가 퍼집니다. 0.3초 뒤부터 1.2초마다 세 번, 떼 둘레 130 안의 적이 재채기를 해 다치고 0.3초 동안 묶입니다. 가루는 떼를 따라다닙니다.', aim: 'self', range: 130, size: 130, cd: 14, dmg: 26, hits: 3 },
       { id: 'skyreply', use: 'mass', icon: 'ult_nubi', name: '하늘 가득한 답장', desc: '0.6초 뒤 고른 자리에 6초 동안 답장과 홀씨가 눈처럼 내립니다. 0.5초마다 안의 적은 다치고 25% 느려지며, 우리 영웅은 최대 체력의 0.8%를 되찾습니다. 끝나는 순간 커다란 홀씨 꽃이 피어 적이 5배로 다치고, 떼의 꽃가루가 가득 찹니다.', aim: 'point', range: 420, size: 230, cd: 100, dmg: 18, hits: 12 },
+    ],
+  },
+  rael: {
+    key: 'rael', unitId: 'arae_hero', born: { style: 'tracer', speed: 121, trail: 18 }, name: '라엘', role: '성소의 별지기', cls: 'marksman', color: '#c9d4ff',
+    blurb: '모두가 땅을 볼 때 하늘을 본 별지기. 땅 위에 별을 띄우고, 셋을 이어 별자리를 짭니다. 「지는 별」: 16초가 지났거나 넷째 별에 밀려난 별은 0.5초 뒤 떨어져 둘레 95 안의 적을 공격력의 70%로 다치게 하고 1초 동안 25% 느리게 합니다. 별자리 안의 적은 평타에 가까운 별이 빛을 보태 25% 더 아픕니다. 평타로 적 영웅을 맞힐 때마다 「별자리 잇기」가 0.5초 빨리 돌아옵니다.',
+    melee: false, hp: 1040, hpUp: 98, atk: 77, atkUp: 6.8, armor: 27, armorUp: 3.3, speed: 118, range: 230, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'starhang', use: 'plant', icon: 'mech_rael', name: '별자리 잇기', desc: '별을 하나 띄워 둘레 80 안의 적을 다치게 합니다. 셋까지 16초 동안 떠 있고, 넷째를 띄우면 첫 별이 떨어집니다. 420 안의 셋은 별자리로 이어집니다. 안의 우리 영웅은 공격력이 8% 오르고 받는 피해가 6% 줄며, 적은 0.5초마다 공격력의 12%로 타고 16% 느려집니다. 좁게 이으면 1.5배, 넓으면 0.6배까지 바뀝니다.', aim: 'point', range: 340, size: 80, cd: 4.5, dmg: 44 },
+      { id: 'comet', icon: 'rl_fall', name: '별똥별', desc: '0.6초 뒤 고른 자리에 별똥별이 떨어져 적을 다치게 하고 1.2초 동안 30% 느리게 합니다. 그 자리가 내 별자리 안이면 40% 더 아프고 0.5초 동안 묶습니다.', aim: 'point', range: 400, size: 90, cd: 9, dmg: 106 },
+      { id: 'starshift', use: 'buff', icon: 'rl_move', name: '별자리 옮기기', desc: '띄운 별을 모양 그대로 고른 자리로 0.6초 동안 옮깁니다. 별이 지나간 자리의 적은 한 번 다치고 1.5초 동안 35% 느려집니다. 별은 4초 더 떠 있고, 라엘은 2초 동안 20% 빨라집니다.', aim: 'point', range: 400, size: 110, cd: 11, dmg: 72 },
+      { id: 'polestar', use: 'mass', icon: 'ult_rael', name: '북극성', desc: '0.5초 뒤 고른 자리 위에 움직이지 않는 별을 6초 동안 띄웁니다. 둘레 전체가 가장 센 별자리가 되고, 0.5초마다 적의 자리에 별이 하나씩 떨어집니다. 별이 떨어질 자리는 0.55초 앞서 보이고, 둘레 70 안의 적이 다칩니다.', aim: 'point', range: 420, size: 250, cd: 95, dmg: 50, hits: 12 },
+    ],
+  },
+  riko: {
+    key: 'riko', unitId: 'arik_hero', born: { style: 'tracer', speed: 130, trail: 12 }, name: '리코', role: '유랑극단의 노름꾼', cls: 'hunter', color: '#ffcf5a',
+    blurb: '운은 믿지 않지만 운 나쁜 사람 곁에 서는 이는 믿는 노름꾼. 패가 저절로 모이고, 한꺼번에 펴며 적을 쫓습니다. 「본전치기」: 싸우는 동안 3.6초마다 칼·장화·심장·폭탄 가운데 한 장이 들어와 넷까지 모입니다. 평타로 적 영웅을 맞히면 0.4초 빨라집니다. 같은 패가 겹친 채 펴면 힘은 절반이지만 「패 펴기」도 절반만 기다립니다. 싸우지 않을 때는 겹치지 않게 두 장까지만 모입니다.',
+    melee: false, hp: 1120, hpUp: 112, atk: 82, atkUp: 7.2, armor: 31, armorUp: 3.7, speed: 126, range: 150, atkCd: 0.9, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'playhand', icon: 'mech_riko', name: '패 펴기', desc: '손에 든 패를 모두 뿌려 부채꼴 안의 적을 다치게 합니다. 칼은 이 피해를 1.7배로, 장화는 2.5초 동안 걸음을 18% 빠르게, 심장은 최대 체력의 5.5%를 되찾고, 폭탄은 고른 자리에서 0.5초 뒤 둘레 85를 터뜨려 1.5초 동안 25% 느리게 합니다. 서로 다른 패가 둘이면 모두 1.2배, 셋이면 1.45배, 넷이면 1.75배입니다.', aim: 'point', range: 300, size: 85, cd: 5, dmg: 70 },
+      { id: 'slipcard', use: 'dash', icon: 'rk_slip', name: '밑장 빼기', desc: '고른 자리로 미끄러지며 지나간 길의 적을 다치게 하고, 손에 없는 패를 한 장 뽑습니다. 겹친 패가 있으면 그것과 바꿉니다.', aim: 'point', range: 240, size: 60, cd: 10, dmg: 65 },
+      { id: 'raisestake', icon: 'rk_wager', name: '판돈 걸기', desc: '동전을 던져 0.25초 뒤 적을 다치게 하고 1초 동안 30% 느리게 합니다. 맞은 영웅에게는 5초 동안 판돈이 걸려 우리 편에게 받는 피해가 10% 늘어납니다. 그동안 쓰러지면 리코와 700 안의 우리 영웅이 25골드씩 똑같이 나누고, 「밑장 빼기」를 바로 다시 쓰며 패가 한 장 들어옵니다.', aim: 'point', range: 330, size: 65, cd: 12, dmg: 80 },
+      { id: 'allin', use: 'mass', icon: 'ult_riko', name: '올인', desc: '서로 다른 패 넷을 모두 쥐고 「패 펴기」를 바로 다시 씁니다. 0.75초 뒤부터 0.3초마다 큰 주사위가 하나씩 여섯 떨어집니다. 첫 자리는 고른 곳, 다음부터는 그 둘레의 적 영웅입니다. 자리는 0.75초 앞서 보입니다. 눈은 1부터 6까지 하나씩 나와, 눈 하나마다 10%씩 더 아픕니다. 맞은 적은 0.8초 동안 25% 느려집니다.', aim: 'point', range: 400, size: 200, cd: 95, dmg: 92, hits: 6 },
     ],
   },
 };

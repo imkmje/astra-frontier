@@ -47,6 +47,8 @@ import { hagenHome } from './hagen';
 import { ivarHome } from './ivar';
 import { meridiaHome } from './meridia';
 import { nubiHome } from './nubi';
+import { raelHome } from './rael';
+import { rikoHome } from './riko';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -712,6 +714,35 @@ export const HOMES: Record<string, Home> = {
         for (const q of mails) { const at = 0.5 + q.i * 0.36, k = S(at, at + 0.35, t) * (1 - S(4.4, 4.9, t)), a = q.i * 0.9 + t * 0.9, r = 0.62 + 0.1 * Math.sin(q.i); size(q.o, k); q.o.position.set(Math.cos(a) * r, 0.7 + 0.13 * q.i + 0.05 * Math.sin(t * 3 + q.i) + 1.3 * go ** 1.6, Math.sin(a) * r); q.o.rotation.set(0.3 * Math.sin(t * 2 + q.i), PI / 2 - a, 0.3 * Math.sin(t * 2.6 + q.i)); }
         for (const q of seeds) { const v = q.i / 34, a = q.i * 2.4 + t * (1.4 + 0.6 * rnd(q.i)), rise = S(1.2 + v, 3.4, t), r = 0.85 - 0.35 * rise + 0.12 * Math.sin(t * 2 + q.i), k = S(0.4 + v, 0.9 + v, t) * (1 - S(4.5, 5, t)); size(q.o, 0.075 * k); q.o.position.set(Math.cos(a) * r, 0.25 + 1.5 * v * rise + 0.12 * Math.sin(t * 2.4 + q.i) + 1.4 * go ** 1.6, Math.sin(a) * r); q.o.rotation.set(0, PI / 2 - a, 0.4 * Math.sin(t * 2 + q.i)); }
         const b = S(3.0, 3.7, t) * (1 - S(4.7, 5.1, t)); size(big, b); big.position.set(0, 2.05 + 1.1 * go ** 1.6, 0); big.rotation.y = 0.7 * go + 0.2 * Math.sin(t * 2); if (t > 1 && t < 4.8 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.6, 0.3 + rnd(t * 3) * 1.4, Math.sin(a) * 0.6], 0.18); } };
+    },
+  },
+  /* 라엘: 허공에 별 셋을 차례로 걸고, 별이 이어져 별자리가 되면 그 빛을 타고 하늘로 올라간다 */
+  arae_hero: {
+    turn: -1.57, act: raelHome,
+    body: (t) => ({ up: 0.7 * S(3.7, 4.8, t), melt: S(4.25, 4.85, t), flash: 0.35 * S(3.6, 4.4, t) }),
+    build: (g) => {
+      const kite = (r: number) => { const q = new THREE.BufferGeometry(), P: number[] = [], at = (i: number): [number, number, number] => { const w = i / 16 * PI * 2, k = r * (i % 4 === 0 ? 1 : i % 2 === 0 ? 0.5 : 0.2); return [Math.sin(w) * k, Math.cos(w) * k, 0]; }; for (const z of [0.2 * r, -0.2 * r]) for (let i = 0; i < 16; i++) P.push(0, 0, z, ...at(i + (z > 0 ? 1 : 0)), ...at(i + (z > 0 ? 0 : 1))); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.computeVertexNormals(); return q; };
+      const at: Array<[number, number, number]> = [[-0.72, 1.5, 0.2], [0.0, 2.25, 0.1], [0.72, 1.5, 0.2]], mat = solid(0xffe2a0, 0.4, 0.2, { emissive: 0xffc860, emissiveIntensity: 1.1 }), stars = at.map((p) => mesh(g, kite(0.15), mat, p)), rod = new THREE.CylinderGeometry(0.008, 0.008, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5), line = fading(light(0xffe2a0, 0.9, 2)), ties = at.map((p, i) => { const o = mesh(g, rod, line, p); o.lookAt(new THREE.Vector3(...at[(i + 1) % 3])); return { o, l: Math.hypot(...p.map((v, k) => at[(i + 1) % 3][k] - v)) }; });
+      const pool = mesh(g, pond(1.05, 0.1), fading(light(0x5f80ff, 0.6, 1.5)), [0, Y, 0]), ray = mesh(g, beam(0.5, 0.75, 2.8), beamMat(0xb8c8ff, 0.55, 1.2)), hoop = mesh(g, new THREE.TorusGeometry(0.95, 0.012, 6, 56).rotateX(PI / 2), fading(light(0xffe2a0, 0.8, 1.8)), [0, Y * 2, 0]);
+      return (t, B) => { const end = S(4.8, 5.5, t), up = 0.9 * S(3.8, 4.9, t); size(pool, S(0.3, 1.4, t) * (1 - end)); size(hoop, S(2.5, 3.1, t) * (1 - end)); size(ray, S(3.5, 4.4, t) * (1 - end), S(3.5, 4.4, t) * (1 - end));
+        stars.forEach((o, i) => { const a = 0.9 + 0.6 * i, k = S(a - 0.2, a + 0.15, t) * (1 - end); o.visible = k > 0.01; if (!o.visible) return; o.position.set(at[i][0], at[i][1] + 0.6 * (1 - S(a - 0.2, a + 0.15, t)) + up, at[i][2]); o.rotation.y = t * 1.3 + i; o.scale.setScalar(k * (1 + 0.5 * Math.exp(-(((t - a - 0.15) / 0.12) ** 2)))); if (B.hit(a + 0.15)) B.puff('spark', at[i], 0.4); });
+        ties.forEach((q, i) => { const a = i === 0 ? 1.65 : i === 1 ? 2.25 : 2.55, k = S(a, a + 0.35, t) * (1 - end); q.o.visible = k > 0.01; q.o.scale.set(1, 1, Math.max(0.001, q.l * k)); q.o.position.set(at[i][0], at[i][1] + up, at[i][2]); });
+        if (t > 3 && t < 4.9 && B.tick(7)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.5, 0.3 + rnd(t * 3) * 1.8, Math.sin(a) * 0.5], 0.24); } };
+    },
+  },
+  /* 리코: 패가 둘레를 돌며 섞이고, 부채로 펼쳐졌다가 한꺼번에 뒤집히면 모자 인사와 함께 사라진다 */
+  arik_hero: {
+    turn: -1.57, act: rikoHome,
+    body: (t) => ({ spin: 7 * S(4.0, 4.9, t) ** 2, melt: S(4.3, 4.85, t), flash: 0.3 * S(3.9, 4.6, t) }),
+    build: (g) => {
+      const paper = solid(0xf0e6cc, 0.7), back = solid(0x8e2a22, 0.7), rim = solid(0x2a1c12, 0.8), sheet = new THREE.BoxGeometry(0.2, 0.28, 0.004), inner = new THREE.BoxGeometry(0.17, 0.25, 0.005), pip = new THREE.OctahedronGeometry(0.055, 0).scale(0.75, 1.1, 0.12), bone = solid(0xf0e6cc, 0.5), ink = solid(0x1a120c, 0.7);
+      const cards = Array.from({ length: 16 }, (_, i) => { const o = new THREE.Group(); g.add(o); mesh(o, sheet, rim); mesh(o, inner, paper, [0, 0, 0.0006]); mesh(o, inner, back, [0, 0, -0.0012]); mesh(o, pip, i % 2 ? back : ink, [0, 0, 0.003]); return o; });
+      const dice = [-0.62, 0.62].map((x) => { const o = new THREE.Group(); g.add(o); mesh(o, new THREE.BoxGeometry(0.2, 0.2, 0.2), bone); for (const [px, pz] of x < 0 ? [[0, 0]] : [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]]) mesh(o, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 10), x < 0 ? back : ink, [px * 0.055, 0.101, pz * 0.055]); for (const s of [1, -1]) mesh(o, new THREE.CylinderGeometry(0.02, 0.02, 0.006, 10).rotateX(PI / 2), ink, [s * 0.05, s * 0.05, 0.101]); return { o, x }; });
+      const pool = mesh(g, pond(1.0, 0.1), fading(light(0xffc04a, 0.6, 1.6)), [0, Y, 0]), hoop = mesh(g, new THREE.TorusGeometry(0.98, 0.014, 6, 56).rotateX(PI / 2), fading(light(0xffcf5a, 0.8, 1.8)), [0, Y * 2, 0]);
+      return (t, B) => { const end = S(4.8, 5.4, t), go = S(3.9, 4.8, t); size(pool, S(0.3, 1.2, t) * (1 - end)); size(hoop, S(1.6, 2.2, t) * (1 - end)); const fan = S(1.5, 2.1, t);
+        cards.forEach((o, i) => { const k = S(0.3 + 0.05 * i, 0.6 + 0.05 * i, t) * (1 - end); o.visible = k > 0.01; if (!o.visible) return; const a = i / 16 * PI * 2 + t * (2.6 - 1.7 * fan) + go * 5, r = 0.92 * (1 - 0.55 * go), w = i % 2 ? 1 : -1; o.position.set(Math.sin(a) * r, 0.95 + 0.42 * w * Math.sin(t * 3.2 + i) * (1 - fan) + 0.12 * fan * w + 0.8 * go, Math.cos(a) * r); o.rotation.set(0, a + PI * S(3.0 + 0.03 * i, 3.4 + 0.03 * i, t), w * 0.3 * (1 - fan)); o.scale.setScalar(k); });
+        dice.forEach((d, i) => { const u = 2.3 + i * 0.25, k = S(u - 0.3, u - 0.1, t) * (1 - end), h = Math.max(0, 1 - ((t - u + 0.3) / 0.3) ** 2) * 1.5; d.o.visible = k > 0.01; d.o.position.set(d.x, 0.1 + (t < u ? h : 0.14 * Math.max(0, Math.sin(PI * Math.min(1, (t - u) / 0.3)))), 0.62); d.o.rotation.set((t < u ? (t - u) * 11 : 0), 0.4 + i, (t < u ? (t - u) * 8 : 0)); d.o.scale.setScalar(Math.max(0.001, k)); if (B.hit(u)) B.puff('spark', [d.x, 0.1, 0.62], 0.35); });
+        if (t > 3.9 && t < 4.9 && B.tick(8)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.45, 0.4 + rnd(t * 3) * 1.5, Math.sin(a) * 0.45], 0.25); } };
     },
   },
   /* 벨켄: 발밑에 돌 테가 솟아 화구가 되고, 차오른 용암 속으로 천천히 가라앉는다 */

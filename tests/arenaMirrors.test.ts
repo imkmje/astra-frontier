@@ -81,9 +81,11 @@ describe('솔리스 스퀘어', () => {
     // 비치던 포탑이 무너지면 다음 포탑으로 옮긴다
     for (const s of M.m) Object.assign(s, { phase: 'lit', side: 'player', k: 1, at: a.b.time + 30 }); run(a, 0.1); front.hp = 0; run(a, 0.2); expect(M.shone && M.shone.uid !== front.uid).toBe(true);
   });
+  /** 새 영웅이 늘어도 같은 판을 보도록 나올 영웅을 정해 둔다 */
+  const CAST = [{ player: ['velo', 'marta', 'rien'], enemy: ['grit', 'charon', 'janu'] }, { player: ['velo', 'lennox', 'aurea'], enemy: ['zarkan', 'valkyrie07', 'echo'] }, { player: ['velo', 'logan', 'lennox'], enemy: ['miro', 'aster', 'grida'] }, { player: ['velo', 'logan', 'aster'], enemy: ['zarkan', 'vespa', 'bran'] }];
   it('컴퓨터끼리 붙어도 거울탑을 다투고, 아무도 집에 끼지 않는다 (규칙마다)', () => {
     const lit = [0, 0]; for (const [n, rule] of RULE_KEYS.entries()) {
-      const a = createArena({ hero: 'velo', seed: 31 + n, auto: true, map: 'solis', rule }), at = new Map<number, { x: number; y: number; t: number }>(), stuck: string[] = [], nav = navOf(ARENA_MISSION)!; let k = 0, inWall = new Map<number, number>();
+      const a = createArena({ hero: 'velo', seed: 31 + n, auto: true, map: 'solis', rule, teams: CAST[n % CAST.length] as never }), at = new Map<number, { x: number; y: number; t: number }>(), stuck: string[] = [], nav = navOf(ARENA_MISSION)!; let k = 0, inWall = new Map<number, number>();
       while (!a.winner && a.b.time < 420) {
         stepArena(a); if (++k % 5) continue; const now = new Map<number, number>();
         for (const u of a.b.units) { const K = kindOf(a, u); if (!['melee', 'ranged', 'siege', 'hero'].includes(K)) continue; if (blockedAt(nav, u.pos)) now.set(u.uid, (inWall.get(u.uid) ?? 0) + 1);

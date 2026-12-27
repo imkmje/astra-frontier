@@ -35,6 +35,8 @@ import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
 import { CHIME, DIAL, FLOCK, LIT, MAIL, NOTE, POINT, canPoint, dialOf } from './errand';
 import { ATTEN, AWARD, DYE, MERIT, NAME, RANK } from './muster';
+import { FACE, FALLING, HAND, PLAY, SIGN, STAKE, STAR, starsOf } from './fate';
+import { HandStrip } from './HandStrip';
 import { DREAM, SLEEP, VENT, blowNext, canBlow } from './vigil';
 import { LIFT, STEPS, WEIGHT, canThrow, liftOf } from './trek';
 import { DARK, STILL } from './ground';
@@ -160,6 +162,10 @@ const WORDS: Array<[string, string]> = [
   [`훈장 1~${MERIT.max}`, `하겐이 싸워서 얻은 훈장의 수입니다. 적 영웅을 평타로 맞히면 공이 ${pct(MERIT.swing)}, 스킬로 맞히면 ${pct(MERIT.art)}, 다른 적을 맞히면 ${pct(MERIT.mob)} 찹니다. 가득 차면 하나가 생기고, 「훈장 수여」에 씁니다. 쓰러져도 잃지 않습니다.`],
   ['버티기', `하겐의 「전원 차렷」을 받았습니다. 쓰러질 피해를 한 번 버티고 체력 ${pct(ATTEN.save)}로 일어섭니다.`],
   ['물듦', `이바르의 오로라에 닿았습니다. ${DYE.sec}초 동안 숨거나 멀어져도 상대 편에게 보이고, 이바르의 불빛과 고드름이 노립니다.`],
+  ['별자리', `라엘이 띄운 별 셋이 이어진 자리입니다. 별 사이가 모두 ${SIGN.far} 안이어야 이어집니다. 안의 우리 영웅은 공격력이 ${pct(SIGN.atk)} 오르고 받는 피해가 ${pct(SIGN.taken)} 줄며, 적은 타면서 느려집니다. 별 사이가 평균 ${SIGN.near} 이하면 ${SIGN.best}배, ${SIGN.wide}이면 ${SIGN.low}배입니다.`],
+  ['지는 별', `라엘의 별은 ${STAR.sec}초가 지나거나 넷째 별에 밀려나면 떨어집니다. ${FALLING.late}초 뒤 떨어질 자리가 먼저 보이고, 둘레 ${FALLING.r} 안의 적이 다칩니다.`],
+  [`패 1~${HAND.max}장, 패 겹침`, `리코가 손에 든 패입니다. 칼·장화·심장·폭탄 네 가지이고 발밑에도 보입니다. 서로 다른 패가 많을수록 함께 세져 넷이면 ${PLAY.mul[4]}배입니다. 같은 패가 겹치면 절반으로 줄지만 「패 펴기」도 절반만 기다립니다. 칼은 부채꼴 피해 ${FACE.blade}배, 장화는 걸음, 심장은 회복, 폭탄은 고른 자리의 폭발입니다.`],
+  ['판돈', `리코의 동전에 맞았습니다. ${STAKE.sec}초 동안 상대 편에게 받는 피해가 ${pct(STAKE.more)} 늘어납니다. 그동안 쓰러지면 리코와 곁의 우리 영웅이 ${STAKE.gold}골드씩 똑같이 나눕니다.`],
   [`나이테 1~${RINGS.max}`, `시구르가 돌아오는 도끼로 적을 벨 때마다 늘어납니다. 한 줄마다 공격력이 ${pct(RINGS.atk)} 오르고 받는 피해가 ${pct(RINGS.taken)} 줄어듭니다.`],
   ['서리 갑주', `보레아가 둘러 준 얼음 갑옷입니다. ${RIME.sec}초 동안 받는 피해가 ${pct(RIME.taken)} 줄고, 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.`],
   ['공성 모드', `아이언클레드가 그 자리에 몸을 고정했습니다. 걷지 못하는 대신 사거리가 ${pct(SIEGE.range)}, 공격력이 ${pct(SIEGE.atk)} 늘고 방어력이 ${SIEGE.armor} 오릅니다.`],
@@ -588,6 +594,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     <div className="ar-pad">
       <div ref={nix} className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>취소</div>
       <PassiveSlot h={h.def} pc={pc} />
+      {h.def.key === 'riko' && h.uid !== null && <HandStrip a={a} h={h} />}
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
       {h.def.skills.map((s, i) => {
         const cd = h.cds[i], ready = usable(i) && cd <= 0;
@@ -609,8 +616,9 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 0 && cd <= 0 && canPoint(a, h) && <strong>세우기 {Math.ceil(dialOf(a, h)!.until - a.b.time)}</strong>}
             {s.id === 'sendflock' && open(i) && cd <= 0 && <strong>꽃 {Math.floor((h.errand.flock?.pollen ?? 0) * 100 + 1e-6)}%</strong>}
             {s.id === 'awardmedal' && open(i) && cd <= 0 && <strong>{h.muster.medals ? `훈장 ${h.muster.medals}` : `공 ${Math.floor(h.muster.merit * 100)}%`}</strong>}
+            {s.id === 'starhang' && open(i) && cd <= 0 && <strong>별 {starsOf(a, h).length}/{STAR.max}</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && s.id !== 'awardmedal' && s.id !== 'sendflock' && <strong>새 스킬</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && s.id !== 'awardmedal' && s.id !== 'sendflock' && s.id !== 'starhang' && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
             {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}

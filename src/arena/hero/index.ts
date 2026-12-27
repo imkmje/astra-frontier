@@ -64,6 +64,8 @@ import { hagen, hagenMoves, hagenShape } from './hagen';
 import { ivar, ivarMoves, ivarShape } from './ivar';
 import { meridia, meridiaMoves, meridiaShape } from './meridia';
 import { nubi, nubiMoves, nubiShape } from './nubi';
+import { rael, raelMoves, raelShape } from './rael';
+import { riko, rikoMoves, rikoShape } from './riko';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -259,6 +261,10 @@ export const DESIGNS: Record<string, Design> = {
     shape: meridiaShape, habit: { hunch: 0, spread: -0.04, arms: 0.02 }, stand: { calm: 'idle', breath: 0.35, shift: 0.12, pose: { spine_01: [-0.05, 0, 0], spine_02: [-0.07, 0, 0], spine_03: [-0.07, 0, 0], Head: [0.08, 0, 0], upperarm_l: [0.12, 0, 0], lowerarm_l: [0.5, 0, 0] } } },
   anub_hero: { frame: { bones: { upperarm: [1, 1.03], lowerarm: [1, 1.03], thigh: [1, 1.04], calf: [1, 1.04] } }, build: nubi, moves: nubiMoves, tall: 10.3,
     shape: nubiShape, habit: { hunch: 0, spread: -0.05, arms: 0.04 }, stand: { calm: 'idle', breath: 0.9, shift: 0.5 } },
+  arae_hero: { frame: { bones: { thigh: [1.1, 0.95], calf: [1.12, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.07, 0.92], neck_01: [1.15, 0.9] } }, build: rael, moves: raelMoves, tall: 12.4,
+    shape: raelShape, habit: { hunch: 0.05, spread: 0.02, arms: 0.07 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0.2 } },
+  arik_hero: { frame: { bones: { upperarm: [1.01, 1.03], lowerarm: [1.02, 1.04], neck_01: [1, 1.03], thigh: [1.02, 1.01] } }, build: riko, moves: rikoMoves, tall: 10.8,
+    shape: rikoShape, habit: { hunch: 0.07, spread: 0.05, arms: 0.08 }, hands: { r: 0.012, l: 0.013 }, stand: { calm: 'idle', breath: 0.9, shift: 0.5 } },
   avk_hero: { frame: { bones: { upperarm: [1.02, 1.14], lowerarm: [1.03, 1.18], hand: [1.08, 1.12], thigh: [0.98, 1.1], calf: [0.96, 1.12], neck_01: [0.95, 1.1] } }, build: velken, moves: velkenMoves, tall: 11.8,
     shape: velkenShape, habit: { hunch: 0.07, spread: 0.06, arms: 0.08 }, stand: { calm: 'idle', breath: 0.7, shift: 0.4 } },
   // 레테: 밤 간호사의 넋. 가늘고 긴 몸이 흰 옷과 면사포에 싸여 떠 있다

@@ -15,6 +15,7 @@ import { DOUBLE, ECHO, GUNS, canSwap, doubleOf, echoOf, mended } from './orbit';
 import { asleep, blowAt, blowR, canBlow, coming as brewing, craters, lasting, rested, ripeOf, drowsy, type Vigil } from './vigil';
 import { FLOCK, HOURS, NOON, ahead, canPoint, coming as rising, dialOf, lasting as running, lit, type Errand } from './errand';
 import { AWARD, BEAM, DOME, ICE, VEIL, coming as mustering, dyed, lasting as laid, type Muster } from './muster';
+import { COMET, STAKE, broken, coming as fated, inTri, kinds, lasting as hung, signs, staked, starsOf, type Fate } from './fate';
 import { LIFT, aloft, canThrow, coming as nearing, liftOf, onRoad as onMarch, postOf, type Trek } from './trek';
 import { AXE, FACES, MASK, canRecall, coming, eyeMul, isLine, nextFace, onLine, planted, type Rove } from './rove';
 import { HUSK, hostsAt, husksOf } from './brood';
@@ -349,6 +350,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     const f = o.side !== side ? o.errand.flock : null; if (!f || f.mode !== 'stay' || f.uid !== null || h.def.melee && hp > 0.5 || (o.id * 7 + h.id * 13 + Math.floor(f.until)) % 10 >= K.dodge || dist(f, u.pos) > FLOCK.r + u.radius + 6) continue;
     const ang = Math.atan2(u.pos.y - f.y, u.pos.x - f.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 떨어질 별과 주사위, 던져진 폭탄과 동전, 이어진 별자리와 북극성
+  for (const p of a.fates) {
+    if (p.side === side || !hung(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeFate(a, h, u, p, hp); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   for (const f of foes) {
     const r = f.h.dread.ray; if (!r || (f.h.id * 7 + h.id * 13 + Math.floor(r.at)) % 10 >= K.dodge) continue;
     const cx = Math.cos(r.dir), cy = Math.sin(r.dir), rx = u.pos.x - f.u.pos.x, ry = u.pos.y - f.u.pos.y, al = rx * cx + ry * cy, off = ry * cx - rx * cy;
@@ -476,6 +482,14 @@ function dodgeErrand(a: ArenaState, h: HeroSt, u: UnitState, p: Errand, hp: numb
   if (p.kind !== 'hours') return null; const next = NOON + p.n * Math.PI / 6, gap = ahead(next - HOURS.half, out), left = p.until - now;
   if (rising(a, p) || left < 1.5 || l > p.r * 0.7) return out; return gap < 1.3 ? out - Math.PI / 2 * 0.8 : out;
 }
+/** 라엘·리코의 것을 피할 쪽 (없으면 null) */
+function dodgeFate(a: ArenaState, h: HeroSt, u: UnitState, p: Fate, hp: number): number | null {
+  const now = a.b.time, brave = h.def.melee && hp > 0.55, out = (c: Vec2) => (dist(c, u.pos) < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - c.y, u.pos.x - c.x)), inside = (c: Vec2, r: number) => d2(c, u.pos) < (r + u.radius + 8) ** 2;
+  if (p.kind === 'pole' || p.kind === 'allin') { for (const f of p.falls) if (!f.hit && f.at - now < 0.7 && inside(f, f.r)) return out(f); return p.kind === 'pole' && !brave && inside(p.pos, p.r) ? out(p.pos) : null; }
+  if (p.kind === 'play') return p.cards.includes('bomb') && p.n < 2 && inside(p.to, 85) ? out(p.to) : null;
+  if (p.kind === 'star') { if (brave || hp > 0.6) return null; const o = a.heroes[p.hero], l = starsOf(a, o); if (l[0] !== p) return null; const s = signs(a, o); return s && inTri(u.pos, s.p, u.radius) ? out({ x: (s.p[0].x + s.p[1].x + s.p[2].x) / 3, y: (s.p[0].y + s.p[1].y + s.p[2].y) / 3 }) : null; }
+  return (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p) && inside(p.pos, p.r) ? out(p.pos) : null;
+}
 function dodgeRove(a: ArenaState, h: HeroSt, u: UnitState, p: Rove, hp: number): number | null {
   if (isLine(p.kind)) { if (!coming(a, p) || !onLine(p, u.pos, u.radius + 14)) return null; return p.dir + ((u.pos.y - p.pos.y) * Math.cos(p.dir) - (u.pos.x - p.pos.x) * Math.sin(p.dir) >= 0 ? 1 : -1) * Math.PI / 2; }
   const brave = h.def.melee && hp > 0.55, hot = (p.kind === 'lasso' || p.kind === 'ice' || p.kind === 'toss' && p.face !== 2) && coming(a, p) || p.kind === 'noon' && !brave || p.kind === 'revel' && !brave || p.kind === 'smoke' && !h.def.melee;
@@ -534,6 +548,7 @@ const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05,
   glacierjail: 0.12, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
 Object.assign(LATE, { highnoon: 0.2, twelvenoons: 0.3, seedparcel: 0.25, skyreply: 0.25 });
+Object.assign(LATE, { comet: 0.35, raisestake: 0.15, polestar: 0.3, allin: 0.4, playhand: 0.1 });
 Object.assign(LATE, { cinderfall: 0.25, wakemount: 0.3, lullaby: 0.1, hushword: 0.2, longnight: 0.3 });
 Object.assign(LATE, { staffdown: 0.2, liftup: 0.15, pressdown: 0.2, gathering: 0.1, threefalls: 0.3 });
 Object.assign(LATE, { shipsalvo: 0.4, shockshell: 0.35, twilightguns: 0.3, echoburst: 0.05, echoshroud: 0.1, deadeye: 0.1, timber: 0.1, greattree: 0.6 });
@@ -756,6 +771,15 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'seedparcel') { if (t.d > s.range + s.size * 0.4) continue; if (fleeing) at = toward(0.5); }
     else if (s.id === 'sneezedust') { const f = h.errand.flock; if (!f || f.mode === 'go' || !near.some((q) => dist(q.u.pos, f) < s.size * 0.85)) continue; }
     else if (s.id === 'skyreply') { const m = pals(a, h, u, 480), low = Math.min(...m.map((v) => v.hp / v.stats.maxHp)), n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.3 || !(n > 1 || m.length > 1 && low < 0.65 || thin < 0.5 || fleeing)) continue; }
+    // 라엘: 별은 적의 둘레에 돌아가며 놓아 좁은 세모로 가두고, 옮기기는 별자리가 적을 놓쳤을 때, 별똥별은 별자리 안의 적부터
+    else if (s.id === 'starhang') { if (t.d > s.range + 70) continue; const n = starsOf(a, h).length, w = Math.atan2(u.pos.y - t.u.pos.y, u.pos.x - t.u.pos.x) + (b.nextId % 3) * 0.2 + n * 2.094, c = lead(a, t.u, 0.5, K.miss * 0.5), q = fleeing ? toward(0.45) : { x: c.x + Math.cos(w) * 85, y: c.y + Math.sin(w) * 85 }, l = Math.max(1, dist(q, u.pos)), k = Math.min(1, s.range / l); at = { x: u.pos.x + (q.x - u.pos.x) * k, y: u.pos.y + (q.y - u.pos.y) * k }; }
+    else if (s.id === 'comet') { const g = signs(a, h), v = (g && near.find((f) => f.d < s.range && inTri(f.u.pos, g.p, f.u.radius))) ?? t; if (v.d > s.range + s.size * 0.4) continue; at = lead(a, v.u, COMET.late, K.miss); }
+    else if (s.id === 'starshift') { const l = starsOf(a, h), g = signs(a, h); if (!l.length || t.d > s.range + 40 || !fleeing && (l.length < 2 || g && near.some((f) => inTri(f.u.pos, g.p, f.u.radius)))) continue; at = fleeing ? toward(0.6) : lead(a, t.u, 0.5, K.miss * 0.5); }
+    else if (s.id === 'polestar' || s.id === 'allin') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.9).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; at = lead(a, t.u, 0.5, K.miss * 0.5); }
+    // 리코: 패는 셋이 모였거나, 겹쳤거나, 끝낼 적이 있거나, 쫓길 때 편다. 밑장 빼기는 쫓아가거나 판돈이 걸린 적에게
+    else if (s.id === 'playhand') { const l = h.fate.hand, n = kinds(l); if (t.d > s.range * 0.92 || !(n > 2 || broken(l) || n === 2 && (thin < 0.5 || h.cds[1] > 2) || l.length && (thin < 0.25 || fleeing && (l.includes('boots') || l.includes('heart'))))) continue; at = lead(a, t.u, 0.35, K.miss * 0.6); }
+    else if (s.id === 'slipcard') { if (fleeing || t.d < 60 || t.d > s.range + 130 || u.hp / u.stats.maxHp < 0.4 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 || staked(a, t.u) ? 1 : 0)) continue; at = toward(Math.max(0.25, Math.min(s.range, t.d - 70) / t.d)); }
+    else if (s.id === 'raisestake') { if (t.d > s.range + s.size * 0.4 || !fleeing && staked(a, t.u)) continue; at = lead(a, t.u, STAKE.late, K.miss); }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
