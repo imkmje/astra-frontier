@@ -1632,7 +1632,7 @@ const HIT_COLOR = { foe: '#ff7a52', ally: '#7dffb0' } as const;
 function drawAimHits(ctx: CanvasRenderingContext2D, s: BattleState, aim: NonNullable<RenderOverlay['aim']>): void {
   if (!aim.count || !aim.valid) return;
   ctx.globalAlpha = 1;
-  const hits = aimHits(s, aim, aim.count), thin = hits.length > 10 ? 0.6 : 1; // 떼로 몰리면 고리가 엉키지 않게 가늘게
+  const hits = aim.targets?.() ?? aimHits(s, aim, aim.count), thin = hits.length > 10 ? 0.6 : 1; // 떼로 몰리면 고리가 엉키지 않게 가늘게
   for (const u of hits) {
     if (!visible(u.pos.x, u.pos.y, 60)) continue;
     const r = u.radius * 1.35 + 3;
@@ -1646,7 +1646,7 @@ function drawAimHits(ctx: CanvasRenderingContext2D, s: BattleState, aim: NonNull
 function drawAimCount(ctx: CanvasRenderingContext2D, s: BattleState, overlay: RenderOverlay, project: (x: number, y: number, h: number) => { x: number; y: number } | null): void {
   const aim = overlay.aim;
   if (!aim?.count || !aim.valid) return;
-  const n = aimHits(s, aim, aim.count).length, tg = aim.targeting;
+  const n = aim.tally?.() ?? (aim.targets?.() ?? aimHits(s, aim, aim.count)).length, tg = aim.targeting;
   const text = `${aim.count === 'foe' ? '적' : '아군'} ${n ? `${n}기` : '없음'}`;
   ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(text).width / 2 + 10;

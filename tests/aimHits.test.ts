@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { commanders, enemyUnits, missions } from '../src/data/registry';
 import { aimHits, aimSide, insideAim } from '../src/engine/aimHits';
 import { castSkill, createBattle, step } from '../src/engine/simulation';
+import { mechanicAimSide, mechanicAimTally, mechanicAimTargets, mechanicOf } from '../src/engine/mechanics';
 import { spawnUnit } from '../src/engine/spawn';
 
 const mission = missions.find((m) => m.id === 'outpost_dawn') ?? missions[0];
@@ -59,5 +60,38 @@ describe('겨눈 곳에 든 상대 세기 (5.160)', () => {
       n++;
     }
     expect(n).toBeGreaterThan(2);
+  });
+});
+
+describe('고유 장치를 겨눌 때 세기 (5.161)', () => {
+  it('공격 장치는 적만, 돕는 장치는 아군만 센다', () => {
+    let n = 0;
+    for (const c of commanders) {
+      const { state: s } = start(c.id), side = mechanicAimSide(s);
+      const base = s.units.find((u) => u.controller === 'player');
+      if (!side || !base) continue;
+      spawnUnit(s, foeId, 'enemy', 'enemyAI', { x: base.pos.x + 10, y: base.pos.y });
+      const list = mechanicAimTargets(s, base.pos);
+      expect(list.every((u) => (u.side === 'enemy') === (side === 'foe')), c.name).toBe(true);
+      if (side === 'foe' && mechanicOf(s)?.type !== 'hostTakeover') expect(list.length, c.name).toBeGreaterThan(0);
+      expect(mechanicAimTally(s, base.pos), c.name).toBeGreaterThanOrEqual(list.length);
+      n++;
+    }
+    expect(n).toBeGreaterThan(12);
+  });
+  it('베스파: 넘어올 수 있는 적만, 한 번에 넘어오는 수까지만 센다', () => {
+    const { state: s } = start('vespa'), m = mechanicOf(s);
+    if (m?.type !== 'hostTakeover') throw new Error('장치가 바뀌었다');
+    const boss = enemyUnits.find((u) => u.tags.includes('boss'))!.id, at = { x: 1200, y: 800 };
+    spawnUnit(s, boss, 'enemy', 'enemyAI', at);
+    expect(mechanicAimTargets(s, at)).toHaveLength(0);
+    for (let i = 0; i < m.maxUnits + 2; i++) spawnUnit(s, enemyUnits.find((u) => u.stats.maxHp <= m.hpCap && !u.tags.includes('boss') && !u.tags.includes('structure') && !u.tags.includes('train'))!.id, 'enemy', 'enemyAI', at);
+    expect(mechanicAimTargets(s, at)).toHaveLength(m.maxUnits);
+  });
+  it('교리가 받는 쪽을 바꾸면 세는 쪽도 바뀐다', () => {
+    const side = (cm: string, doc?: string) => { const { state: s } = start(cm); s.loadout = { ...s.loadout, doctrineId: doc }; return mechanicAimSide(s); };
+    expect(side('helia')).toBe('ally'); expect(side('helia', 'hel_docHalo')).toBe('foe');
+    expect(side('exmachina')).toBe('foe'); expect(side('exmachina', 'exm_docChoir')).toBe('ally');
+    expect(side('magna')).toBeUndefined(); expect(side('magna', 'mag_docForge')).toBe('foe');
   });
 });

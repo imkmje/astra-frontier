@@ -879,7 +879,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           {mech.type === 'dropBeacon' && s.mechanic.beacon && (
             <button className="cbtn cut" style={{ minWidth: 120 }} onClick={() => { clearBeacon(s); setAimingSlot(null); setToast('강하 부대가 다시 기지에서 나옵니다'); }}>기지로 되돌리기</button>
           )}
-          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+          <button className="cbtn cut" style={{ minWidth: 96, flex: 'none', whiteSpace: 'nowrap' }} onClick={() => setAimingSlot(null)}>조준 취소</button>
         </div>
       ) : aimingSlot === ULT_SLOT && ultDefOf(s, 'player') ? (
         /* 4.69.1: 위치를 고르는 궁극기 — 무엇을 하면 되는지 위쪽에 띄운다 */
@@ -890,7 +890,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼세요. 3초 동안 겨눈 뒤 쏩니다' : ultDefOf(s, 'player')!.special?.kind === 'runawayTrain' ? '터뜨릴 곳을 누르면 기지 쪽에서 달려옵니다. 끌면 끈 곳에서 그 방향으로 달립니다' : ultDefOf(s, 'player')!.special?.kind === 'verdictReading' ? '판결문을 읽을 곳을 맞추고 손을 떼세요. 원 안의 적이 모두 판결을 받습니다' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 쓸 쪽으로 끈 뒤 손을 떼세요' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼세요'}
             </span>
           </span>
-          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+          <button className="cbtn cut" style={{ minWidth: 96, flex: 'none', whiteSpace: 'nowrap' }} onClick={() => setAimingSlot(null)}>조준 취소</button>
         </div>
       ) : (aimingSkill || rallyMode || attackMoving) ? (
         <div className="cut" style={S.aimBar}>
@@ -911,7 +911,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                   {aimingSkill.fromHero ? '쏠 쪽을 누른 채 맞추고 손을 떼세요' : aimingSkill.targeting.type === 'line' ? '시작점을 누르고 쏠 쪽으로 끈 뒤 손을 떼세요' : '지도를 누른 채 위치를 맞추고 손을 떼세요'}
                 </span>
               </span>
-              <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+              <button className="cbtn cut" style={{ minWidth: 96, flex: 'none', whiteSpace: 'nowrap' }} onClick={() => setAimingSlot(null)}>조준 취소</button>
             </>
           ) : (
             <>
@@ -1143,12 +1143,12 @@ const S = {
   cmdr: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px 2px', pointerEvents: 'none', minWidth: 0 },
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 4px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
-  topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },
+  topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gridTemplateColumns: 'minmax(0, max-content)', justifyContent: 'center', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },
   paused: { padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 12 },
   infoBtn: { minHeight: 44, minWidth: 72, padding: '0 14px', fontSize: 15, pointerEvents: 'auto' },
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
-  aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', pointerEvents: 'auto' },
+  aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, wordBreak: 'keep-all', lineHeight: 1.4, pointerEvents: 'auto' },
   mini: { position: 'absolute', top: 76, right: 'max(10px, env(safe-area-inset-right))', zIndex: 4, pointerEvents: 'auto' },
   // 3.31: 아이패드는 화면 모서리가 둥글어 가장자리 8px 은 가려질 수 있다 → 오른쪽·아래를 더 띄우고, 안전 영역도 존중
   // 4.58: 높이가 같은 한 줄 띠. 패드·궁극기는 두 줄 높이를 꽉 채운다

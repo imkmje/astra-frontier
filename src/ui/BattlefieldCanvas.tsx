@@ -26,7 +26,7 @@ import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
 import { launchFrom, useAvalanche } from '../engine/avalanche';
 import { bulkAim } from '../engine/bulkhead';
-import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
+import { MECHANIC_SLOT, mechanicAimRadius, mechanicAimSide, mechanicAimTally, mechanicAimTargets, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
 import type { Camera, Vec2 } from '../engine/types';
@@ -271,7 +271,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
         }
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(loop.state) ?? 60 },
-          color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+          color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w), count: mechanicAimSide(loop.state), targets: () => mechanicAimTargets(loop.state, w), tally: () => mechanicAimTally(loop.state, w),
           zones: mechanicPlaceZones(loop.state, loop.ctx) ?? undefined, unionZones: true,
         };
         return;
