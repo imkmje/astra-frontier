@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.170.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '한 기씩 보이는 병력',
+    changes: [
+      { category: '변경', text: '기지 앞에 줄지어 서는 병력의 간격을 넓혔습니다. 키가 큰 병력이 뒷줄을 가리지 않도록 앞뒤 간격은 좌우보다 더 넓습니다. 5.169.0에서는 포르낙스나 루엔처럼 몸집이 큰 병력이 여전히 한 덩어리로 보였습니다.' },
+      { category: '수정', text: '땅속에 숨은 병력 위의 흙더미가 전장의 땅 색을 따릅니다. 전에는 돌바닥이나 눈밭에서도 늘 같은 흙색이라, 누런 천을 덮어 놓은 것처럼 보였습니다. 우르샤, 크쉬르, 오드라에서 눈에 띄던 문제입니다.' },
+    ],
+  },
+  {
     version: '5.169.0',
     date: '2026-12-27',
     kind: 'minor',

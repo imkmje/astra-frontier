@@ -202,7 +202,7 @@ function trailSegs(mission: MissionDef, polys: Vec2[][]): Array<[number, number,
  * 땅 재질: 색 4장 + 요철 2장(흙·바위). 2.9.2 이전엔 거칠기 4장·요철 4장까지 12장을 썼는데,
  * 바닥 표시·하늘빛·그림자를 더하면 16장 → 태블릿 그래픽 장치 한도(16)에 걸려 땅이 안 그려졌다.
  */
-export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; mean: number[] }
+export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; mean: number[]; /** 5.170 바탕 땅 사진의 평균 색 (선형) */ soil: [number, number, number] }
 
 /** 기본 재질 넷: 흙·바위·모래·그을음 (앞의 둘만 요철 지도를 쓴다) */
 export const DEFAULT_GROUND: readonly [string, string, string, string] = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
@@ -220,18 +220,24 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
     Promise.all(names.map((n) => ld(`${n}_diff.jpg`, true))),
     Promise.all(names.slice(0, 2).map((n) => ld(`${n}_nor.jpg`, false))),
   ]);
-  return { diff, nor, mean: diff.map((t) => meanLum(t.image as CanvasImageSource)) };
+  return { diff, nor, mean: diff.map((t) => meanLum(t.image as CanvasImageSource)), soil: meanRgb(diff[0].image as CanvasImageSource) };
 }
 
 /** 사진 전체의 평균 밝기 (선형). 지형마다 다른 사진 밝기를 고르는 데 쓴다 */
 function meanLum(img: CanvasImageSource): number {
+  const [r, g, b] = meanRgb(img);
+  return Math.max(0.005, r * 0.3 + g * 0.55 + b * 0.15);
+}
+
+function meanRgb(img: CanvasImageSource): [number, number, number] {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 32;
     const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 32, 32);
     const d = g.getImageData(0, 0, 32, 32).data, lin = (v: number) => ((v / 255 + 0.055) / 1.055) ** 2.4;
-    let s = 0; for (let i = 0; i < d.length; i += 4) s += lin(d[i]) * 0.3 + lin(d[i + 1]) * 0.55 + lin(d[i + 2]) * 0.15;
-    return Math.max(0.005, s / 1024);
-  } catch { return 0.15; }
+    const s: [number, number, number] = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += lin(d[i + k]) / 1024;
+    return s;
+  } catch { return [0.15, 0.15, 0.15]; }
 }
 
 /** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */

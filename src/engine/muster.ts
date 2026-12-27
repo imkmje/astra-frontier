@@ -12,6 +12,13 @@ import type { BattleState, UnitState, Vec2 } from './types';
 const CELL = 26;
 /** 이보다 멀리까지는 늘어서지 않는다 */
 export const MUSTER_REACH = 340;
+/** 5.170 몸 사이의 틈. 그려진 몸집은 엔진의 반지름보다 커서 넉넉히 둔다 */
+const GAP = 18;
+/** 5.170 비스듬히 내려다보는 화면에서 앞줄이 뒷줄을 가리지 않게, 앞뒤(y) 간격을 좌우보다 이만큼 넓힌다 */
+const DEPTH = 1.3;
+/** 두 자리가 겹치지 않으려면 떨어져야 하는 거리와 견줄 값 */
+export const musterDist = (dx: number, dy: number): number => Math.hypot(dx, dy / DEPTH);
+export const musterNeed = (r1: number, r2: number): number => (r1 + r2) * 1.2 + GAP;
 
 export function musterSpot(s: BattleState, ctx: BattleCtx, u: UnitState, center: Vec2): Vec2 | null {
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
@@ -35,8 +42,10 @@ export function musterSpot(s: BattleState, ctx: BattleCtx, u: UnitState, center:
     const p = { x: center.x + dx, y: center.y + dy };
     if (p.x < me || p.y < me || p.x > width - me || p.y > height - me) continue;
     if (base && Math.hypot(p.x - base.pos.x, p.y - base.pos.y) < base.radius + me + 14) continue;
+    // 5.170 기지 뒤편에는 서지 않는다 (그리로 가려면 기지 건물을 가로질러야 한다)
+    if (base && (p.x - base.pos.x) * fx + (p.y - base.pos.y) * fy < 0) continue;
     if (nav && blockedAt(nav, p)) continue;
-    if (taken.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < (o.r + me) * 1.2 + 10)) continue;
+    if (taken.some((o) => musterDist(o.x - p.x, o.y - p.y) < musterNeed(o.r, me))) continue;
     best = p; bestKey = key;
   }
   return best;

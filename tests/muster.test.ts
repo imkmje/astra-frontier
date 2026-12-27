@@ -1,6 +1,7 @@
 /** 5.169 새로 나온 병력이 기지 앞 빈자리에 늘어선다 */
 import { describe, expect, it } from 'vitest';
-import { MUSTER_REACH } from '../src/engine/muster';
+import { MUSTER_REACH, musterDist, musterNeed, musterSpot } from '../src/engine/muster';
+import { SOIL_BASE, soilColor } from '../src/render3d/digKit';
 import { bodyRadius, commandProduce, rallyPoint, setRally, step } from '../src/engine/simulation';
 import { startBot } from './bot';
 
@@ -31,5 +32,20 @@ describe('병력이 설 자리 (5.169)', () => {
   it('집결지를 정했으면 그 둘레에 선다', () => {
     const at = { x: 700, y: 1300 }, { mine } = produce('ironclad', 5, at);
     for (const u of mine.slice(-5)) expect(Math.hypot(u.pos.x - at.x, u.pos.y - at.y)).toBeLessThan(200);
+  });
+  it('자리끼리는 몸보다 넉넉히 떨어지고, 앞뒤 간격이 좌우보다 넓다 (5.170)', () => {
+    const { s, ctx } = produce('fornax', 1), at = rallyPoint(s, ctx), first = s.units.find((u) => u.controller === 'player')!, base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    s.units = []; const spots: { x: number; y: number }[] = [];
+    for (let k = 0; k < 16; k++) {
+      const u = { ...first, uid: 9000 + k, pos: { ...at } }, p = musterSpot(s, ctx, u, at)!;
+      expect(p).toBeTruthy(); expect((p.x - base.pos.x) * (at.x - base.pos.x) + (p.y - base.pos.y) * (at.y - base.pos.y)).toBeGreaterThanOrEqual(0); u.pos = p; spots.push(p); s.units.push(u);
+    }
+    const r = bodyRadius(first.radius);
+    for (const a of spots) for (const b of spots) if (a !== b) expect(musterDist(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(musterNeed(r, r));
+    expect(musterDist(0, 50)).toBeLessThan(musterDist(50, 0));
+  });
+  it('흙더미는 전장의 땅 색을 따라간다 (5.170)', () => {
+    const [r, g, b] = soilColor([0.2, 0.2, 0.3]).map((v, i) => v * SOIL_BASE[i]);
+    expect(r).toBeCloseTo(g, 5); expect(b / r).toBeCloseTo(1.5, 5); expect(r).toBeLessThan(0.2);
   });
 });

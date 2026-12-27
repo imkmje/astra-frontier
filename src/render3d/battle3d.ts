@@ -431,6 +431,7 @@ export class Battle3D {
     drapeFlat(b.scene);
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     { const m = Math.min(0.62, Math.max(0.2, tex.mean[0] * 1.5)), t = b.bio.tint, top = Math.max(...t); b.fx.soil.setRGB(m * (t[0] / top), m * (t[1] / top) * 0.94, m * (t[2] / top) * 0.82); }
+    if (b.L.towers) b.units.setSoil(tex.soil.map((v, i) => v * b.bio.tint[i] * b.L.groundBright) as [number, number, number]);
     const from = b.scene.children.length;
     if (rich) {
       b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality], tex.mean[1]);

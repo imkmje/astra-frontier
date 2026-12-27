@@ -1110,6 +1110,9 @@ export class UnitLayer {
     this.mounds = new MoundLayer(scene);
   }
 
+  /** 5.170 땅에서 솟은 흙의 색 (전장의 땅 색) */
+  setSoil(rgb: readonly [number, number, number]): void { this.mounds.setSoil(rgb); }
+
   kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     let k = this.kindCache.get(def.id);
     if (!k) {

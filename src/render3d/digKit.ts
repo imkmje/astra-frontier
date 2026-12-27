@@ -48,6 +48,13 @@ function moundGeo(): THREE.BufferGeometry {
   return g;
 }
 
+/** 꼭짓점에 칠한 흙색의 평균. 땅 색 ÷ 이 값을 곱하면 흙더미가 땅 색이 된다 */
+export const SOIL_BASE = [0.44, 0.34, 0.23] as const;
+/** 갓 뒤집힌 흙은 둘레 땅보다 조금 어둡다 */
+const SOIL_DARK = 0.8;
+export const soilColor = (rgb: readonly [number, number, number]): [number, number, number] =>
+  [0, 1, 2].map((i) => Math.min(3, rgb[i] / SOIL_BASE[i] * SOIL_DARK)) as [number, number, number];
+
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -65,6 +72,8 @@ export class MoundLayer {
     this.scene.add(m);
     return m;
   }
+  /** 5.170 흙더미를 그 전장의 땅 색에 맞춘다 (전에는 돌바닥·눈밭에서도 늘 같은 흙색이라 천 조각처럼 떠 보였다). rgb 는 선형 */
+  setSoil(rgb: readonly [number, number, number]): void { this.mat.color.setRGB(...soilColor(rgb)); }
   begin(): void { this.count = 0; }
   /** 흙더미 하나: 화면 좌표(x, z), 땅 높이 y, 반지름 r, 높이 h, 방향 yaw */
   add(x: number, y: number, z: number, r: number, h: number, yaw: number): void {
