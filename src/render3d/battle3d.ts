@@ -191,6 +191,7 @@ export class Battle3D {
   private sunK = 1;
   /** 5.46 켠 거울탑 비율 (부드럽게 따라간다) */
   private day = 0;
+  /** 아레나의 거울탑이 비추는 만큼 0~1 (아레나가 적는다) */ shineTo = 0; private shine = 0;
   private hf: Heightfield;
   private fx: FX;
   /** 5.24 볼코바 드론 (3D) */
@@ -323,12 +324,12 @@ export class Battle3D {
     this.decalG = this.decalCv.getContext('2d')!;
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
-    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe', 'skyway'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
+    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe', 'skyway', 'plaza'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
     // 5.81 전투 흔적 (절전 화질은 뺀다)
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
       // 외전 아레나 지형은 스킬이 쉴 새 없이 나와 바닥이 금세 더러워지므로 뺀다
-      if (!['grove', 'dusk', 'floe', 'skyway'].includes(mission.map.terrain.biome ?? '')) {
+      if (!['grove', 'dusk', 'floe', 'skyway', 'plaza'].includes(mission.map.terrain.biome ?? '')) {
         this.skillScars = new SkillScars(S, (s) => sc.add(s));
         this.plantCold = new PlantCold(sc.target.texture, sc.rect);
       }
@@ -749,6 +750,9 @@ export class Battle3D {
 
   /** 5.46 거울탑을 켤수록 푸른 어둠이 금빛 낮으로 바뀐다 */
   private updateDay(state: BattleState, dt: number): void {
+    if (this.bio.dusk !== undefined) { // 외전 아레나의 광장: 정해 둔 어스름에, 켠 거울만큼만 조금 밝아진다
+      this.shine += Math.max(-dt * 0.8, Math.min(dt * 0.8, this.shineTo - this.shine)); this.day = this.bio.dusk + (1 - this.bio.dusk) * this.shine; this.sun.intensity = this.sunK * (1 + 0.16 * this.shine); return;
+    }
     const n = this.mission.map.points.filter((p) => p.relic === 'mirror').length, goal = n ? (state.fw?.lit ?? 0) / n : 1;
     this.day += Math.max(-dt * 0.35, Math.min(dt * 0.35, goal - this.day));
     const k = this.day; this.sun.intensity = this.sunK * (0.36 + 0.74 * k); this.sun.color.setHex(0x9db2e6).lerp(DAY_GOLD.setHex(this.bio.sun.color), Math.min(1, k * 1.4));

@@ -26,6 +26,7 @@ import { tapeStep } from './tape';
 import { diaryStep, enter, newDiary } from './diary';
 import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
+import { mirrorsStep, newMirrors } from './mirrors';
 import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
 import { PURSE,
   BEASTS, FALLEN_KEEP, foeSkill, flood, addUnit, atFountain, resting, trespass, REST_HOME, look, seen, tend, autoBuy, canShop, bodyOf, d2, dist, give, guarded, hurt, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
@@ -104,7 +105,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   a.cores = cores;
   const R = RULES[a.rule];
   for (const h of a.heroes) { spawnHero(a, h); h.gold += R.purse; while (h.level < R.level) give(a, h, xpNeed(h.level) / R.xp, 0); }
-  if (MAP.skyway) a.skyway = newSkyway(!!a.drill);
+  if (MAP.skyway) a.skyway = newSkyway(!!a.drill); if (MAP.mirrors) a.mirrors = newMirrors(!!a.drill);
   if (a.drill) drillStep(a);
   if (setup.gate) { openGate(a, setup.gate); a.diary = newDiary(a.heroes[0].gold); look(a); return a; }
   if (!a.drill) a.diary = newDiary(a.heroes[0].gold);
@@ -307,7 +308,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     const m = damOf(a, i)!, d = dist(m.pos, u.pos), k = d > 70 ? Math.min(1, (d - 50) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
   } else if (lordOf(a, i)) { // 망령과 고철 거인도 칠 적이 없으면 주인을 따라다닌다
     const m = lordOf(a, i)!, d = dist(m.pos, u.pos), k = d > 80 ? Math.min(1, (d - 60) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
-  } else if (a.skyway && !!(to = marchDir(a, u, i))) { // 별다리를 건너 적의 포탑 뒤로
+  } else if ((a.skyway || a.mirrors) && !!(to = marchDir(a, u, i))) { // 별다리를 건너 적의 포탑 뒤로. 골목으로 밀려난 병사는 큰길로
     walk(u, to.x * sp, to.y * sp, dt);
   } else {
     const y = laneY(i.road ?? 0, u.pos.x), gap = y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
@@ -402,7 +403,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   enter();
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
-  skywayStep(a, dt);
+  skywayStep(a, dt); mirrorsStep(a, dt);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }

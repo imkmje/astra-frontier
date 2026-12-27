@@ -19,6 +19,7 @@ import { passiveOf } from './passive';
 import { PassiveIcon, PassiveSlot } from './PassiveBits';
 import { readFavs, recentHeroes, shownHeroes, toggleFav, writeFavs, type RosterView } from './roster';
 import { skywayMark, skywayMini } from './skywayui';
+import { mirrorsMark, mirrorsMini } from './mirrorsui';
 import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
 import { SLOTS, itemById } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
@@ -190,7 +191,7 @@ const RULE_KEY = 'astra-arena.rule';
 const savedRule = (): RuleKey => { try { const v = localStorage.getItem(RULE_KEY); return RULE_KEYS.find((k) => k === v) ?? 'std'; } catch { return 'std'; } };
 const HERO_KEY = 'astra-arena.hero';
 const savedHero = (): HeroKey => { try { const v = localStorage.getItem(HERO_KEY); return HERO_KEYS.find((k) => k === v) ?? 'velo'; } catch { return 'velo'; } };
-const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.' };
+const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.', solis: '큰길의 포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 뒷골목의 거울탑을 켜면 큰길에 우리를 돕는 빛의 길이 놓입니다.' };
 const goalOf = (map: MapId, rule: RuleKey): string => (RULES[rule].kills ? `적 영웅을 먼저 ${RULES[rule].kills}번 쓰러뜨리면 이깁니다. 본진을 무너뜨려도 이깁니다.` : GOAL[map]);
 /** 결투에서 처치를 먼저 채워 끝났으면 그 수, 아니면 0 */
 const goalMet = (a: ArenaState): number => { const n = RULES[a.rule].kills; return n && a.winner && killsOf(a, a.winner) >= n ? n : 0; };
@@ -642,9 +643,9 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     const x = (v: number) => v / MAP_W * W, y = (v: number) => v / MAP_H * H;
     g.strokeStyle = 'rgba(214,208,192,0.16)'; g.lineWidth = 12; g.lineJoin = 'round'; g.beginPath();
     MAP.roads.forEach((_, r) => { for (let q = 250; q <= MAP_W - 250; q += 50) { const v = y(laneY(r, q)); if (q === 250) g.moveTo(x(q), v); else g.lineTo(x(q), v); } }); g.stroke();
-    skywayMini(g, a, W, H);
+    skywayMini(g, a, W, H); mirrorsMini(g, a, W, H);
     for (const q of BUSHES) { g.fillStyle = 'rgba(120,170,80,0.4)'; g.beginPath(); g.ellipse(x(q.x), y(q.y), x(q.rx), y(q.ry), 0, 0, 7); g.fill(); }
-    g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H); skywayMark(g, a, W, H);
+    g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H); skywayMark(g, a, W, H); mirrorsMark(g, a, W, H);
     CAMPS.forEach((q, i) => { if (a.camps[i].left <= 0) return; g.fillStyle = '#e6c15a'; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), q.kind === 'giant' ? 4.5 : 2.8, 0, 7); g.fill(); });
     for (const s of ['player', 'enemy'] as const) { g.beginPath(); g.arc(x(HAVEN_POS[s].x), y(HAVEN_POS[s].y), 4.5, 0, 7); g.lineWidth = 2; g.strokeStyle = s === 'player' ? '#9fe0c0' : '#ff9a7d'; g.stroke(); }
     for (const c2 of [a.cores.player, a.cores.enemy]) { g.fillStyle = c2.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillRect(x(c2.pos.x) - 6, y(c2.pos.y) - 6, 12, 12); }

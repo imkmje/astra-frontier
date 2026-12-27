@@ -19,6 +19,7 @@ export interface Tape {
   /** 아직 서 있는 포탑 */ towers: Array<{ uid: number; side: Side; tier: number; road: number }>;
   /** 거수가 서 있던 수 */ giants: number;
   /** 지금까지 놓인 별다리: 우리 편, 적 (스텔라 브리지) */ laid?: [number, number];
+  /** 지금까지 켠 거울탑: 우리 편, 적 (솔리스 스퀘어) */ lit?: [number, number];
   /** 지난번에 본 처치·쓰러짐 수와 자리 */ was: Array<{ k: number; d: number; x: number; y: number }>;
   /** 내 영웅: 스킬을 쓴 수 · 쓸 수 있었던 수 · 마지막으로 산 때 · 쓰러질 때의 모습 */
   casts: number[]; could: number[]; castAt: number; bag: string; boughtAt: number;
@@ -80,6 +81,8 @@ export function tapeStep(a: ArenaState, dt: number): void {
   T.giants = giants;
   const laid = a.skyway?.laid;
   if (laid) { const was = T.laid ?? laid; for (const s of [0, 1] as const) for (let n = was[s]; n < laid[s]; n++) act(DEED.bridge, s); T.laid = [laid[0], laid[1]]; }
+  const lit = a.mirrors?.laid;
+  if (lit) { const was = T.lit ?? lit; for (const s of [0, 1] as const) for (let n = was[s]; n < lit[s]; n++) act(DEED.mirror, s); T.lit = [lit[0], lit[1]]; }
   const bag = me.items.join(); if (bag !== T.bag) { T.bag = bag; T.boughtAt = t; }
   if (t - T.from >= T.line.length * STRIDE) T.line.push(gap(a));
   if (a.winner) {

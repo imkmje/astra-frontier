@@ -38,6 +38,8 @@ export interface BiomeDef {
   airy?: boolean;
   /** 5.46 바위 언덕 대신 집이 들어선 도시. 켠 거울탑만큼 밝아진다 */
   city?: boolean;
+  /** 외전 아레나의 도시: 켠 거울탑을 세지 않고 이만큼(0~1)만 창과 거울이 빛나는 채로 둔다 */
+  dusk?: number;
   /** 5.47 선주의 기록 회당과 문. 깨운 기록·문의 힘만큼 밝아진다 */
   hall?: boolean;
   /** 5.48 검은 유리 벌판. 돌려준 빛만큼 해가 뜬다 */
@@ -137,6 +139,11 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   suncity: { ...BASE, grade: { cool: 1, lo: [1.02, 0.97, 0.9], hi: [1.14, 1.03, 0.8], sat: 1.03, con: 1 }, city: true, unitLift: 0.42, hdri: 'kiara_9_dusk', tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2a2c3c, fogK: 0.7, sun: { color: 0xffd592, k: 4.4, dir: [-120, 58, 56] }, hemi: { sky: 0x8a9cd0, ground: 0x4a3c28, k: 0.5 }, exposure: 0.95, env: 0.34, sand: 0.12, rock: -0.1, burn: 0.05, tint: [1.22, 1.06, 0.8], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
     rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [1.3, 1.1, 0.78], cap: [0.3, 0.25, 0.16], capK: 0.5, soft: 0.2,
     trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 160, size: 0.12, fall: 0.06, drift: 0.7 },
+  } },
+  // 외전 아레나의 거울 도시 광장: 해가 꺼진 뒤의 어스름. 바닥 판석은 바랜 금빛이고, 그늘은 푸르다
+  plaza: { ...BASE, grade: { cool: 1, lo: [0.94, 0.94, 1.1], hi: [1.14, 1.03, 0.82], sat: 1.03, con: 1.03 }, city: true, dusk: 0.42, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2c2a3c, fogK: 0.75, sun: { color: 0xffc884, k: 3.5, dir: [-130, 60, 58] }, hemi: { sky: 0x8496e0, ground: 0x4a3a34, k: 0.56 }, exposure: 0.8, env: 0.32, sand: 0.02, rock: -0.1, burn: 0.03, tint: [1.12, 0.95, 0.62], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
+    rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [1.3, 1.1, 0.78], cap: [0.3, 0.25, 0.16], capK: 0.5, soft: 0.2,
+    trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 150, size: 0.12, fall: 0.06, drift: 0.7 },
   } },
   // 5.47 회랑 깊은 곳: 글줄이 빛나는 비석과 거대한 문. 짙은 쪽빛 어둠, 바닥 홈은 모두 문으로 모인다
   deepgate: { ...BASE, grade: { cool: 1, lo: [0.92, 0.97, 1.08], hi: [1.07, 1.02, 0.92], sat: 0.96, con: 1 }, hall: true, unitLift: 0.46, hdri: 'kiara_9_dusk', tex: ['large_floor_tiles_02', 'dark_rock', 'moon_dusted_01', 'concrete_pavers_02'], fog: 0x161c34, fogK: 0.75, sun: { color: 0xe6e6f2, k: 3.5, dir: [-90, 70, 76] }, hemi: { sky: 0x9aa6cc, ground: 0x34303a, k: 0.42 }, exposure: 0.9, env: 0.26, sand: -0.1, rock: -0.2, burn: 0, tint: [0.72, 0.74, 0.86], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.74], dress: {

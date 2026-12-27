@@ -25,6 +25,7 @@ import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } fr
 import type { UnitState, Vec2 } from '../engine/types';
 import { HERE_R, gatherAt, orderFor } from './signals';
 import { skywayPlan } from './skyway';
+import { mirrorsPlan } from './mirrors';
 import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
   PAL, foeSkill, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
@@ -359,6 +360,8 @@ function decide(a: ArenaState, h: HeroSt): void {
 
   /* 5-1. 별다리 (스텔라 브리지) */
   if (a.skyway && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
+  /* 5-1. 거울탑 (솔리스 스퀘어). 관문에서는 할 일이 따로 있어 포탑 관문에서만 간다 */
+  if (a.mirrors && (!a.gate || a.gate.kind === 'siege') && mirrorsPlan(a, h, hp, danger > power * 1.25, go)) return;
 
   /* 5-2. 가까이에서 밀리는 사람을 도우러 간다 */
   if (hp > 0.5 && !near.length) { const m = troubled(a, h); if (m && dist(m.u.pos, u.pos) < 1100 && !enemyTowerAt(a, h, m.u.pos, 0)) { go({ x: m.u.pos.x - dir * 50, y: m.u.pos.y }, 60); return; } }

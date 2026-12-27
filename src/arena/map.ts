@@ -5,7 +5,7 @@
 import type { MissionDef, Side, Vec2 } from '../engine/types';
 
 /** 고를 수 있는 전장 */
-export type MapId = 'horizon' | 'sylvan' | 'glacia' | 'stellar';
+export type MapId = 'horizon' | 'sylvan' | 'glacia' | 'stellar' | 'solis';
 export const MAP_W = 3900;
 export const CORE_RADIUS = 70;
 /** 본진 이름: 밝아 오는 새벽과 떨어지는 해 (외전에서만 쓰는 이름) */
@@ -39,7 +39,10 @@ export interface ArenaMap {
   roads: number[]; roadName: string[];
   towers: Record<Side, TowerDef[]>; posts: Vec2[]; gate: Vec2; bushes: Bush[]; camps: CampDef[]; mission: MissionDef;
   /** 별다리가 놓이는 전장만: 장치와 다리 자리 (규칙은 skyway.ts) */ skyway?: SkywayDef;
+  /** 거울탑이 선 전장만: 탑 둘과 빛의 길 (규칙은 mirrors.ts) */ mirrors?: MirrorsDef;
 }
+/** 거울탑: 윗골목과 아랫골목의 탑(at, 둘레 r)과, 탑마다 어느 편이 켰을 때 빛이 지나는 꺾은 선(half: 반폭) */
+export interface MirrorsDef { at: [Vec2, Vec2]; r: number; half: number; ways: Record<Side, [Vec2[], Vec2[]]> }
 /** 별다리: 가운데 섬의 장치(at, 둘레 r), 양쪽 다리의 네모(half: 반폭), 다리가 놓이지 않은 때·왼쪽·오른쪽 다리가 놓인 때의 작전 (바위와 허공만 다르다) */
 export interface SkywayDef { at: Vec2; r: number; spans: Record<Side, { x0: number; x1: number }>; mid: number; half: number; voids: Vec2[][]; open: Record<Side, MissionDef> }
 
@@ -55,7 +58,7 @@ const roadAt = (mid: number, off: number, x: number): number => {
   return mid + off * k * k * (3 - 2 * k);
 };
 
-function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'dusk' | 'grove' | 'floe' | 'skyway', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
+function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'dusk' | 'grove' | 'floe' | 'skyway' | 'plaza', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
   return {
     id, name, briefing, order: 0, recommendedLevel: 1,
     startResources: { alloy: 0, ether: 0 }, baseAlloyPerSecond: 0,
@@ -242,7 +245,45 @@ const STELLAR: ArenaMap = {
   skyway: { at: { x: MAP_W / 2, y: VM }, r: 120, spans: SPANS, mid: VM, half: SPAN.half, voids: VOIDS, open: { player: skyMission(['enemy']), enemy: skyMission(['player']) } },
 };
 
-export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA, stellar: STELLAR };
+/* ───────────── 솔리스 스퀘어: 해가 꺼진 거울 도시의 광장. 본편 18장 「불 꺼진 거울 도시」의 거울탑과 금빛 돌집을 바탕으로 했다 ───────────── */
+
+const QM = 700;
+const qUp = (poly: Vec2[]): Vec2[] => poly.map((v) => ({ x: v.x, y: 2 * QM - v.y }));
+const lot = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+/** 집이 들어선 구역. 왼쪽 위만 적고 나머지는 거울로 채운다. 큰길(y 700)과 뒷골목(y 340 안팎) 사이, 그리고 뒷골목 바깥 */
+const LOTS: Vec2[][] = [
+  // 큰길 쪽 세 구역. 사이의 샛길 둘로 뒷골목과 오간다
+  lot(745, 432, 950, 562), lot(1090, 418, 1320, 566), lot(1452, 436, 1650, 562),
+  // 뒷골목 바깥: 우묵한 자리마다 차양이나 괴수 자리가 있다
+  lot(640, -10, 905, 236), lot(905, -10, 1050, 92), lot(1050, -10, 1285, 246), lot(1285, -10, 1490, 56), lot(1490, -10, 1690, 232),
+];
+const QMIRROR: [Vec2, Vec2] = [{ x: MAP_W / 2, y: 352 }, { x: MAP_W / 2, y: 2 * QM - 352 }];
+/** 빛의 길: 탑에서 큰길로 내려와 그 편의 바깥 포탑 앞까지 */
+const beamWays = (X: (x: number) => number): [Vec2[], Vec2[]] => QMIRROR.map((m) => [{ ...m }, { x: X(1745), y: QM }, { x: X(1500), y: QM }]) as [Vec2[], Vec2[]];
+const SOLIS: ArenaMap = {
+  id: 'solis', hues: ['#5a4a34', '#d2b47c', '#8c6a34', '#5f9a84'], h: 1400, mid: QM, roads: [0], roadName: ['큰길'],
+  towers: line([1500, 1030, 565], QM),
+  posts: [800, 1265, 1720].flatMap((x) => [x, flip(x)]).flatMap((x) => [{ x, y: QM - 100 }, { x, y: QM + 100 }]),
+  gate: { x: MAP_W / 2, y: 18 },
+  // 숨을 곳은 풀이 아니라 가게 앞의 차양이다 (grass.ts)
+  bushes: [
+    ...both([
+      { x: 978, y: 158, rx: 62, ry: 46 }, { x: 978, y: 2 * QM - 158, rx: 62, ry: 46 }, { x: 1386, y: 500, rx: 50, ry: 52 }, { x: 1386, y: 2 * QM - 500, rx: 50, ry: 52 },
+      { x: 1640, y: 282, rx: 84, ry: 36 }, { x: 1640, y: 2 * QM - 282, rx: 84, ry: 36 },
+    ]),
+    { x: MAP_W / 2, y: 540, rx: 104, ry: 36 }, { x: MAP_W / 2, y: 2 * QM - 540, rx: 104, ry: 36 },
+  ],
+  camps: [
+    { kind: 'shell', pos: { x: 1388, y: 142 }, side: 'player' }, { kind: 'acid', pos: { x: 1388, y: 2 * QM - 142 }, side: 'player' },
+    { kind: 'shell', pos: { x: flip(1388), y: 142 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1388), y: 2 * QM - 142 }, side: 'enemy' },
+    { kind: 'giant', pos: { x: MAP_W / 2, y: 160 }, side: null },
+  ],
+  mission: mission('arena_solisSquare', '솔리스 스퀘어', '해가 꺼진 거울 도시의 큰길을 따라 싸우며, 뒷골목의 거울탑으로 빛을 끌어오는 싸움터', 1400, QM, 'plaza', [...LOTS, ...LOTS.map(qUp)],
+    [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).map((x) => ({ x, y: QM }))),
+  mirrors: { at: QMIRROR, r: 115, half: 60, ways: { player: beamWays((x) => x), enemy: beamWays(flip) } },
+};
+
+export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA, stellar: STELLAR, solis: SOLIS };
 export const MAP_IDS = Object.keys(MAPS) as MapId[];
 
 /* ───────────── 지금 싸우는 전장. 한 화면에 판은 하나뿐이라, 판을 만들 때 여기를 바꾸면 규칙과 그림이 모두 따라온다 ───────────── */
@@ -282,7 +323,7 @@ export const laneY = (road: number, x: number): number => roadAt(MAP.mid, MAP.ro
 export const roadOf = (p: Vec2): number => { let best = 0, d = Infinity; MAP.roads.forEach((_, r) => { const e = Math.abs(laneY(r, p.x) - p.y); if (e < d) { d = e; best = r; } }); return best; };
 /** 길 이름을 붙인 포탑 이름: 「윗길 바깥 포탑」 */
 export const towerName = (tier: number, road?: number): string => (road !== undefined && MAP.roads.length > 1 ? `${MAP.roadName[road]} ` : '') + TOWER_NAME[tier];
-/** 연습 판이 열리는 전장: 별다리를 시험해 볼 수 있는 스텔라 브리지만 그대로이고, 나머지는 호라이즌 로드 */
-export const drillMap = (id: MapId | undefined): MapId => (id === 'stellar' ? id : 'horizon');
+/** 연습 판이 열리는 전장: 별다리와 거울탑을 시험해 볼 수 있는 두 전장만 그대로이고, 나머지는 호라이즌 로드 */
+export const drillMap = (id: MapId | undefined): MapId => (id === 'stellar' || id === 'solis' ? id : 'horizon');
 /** 별다리가 놓인 쪽에 맞춰 길판을 바꾼다 (null 이면 접혀 있다). 별다리가 없는 전장에서는 부르지 않는다 */
 export function openSkyway(end: Side | null): void { ARENA_MISSION = end ? MAP.skyway!.open[end] : MAP.mission; }

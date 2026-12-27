@@ -1,4 +1,4 @@
-"""아레나 네 전장의 땅 사진을 가로세로 반(512)으로 줄인다.
+"""아레나 다섯 전장의 땅 사진을 가로세로 반(512)으로 줄인다.
 쓰기: python3 scripts/arena/ground.py   (Pillow 와 numpy 가 있어야 한다)
 public/assets3d/tex/<이름>_*.jpg (1024) → public/assets3d/tex/half/<이름>_*.jpg
 아레나는 멀리서 내려다보아 큰 사진의 가장 또렷한 단계가 거의 쓰이지 않는다. 가까이 보기·높은 화질·배율 2 에서
@@ -15,7 +15,7 @@ src, out = root / 'public/assets3d/tex', root / 'public/assets3d/tex/half'
 out.mkdir(exist_ok=True)
 text = (root / 'src/render3d/biomes.ts').read_text()
 want = set()
-for biome in ('dusk', 'grove', 'floe', 'skyway'):
+for biome in ('dusk', 'grove', 'floe', 'skyway', 'plaza'):
     line = next(l for l in text.splitlines() if l.startswith(f'  {biome}: '))
     names = re.search(r"tex: \[([^\]]+)\]", line).group(1).replace("'", '').replace(' ', '').split(',')
     want |= {f'{n}_diff.jpg' for n in names} | {f'{n}_nor.jpg' for n in names[:2]}

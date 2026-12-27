@@ -11,7 +11,7 @@ import { BEASTS } from './rules';
 /** 0 우리 편 · 1 적 */
 export type Who = 0 | 1;
 /** 한 일: 영웅 쓰러뜨림 · 포탑 · 거수 · 본진 · 정해진 처치를 채움(결투) · 별다리를 놓음(스텔라 브리지) */
-export const DEED = { kill: 0, tower: 1, giant: 2, core: 3, goal: 4, bridge: 5 } as const;
+export const DEED = { kill: 0, tower: 1, giant: 2, core: 3, goal: 4, bridge: 5, mirror: 6 } as const;
 /**
  * 어느 편이 한 일 한 묶음. n 횟수.
  * kill: x 서로 다른 영웅 수, y 하나뿐일 때 그 영웅 번호, z 그 가운데 내 영웅이 쓰러뜨린 수
@@ -100,6 +100,7 @@ function phrase(d: Deed, r: Review, map: string): [string, string, string] {
   if (d.k === DEED.giant) return both(josa(o, '을/를') + (d.n > 1 ? ` ${times(d.n)}` : ''), '잡', '잡았', '잡은');
   if (d.k === DEED.goal) return both(`처치 ${d.n}번을`, '먼저 채우', '먼저 채웠', '먼저 채운');
   if (d.k === DEED.bridge) return both(`별다리를${d.n > 1 ? ` ${times(d.n)}` : ''}`, '놓', '놓았', '놓은');
+  if (d.k === DEED.mirror) return both(`거울탑을${d.n > 1 ? ` ${times(d.n)}` : ''}`, '켜', '켰', '켠');
   return both(josa(o, '을/를'), '무너뜨리', '무너뜨렸', '무너뜨린');
 }
 /** 한 편이 한 일을 한 문장으로 */

@@ -1,6 +1,6 @@
 /**
  * 쉼터 모형: 되살아나고 회복하고 물건을 사는 곳. 전장마다 다른 곳으로 짓는다.
- * 호라이즌 로드는 사막 오아시스, 실반 크로스는 이끼 샘과 버섯 상점, 글라시아는 얼음 사이의 온천, 스텔라 브리지는 별자리 관측대.
+ * 호라이즌 로드는 사막 오아시스, 실반 크로스는 이끼 샘과 버섯 상점, 글라시아는 얼음 사이의 온천, 스텔라 브리지는 별자리 관측대, 솔리스 스퀘어는 해시계 마당.
  * 편은 천과 빛의 색(우리 푸른빛, 적 붉은빛)으로 가른다. 바닥은 땅의 높낮이를 따라 눕힌다.
  */
 import * as THREE from 'three';
@@ -17,6 +17,7 @@ const FLOOR: Record<MapId, { stone: [string, number]; ring: number; water: numbe
   sylvan: { stone: ['road', 0x8fa07c], ring: 0x2c4422, water: 0x3fd0a0 },
   glacia: { stone: ['marble', 0x8fa6ba], ring: 0xd8ecf8, water: 0x58c8e8 },
   stellar: { stone: ['marble', 0x46486a], ring: 0xd8b060, water: 0x9a8cff },
+  solis: { stone: ['road', 0xd8b47c], ring: 0x6a4a28, water: 0x58c8c0 },
 };
 
 export function raiseHavens(b3: Battle3D, root: THREE.Group, junk: Array<{ dispose(): void }>): void {
@@ -24,7 +25,7 @@ export function raiseHavens(b3: Battle3D, root: THREE.Group, junk: Array<{ dispo
   const keep = <T extends { dispose(): void }>(m: T): T => { junk.push(m); return m; };
   const lit = (c: number, k: number) => { const m = keep(new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.4 })); m.userData.lit = true; return m; };
   const cloth = (c: number) => keep(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide, vertexColors: true }));
-  const floor = keep(photoMat(F.stone[0], { color: F.stone[1], roughness: 0.85 }, 1)), stone = keep(photoMat('marble', { color: { horizon: 0xd8a47c, sylvan: 0x8a9a78, glacia: 0xa8bccc, stellar: 0xd8d4e8 }[id], roughness: 0.8 }, 1));
+  const floor = keep(photoMat(F.stone[0], { color: F.stone[1], roughness: 0.85 }, 1)), stone = keep(photoMat('marble', { color: { horizon: 0xd8a47c, sylvan: 0x8a9a78, glacia: 0xa8bccc, stellar: 0xd8d4e8, solis: 0xd8b070 }[id], roughness: 0.8 }, 1));
   const wood = keep(new THREE.MeshStandardMaterial({ color: id === 'glacia' ? 0x5a4636 : 0x6e4c30, roughness: 0.9, vertexColors: true })), gold = keep(photoMat('iron', { color: 0xd0a04c, roughness: 0.35, metalness: 0.9 })), ringM = keep(new THREE.MeshStandardMaterial({ color: F.ring, roughness: 0.7, metalness: id === 'stellar' ? 0.7 : 0 }));
   const pale = cloth(id === 'horizon' ? 0xf0dcb4 : 0xe8e4dc), snow = cloth(0xeef6fc), clay = cloth(0xb0633a), leaf = cloth(0x4c8c3a), water = keep(new THREE.MeshStandardMaterial({ color: F.water, emissive: F.water, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.1 })); water.userData.lit = true;
 
@@ -96,6 +97,20 @@ export function raiseHavens(b3: Battle3D, root: THREE.Group, junk: Array<{ dispo
       for (let i = 0; i < 4; i++) shop.add(jar(-5.1 + i * 0.8, 1.19, 2, i % 2 ? gold : glow)); crate(shop, 4.1, 1.4, 1.3); crate(shop, 4, 1.3, 0.8, 1.3); set(shop, SX + d * 1.5, SZ, 0, 1.2);
       // 화로
       for (const [x, z] of rim.slice(0, 4)) { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; g.add(part(rib([[0.75, 0, 0.14, 0.14], [0.35, 1.1, 0.12, 0.12], [0.55, 1.9, 0.12, 0.12]], 6), wood, 0, 0, 0, [0, a, 0])); } g.add(part(lathe([[0, 1.3], [0.6, 1.5], [0.85, 2], [0.7, 2], [0, 1.7]], 14), gold), part(new THREE.ConeGeometry(0.5, 1.5, 7), glow, 0, 2.6, 0)); set(g, x, z); }
+    } else if (id === 'solis') {
+      // 해시계 마당: 눈금을 새긴 바닥
+      for (const k of [0.34, 0.6, 0.86]) lay(R * k, R * k + (k === 0.6 ? 0.3 : 0.16), 0.11, ringM); const dial = new THREE.Group();
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, l = i % 6 ? (i % 2 ? 0.9 : 1.5) : 2.6; dial.add(part(box(l, 0.06, i % 6 ? 0.16 : 0.34, 0.02), i % 6 ? stone : gold, Math.cos(a) * (R * 0.84 - l / 2), 0.24, Math.sin(a) * (R * 0.84 - l / 2), [0, -a, 0])); } set(dial, 0, 0, 0, 1);
+      // 회복 샘: 기울인 거울 접시에서 물이 떨어지는 우물
+      const well = new THREE.Group(); well.add(part(lathe([[0, 0], [2.9, 0], [2.9, 0.4], [2.6, 0.5], [2.6, 1.05], [2.85, 1.15], [2.85, 1.35], [2.3, 1.35], [2.2, 1.05], [0, 1]], 8), stone), part(new THREE.CylinderGeometry(2.3, 2.3, 0.1, 24), water, 0, 1.18, 0), part(lathe([[0.55, 1], [0.4, 1.4], [0.32, 3.6], [0.5, 3.8], [0, 3.9]], 8), stone), part(lathe([[0, -0.3], [1.3, -0.12], [1.75, 0.2], [1.62, 0.24], [1.2, 0.02], [0, -0.14]], 24), gold, 0, 4.3, 0, [0.5, 0, 0]), part(new THREE.CylinderGeometry(1.45, 1.45, 0.05, 24), glow, 0, 4.42, 0.02, [0.5, 0, 0]), part(box(0.5, 2.6, 0.08, 0.03), water, 0, 2.6, 1.6));
+      for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; well.add(part(box(0.7, 1.7, 0.7), stone, Math.cos(a) * 2.9, 0.85, Math.sin(a) * 2.9), part(new THREE.OctahedronGeometry(0.3), glow, Math.cos(a) * 2.9, 2.05, Math.sin(a) * 2.9)); } set(well, WX, WZ, 0, 1.15);
+      // 상점: 아치창이 난 돌집, 둥근 거울 지붕, 편의 빛깔로 물들인 차양
+      shop.add(part(box(6.4, 0.5, 5), stone, 0, 0.2, 0), part(box(5.6, 3.4, 4.2), stone, 0, 2, -0.2), part(box(6.1, 0.4, 4.7), gold, 0, 3.8, -0.2), part(lathe([[2.05, 0], [2.05, 0.5], [0, 0.5]], 20), stone, 0, 3.95, -0.2), part(new THREE.SphereGeometry(1.95, 24, 9, 0, TAU, 0, Math.PI / 2).scale(1, 0.85, 1), gold, 0, 4.4, -0.2), part(new THREE.ConeGeometry(0.16, 1.1, 6), gold, 0, 6.5, -0.2));
+      for (const x of [-1.9, 0, 1.9]) shop.add(part(box(1.1, 1.7, 0.12), glow, x, 2.2, 1.92), part(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), glow, x, 3.05, 1.92));
+      for (let i = 0; i < 7; i++) shop.add(part(box(0.86, 0.08, 1.9, 0.02), i % 2 ? pale : dye, -2.58 + i * 0.86, 2.95, 2.75, [0.36, 0, 0]), part(new THREE.CylinderGeometry(0.43, 0.43, 0.07, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).rotateZ(Math.PI), i % 2 ? pale : dye, -2.58 + i * 0.86, 2.62, 3.64)); for (const x of [-2.9, 2.9]) shop.add(part(new THREE.CylinderGeometry(0.09, 0.12, 2.7, 7), wood, x, 1.35, 3.55));
+      shop.add(part(box(4.8, 1, 0.95), wood, 0, 0.55, 2.9), part(box(5.1, 0.14, 1.25), gold, 0, 1.1, 2.9)); goods(shop, 1.17, 2.9); crate(shop, 4.1, 1.6, 1.2); shop.add(jar(-4, 0, 1.9, clay, 2.1)); set(shop, SX, SZ, 0, 1.2);
+      // 둘레: 거울 접시를 얹은 등
+      for (const [x, z] of rim) { const g = new THREE.Group(); g.add(part(lathe([[0, 0], [0.75, 0], [0.75, 0.3], [0.42, 0.5], [0.24, 2.3], [0.42, 2.5], [0, 2.5]], 8), stone), part(new THREE.SphereGeometry(0.42, 12, 8), glow, 0, 2.95, 0), part(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 20), gold, 0, 3.75, -0.2, [0.45, 0, 0]), part(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 5), gold, 0, 3.2, -0.5)); set(g, x, z); }
     } else {
       // 별자리판: 금줄을 그은 바닥, 별 여섯과 그 사이의 선
       for (const k of [0.3, 0.6, 0.63, 0.88]) lay(R * k, R * k + (k === 0.6 ? 0.28 : 0.13), 0.11, ringM); const chart = new THREE.Group(), st = [[-0.62, 0.1], [-0.3, 0.42], [0.05, 0.16], [0.4, 0.5], [0.66, 0.02], [0.24, -0.34], [-0.28, -0.26]].map(([x, z]) => [x * R * d, z * R]);

@@ -96,12 +96,12 @@ function squad(a: ArenaState, D: SkywayDef, side: Side): void {
 /** 건너가는 병사가 갈 쪽. 다 왔거나 길이 끊겼으면 null 을 돌려주고 여느 병사처럼 제 길을 걷게 한다 */
 export function marchDir(a: ArenaState, u: UnitState, i: UnitInfo): Vec2 | null {
   let m = i.march;
-  if (!m) { // 길에서 멀리 밀려난 병사는 허공을 돌아 길로 돌아온다 (그냥 길 쪽으로 걸으면 가장자리에 걸린다)
-    const road = i.road ?? 0, x = Math.max(300, Math.min(MAP_W - 300, u.pos.x + dirOf(u.side) * 120)); if (!a.skyway || Math.abs(laneY(road, u.pos.x) - u.pos.y) < 125) return null;
+  if (!m) { // 길에서 멀리 밀려난 병사는 허공이나 집을 돌아 길로 돌아온다 (그냥 길 쪽으로 걸으면 가장자리에 걸린다)
+    const road = i.road ?? 0, x = Math.max(300, Math.min(MAP_W - 300, u.pos.x + dirOf(u.side) * 120)); if (!(a.skyway || a.mirrors) || Math.abs(laneY(road, u.pos.x) - u.pos.y) < 125) return null;
     m = i.march = { to: { x, y: laneY(road, x) }, via: null, road, path: [], next: 0 };
   }
   if (m.via && (u.pos.x - m.via.x) * dirOf(u.side) > -30) { m.via = null; m.next = 0; }
-  if (m.via && a.skyway!.phase !== 'open') { i.march = undefined; return null; } // 건너기 전에 다리가 접혔다
+  if (m.via && a.skyway?.phase !== 'open') { i.march = undefined; return null; } // 건너기 전에 다리가 접혔다
   const end = m.via ?? m.to;
   if (!m.via && (dist(u.pos, m.to) < 70 || (u.pos.x - m.to.x) * dirOf(u.side) > 40 && Math.abs(u.pos.y - m.to.y) < 120)) { i.march = undefined; return null; }
   if (a.b.time >= m.next) {

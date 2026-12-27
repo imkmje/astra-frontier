@@ -42,6 +42,7 @@ import type { Tape } from './tape';
 import { cdMul, flat, levelMul, power, stepsOf, vigor } from './grade';
 import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, unnoteItem, openArt, plain, type Diary } from './diary';
 import type { March, SkywaySt } from './skyway';
+import { litSees, shoneMul, type MirrorsSt } from './mirrors';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_POS, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
@@ -272,6 +273,8 @@ export interface ArenaState {
   gate?: GateSt;
   /** 별다리: 스텔라 브리지에만 있다 (skyway.ts) */
   skyway?: SkywaySt;
+  /** 거울탑: 솔리스 스퀘어에만 있다 (mirrors.ts) */
+  mirrors?: MirrorsSt;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
   /** 도전 과제로 적을 일: 이어 쓰러뜨리기와 본진이 가장 낮았던 체력 */
@@ -365,6 +368,7 @@ export function look(a: ArenaState): void {
       const under = i.kind === 'hero' && i.hero !== null && a.heroes[i.hero].hideUntil > a.b.time && (i.shownUntil ?? 0) <= a.b.time;
       // 우리 어둠에 든 영웅은 바짝 다가온 적과, 사거리 안에 둔 건물만 알아챈다
       const dark = !under && i.kind === 'hero' && (i.shownUntil ?? 0) <= a.b.time && shaded(a, t);
+      if (a.mirrors && !under && !dark && litSees(a, side, t.pos)) { out.add(t.uid); continue; } // 거울탑의 빛에 드러난다
       for (const e of eyes) {
         const ek = a.info.get(e.uid)!.kind, r = under ? (solidKind(ek) ? e.stats.attackRange + e.radius : BURROW_NEAR) : dark ? (solidKind(ek) ? e.stats.attackRange + e.radius : DARK.near) : SIGHT[ek] ?? 300, d = d2(e.pos, t.pos);
         if (d < r * r && (bush < 0 || d < BUSH_NEAR ** 2 || bushAt(e.pos) === bush)) { out.add(t.uid); break; }
@@ -644,6 +648,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (from.hero === null) dmg *= 1.7; // 병사는 건물을 잘 부순다
     if (src?.def.key === 'ironclad') dmg *= 1 + SIEGE.doctrine; // 공성 교리
     dmg *= siegeTime(b.time) * RULES[a.rule].raze;
+    if (a.mirrors) dmg *= shoneMul(a, t); // 거울탑 둘의 빛이 비친 포탑
     if (!from.basic && src) dmg *= 0.35; // 스킬은 건물에 약하다
   }
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다

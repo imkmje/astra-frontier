@@ -13,6 +13,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import type { ArenaSkill } from './heroes';
 import { clearPath as open, openSpot } from './links';
+import { MAP } from './map';
 import { away } from './phase';
 import {
   addUnit, blast, bodyOf, boost, d2, dist, guarded, heal, heroOf, hurt, inSky, kindOf, preyOf, refreshHero, seen, slow, startFx, stunned, unitOf,
@@ -96,6 +97,8 @@ export function fleeDir(a: ArenaState, u: UnitState, dt: number): number {
   // 모퉁이에서 들썩이지 않게, 소리 반대쪽으로 되돌아설 때는 조금 더 멀리까지 트였는지 본다
   const off = (w: number) => Math.abs(Math.atan2(Math.sin(w - want), Math.cos(w - want)));
   if (off(go) < off(f.dir) - 0.05 && off(f.dir) < 1.6 && free(f.dir) && !open({ x: u.pos.x + Math.cos(go) * 75, y: u.pos.y + Math.sin(go) * 75 })) go = f.dir;
+  // 곧은 집 벽이 긴 거울 도시에서는 가던 쪽이 트여 있으면 조금 나은 쪽이 보여도 그대로 간다 (벽을 따라 잘게 흔들리지 않게)
+  if (MAP.mirrors && off(go) > 0.05 && off(f.dir) - off(go) < 0.3 && free(f.dir)) go = f.dir;
   let d = go - f.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); return f.dir += Math.max(-9 * dt, Math.min(9 * dt, d));
 }
 

@@ -45,7 +45,7 @@ describe('관문 뽑기', () => {
   });
   it('관문은 정해 둔 전장에서만 열린다. 전장이 늘어도 저절로 끼어들지 않는다', () => {
     for (let s = 0; s < 300; s++) for (const p of plansOf(s * 31)) expect(GATES[p.kind].maps).toContain(p.map);
-    for (const g of Object.values(GATES)) expect(g.maps).toEqual(['horizon', 'sylvan', 'glacia', 'stellar']); // 전장을 늘리면 모의전으로 어려움을 견주고 나서 고친다
+    for (const g of Object.values(GATES)) expect(g.maps).toEqual(['horizon', 'sylvan', 'glacia', 'stellar', 'solis']); // 전장을 늘리면 모의전으로 어려움을 견주고 나서 고친다
   });
   it('오늘의 관문은 같은 날이면 같고 다른 날이면 다르다. 동료는 나와 겹치지 않는다', () => {
     const day = today(new Date(2026, 0, 5, 23, 59)); expect(day).toBe('2026-01-05'); expect(plansOf(daySeed(day))).toEqual(plansOf(daySeed('2026-01-05'))); expect(plansOf(daySeed(day))).not.toEqual(plansOf(daySeed('2026-01-06')));
@@ -99,14 +99,14 @@ describe('관문의 조건', () => {
     const h = gate('hold', { auto: true }); let far = 0, n = 0; for (let i = 0; i < 90; i++) { run(h, 1); for (const x of h.heroes) { const u = x.side === 'player' ? bodyOf(h, x) : null; if (u) { n++; if (u.pos.x > 2000) far++; } } } expect(far / n).toBeLessThan(0.1);
   }, 60000);
   it('마지막 결전: 동료가 하나씩 걸어 들어가지 않는다. 멀리 있는 동료를 기다렸다가 다 모이면 함께 간다', () => {
-    for (const map of ['horizon', 'sylvan', 'glacia', 'stellar'] as const) {
+    for (const map of ['horizon', 'sylvan', 'glacia', 'stellar', 'solis'] as const) {
       const a = gate('last', { n: 5, map, auto: true }), at = (i: number) => bodyOf(a, a.heroes[i])!; for (const h of a.heroes) h.gold = 0; for (const i of [0, 2, 3, 4, 5]) a.heroes[i].ai = false;
       at(1).hp = at(1).stats.maxHp; run(a, 14); expect(at(1).pos.x, map).toBeGreaterThan(900); expect(at(1).pos.x, map).toBeLessThan(1400); // 둘이 아직 본진에 있다
       for (const i of [0, 2]) { at(i).pos = { x: at(1).pos.x - 60, y: at(1).pos.y + (i - 1) * 60 }; } run(a, 6); expect(at(1).pos.x, map).toBeGreaterThan(1450);
     }
   }, 60000);
   it('본진 지키기: 한 번에 몰려오는 병사의 힘은 길이 몇이든 비슷하다', () => {
-    const all = (['horizon', 'sylvan', 'glacia', 'stellar'] as const).map((map) => { const a = still(gate('hold', { map })); while (!a.wave) stepArena(a); return a.b.units.filter((u) => u.side === 'enemy' && ['melee', 'ranged', 'siege'].includes(a.info.get(u.uid)!.kind)).reduce((n, u) => n + u.stats.maxHp, 0); });
+    const all = (['horizon', 'sylvan', 'glacia', 'stellar', 'solis'] as const).map((map) => { const a = still(gate('hold', { map })); while (!a.wave) stepArena(a); return a.b.units.filter((u) => u.side === 'enemy' && ['melee', 'ranged', 'siege'].includes(a.info.get(u.uid)!.kind)).reduce((n, u) => n + u.stats.maxHp, 0); });
     expect(Math.max(...all) / Math.min(...all)).toBeLessThan(1.35);
   });
 });
@@ -164,7 +164,7 @@ describe('이어 가기와 저장', () => {
   });
   it('어느 관문이든 도중에 되살린 판이 끊지 않은 판과 똑같이 흘러간다', () => {
     const sum = (a: ArenaState) => JSON.stringify([a.gate, a.b.time, a.winner, a.b.units.map((u) => [u.defId, u.pos, u.hp]), a.heroes.map((h) => [h.gold, h.kills, h.cds, h.items])]);
-    (Object.keys(GATES) as GateKind[]).forEach((k, i) => { const a = gate(k, { auto: true, n: k === 'last' ? 5 : 2, boons: BOON_IDS.slice(i, i + 5), map: (['horizon', 'sylvan', 'glacia', 'stellar'] as const)[i % 4] }); run(a, 50); const b = fromText(toText(a)); run(a, 25); run(b, 25); expect(sum(b), k).toBe(sum(a)); });
+    (Object.keys(GATES) as GateKind[]).forEach((k, i) => { const a = gate(k, { auto: true, n: k === 'last' ? 5 : 2, boons: BOON_IDS.slice(i, i + 5), map: (['horizon', 'sylvan', 'glacia', 'stellar', 'solis'] as const)[i % 5] }); run(a, 50); const b = fromText(toText(a)); run(a, 25); run(b, 25); expect(sum(b), k).toBe(sum(a)); });
   }, 60000);
   it('별다리가 놓인 관문도 도중에 되살려 똑같이 이어진다', () => {
     const sum = (a: ArenaState) => JSON.stringify([a.gate, a.skyway, a.b.time, a.winner, a.b.units.map((u) => [u.defId, u.pos, u.hp]), a.heroes.map((h) => [h.gold, h.kills, h.cds, h.items])]);

@@ -1,6 +1,6 @@
 // 포탑이 언제 무너지는지: node scripts/arena-towers.mjs [판 수=48]  (컴퓨터끼리 붙인 판에서 첫 포탑, 자리별 무너진 때, 판 길이)
 import { createServer } from 'vite'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-const file = fileURLToPath(import.meta.url), n = +(process.argv[2] ?? 48), w = process.argv[3], MAPS = ['horizon', 'sylvan', 'glacia', 'stellar'];
+const file = fileURLToPath(import.meta.url), n = +(process.argv[2] ?? 48), w = process.argv[3], MAPS = ['horizon', 'sylvan', 'glacia', 'stellar', 'solis'];
 if (w === undefined) {
   const out = (await Promise.all([0, 1, 2, 3].map((i) => new Promise((ok) => { let s = ''; const p = spawn('node', [file, n, i]); p.stdout.on('data', (d) => { s += d; }); p.stderr.pipe(process.stderr); p.on('close', () => ok(s)); })))).join('').split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
   const mid = (l) => { l.sort((a, b) => a - b); return l.length ? `${(l[l.length >> 1] / 60).toFixed(1)}분(${(l[Math.floor(l.length * 0.1)] / 60).toFixed(1)}~${(l[Math.floor(l.length * 0.9)] / 60).toFixed(1)}, ${l.length})` : '-'; };

@@ -37,7 +37,7 @@ describe('작은 초상', () => {
 
 describe('땅 사진', () => {
   const own = Object.values(MAPS).map((m) => m.mission.map.terrain.biome!);
-  it('아레나의 네 전장은 반으로 줄인 사진을 쓰고, 파일이 모두 있다', () => {
+  it('아레나의 전장은 모두 반으로 줄인 사진을 쓰고, 파일이 모두 있다', () => {
     for (const b of own) { expect(BIOMES[b].half, b).toBe(true); BIOMES[b].tex!.forEach((t, i) => { for (const k of i < 2 ? ['diff', 'nor'] : ['diff']) expect(existsSync(`public/assets3d/tex/half/${t}_${k}.jpg`), `${b} ${t}_${k}. python3 scripts/arena/ground.py 를 돌린다`).toBe(true); }); }
   });
   it('미리 받는 주소도 줄인 사진을 가리킨다 (두 벌 받지 않는다)', () => { for (const m of Object.values(MAPS)) { const urls = battleAssetUrls(m.mission).filter((u) => u.includes('/tex/')); expect(urls.length).toBe(6); expect(urls.every((u) => u.includes('/tex/half/'))).toBe(true); } });

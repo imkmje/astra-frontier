@@ -77,7 +77,7 @@ export class Heightfield {
   constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
-    this.over = m.terrain.biome === 'skyway'; this.airy = m.terrain.biome === 'corridor' || this.over; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate'; this.plain = m.terrain.biome === 'glassplain';
+    this.over = m.terrain.biome === 'skyway'; this.airy = m.terrain.biome === 'corridor' || this.over; this.city = m.terrain.biome === 'suncity' || m.terrain.biome === 'plaza'; this.hall = m.terrain.biome === 'deepgate'; this.plain = m.terrain.biome === 'glassplain';
     const door = m.points.find((p) => p.prop === 'gate'); this.gx = door ? door.pos.x * S : m.width * S + 24; this.gz = door ? door.pos.y * S - 3 : (m.height * S) / 2;
     const level = this.city || this.hall || this.plain;
     this.w = m.width * S; this.d = m.height * S;

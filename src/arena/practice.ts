@@ -28,8 +28,8 @@ export type DrillSwitch = 'free' | 'tough' | 'fight' | 'mates' | 'waves';
 /** 허수아비가 서는 자리 (두 바깥 포탑이 모두 닿지 않는 한복판)와 내가 서는 자리 */
 export const DUMMY_AT: Vec2[] = [{ x: 1985, y: 500 }, { x: 2065, y: 410 }, { x: 2065, y: 590 }];
 export const DRILL_AT: Vec2 = { x: 1800, y: 500 };
-/** 스텔라 브리지는 그 자리가 허공 곁이라 윗길로 올린다 */
-const here = (p: Vec2): Vec2 => (MAP.skyway ? { x: p.x, y: p.y - 100 } : p);
+/** 스텔라 브리지는 그 자리가 허공 곁이라 윗길로 올리고, 솔리스 스퀘어는 큰길 높이에 맞춘다 */
+const here = (p: Vec2): Vec2 => (MAP.skyway ? { x: p.x, y: p.y - 100 } : MAP.mirrors ? { x: p.x, y: p.y + MAP.mid - 500 } : p);
 const BACK = 2, REST = 3;
 /** '스킬 대기 없음'이어도 이만큼은 쉰다: 소환 스킬을 연달아 눌러 병력이 끝없이 불어나지 않게 */
 export const FREE_CD = 0.3;

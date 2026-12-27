@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { Side, Vec2 } from '../engine/types';
 import { MAP, MAP_H, MAP_W, bushAt, type ArenaMap } from './map';
+import { BOTH, litBy, shows } from './mirrors';
 import { SIGHT, kindOf, living, type ArenaState } from './rules';
 
 const CELL = 25, NX = MAP_W / CELL;
@@ -12,6 +13,9 @@ const rows = (): number => MAP_H / CELL;
 /** 칸마다 어느 풀숲인지 (-1 풀숲 아님) */
 const leaves = new Map<ArenaMap, number[]>();
 const leafOf = (): number[] => { let l = leaves.get(MAP); if (!l) { l = Array.from({ length: NX * rows() }, (_, i) => bushAt({ x: (i % NX + 0.5) * CELL, y: (Math.floor(i / NX) + 0.5) * CELL })); leaves.set(MAP, l); } return l; };
+/** 거울탑의 빛에 드러나는 칸들 (편 × 위아래 탑). 한 번만 셈해 둔다 */
+const glow = new Map<string, number[]>();
+const glowOf = (side: Side, n: 0 | 1): number[] => { const D = MAP.mirrors!, key = `${MAP.id} ${side} ${n}`; let l = glow.get(key); if (!l) { l = []; for (let i = 0; i < NX * rows(); i++) if (shows(D, side, n, { x: (i % NX + 0.5) * CELL, y: (Math.floor(i / NX) + 0.5) * CELL })) l.push(i); glow.set(key, l); } return l; };
 const EDGE = 90, BUSH_DIM = 0.7;
 
 /** 그 편이 보는 땅의 밝기. 가장자리는 부드럽게 흐려지고, 아무도 들어가 있지 않은 풀숲 속은 조금 어둡다 */
@@ -25,6 +29,7 @@ export function sightOf(a: ArenaState, side: Side, out: Float32Array = new Float
     }
   }
   for (let i = 0; i < out.length; i++) if (LEAF[i] >= 0 && !inside.has(LEAF[i])) out[i] *= BUSH_DIM;
+  if (a.mirrors) for (const n of BOTH) if (litBy(a.mirrors.m[n]) === side) for (const i of glowOf(side, n)) out[i] = 1;
   return out;
 }
 export const sightAt = (g: Float32Array, p: Vec2): number => g[Math.min(rows() - 1, Math.max(0, Math.floor(p.y / CELL))) * NX + Math.min(NX - 1, Math.max(0, Math.floor(p.x / CELL)))];
