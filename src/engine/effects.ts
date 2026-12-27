@@ -76,6 +76,23 @@ export function biggestFoe(s: BattleState, side: Side, pos: Vec2, r: number): Un
   return best;
 }
 
+/** 5.156 노리는 포격이 적 하나에 겨누는 가장 많은 발수 */
+export const BARRAGE_AIM_MAX = 3;
+/** 5.156 구역 안에서 지금까지 가장 적게 겨눈 적 (같으면 가운데에 가까운 적). 모두 다 겨눴으면 null */
+function aimedFoe(s: BattleState, fx: ActiveEffectState, spread: number): UnitState | null {
+  const shot = (fx.aimed ??= []);
+  let best: UnitState | null = null, bn = BARRAGE_AIM_MAX, bd = Infinity;
+  for (const u of s.units) {
+    if (u.side === fx.side || u.hp <= 0 || u.riftHeld) continue;
+    const d = dist2(u.pos, fx.pos);
+    if (d > spread * spread) continue;
+    let n = 0; for (const id of shot) if (id === u.uid) n++;
+    if (n < bn || (n === bn && best && d < bd)) { best = u; bn = n; bd = d; }
+  }
+  if (best) shot.push(best.uid);
+  return best;
+}
+
 /** 4.75 기름 웅덩이는 깔린 뒤 이만큼 지나야 불이 붙는다 (깔리는 모습이 보이게) */
 export const IGNITE_ARM = 0.6;
 
@@ -146,8 +163,10 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       while (fx.ticks < e.shells && fx.elapsed >= fx.ticks * e.interval) {
         const a = randRange(s, 0, Math.PI * 2);
         const r = Math.sqrt(randRange(s, 0, 1)) * e.spread;
+        // 무작위 수는 늘 똑같이 뽑고, 노리는 차례면 자리만 바꾼다
+        const foe = e.aim && fx.ticks % 2 === 0 ? aimedFoe(s, fx, e.spread) : null;
         const shell = startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
-          fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
+          fx.side, foe ? { ...foe.pos } : { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
         if (fx.ult) { shell.ult = true; shell.owner = fx.owner; }
         else if (fx.sourceSkillId) shell.drawId = fx.sourceSkillId;
         const by = ionSkillBy(s, fx);

@@ -133,13 +133,13 @@ const commander: CommanderDef = {
     {
       id: 'icl_carpetBombardment',
       name: '전술 포격 융단',
-      description: '지정 지점 일대에 포탄 10발을 연달아 떨어뜨립니다. 포탄마다 0.6초 전에 착탄 표시가 뜹니다.',
+      description: '지정 지점 일대에 포탄 10발을 연달아 떨어뜨립니다. 절반은 구역 안의 적을 노리고 떨어집니다. 포탄마다 0.6초 전에 착탄 표시가 뜹니다.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 160 },
       effects: [
-        { kind: 'bombardment', shells: 10, interval: 0.25, spread: 160, shellRadius: 50, damagePerShell: 45 },
+        { kind: 'bombardment', shells: 10, interval: 0.25, spread: 160, shellRadius: 50, damagePerShell: 45, aim: true },
       ],
       fx: { shake: 0.5, flash: false, particles: 'smoke', color: '#ff8a3c' },
       glyph: '✹',

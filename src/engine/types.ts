@@ -486,7 +486,7 @@ export type UnitRole = 'front' | 'back';
  */
 export type Effect =
   | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number; /** 4.75 맞은 적에게 화상 겹 */ burn?: number }
-  | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
+  | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number; /** 5.156 두 발에 한 발은 구역 안의 적을 노린다 (적 하나에 BARRAGE_AIM_MAX 발까지) */ aim?: true }
   | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean; /** 4.75 닿은 적마다 한 번 화상 겹 */ burn?: number;
       /** 4.77 장풍: 닿은 적을 한 번 광선 방향으로 이만큼 밀어낸다 (보스·시설 제외) */ push?: number }
   | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean;
@@ -2625,6 +2625,8 @@ export interface ActiveEffectState {
   plain?: true;
   /** 4.45 이 유닛 몸에서 나가는 효과: 유닛을 따라 움직이고, 화면에서는 가슴 높이에서 뻗는다 */
   fromUid?: number;
+  /** 5.156 노리는 포격이 지금까지 겨눈 적의 번호 (겨눈 만큼 되풀이해 들어 있다) */
+  aimed?: number[];
   /** 4.75 광선이 이미 화상을 건 적 */
   burned?: number[];
   /** 4.77 광선이 이미 밀어낸 적 */
