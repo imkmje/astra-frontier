@@ -1,0 +1,50 @@
+/**
+ * 5.151 무엇이 날아가고, 맞은 자리에서 무엇이 터지나.
+ * 전에는 투창도 산성 덩이도 솔방울도 똑같은 빛줄기로 날아가 똑같은 불꽃으로 터졌다.
+ * 여기에 없는 병력(총·대포)은 하던 대로 빛줄기와 불꽃 폭발을 쓴다. 그림에만 쓰이고 전투 계산과는 무관하다.
+ */
+import type { Id } from '../engine/types';
+
+/** 손에 잡히는 물건: 입체로 날아간다 */
+export type FlightBody = 'arrow' | 'spear' | 'spike' | 'rock' | 'ice' | 'card' | 'rivet' | 'log' | 'cone' | 'plate' | 'crate' | 'bottle' | 'blob';
+/** 터지는 모습 */
+export type FlightBurst = 'stone' | 'frost' | 'acid' | 'ink' | 'spore' | 'web' | 'water' | 'light' | 'sound' | 'chip' | 'fire';
+export interface Flight {
+  /** 없으면 물건이 아니다: 빛 덩이이거나 소리 물결 */
+  body?: FlightBody;
+  burst: FlightBurst;
+  /** 크기 배수 */
+  big?: number;
+  /** 물건의 바탕색을 따로 정할 때 */
+  paint?: number;
+}
+
+const f = (burst: FlightBurst, body?: FlightBody, big = 1): Flight => ({ burst, body, big });
+
+export const FLIGHT: Readonly<Record<Id, Flight>> = {
+  // 화살·창·가시
+  vlo_archer: f('fire', 'arrow'), fx_ember: f('fire', 'arrow'), cc_archer: f('light', 'arrow'), en_hollowArcher: f('chip', 'arrow'),
+  hlv_javelin: f('frost', 'spear'), vn_harpooner: f('chip', 'spear', 1.1),
+  cha_bonecaster: f('chip', 'spike'), zrk_spiker: f('chip', 'spike'), ksh_thrower: f('chip', 'spike'), cd_thrower: f('chip', 'spike'), ves_stinger: f('acid', 'spike', 0.8), en_shard: f('stone', 'spike', 0.9),
+  // 돌·얼음
+  tr_slinger: f('stone', 'rock', 0.8), nd_slinger: f('stone', 'rock', 1.1),
+  gd_slinger: f('frost', 'ice'), lin_breaker: f('frost', 'ice', 1.3), bor_mortar: f('frost', 'ice', 1.1), bor_colossus: f('frost', 'ice', 1.5), lin_spire: f('frost', 'ice', 1.4),
+  // 던지는 물건
+  rk_dealer: f('chip', 'card'), mta_rivet: f('chip', 'rivet'), mag_crusher: { ...f('stone', 'crate', 1.5), paint: 0x6d7278 }, nb_wagon: f('spore', 'crate', 1.3), kt_thrower: f('stone', 'plate'),
+  sg_sling: f('stone', 'cone'), sg_logcart: f('stone', 'log', 1.2), ign_tosser: f('fire', 'bottle'),
+  // 뿜거나 뱉는 덩이
+  sel_spitter: f('acid', 'blob'), arc_hornbug: f('acid', 'blob'), ves_queen: f('acid', 'blob', 1.4), odr_spitter: f('acid', 'blob', 0.9), cd_spitter: f('acid', 'blob', 0.9),
+  en_spitter: f('acid', 'blob', 1.1), en_brood: f('acid', 'blob', 1.4), en_hiveMother: f('acid', 'blob', 1.4), en_festKing: f('acid', 'blob', 1.6), cd_blackMother: f('acid', 'blob', 1.6),
+  urs_inker: f('ink', 'blob'), cd_inker: f('ink', 'blob'), cd15_bog: f('ink', 'blob', 1.8),
+  ru_pollen: f('spore', 'blob', 0.9), nb_blower: f('spore', 'blob', 0.7), sel_broodmother: f('spore', 'blob', 0.7),
+  sl_webber: f('web', 'blob', 0.9), cd_trapper: f('web', 'blob', 0.7), ksh_trapper: f('web', 'blob', 0.7),
+  mar_spout: f('water', 'blob', 1.4), mar_skiff: f('water', 'blob', 0.8),
+  // 빛 덩이
+  lt_cradle: f('light', undefined, 1.2), md_needle: f('light', undefined, 1.2), rl_orrery: f('light', undefined, 1.2), rl_lantern: f('light'), wa_bellman: f('light', undefined, 0.8), wa_shrine: f('light', undefined, 1.1),
+  iv_beacon: f('light', undefined, 1.1), nox_corona: f('light', undefined, 1.2), jn_gunner: f('light', undefined, 1.1), orr_anchor: f('light', undefined, 1.5), exm_cannon: f('light', undefined, 1.2),
+  // 소리 물결
+  rie_resonator: f('sound', undefined, 1.1), rie_chorus: f('sound', undefined, 1.3), tn_choir: f('sound'), tn_timpani: f('sound', undefined, 1.5), mu_piper: f('sound', undefined, 0.8), mu_drum: f('sound', undefined, 1.3), ech_dirge: f('sound', undefined, 1.5),
+};
+
+/** 불꽃 폭발이 아닌 것으로 터지나 */
+export const burstsSoft = (id: Id): boolean => { const x = FLIGHT[id]; return !!x && x.burst !== 'fire'; };

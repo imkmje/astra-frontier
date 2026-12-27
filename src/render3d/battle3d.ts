@@ -63,6 +63,8 @@ import { ShockRing } from './shockRing';
 import { CELL } from './puffs';
 import { FlameJets, holdOf } from './flameJet';
 import { ShotMarks, drawsMark, shotLook, type ShotLook } from './shotLooks';
+import { FLIGHT, type Flight } from '../data/flight';
+import { Flights } from './flights';
 import { isClose } from '../data/combatSound';
 import { landDelay } from '../data/attackMotion';
 import * as M from '../mockup/models';
@@ -215,12 +217,12 @@ export class Battle3D {
   private muzzlePrev = new Map<number, number>();
   private jets: FlameJets; private jetT = -1;
   /** 5.150 탄이 아닌 공격의 자국과, 병력마다 무엇으로 때리는지 */
-  private marks: ShotMarks; private looks = new Map<number, { look: ShotLook; style: string }>();
+  private marks: ShotMarks; private looks = new Map<number, { look: ShotLook; style: string; flight?: Flight }>(); private flights: Flights;
   /** 5.150 병력마다 마지막으로 쏜 포구 자리, 날고 있는 탄마다 떠난 자리와 닿을 높이 (전에는 모두 땅에서 1.6 높이로 나갔다) */
   private guns = new Map<number, { at: THREE.Vector3; t: number }>();
   private paths = new Map<number, ShotPath>(); private pathsOld = new Map<number, ShotPath>();
-  private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number }>();
-  private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number }>();
+  private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number; flight?: Flight }>();
+  private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number; flight?: Flight }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
   private lamps: LampPool;
@@ -331,7 +333,7 @@ export class Battle3D {
       Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
     }
 
-    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog); this.jets = new FlameJets(this.fx); this.marks = new ShotMarks(this.fx, (x, z) => this.hf.at(x, z));
+    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog); this.jets = new FlameJets(this.fx); this.marks = new ShotMarks(this.fx, (x, z) => this.hf.at(x, z)); this.flights = new Flights(this.fx); this.scene.add(this.flights.group);
     this.scene.add(this.vfx.group);
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
@@ -1665,7 +1667,7 @@ export class Battle3D {
       const def = unitById.get(u.defId);
       const air = !!def?.tags.includes('air');
       next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air, foot: this.L.towers && !!def?.tags.includes('infantry') });
-      if (def && !this.looks.has(u.uid)) this.looks.set(u.uid, { look: shotLook(def), style: def.projectile.style });
+      if (def && !this.looks.has(u.uid)) this.looks.set(u.uid, { look: shotLook(def), style: def.projectile.style, flight: FLIGHT[def.id] });
       // 포구 섬광이 새로 켜졌을 때 한 번
       const prev = this.muzzlePrev.get(u.uid) ?? 0;
       if (u.muzzleFlash > prev + 0.01 && def) {
@@ -1676,6 +1678,7 @@ export class Battle3D {
         const look = shotLook(def);
         if (look === 'flame') this.breathe(state, u, def);
         else if (drawsMark(look)) this.strike(state, u, def, look);
+        else if (FLIGHT[def.id]) this.flights.leave(FLIGHT[def.id], this.tmpA, this.tmpB, col(def.projectile.color ?? '#ffd08a'));
         else this.fx.muzzle(this.tmpA, this.tmpB, big, u.side === 'enemy' ? 0xff8a50 : 0xffb860);
       }
       this.muzzlePrev.set(u.uid, u.muzzleFlash);
@@ -1711,6 +1714,7 @@ export class Battle3D {
           this.fx.glow.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 2 + Math.random() * 4, vz: q.vel.y * S, drag: 3, life, s0: Math.max(0.6, q.size * S * 3), s1: 0.3, r: c.r, g: c.g, b: c.b, a: 1.2 });
           break;
         case 'smoke':
+          if (q.blow) break;
           this.fx.smoke.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 1.2, vz: q.vel.y * S, drag: 1.2, rise: 0.5, life: life * 1.4, s0: Math.max(1, q.size * S * 2), s1: Math.max(3, q.size * S * 5), r: 0.42, g: 0.4, b: 0.38, a: 0.55 });
           break;
         case 'debris':
@@ -1718,10 +1722,16 @@ export class Battle3D {
           break;
         case 'flash':
           this.tmpA.set(X, Y + 1.5, Z);
+          if (q.blow) { // 5.150.1 앞발·망치로 친 자리: 작게 번쩍이고 끝
+            this.fx.flash(this.tmpA, 22, 0.1, c.getHex());
+            this.fx.glow.add({ x: X, y: Y + 0.6, z: Z, life: 0.1, s0: 2, s1: Math.max(2.6, Math.min(5, q.size * S * 0.7)), r: c.r, g: c.g, b: c.b, a: 0.6 });
+            break;
+          }
           this.fx.flash(this.tmpA, 40 + q.size * 0.6, Math.min(0.3, life), c.getHex());
           { // 5.91 아주 큰 번쩍임(궁극기)은 크기를 묶고 옅게: 화면을 하얗게 덮어 병력이 안 보이던 것
-            const w = Math.min(44, q.size * S * 3.5);
-            this.fx.glow.add({ x: X, y: Y + 0.5, z: Z, life: Math.min(0.25, life), s0: Math.max(2, w * 0.7), s1: Math.max(3, w), r: c.r, g: c.g, b: c.b, a: 1.3 / Math.max(1, w / 18) });
+            // 5.150.1 작은 폭발도 적을 통째로 하얗게 가리던 것: 폭발 넓이에 맞추어 줄인다
+            const w = Math.min(44, q.size * S * 2.4);
+            this.fx.glow.add({ x: X, y: Y + 0.5, z: Z, life: Math.min(0.25, life), s0: Math.max(2, w * 0.7), s1: Math.max(3, w), r: c.r, g: c.g, b: c.b, a: 1 / Math.max(1, w / 14) });
           }
           break;
       }
@@ -1793,7 +1803,7 @@ export class Battle3D {
 
   private drawShots(state: BattleState, run: number): void {
     this.nSeg = 0;
-    const seg = this.seg.bind(this);
+    const seg = this.seg.bind(this); this.flights.begin();
     const next = this.shotsNext; next.clear();
     const before = this.paths, paths = this.pathsOld; this.pathsOld = before; this.paths = paths; paths.clear();
     for (const p of state.projectiles) {
@@ -1809,7 +1819,7 @@ export class Battle3D {
       const ux = dx / dist, uz = dz / dist;
       const lift = d.arc ? Math.sin(p.progress * Math.PI) * dist * 0.22 : 0;
       const y = (fy - this.hf.at(fx, fz)) * (1 - p.progress) + path.end * p.progress + this.hf.at(x, z) + lift;
-      if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color, end: (d.splashRadius ?? 0) > 0 && !path.air ? 0.8 : path.end });
+      if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color, end: (d.splashRadius ?? 0) > 0 && !path.air ? 0.8 : path.end, flight: own && own.style === d.style ? own.flight : undefined });
       if (d.orb) {
         // 꼭대기에서 떨어지는 불덩이: 겹친 빛 셋 + 불티 꼬리
         if (p.impacted) continue;
@@ -1819,6 +1829,10 @@ export class Battle3D {
         this.fx.glow.add({ x, y: Y, z, life: 0.12, s0: R * 4, s1: R * 1.6, r: c.r, g: c.g, b: c.b, a: 0.8 });
         this.fx.glow.add({ x, y: Y, z, life: 0.1, s0: R * 2.2, s1: R * 0.8, r: 1, g: 0.95, b: 0.8, a: 1.4 });
         if (Math.random() < 0.8) this.fx.glow.add({ x: x - ux * R, y: Y, z: z - uz * R, life: 0.35, s0: R * 1.3, s1: 0.1, r: c.r, g: c.g, b: c.b, a: 0.7 });
+        continue;
+      }
+      if (own?.flight && own.style === d.style) { // 5.151 던지고 뱉는 것은 제 모양으로
+        if (!p.impacted) this.flights.fly(own.flight, x, y, z, dx, (d.arc ? Math.cos(p.progress * Math.PI) * Math.PI * dist * 0.22 : 0) + path.end - (fy - this.hf.at(fx, fz)), dz, c, state.time, p.id, seg);
         continue;
       }
       switch (d.style) {
@@ -1865,13 +1879,16 @@ export class Battle3D {
         }
       }
     }
-    this.marks.update(run, this.camera, seg);
+    this.marks.update(run, this.camera, seg); this.flights.end();
     // 사라진(착탄한) 포탄 → 명중 효과
     for (const [id, s] of this.shots) {
       if (next.has(id)) continue;
       const X = s.x * S, Z = s.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + s.end, Z);
-      if (s.splash > 0) this.boom(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)), false);
+      if (s.flight && !(s.flight.burst === 'fire' && s.splash > 0)) {
+        this.flights.burst(s.flight.burst, this.tmpA, this.hf.at(X, Z), col(s.color), s.splash / 60);
+        if (s.splash > 0 && s.flight.burst === 'stone') { this.scars?.add(stampOf(X, Z, Math.min(1, s.splash / 80), s.end)); this.waves.reduce((a, b) => (b.done > a.done ? b : a)).start(X, Z, Math.min(0.9, s.splash / 80)); }
+      } else if (s.splash > 0) this.boom(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)), false);
       else if (s.style === 'beam' || s.style === 'rail') this.fx.spark(this.tmpA, col(s.color).getHex());
       else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });
     }

@@ -77,13 +77,15 @@ export function hitFx(s: BattleState, pos: Vec2, color: string, heavy: boolean):
 }
 
 /** 폭발 (스플래시·스킬) */
-export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: string, quiet = false): void {
+export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: string, quiet = false, blow: boolean | 'soft' = false): void {
   if (!quiet) sound(s, radius >= 90 ? 'boomBig' : 'boomSmall', pos);
   emit(s, 'flash', pos, '#ffffff', { life: 0.18, size: radius * 1.2 });
+  if (blow) s.particles[s.particles.length - 1].blow = true;
   emit(s, 'ring', pos, color, { life: 0.45, size: radius });
   emit(s, 'spark', pos, color, { count: 10, speed: 320, life: 0.35, size: 2 });
-  emit(s, 'ember', pos, '#ffcf7a', { count: 6, speed: 120, life: 0.7, size: 2.5 });
+  emit(s, 'ember', pos, blow ? color : '#ffcf7a', { count: 6, speed: 120, life: 0.7, size: 2.5 });
   emit(s, 'smoke', pos, '#56626e', { count: 4, speed: 30, life: 1.2, size: radius * 0.35, drag: 1 });
+  if (blow === 'soft') for (const p of s.particles.slice(-4)) p.blow = true; // 5.151 산·물·빛에서는 잿빛 연기가 나지 않는다
   addShake(s, Math.min(0.6, radius / 300));
 }
 

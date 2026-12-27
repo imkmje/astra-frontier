@@ -2588,6 +2588,8 @@ export interface ParticleState {
   size: number;          // ring 은 최종 반경
   color: string;
   drag: number;          // 초당 속도 감쇠 비율(0~1)
+  /** 5.150.1 폭탄이 아닌 자리: 번쩍임은 하얗게 덮지 않고, 연기는 그리지 않는다 */
+  blow?: true;
 }
 
 /** 시간을 두고 진행되는 효과 (지연 폭발·포격·장판·방벽·빔·강하 예고 등) */

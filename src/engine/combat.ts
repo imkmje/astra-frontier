@@ -30,7 +30,8 @@ import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/roster';
 import { randRange } from './rng';
 import { onSideKill } from './sideOps';
-import { FLAME } from '../data/combatSound';
+import { FLAME, isClose } from '../data/combatSound';
+import { burstsSoft } from '../data/flight';
 import { attackSound, BIG_HIT, heavyMark, hitSound, addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
@@ -888,7 +889,7 @@ function slamDir(s: BattleState, u: UnitState, aim: number, R: number): number {
 function slamFx(s: BattleState, u: UnitState, dir: number, R: number, half: number, color: string, hits: number): void {
   const at = (k: number, a = 0) => ({ x: u.pos.x + Math.cos(dir + a) * R * k, y: u.pos.y + Math.sin(dir + a) * R * k });
   const tip = at(0.72);
-  emit(s, 'flash', tip, '#e8fbff', { life: 0.14, size: R * 0.7 });
+  emit(s, 'flash', tip, '#e8fbff', { life: 0.14, size: R * 0.7 }); s.particles[s.particles.length - 1].blow = true;
   emit(s, 'ring', tip, color, { life: 0.42, size: R * 0.9 });
   emit(s, 'ring', u.pos, color, { life: 0.55, size: R * 1.15 });
   for (const a of [-half * 0.6, 0, half * 0.6]) {
@@ -1096,7 +1097,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (crack > 1 && aimed && aimed.hp > 0) damageUnit(s, ctx, aimed, p.damage * sm * (crack - 1), p.ownerUid, p.def.armorPierce ?? 0);
     if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
     const byId = units.get(p.ownerUid)?.defId ?? '';
-    explosionFx(s, p.target, splash, color, FLAME.has(byId)); // 불길은 터지지 않는다 (5.58)
+    const byDef = unitById.get(byId);
+    explosionFx(s, p.target, splash, color, FLAME.has(byId), !!byDef && (FLAME.has(byId) || (p.def.style === byDef.projectile.style && (burstsSoft(byId) ? 'soft' : isClose(byDef))))); // 불길은 터지지 않는다 (5.58)
     // 5.57 폭발음 위에, 노린 적이 실제로 맞았으면 그 몸이 울리는 소리
     const struck = p.targetUid !== null ? units.get(p.targetUid) : undefined;
     if (struck && struck.hurtAt === s.time) { hitSound(s, unitById.get(byId), p.def.style, unitById.get(struck.defId), struck.pos, p.damage); heavyMark(s, units.get(p.ownerUid), struck, p.from, p.damage); }
