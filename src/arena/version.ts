@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.10.1', date: '2026-12-27', title: '외길의 끝',
+    changes: [
+      { category: '변경', text: '길이 하나인 전장(호라이즌 로드, 솔리스 스퀘어)에서는 「균열 범람」이 20분이 아니라 16분에 일어납니다. 1분 전에 미리 알려 줍니다.' },
+      { category: '변경', text: '가운데에서 맞서기만 하며 길게 끌던 판도 이제 20분 안에 끝납니다. 건물을 더 많이 남긴 쪽이 유리합니다.' },
+      { category: '변경', text: '길이 여럿인 전장과 번개전, 관문 돌파는 그대로입니다.' },
+    ],
+  },
+  {
     version: '1.10.0', date: '2026-12-27', title: '교관과 등대지기',
     changes: [
       { category: '신규', text: '새 영웅 하겐(선봉)이 나왔습니다. 신병을 가르치던 늙은 교관입니다. 맨 앞에서 싸워 공을 쌓으면 훈장이 생기고, 「훈장 수여」로 가까운 우리 영웅과 병사를 한 계급 올려 강하게 합니다. 궁극기 「전원 차렷」은 둘레의 우리 편이 쓰러질 피해를 한 번 버티게 합니다.' },
