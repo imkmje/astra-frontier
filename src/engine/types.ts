@@ -700,8 +700,8 @@ export interface FxCue {
 
 /** 상단 패널 스킬의 지정 방식 */
 export type SkillTargeting =
-  | { type: 'point'; maxRange?: number; previewRadius: number }
-  | { type: 'line'; length: number; width: number }
+  | { type: 'point'; maxRange?: number; previewRadius: number; /** 놓을 자리나 찾는 거리를 보여 주는 원이라 레벨이 올라도 넓어지지 않는다 */ fixed?: true }
+  | { type: 'line'; length: number; width: number; /** 부채꼴로 맞는 스킬: 한쪽 각도(도). 조준 표시도 부채꼴로 그린다 */ arc?: number }
   | { type: 'global' };
 
 export interface SkillDef {

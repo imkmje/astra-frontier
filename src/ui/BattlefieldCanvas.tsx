@@ -215,7 +215,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
           return;
         }
         loop.overlay.aim = {
-          pos: w, dir: 0, targeting: { type: 'point', previewRadius: (u ? ultRadius(u) : 200) * (loop.state.areaMul?.player ?? 1) },
+          pos: w, dir: 0, targeting: { type: 'point', previewRadius: (u ? ultRadius(u) : 200) * (u?.targeting.type === 'point' && u.targeting.fixed ? 1 : loop.state.areaMul?.player ?? 1) },
           color: '#ffd36b', valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
         };
         return;
@@ -295,7 +295,8 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
         valid: pos.x >= 0 && pos.y >= 0 && pos.x <= m.width && pos.y <= m.height,
       };
       // (4.28) 영웅형: 사령관 곁에서만 — 쓸 수 있는 원을 보여 주고 밖이면 빨갛게
-      if (slot !== null && heroBoundSlot(loop.state, slot)) {
+      // 사령관 몸에서 나가는 스킬은 어느 쪽이든 겨눌 수 있어 원이 필요 없다
+      if (!hh && slot !== null && heroBoundSlot(loop.state, slot)) {
         const h = heroUnit(loop.state);
         const r = heroDefOf(loop.state)!.castRange;
         loop.overlay.aim.zones = h ? [{ pos: h.pos, r }] : [];

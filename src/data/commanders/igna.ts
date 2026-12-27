@@ -23,7 +23,7 @@ const commander: CommanderDef = {
   ultimate: {
     name: '불기둥',
     description: '고른 자리에서 불 회오리가 솟아 8초 동안 주변(600) 안의 가장 센 적부터 쫓아갑니다. 쫓던 적이 쓰러지면 다음으로 센 적에게 넘어가고, 주변에 적이 없으면 앞으로 걸어갑니다. 닿는 적(반경 110)은 0.25초마다 피해 14를 받고 화상 5겹이 됩니다. 지나간 자리에는 4초 동안 불바다(초당 30 피해)가 남습니다. 보스는 피해가 절반입니다.',
-    targeting: { type: 'point', previewRadius: 600 },
+    targeting: { type: 'point', previewRadius: 600, fixed: true },
     effects: [],
     special: { kind: 'firestorm', radius: 110, speed: 85, seek: 600, duration: 8, interval: 0.25, damage: 14, burn: 5, poolEvery: 0.6, poolRadius: 70, poolDps: 30, poolLife: 4 },
     fx: { shake: 0.35, flash: false, particles: 'sparks', color: FIRE },

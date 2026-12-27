@@ -159,7 +159,7 @@ const commander: CommanderDef = {
       cooldown: 60,
       etherCost: 35,
       unlockLevel: 4,
-      targeting: { type: 'point', previewRadius: 100 },
+      targeting: { type: 'point', previewRadius: 100, fixed: true },
       effects: [{ kind: 'tunnelRecall', delay: 3, max: 30 }],
       fx: { shake: 0.15, particles: 'debris', color: ACID },
       glyph: '⇶',

@@ -68,7 +68,7 @@ const commander: CommanderDef = {
   ultimate: {
     name: '천년목',
     description: '시구르 앞에 빙하 밑에서 천 년을 버틴 나무가 솟습니다. 시구르가 세 번 찍으면 나무가 누른 쪽으로 넘어갑니다. 넘어진 자리(길이 900, 폭 150)의 적은 피해 500을 받고 3초 동안 얼어붙습니다(보스는 0.75초). 곧이어 줄기가 밑동부터 여섯 토막으로 깨지며 토막마다 주변의 적에게 피해 100을 더 줍니다. 시구르가 살아 있어야 쓸 수 있습니다.',
-    targeting: { type: 'point', previewRadius: 75 },
+    targeting: { type: 'point', previewRadius: 75, fixed: true },
     effects: [],
     special: { kind: 'greatTree', length: 900, width: 150, damage: 500, freeze: 3, shard: 100 },
     fx: { shake: 0.15, flash: false, particles: 'sparks', color: FROST },

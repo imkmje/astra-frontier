@@ -154,7 +154,7 @@ const commander: CommanderDef = {
       cooldown: 20,
       etherCost: 15,
       unlockLevel: 4,
-      targeting: { type: 'point', previewRadius: 60 },
+      targeting: { type: 'point', previewRadius: 60, fixed: true },
       effects: [{ kind: 'ruTransplant', radius: 60 }],
       fx: { shake: 0.02, particles: 'smoke', color: AMBER },
       glyph: '⇢',

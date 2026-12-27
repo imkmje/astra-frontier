@@ -1681,6 +1681,16 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
     ctx.stroke();
   } else if (tg.type === 'line') {
     ctx.save(); ctx.translate(aim.pos.x, aim.pos.y); ctx.rotate(aim.dir);
+    if (tg.arc) {
+      // 부채꼴로 맞는 스킬은 맞는 모양 그대로
+      const h = (tg.arc * Math.PI) / 180;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, tg.length, -h, h); ctx.closePath();
+      ctx.globalAlpha = 0.18; ctx.fill();
+      ctx.strokeStyle = 'rgba(8,8,6,0.75)'; ctx.lineWidth = px(5); ctx.globalAlpha = 0.8; ctx.stroke();
+      ctx.strokeStyle = c; ctx.lineWidth = px(2.6); ctx.globalAlpha = 1; ctx.stroke();
+      ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
     ctx.globalAlpha = 0.14; ctx.fillRect(0, -tg.width / 2, tg.length, tg.width);
     ctx.globalAlpha = 0.9; ctx.strokeRect(0, -tg.width / 2, tg.length, tg.width);
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tg.length, 0); ctx.stroke();

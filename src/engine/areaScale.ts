@@ -28,6 +28,9 @@ export function areaMul(level: number, mastery?: MasteryPoints | number): number
 /** 화면에 보일 말: '+22%' */
 export const areaLabel = (mul: number) => `+${Math.round((mul - 1) * 100)}%`;
 
+/** 부채꼴은 길이 대신 벌어지는 각도가 넓어진다 (한쪽 80도까지) */
+const wideArc = (arc: number, k: number) => Math.max(arc, Math.min(80, arc * k));
+
 /** 효과 하나의 반경을 키운 사본 (배수가 1이면 그대로) */
 export function scaleEffect(e: Effect, k: number): Effect {
   if (!(k > 1.0001)) return e;
@@ -53,6 +56,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'beam': return { ...e, width: e.width * k };
     // 5.160 빠져 있던 것들: 조준 원과 피해 원은 커지는데 얼리기·밀치기·느리게 하는 원만 제자리에 있었다
     case 'freeze': case 'shove': case 'tremor': case 'evidence': case 'brace': case 'lure': case 'smokeRoll': case 'ruSeed': return { ...e, radius: e.radius * k };
+    case 'cone': return { ...e, arc: wideArc(e.arc, k) };
     case 'harpoon': case 'treeFall': return { ...e, width: e.width * k };
     case 'siegeVolley': return { ...e, splashRadius: e.splashRadius * k };
     case 'spawnUnits': return { ...e, scatter: e.scatter * k };
@@ -77,8 +81,8 @@ export function scaleSpecialArea(sp: UltSpecial, k: number): UltSpecial {
 /** 조준 미리보기도 같은 배수로 */
 export function scaleTargeting(t: SkillTargeting, k: number): SkillTargeting {
   if (!(k > 1.0001)) return t;
-  if (t.type === 'point') return { ...t, previewRadius: t.previewRadius * k };
-  if (t.type === 'line') return { ...t, width: t.width * k };
+  if (t.type === 'point') return t.fixed ? t : { ...t, previewRadius: t.previewRadius * k };
+  if (t.type === 'line') return { ...t, width: t.width * k, ...(t.arc ? { arc: wideArc(t.arc, k) } : {}) };
   return t;
 }
 

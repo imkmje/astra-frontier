@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.159.2',
+    date: '2026-12-27',
+    kind: 'patch',
+    title: '맞는 모양 그대로 겨누기',
+    changes: [
+      { category: '변경', text: '테레스의 「뼈 산탄」과 마르타의 「문짝 후려치기」를 겨눌 때 네모 대신 실제로 맞는 부채꼴이 보입니다. 레벨과 숙련이 오르면 부채꼴도 조금씩 넓게 벌어집니다.' },
+      { category: '수정', text: '사령관 자리에서 바로 나가는 스킬을 겨눌 때 상관없는 큰 원이 함께 그려지던 것을 없앴습니다.' },
+      { category: '수정', text: '「옮겨 심기」와 「대이동」, 병력이나 거인을 부르는 궁극기처럼 놓을 자리만 고르는 스킬은 레벨이 올라도 표시 원이 커지지 않습니다. 실제 효과와 상관없이 원만 커지고 있었습니다.' },
+      { category: '변경', text: '스킬을 겨눌 때 위쪽에 나오는 안내 글을 자연스러운 문장으로 다듬었습니다.' },
+    ],
+  },
+  {
     version: '5.159.1',
     date: '2026-12-27',
     kind: 'patch',

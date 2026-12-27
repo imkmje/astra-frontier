@@ -28,7 +28,7 @@ const commander: CommanderDef = {
   ultimate: {
     name: '대눈사태',
     description: '산 하나가 통째로 무너져 내립니다. 지도를 누르면 아군 뒤쪽에서 폭 600의 눈 벽이 그쪽으로 6초 동안 쓸고 나갑니다(약 1000 거리). 닿은 적은 200 피해를 받고(장갑 무시, 보스 절반) 앞으로 밀려나며 3초 얼어붙습니다(보스는 냉기만). 눈 벽이 다 지나가면 눈사태 충전이 바로 가득 찹니다.',
-    targeting: { type: 'point', previewRadius: 300 },
+    targeting: { type: 'point', previewRadius: 300, fixed: true },
     effects: [],
     special: { kind: 'avalancheWall', duration: 6, width: 600, dist: 1000, damage: 200, bossMul: 0.5, freeze: 3, push: 120 },
     fx: { shake: 0.35, flash: true, particles: 'smoke', color: SNOW },

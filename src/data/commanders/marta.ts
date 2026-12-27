@@ -175,7 +175,7 @@ const commander: CommanderDef = {
       cooldown: 14,
       etherCost: 20,
       unlockLevel: 1,
-      targeting: { type: 'line', width: 180, length: 150 },
+      targeting: { type: 'line', width: 180, length: 150, arc: 60 },
       fromHero: true,
       effects: [{ kind: 'cone', range: 150, arc: 60, damage: 140, push: 60, stun: 1 }],
       fx: { shake: 0.25, particles: 'sparks', color: STEEL },

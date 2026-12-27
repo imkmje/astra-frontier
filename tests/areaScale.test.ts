@@ -4,7 +4,7 @@ import { createBattle, castSkill, step } from '../src/engine/simulation';
 import { heroUnit } from '../src/engine/hero';
 import { spawnUnit } from '../src/engine/spawn';
 import { mechanicOf } from '../src/engine/mechanics';
-import { areaMul, scaleEffect, scaleSpecialArea } from '../src/engine/areaScale';
+import { areaMul, scaleEffect, scaleSpecialArea, scaleTargeting } from '../src/engine/areaScale';
 import { missions, commanders, enemyUnits, skillById } from '../src/data/registry';
 
 const mission = missions.find((m) => m.id === 'relayCapture') ?? missions[0];
@@ -55,6 +55,27 @@ describe('조준 원과 실제 범위 (5.160)', () => {
       if (PICK.has(e.kind) || typeof r !== 'number' || (e as { global?: boolean }).global) continue;
       expect((scaleEffect(e, 1.5) as { radius: number }).radius, `${c.name} ${k.name} ${e.kind}`).toBeCloseTo(r * 1.5);
     }
+  });
+  it('조준 원이 넓어지면 실제로 넓어지는 효과가 있어야 한다', () => {
+    const own = new Set(['ruFertilize', 'starMove']); // 규칙 쪽에서 스스로 넓힌 거리·이미 넓어진 별자리를 쓴다
+    const selfUlt = new Set(['maelstrom', 'heartbeat']);
+    for (const c of commanders) for (const k of [...c.skills, c.deputy.skill, ...(c.ultimate ? [c.ultimate] : [])]) {
+      if (k.targeting.type !== 'point' || k.targeting.fixed) continue;
+      const sp = 'special' in k ? k.special : undefined;
+      const grows = k.effects.some((e) => own.has(e.kind) || JSON.stringify(scaleEffect(e, 1.5)) !== JSON.stringify(e))
+        || (!!sp && (selfUlt.has(sp.kind) || JSON.stringify(scaleSpecialArea(sp, 1.5)) !== JSON.stringify(sp)));
+      expect(grows, `${c.name} ${k.name}`).toBe(true);
+    }
+  });
+  it('부채꼴 스킬의 조준 표시는 맞는 부채꼴과 같다', () => {
+    let n = 0;
+    for (const c of commanders) for (const k of [...c.skills, c.deputy.skill]) for (const e of k.effects) {
+      if (e.kind !== 'cone') continue;
+      n++;
+      const t = scaleTargeting(k.targeting, 1.4), g = scaleEffect(e, 1.4);
+      expect([t.type === 'line' && t.length, t.type === 'line' && t.arc], k.name).toEqual(g.kind === 'cone' && [g.range, g.arc]);
+    }
+    expect(n).toBeGreaterThan(1);
   });
   it('땅을 고르는 궁극기 규칙은 조준 원만큼 넓어진다', () => {
     const self = new Set(['firestorm', 'maelstrom', 'heartbeat']); // ultRun.ts 가 시작할 때 키운다

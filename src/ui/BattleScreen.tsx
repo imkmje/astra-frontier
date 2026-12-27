@@ -887,7 +887,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: '#ffd166' }}>궁극기 · {ultDefOf(s, 'player')!.name}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼면 겨누기 시작 (3초 뒤 발사)' : ultDefOf(s, 'player')!.special?.kind === 'runawayTrain' ? '터뜨릴 곳을 누르면 기지 쪽에서 달려옵니다. 끌면 끈 곳에서 그 방향으로 달립니다' : ultDefOf(s, 'player')!.special?.kind === 'verdictReading' ? '판결문을 읽을 곳을 누른 채 맞추고 손을 떼면 발동 (큰 원 안의 적 모두에게 판결)' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
+              {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼세요. 3초 동안 겨눈 뒤 쏩니다' : ultDefOf(s, 'player')!.special?.kind === 'runawayTrain' ? '터뜨릴 곳을 누르면 기지 쪽에서 달려옵니다. 끌면 끈 곳에서 그 방향으로 달립니다' : ultDefOf(s, 'player')!.special?.kind === 'verdictReading' ? '판결문을 읽을 곳을 맞추고 손을 떼세요. 원 안의 적이 모두 판결을 받습니다' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 쓸 쪽으로 끈 뒤 손을 떼세요' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼세요'}
             </span>
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
@@ -908,7 +908,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 <b>{aimingSkill.name}</b>
                 <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-                  {aimingSkill.fromHero ? '쏠 쪽을 누른 채 맞추고 손을 떼면 사령관이 선 자리에서 나감' : aimingSkill.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발사' : '지도를 누른 채 위치를 맞추고 손을 떼면 발동'}
+                  {aimingSkill.fromHero ? '쏠 쪽을 누른 채 맞추고 손을 떼세요' : aimingSkill.targeting.type === 'line' ? '시작점을 누르고 쏠 쪽으로 끈 뒤 손을 떼세요' : '지도를 누른 채 위치를 맞추고 손을 떼세요'}
                 </span>
               </span>
               <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>

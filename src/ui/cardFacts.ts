@@ -57,7 +57,7 @@ function effectFacts(e: Effect, scale: number): Array<[label: string, value: str
     case 'barrier': return [['방벽 체력', k(e.hp)], ['반경', n0(e.radius)]];
     case 'heal': return [['회복', k(e.amount)], ...(e.radius ? [['반경', n0(e.radius)] as [string, string]] : [])];
     case 'harpoon': return [['피해', k(e.damage)], ['길이 · 폭', `${n0(e.length)} · ${n0(e.width)}`]];
-    case 'cone': return [['피해', k(e.damage)], ['길이', n0(e.range)]];
+    case 'cone': return [['피해', k(e.damage)], ['길이', n0(e.range)], ['각도', `좌우 ${n0(e.arc)}도`]];
     case 'whirl': return [['초당 피해', k(e.dps)], ['반경', n0(e.radius)]];
     case 'treeFall': return [['피해', k(e.damage)], ['길이 · 폭', `${n0(e.length)} · ${n0(e.width)}`]];
     case 'tearDreams': return [['피해', k(e.damage)]];

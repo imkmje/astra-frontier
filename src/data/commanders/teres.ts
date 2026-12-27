@@ -183,7 +183,7 @@ const commander: CommanderDef = {
       cooldown: 22,
       etherCost: 30,
       unlockLevel: 4,
-      targeting: { type: 'line', width: 160, length: 260 },
+      targeting: { type: 'line', width: 160, length: 260, arc: 35 },
       fromHero: true,
       effects: [{ kind: 'cone', range: 260, arc: 35, damage: 160, push: 30 }],
       fx: { shake: 0.2, particles: 'sparks', color: BONE },
