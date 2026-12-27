@@ -1440,7 +1440,8 @@ export type ObjectiveDef =
   | { id: Id; type: 'push'; label: string }
   /**
    * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
-   * need 기 이상 빼내면 달성, 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
+   * need 기 이상 빼내면 달성(큰 병력은 값에 따라 2~4기로 센다), 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
+   * 절반 넘게 빼냈으면 마감 때 한 번 더 기다린다 (goals.ESCAPE_WAIT).
    * hero: 주력이 영웅형 사령관이면 그 영웅도 빠져나가야 달성 (영웅이 아닌 사령관이면 무시)
    */
   | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number }
@@ -3041,8 +3042,9 @@ export interface BattleState {
   haulLost?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
   combo?: { n: number; best: number; lastAt: number };
-  /** 철수 목표 상태: 빼낸 수, 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
-  escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number> };
+  /** 철수 목표 상태: 빼낸 수(큰 병력은 여러 기로 센다), 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
+  escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number>;
+    /** (5.175) 수송선이 한 번 더 기다려 준 초 */ extra?: number };
   /** 철수 빛기둥 연출 (화면용, 잠깐 남는다) */
   evacFx?: Array<{ pos: Vec2; at: number }>;
   /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */

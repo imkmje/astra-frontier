@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.175.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '마지막 수송선',
+    changes: [
+      { category: '밸런스', text: '철수 목표에서 큰 병력을 값에 따라 2~4기로 셉니다. 거대 전함이나 거상처럼 큰 병력을 적게 거느리는 사령관도 태울 수를 채울 수 있습니다.' },
+      { category: '변경', text: '철수 시간이 다 됐을 때 절반 넘게 태웠으면 수송선이 한 번 45초를 더 기다립니다. 몇 기가 모자라 바로 패배하는 일이 줄어듭니다.' },
+      { category: '변경', text: '철수하는 동안 목표 창에 전장에 남은 병력이 몇 기인지 나옵니다. 병력을 더 뽑아야 하는지 바로 알 수 있습니다.' },
+      { category: '밸런스', text: '「오텔의 선택」에서 태워야 할 병력을 32기에서 38기로 바꿨습니다. 큰 병력을 여러 기로 세게 된 만큼 맞춘 것입니다.' },
+    ],
+  },
+  {
     version: '5.174.0',
     date: '2026-12-27',
     kind: 'minor',

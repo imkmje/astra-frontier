@@ -13,7 +13,7 @@ const mission: MissionDef = {
   markedWaveGap: 45,
   enemyBoost: { hp: 0.75, damage: 0.48 },
   briefing:
-    '오텔 감찰관이 마을에 포격 좌표를 흘려 준 일이 드러났다. 오텔과 그를 따르는 연합 병사들이 계곡 안쪽에서 총독파에게 포위됐다. 포위선을 뚫어라. 포위가 풀리면 오텔 부대가 내 병력으로 합류한다. 부상자를 추스르는 동안 포위선을 지킨 뒤, 정해진 시간 안에 오텔 부대와 함께 북동쪽 고원 착륙장(푸른 원)으로 빠져나가라. 원 안에 잠시 머문 병력은 수송선에 올라 전장을 떠난다. 총독파 추격대가 착륙장으로 몰려온다.',
+    '오텔 감찰관이 마을에 포격 좌표를 흘려 준 일이 드러났다. 오텔과 그를 따르는 연합 병사들이 계곡 안쪽에서 총독파에게 포위됐다. 포위선을 뚫어라. 포위가 풀리면 오텔 부대가 내 병력으로 합류한다. 부상자를 추스르는 동안 포위선을 지킨 뒤, 정해진 시간 안에 오텔 부대와 함께 북동쪽 고원 착륙장(푸른 원)으로 빠져나가라. 원 안에 잠시 머문 병력은 수송선에 올라 전장을 떠난다. 큰 병력은 2~4기로 센다. 총독파 추격대가 착륙장으로 몰려온다.',
   order: 34,
   recommendedLevel: 15,
   startResources: { alloy: 460, ether: 170 },
@@ -52,7 +52,7 @@ const mission: MissionDef = {
   objectives: [
     { id: 'cap', type: 'capture', pointId: 'cordon', label: '총독파 포위선 뚫기' },
     { id: 'regroup', type: 'holdOut', duration: 130, label: '오텔 부대가 부상자를 추스르는 동안 포위선 지키기' },
-    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 180, need: 32, hero: true },
+    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 180, need: 38, hero: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 계곡 기지를 지켜라' },

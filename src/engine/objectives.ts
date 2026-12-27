@@ -14,7 +14,7 @@ import { haulName } from './sideOps';
 import { battleUpgrades, commanderById, unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
-import { bossRushInfo, chaseInfo, goalDone, heroRequired } from './goals';
+import { bossRushInfo, chaseInfo, escapeLeft, evacWaiting, goalDone, heroRequired } from './goals';
 import { relicEtherPerSecond } from './relics';
 import { waveStartTime } from './waveTime';
 import { refreshUnitStats, resolveGlobal } from './stats';
@@ -259,11 +259,11 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
     }
     case 'escape': {
       const got = s.escape?.obId === ob.id ? s.escape.count : 0;
-      const left = Math.max(0, ob.timeLimit - (s.time - s.objectiveStartedAt));
+      const left = Math.max(0, escapeLeft(s, ob));
       const hero = heroRequired(s, ob) ? (s.escape?.obId === ob.id && s.escape.heroOut ? ' · 사령관 철수 완료' : ' · 사령관도 철수해야 함') : '';
       return {
         ...base, progress: Math.min(1, got / Math.max(1, ob.need)), pointId: null, pin: true, warn: left <= 15,
-        detail: `철수 ${Math.min(got, ob.need)}/${ob.need}${hero} · 남은 ${Math.ceil(left)}초`,
+        detail: `철수 ${Math.min(got, ob.need)}/${ob.need}${got < ob.need ? ` · 전장에 ${evacWaiting(s)}기` : ''}${hero} · 남은 ${Math.ceil(left)}초`,
       };
     }
     case 'chase': {
