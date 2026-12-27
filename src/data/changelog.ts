@@ -21,6 +21,24 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.165.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '보스가 회복할 때',
+    changes: [
+      { category: '신규', text: '보스 연전에서 보스의 체력이 도로 차오르면 목표 창의 보스 체력 옆에 「회복 중」이 붉은 글씨로 나옵니다. 9장 「목마른 탑」처럼 스스로 회복하는 보스를 상대할 때, 때려도 체력이 줄지 않는 까닭을 바로 알 수 있습니다.' },
+    ],
+  },
+  {
+    version: '5.164.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '숨을 돌리는 촉수',
+    changes: [
+      { category: '밸런스', text: '15장 「붙잡은 손」에서 뿌리 짐승을 하나 쓰러뜨릴 때마다 우르샤의 촉수 셋이 최대 내구도의 25%만큼 낫습니다. 높은 난이도에서 가운데 촉수만 거듭 맞아 무너지던 문제를 줄였습니다.' },
+    ],
+  },
+  {
     version: '5.163.0',
     date: '2026-12-27',
     kind: 'minor',

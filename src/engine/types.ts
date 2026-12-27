@@ -1455,7 +1455,9 @@ export type ObjectiveDef =
    * (첫 보스는 목표가 시작되고 intermission 초 뒤). 마지막 보스를 쓰러뜨리면 달성.
    * 보스와 호위는 targetPointId(기본 아군 기지)로 진격한다.
    */
-  | { id: Id; type: 'bossRush'; label: string; stages: BossStageDef[]; targetPointId?: Id };
+  | { id: Id; type: 'bossRush'; label: string; stages: BossStageDef[]; targetPointId?: Id;
+      /** (5.164) 보스를 하나 쓰러뜨릴 때마다 아직 버티는 아군 지점이 최대 내구도의 ratio 만큼 낫는다. text = 그때 관제가 전하는 말 */
+      mend?: { pointIds: Id[]; ratio: number; text: string } };
 
 /** 목표가 불러내는 병력 묶음 (추격 호위·보스 호위) */
 export interface GoalSquadDef { unitId: Id; count: number }
@@ -3042,7 +3044,9 @@ export interface BattleState {
   /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */
   chase?: { obId: Id; uid: number | null; escorts: number[]; escaped: boolean; down: boolean; warned: boolean };
   /** 보스 연전 상태: 지금 단계, 살아 있는 보스 uid, 다음 보스가 나오는 시각 */
-  bossRush?: { obId: Id; stage: number; uid: number | null; nextAt: number | null };
+  bossRush?: { obId: Id; stage: number; uid: number | null; nextAt: number | null;
+    /** (5.165) 보스 체력을 5초마다 잰 값과, 그사이 올랐는가 (화면의 「회복 중」. 싸움에는 영향이 없다) */
+    seen?: { at: number; hp: number }; mending?: boolean };
   /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
   timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */

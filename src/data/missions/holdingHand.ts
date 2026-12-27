@@ -13,7 +13,7 @@ const mission: MissionDef = {
   chapter: 15,
   enemyBoost: { hp: 0.3, damage: 0.15 },
   briefing:
-    '봉인 둘레 가장 깊은 곳. 우르샤가 천 년 동안 봉인을 아래에서 붙잡아 온 자리다. 뿌리가 우르샤를 먹어 들어간다. 먼저 봉인 가장자리 굴방을 쥐어라. 그다음 우르샤의 촉수 셋을 지키는 동안 뿌리에 먹힌 큰 짐승 셋이 차례로 온다 — 셋 모두 쓰러뜨려라. 촉수 하나라도 끊기면 우르샤가 손을 놓친다. 촉수는 가까이 온 적을 스스로 내리치지만 오래 버티지는 못한다.',
+    '봉인 둘레 가장 깊은 곳. 우르샤가 천 년 동안 봉인을 아래에서 붙잡아 온 자리다. 뿌리가 우르샤를 먹어 들어간다. 먼저 봉인 가장자리 굴방을 쥐어라. 그다음 우르샤의 촉수 셋을 지키는 동안 뿌리에 먹힌 큰 짐승 셋이 차례로 온다 — 셋 모두 쓰러뜨려라. 촉수 하나라도 끊기면 우르샤가 손을 놓친다. 촉수는 가까이 온 적을 스스로 내리치지만 오래 버티지는 못한다. 짐승을 하나 쓰러뜨릴 때마다 뿌리가 느슨해져 촉수가 기운을 되찾는다.',
   order: 50,
   recommendedLevel: 20,
   startResources: { alloy: 560, ether: 210 },
@@ -74,6 +74,7 @@ const mission: MissionDef = {
     { id: 'edge', type: 'capture', pointId: 'edge', label: '봉인 가장자리 굴방 쥐기' },
     {
       id: 'beasts', type: 'bossRush', label: '촉수를 지키며 뿌리 짐승 셋 쓰러뜨리기', targetPointId: 'armC',
+      mend: { pointIds: ['armN', 'armC', 'armS'], ratio: 0.25, text: '뿌리가 느슨해져 우르샤의 촉수가 기운을 되찾습니다.' },
       stages: [
         { unitId: 'cd15_maw', label: '뿌리 짐승 「턱」', spawnAt: 'beastN', intermission: 40, escorts: [{ unitId: 'cd_jaw', count: 6 }, { unitId: 'cd_trapper', count: 1 }] },
         { unitId: 'cd15_bog', label: '뿌리 짐승 「진창」', spawnAt: 'beastS', intermission: 35, escorts: [{ unitId: 'cd_inker', count: 3 }, { unitId: 'cd_tendril', count: 6 }] },
