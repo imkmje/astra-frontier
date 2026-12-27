@@ -804,6 +804,8 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
       emit(s, 'flash', u.pos, '#ff6a4a', { life: 0.5, size: u.radius * 5 });
       s.shake = Math.max(s.shake, 0.6);
     }
+    // 5.174 넘긴 고비는 남는다: 보스는 마지막으로 넘긴 단계가 시작된 체력보다 높게 회복하지 못한다
+    if (def.phases && u.phase && u.side === 'enemy') u.hp = Math.min(u.hp, u.stats.maxHp * def.phases[u.phase - 1].belowHp);
     if (def.spawner) {
       const sp = def.spawner;
       if (u.nextSpawnAt === undefined) u.nextSpawnAt = s.time + sp.interval * 0.5;
@@ -1332,12 +1334,14 @@ function separate(s: BattleState): void {
   const us = s.units;
   const n = us.length;
   if (n < 2) return;
-  const air = new Uint8Array(n), br = new Float64Array(n);
+  const air = new Uint8Array(n), br = new Float64Array(n), fixed = new Uint8Array(n);
   let maxR = 0;
   for (let i = 0; i < n; i++) {
     const u = us[i];
     const a = isAir(u);
     air[i] = a ? 1 : 0;
+    // 방어 시설은 밀리지 않는다. 5.174 본래 움직이지 않는 것(굴착탑·뿌리·촉수·둥지)도 병력에 떠밀리지 않는다
+    fixed[i] = u.controller === 'defense' || unitById.get(u.defId)?.stats.moveSpeed === 0 ? 1 : 0;
     br[i] = a || u.side === 'enemy' ? u.radius : bodyRadius(u.radius);
     if (u.hp > 0 && br[i] > maxR) maxR = br[i];
   }
@@ -1377,9 +1381,8 @@ function separate(s: BattleState): void {
       const d = Math.sqrt(d2);
       const push = (min - d) / 2;
       // 정지한 쪽은 덜 밀린다 → 이동 중인 유닛이 비집고 지나감
-      // 방어 시설은 밀리지 않는다
-      const wa = a.controller === 'defense' ? 0 : a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
-      const wb = b.controller === 'defense' ? 0 : b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
+      const wa = fixed[i] ? 0 : a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
+      const wb = fixed[j] ? 0 : b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
       if (wa + wb === 0) continue;
       const k = push / (wa + wb) * 2;
       a.pos.x -= (dx / d) * k * wa; a.pos.y -= (dy / d) * k * wa;

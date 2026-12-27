@@ -2325,9 +2325,12 @@ export function renderScreenOverlay(
     if (!showsHpBar(u, sel.has(u.uid)) && !(tw && tw.hp < tw.maxHp - 0.5)) continue;
     const s = project(u.pos.x, u.pos.y, topOf(u));
     if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
-    const w = Math.max(18, Math.min(60, u.radius * 1.6));
+    // 5.174 단계가 있는 보스: 막대를 더 크게, 고비마다 눈금 (넘긴 고비보다 높게는 회복하지 못한다)
+    const phases = u.side === 'enemy' ? unitById.get(u.defId)?.phases : undefined;
+    const w = phases ? 84 : Math.max(18, Math.min(60, u.radius * 1.6)), h = phases ? 5.5 : 3.5;
     const ratio = u.hp / u.stats.maxHp;
-    bar(ctx, s.x, s.y, w, 3.5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    bar(ctx, s.x, s.y, w, h, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    phases?.forEach((p, i) => { ctx.fillStyle = i < (u.phase ?? 0) ? '#ffffff' : '#14120c'; ctx.fillRect(s.x - w / 2 + w * p.belowHp - 1, s.y - 1, 2, h + 2); });
     if (hasShield) bar(ctx, s.x, s.y - 6, w, 2.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
     // 5.34 숨은 몸 체력: 체력 막대 바로 아래 얇은 막대 (빛의 층 청록 · 그늘의 층 자홍)
     if (tw) bar(ctx, s.x, s.y + 5, w, 2, tw.hp / Math.max(1, tw.maxHp), layerOfDef(tw.defId) === 'shade' ? '#ff6ad5' : '#7fe9ff');

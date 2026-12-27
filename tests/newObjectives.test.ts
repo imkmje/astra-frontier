@@ -199,7 +199,7 @@ describe('보스 연전 (bossRush)', () => {
     b().hp += b().stats.maxHp * 0.1;
     run(s, ctx, 5.2);
     expect(objectiveStatus(s, ctx)).toMatchObject({ warn: true });
-    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+% · 회복 중$/);
+    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+% · 회복 중 \(\d+%까지\)$/);
     b().hp -= b().stats.maxHp * 0.2;
     run(s, ctx, 5.2);
     expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+%$/);

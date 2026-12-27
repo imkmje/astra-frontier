@@ -287,7 +287,7 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const shown = Math.min(n, b.stage + 1);
       if (b.boss) {
         const hp = b.boss.hp / b.boss.stats.maxHp;
-        return { ...base, progress: (b.stage + 1 - hp) / n, pointId: null, pin: true, detail: `보스 ${shown}/${n} · 체력 ${Math.ceil(hp * 100)}%${b.mending ? ' · 회복 중' : ''}`, warn: b.mending };
+        return { ...base, progress: (b.stage + 1 - hp) / n, pointId: null, pin: true, detail: `보스 ${shown}/${n} · 체력 ${Math.ceil(hp * 100)}%${b.mending ? ` · 회복 중${healCap(b.boss)}` : ''}`, warn: b.mending };
       }
       const sp = ob.stages[b.stage]?.spawnAt;
       return {
@@ -494,3 +494,9 @@ export function updateUpgrades(s: BattleState, ctx: BattleCtx, dt: number): void
 
 /** 주력 사령관 이름 (UI 용) */
 export const mainCommanderName = (s: BattleState): string => commanderById.get(s.loadout.mainCommanderId)?.name ?? '';
+
+/** 5.174 단계를 넘긴 보스가 회복할 수 있는 끝 (넘긴 고비가 없으면 빈 글) */
+function healCap(u: UnitState | null): string {
+  const ph = u?.phase ? unitById.get(u.defId)?.phases?.[u.phase - 1] : undefined;
+  return ph ? ` (${Math.round(ph.belowHp * 100)}%까지)` : '';
+}
