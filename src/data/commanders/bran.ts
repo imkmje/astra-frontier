@@ -163,7 +163,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_stomp',
       name: '내려찍기',
-      description: '거신이 굴착 팔로 땅을 내려찍어 구역 안 적에게 큰 피해를 줍니다. 거신 곁에서만 쓸 수 있습니다.',
+      description: '거신이 굴착 팔로 땅을 내려찍어 주변(120)의 적에게 피해 150을 줍니다. 거신 곁에서만 쓸 수 있습니다.',
       cooldown: 22,
       etherCost: 20,
       unlockLevel: 1,
@@ -214,7 +214,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'brn_deputyStomp',
       name: '원격 굴착 폭파',
-      description: '지정 구역에 굴착용 폭약을 터뜨립니다.',
+      description: '지정한 곳에 굴착용 폭약을 터뜨려 주변(110)의 적에게 피해 120을 줍니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

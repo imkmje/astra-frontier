@@ -2440,6 +2440,10 @@ export interface UnitState {
   path?: { gx: number; gy: number; pts: Vec2[]; /** (5.12) 길을 찾을 때 길판의 구멍 표지 */ k?: string };
   /** (3.3) 길을 못 찾았을 때 다시 찾아볼 시각 */
   pathRetryAt?: number;
+  /** 5.157.1 막혀 서 있는지 재는 자리와 때 (목표가 바뀌거나 움직이면 새로 잰다) */
+  stall?: { x: number; y: number; at: number; gx: number; gy: number };
+  /** 5.157.1 이때까지 아군 포탑·시설 사이로 빠져나간다 */
+  squeezeUntil?: number;
   /** (3.8) 잔향 분신: 이 시각에 사라진다 */
   expireAt?: number;
   /** (3.8) 잔향 분신이면 true (반투명하게 그리고, 잔해·파동·병력 수에서 뺀다) */
@@ -2689,6 +2693,8 @@ export interface AuroraCurtain {
 
 export interface BattleState {
   missionId: Id;
+  /** 5.157.1 지도 크기 (진형 자리가 밖으로 나가지 않게) */
+  area?: { w: number; h: number };
   loadout: Loadout;
   time: number;              // 경과 시간(초, 게임 시간)
   outcome: 'running' | 'victory' | 'defeat';

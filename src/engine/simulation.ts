@@ -63,7 +63,7 @@ import { SEL_DOC_OF } from './selinDoc';
 import { originModifiers, originOf, originSynergy, synergyModifiers } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
-import { clearLine, findPath } from './nav';
+import { blockedAt, clearLine, findPath } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { chaseReachedExit, updateGoals } from './goals';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
@@ -187,6 +187,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
 
   const state: BattleState = {
     missionId: mission.id,
+    area: { w: mission.map.width, h: mission.map.height },
     loadout: { ...loadout, doctrineId: doctrine?.id },
     ...(main.id === 'bran' && doctrine?.id === 'brn_docBond' ? { brnShieldOn: true } : {}), // 5.29 어미의 방패 교리
     ...(main.id === 'selin' && doctrine && SEL_DOC_OF[doctrine.id] ? { selDoc: SEL_DOC_OF[doctrine.id] } : {}), // 셀린 교리 (selinDoc.ts)
@@ -375,6 +376,19 @@ export function formationSlots(center: Vec2, units: UnitState[]): Vec2[] {
 }
 
 /**
+ * 5.157.1 진형 자리가 지도 밖으로 삐져나가면 진형째 안으로 민다 (모양은 그대로 둔다).
+ * 전에는 지도 끝 가까이로 보내면 자리가 밖에 잡혀, 공중 병력은 화면 밖으로 나가고 지상 병력은 영영 닿지 못했다.
+ */
+export function keepInArea(slots: Vec2[], area: BattleState['area'], pad: number): void {
+  if (!area || !slots.length) return;
+  for (const [k, size] of [['x', area.w], ['y', area.h]] as const) {
+    const lo = Math.min(...slots.map((p) => p[k])), hi = Math.max(...slots.map((p) => p[k]));
+    const shift = lo < pad ? pad - lo : hi > size - pad ? size - pad - hi : 0;
+    if (shift) for (const p of slots) p[k] = Math.max(pad, Math.min(size - pad, p[k] + shift));
+  }
+}
+
+/**
  * 이동 명령. (4.7.2) 공성 전개 중·전개한 유닛은 이동 명령에 풀리지 않고 자리를 지킨다
  * (해제는 [공성 해제] 버튼이나 후퇴로만). 되돌림 값: 자리를 지킨 공성 유닛 수
  */
@@ -383,7 +397,7 @@ export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, a
   const all = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
   const held = all.filter((u) => u.siegeState === 'sieged' || u.siegeState === 'deploying');
   const units = all.filter((u) => !held.includes(u));
-  for (const [u, slot] of units.length ? roleFormation(units, pos) : []) {
+  for (const [u, slot] of units.length ? roleFormation(units, pos, s.area) : []) {
     const order: UnitOrder = attackMove ? { type: 'attackMove', pos: slot } : { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
@@ -397,7 +411,7 @@ export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, a
  * 역할별 진형: 이동 방향 기준으로 전열은 앞, 후열은 뒤에 선다.
  * 한쪽 역할만 있으면 목표 지점에 그대로 격자 배치.
  */
-export function roleFormation(units: UnitState[], pos: Vec2): Array<[UnitState, Vec2]> {
+export function roleFormation(units: UnitState[], pos: Vec2, area?: BattleState['area']): Array<[UnitState, Vec2]> {
   const cx = units.reduce((a, u) => a + u.pos.x, 0) / units.length;
   const cy = units.reduce((a, u) => a + u.pos.y, 0) / units.length;
   let dx = pos.x - cx, dy = pos.y - cy;
@@ -418,6 +432,7 @@ export function roleFormation(units: UnitState[], pos: Vec2): Array<[UnitState, 
   const depth = both ? Math.max(40, Math.sqrt(front.length) * 14) : 0;
   place(front, { x: pos.x + dx * depth * 0.6, y: pos.y + dy * depth * 0.6 });
   place(back, { x: pos.x - dx * depth, y: pos.y - dy * depth });
+  keepInArea(out.map((o) => o[1]), area, Math.max(...units.map((u) => u.radius)));
   return out;
 }
 
@@ -443,7 +458,7 @@ export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<nu
   const set = new Set(uids);
   const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && (set.size === 0 || set.has(u.uid)));
   if (!units.length) return 0;
-  for (const [u, slot] of roleFormation(units, rallyPoint(s, ctx))) {
+  for (const [u, slot] of roleFormation(units, rallyPoint(s, ctx), s.area)) {
     const order: UnitOrder = { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
@@ -475,7 +490,7 @@ function enoughForBase(s: BattleState, ctx: BattleCtx, all: UnitState[]): UnitSt
 export function commandDefendBase(s: BattleState, ctx: BattleCtx, some = false): number {
   const all = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.moveSpeed > 0);
   const units = some ? enoughForBase(s, ctx, all) : all;
-  for (const [u, slot] of roleFormation(units, rallyPoint({ ...s, rally: null }, ctx))) {
+  for (const [u, slot] of roleFormation(units, rallyPoint({ ...s, rally: null }, ctx), s.area)) {
     const order: UnitOrder = { type: 'attackMove', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
@@ -1057,6 +1072,30 @@ export function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2,
   return false;
 }
 
+/** 5.157.1 이만큼(초) 거의 못 움직였으면 더 갈 수 없는 것으로 본다 · 그동안 이만큼은 움직여야 한다 · 목표에서 이 안이면 다 온 셈 친다 */
+const WEDGE_TIME = 2, WEDGE_STEP = 6, WEDGE_NEAR = 120;
+/** 5.157.1 이만큼 막혀 있으면 잠깐 아군 포탑·시설 사이로 빠져나간다 (정면으로 들이받으면 돌아가지 못하고 서 있었다) */
+const SQUEEZE_AFTER = 1, SQUEEZE_TIME = 2.5;
+/**
+ * 5.157.1 바위 위나 이미 찬 자리로 보내면 끝내 닿지 못해 「이동 중」으로 남았다 (이동 중에는 쏘지 않아 그 병력은 싸우지 않았다).
+ * 목표 곁에서 막혀 있으면 다 온 것으로 치고 그 자리를 지킨다. 목표가 바위 속이면 멀리서 막혀도 마찬가지다.
+ */
+function wedged(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number): boolean {
+  const w = u.stall;
+  if (speed < 1 || u.march || !w || w.gx !== goal.x || w.gy !== goal.y || dist2(u.pos, w) > WEDGE_STEP * WEDGE_STEP) {
+    u.stall = { x: u.pos.x, y: u.pos.y, at: s.time, gx: goal.x, gy: goal.y };
+    return false;
+  }
+  if (s.time - w.at >= SQUEEZE_AFTER) u.squeezeUntil = s.time + SQUEEZE_TIME;
+  if (s.time - w.at < WEDGE_TIME) return false;
+  if (dist2(u.pos, goal) > WEDGE_NEAR * WEDGE_NEAR) {
+    const nav = isAir(u) || digs(u) ? null : navNow(s, ctx);
+    if (!nav || !blockedAt(nav, goal)) return false;
+  }
+  u.stall = undefined;
+  return true;
+}
+
 /** 다음에 향할 곳. 곧장 보이면 goal 그대로 */
 function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec2 {
   if (isAir(u) || digs(u)) return goal;
@@ -1160,11 +1199,12 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   switch (o.type) {
     case 'move':
       u.targetUid = null; u.targetPointId = null;
-      if (travel(s, ctx, u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      if (travel(s, ctx, u, o.pos, speed, dt) || wedged(s, ctx, u, o.pos, speed)) u.order = { type: 'idle' };
       break;
     case 'attackMove':
       acquire(s, ctx, u, sightOf(u), true);
-      if (!engage() && travel(s, ctx, u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      if (engage()) u.stall = undefined;
+      else if (travel(s, ctx, u, o.pos, speed, dt) || wedged(s, ctx, u, o.pos, speed)) u.order = { type: 'idle' };
       break;
     case 'attack': {
       const t = units.get(o.targetUid);
@@ -1340,6 +1380,7 @@ function separate(s: BattleState): void {
       const b = us[j];
       if (b.hp <= 0) continue;
       if (!a.dodge !== !b.dodge && a.side === b.side) continue; // 5.132 포격을 피하는 병력은 서 있는 아군 사이로 빠져나간다
+      if (a.side === b.side && ((b.stats.moveSpeed <= 0 && (a.squeezeUntil ?? 0) > s.time) || (a.stats.moveSpeed <= 0 && (b.squeezeUntil ?? 0) > s.time))) continue; // 5.157.1
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
       const min = (br[i] + br[j]) * 0.85;
@@ -1396,8 +1437,9 @@ function centroid(poly: Vec2[]): Vec2 {
 function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
   const { width, height, terrain } = ctx.mission.map;
   for (const u of s.units) {
-    if (u.hp <= 0 || u.order.type === 'followPath' || isAir(u) || digs(u)) continue;
-    for (const poly of terrain.blockers) {
+    if (u.hp <= 0 || u.order.type === 'followPath') continue;
+    // 5.157.1 공중·땅속 병력도 지도 밖으로는 나가지 않는다 (바위만 그냥 지난다)
+    if (!isAir(u) && !digs(u)) for (const poly of terrain.blockers) {
       const near = closestOnPolygonEdge(u.pos, poly);
       const inside = pointInPolygon(u.pos, poly);
       const d = Math.sqrt(dist2(u.pos, near));

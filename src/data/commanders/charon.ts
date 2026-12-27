@@ -184,7 +184,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_ashfall',
       name: '잿비',
-      description: '하늘에서 타다 남은 재와 뼛조각이 고른 곳에 넓게 쏟아집니다.',
+      description: '타다 남은 재와 뼛조각 9개가 하늘에서 고른 곳(반경 160)에 쏟아집니다. 하나마다 떨어진 자리(55)에 피해 46을 줍니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -204,7 +204,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'cha_deputyToll',
       name: '먼 조종 울림',
-      description: '카론이 멀리서 넋을 울려 지정 구역을 칩니다.',
+      description: '카론이 멀리서 넋을 울려 지정한 곳 주변(120)의 적에게 피해 140을 줍니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

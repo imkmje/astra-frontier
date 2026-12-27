@@ -158,7 +158,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_leap',
       name: '돌진 내려찍기',
-      description: '벨로가 지정한 곳으로 뛰어들어 대검을 내리찍습니다. 바위·절벽을 만나면 그 앞에 내려섭니다. 벨로 곁에서만 쓸 수 있습니다.',
+      description: '벨로가 지정한 곳으로 뛰어들어 대검을 내리찍어 주변(100)의 적에게 피해 140을 줍니다. 바위·절벽을 만나면 그 앞에 내려섭니다. 벨로 곁에서만 쓸 수 있습니다.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_wave',
       name: '열파 검기',
-      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날립니다. 근접으로 싸우는 벨로가 먼 적에게 쓸 수 있는 한 수.',
+      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날립니다. 길이 340 안에서 파동에 닿은 적은 피해 168을 받습니다. 가까이에서 싸우는 벨로가 먼 적을 칠 때 씁니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -208,7 +208,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'vlo_deputyWave',
       name: '원격 열파',
-      description: '벨로가 멀리서 검기를 날려 지정 구역을 불태웁니다.',
+      description: '벨로가 멀리서 검기를 날려 지정한 곳 주변(100)의 적에게 피해 125를 줍니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

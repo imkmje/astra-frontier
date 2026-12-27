@@ -228,7 +228,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'exm_deputyVerdict',
       name: '먼 판결',
-      description: '엑스마키나가 하늘 너머에서 빛의 창을 한 자루 내리꽂습니다.',
+      description: '엑스마키나가 하늘 너머에서 빛의 창을 한 자루 내리꽂아 주변(80)의 적에게 피해 290을 주고 0.5초 동안 기절시킵니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

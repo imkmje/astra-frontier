@@ -181,7 +181,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_rain',
       name: '단면 파편 비',
-      description: '이온이 칼날 몇 개를 부숴 고른 곳에 파편을 쏟습니다. 넓게 흩어져 떨어집니다.',
+      description: '이온이 칼날 몇 개를 부숴 고른 곳(반경 150)에 파편 10개를 쏟습니다. 파편마다 떨어진 자리(50)에 피해 45를 줍니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -201,7 +201,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ion_deputySlash',
       name: '먼 위상 베기',
-      description: '이온이 멀리서 공간을 그어 지정 구역을 벱니다.',
+      description: '이온이 멀리서 공간을 그어 지정한 곳 주변(100)의 적에게 피해 125를 줍니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,

@@ -54,7 +54,8 @@ describe('3.9 AI 아군 고유 장치', () => {
       // 전투 내내 5초마다 보고, 장치가 놓여 있거나 충전이 줄어든(=쓴) 때가 있었는지 확인한다.
       // 끝난 순간의 충전만 보면, 마침 다시 찬 순간에 걸려 쓰고도 안 쓴 것으로 나온다
       let used = false, prev = s.ally!.mechanic!.charge;
-      for (let t = 0; t < 300; t += 5) {
+      // 5.157.1 셀린은 생체 병력 3기가 모여야 써서 처음 쓰는 때가 234~357초다 (씨앗 12개). 300초까지만 보면 운에 걸린다
+      for (let t = 0; t < 400; t += 5) {
         runBot(s, ctx, 5);
         const m = s.ally!.mechanic!;
         used ||= !!m.beacon || !!m.lens || (m.gates?.length ?? 0) > 0 || (m.uses ?? 0) > 0
