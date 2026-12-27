@@ -8,9 +8,12 @@ import { RULE_KEYS } from '../src/arena/modes';
 import { MIRRORS, bothLit, litSees, onLight } from '../src/arena/mirrors';
 import { DEED } from '../src/arena/review';
 import { bodyOf, dist, guarded, hurt, kindOf, look, seen, towersOf, type ArenaState } from '../src/arena/rules';
+import { sieged } from '../src/arena/phase';
 import { createArena, stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 
+/** 아이언클레드의 공성 모드: 스스로 자리를 박고 선 것이라 끼인 것이 아니다 */
+const planted = (a: ArenaState, u: ArenaState['b']['units'][number]): boolean => { const h = kindOf(a, u) === 'hero' ? a.heroes[a.info.get(u.uid)!.hero!] : undefined; return !!h && sieged(a, h); };
 const D = MAPS.solis.mirrors!, run = (a: ArenaState, sec: number) => { for (let i = 0; i < sec * 30 && !a.winner; i++) stepArena(a); };
 const make = (seed = 3, more: Partial<Parameters<typeof createArena>[0]> = {}) => createArena({ hero: 'velo', seed, map: 'solis', teams: { player: ['velo', 'lennox', 'halvar'], enemy: ['bran', 'ion', 'canon'] }, ...more });
 const still = (a: ArenaState) => { for (const h of a.heroes) h.ai = false; };
@@ -82,7 +85,7 @@ describe('솔리스 스퀘어', () => {
       while (!a.winner && a.b.time < 420) {
         stepArena(a); if (++k % 5) continue; const now = new Map<number, number>();
         for (const u of a.b.units) { const K = kindOf(a, u); if (!['melee', 'ranged', 'siege', 'hero'].includes(K)) continue; if (blockedAt(nav, u.pos)) now.set(u.uid, (inWall.get(u.uid) ?? 0) + 1);
-          const w = at.get(u.uid); if (!w || K !== 'hero' && u.targetUid || dist(w, u.pos) > 12 || K === 'hero' && !Math.hypot(...Object.values(a.heroes[a.info.get(u.uid)!.hero!].move))) at.set(u.uid, { ...u.pos, t: a.b.time }); else if (a.b.time - w.t > (K === 'hero' ? 3 : 4)) stuck.push(`${rule} ${K} ${u.uid}번 ${Math.round(w.x)},${Math.round(w.y)}`); }
+          const w = at.get(u.uid); if (!w || planted(a, u) || K !== 'hero' && u.targetUid || dist(w, u.pos) > 12 || K === 'hero' && !Math.hypot(...Object.values(a.heroes[a.info.get(u.uid)!.hero!].move))) at.set(u.uid, { ...u.pos, t: a.b.time }); else if (a.b.time - w.t > (K === 'hero' ? 3 : 4)) stuck.push(`${rule} ${K} ${u.uid}번 ${Math.round(w.x)},${Math.round(w.y)}`); }
         for (const v of now.values()) expect(v).toBeLessThan(12); inWall = now;
       }
       lit[0] += a.mirrors!.laid[0]; lit[1] += a.mirrors!.laid[1]; expect(new Set(stuck).size, [...new Set(stuck)].join(' ')).toBeLessThan(3);
