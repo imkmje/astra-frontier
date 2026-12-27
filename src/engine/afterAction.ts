@@ -5,11 +5,12 @@
 import { heldBy, raceFlags } from './race';
 import { haulName } from './sideOps';
 import type { BattleCtx } from './combat';
+import { etherDry } from './etherAdvice';
 import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart' | 'ether'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -44,7 +45,12 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
     tip: '수레는 곁에 선 병력이 많은 쪽으로 구릅니다. 싸우러 흩어진 병력을 수레 둘레의 원 안으로 불러 모으세요.',
   });
   const left = Math.floor(s.resources.alloy);
-  if (left >= 500 && s.time >= 60) {
+  const eth = pts.filter((p) => p.kind === 'etherNode');
+  if (left >= 500 && s.time >= 60 && eth.length && etherDry(s, ctx)) out.push({
+    id: 'ether', fact: `자재는 ${josa(left.toLocaleString('ko-KR'), '이/가')} 남았는데 에테르가 떨어져 상위 병력을 만들지 못했습니다.`,
+    tip: `에테르 거점 ${eth.length}곳을 하나도 차지하지 않은 상태였습니다. 가까운 곳부터 차지해 두세요.`,
+  });
+  else if (left >= 500 && s.time >= 60) {
     const full = armyCount(s) >= armyCap(s) - 1;
     out.push({
       id: 'alloy', fact: `자재 ${josa(left.toLocaleString('ko-KR'), '을/를')} 쓰지 않고 남겼습니다.`,

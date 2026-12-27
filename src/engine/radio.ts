@@ -2,6 +2,7 @@
  * 무전 자막 (0.12.0): 전투 중 중요한 일을 짧은 말로 알려 준다.
  * 엔진이 상태에 적어 두고(되감기·이어 하기에도 그대로), 화면은 최근 몇 초 것만 보여 준다.
  */
+import { waveFrom } from './waveFrom';
 import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { sound } from './fx';
@@ -39,10 +40,10 @@ const DIR: Record<NonNullable<MapPointDef['direction']>, string> = {
 };
 
 export function radioWave(s: BattleState, ctx: BattleCtx, w: WaveDef): void {
-  const dir = ctx.pointDefs.get(w.spawnPointId)?.direction;
+  const at = waveFrom(ctx, w), from = at.direction ? `${DIR[at.direction]}${at.under ? ' 땅속' : ''}에서 ` : '';
   const boss = w.groups.some((g) => (unitById.get(g.unitId)?.stats.maxHp ?? 0) >= 2500);
-  if (boss) radio(s, '관제', `대형 적 신호 포착! ${dir ? DIR[dir] + '에서 ' : ''}${w.label} 접근 중입니다.`, 'warn');
-  else radio(s, '관제', `${w.label}, ${dir ? DIR[dir] + '에서 ' : ''}들어옵니다.`, 'warn');
+  if (boss) radio(s, '관제', `대형 적 신호 포착! ${from}${w.label} 접근 중입니다.`, 'warn');
+  else radio(s, '관제', `${w.label}, ${from}들어옵니다.`, 'warn');
 }
 
 /** 매 틱: 목표 진행·기지 위험 같은 상태 변화 감지 */

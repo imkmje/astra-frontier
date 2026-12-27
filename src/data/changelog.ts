@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.167.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '에테르가 떨어졌을 때',
+    changes: [
+      { category: '신규', text: '에테르가 떨어져 자재만 쌓이면 화면 위쪽에 안내가 뜹니다. 누르면 기지에서 가장 가까운 에테르 거점으로 화면이 옮겨 갑니다.' },
+      { category: '신규', text: '진 전투를 되짚을 때, 에테르가 떨어져 상위 병력을 만들지 못했다면 그 점을 알려 줍니다.' },
+      { category: '수정', text: '땅속 길로 오는 공세의 예고와 무전, 지도 표시가 출발한 곳이 아니라 실제로 솟는 자리를 가리킵니다. 예: 「남동쪽 땅속에서」 (작전 9곳)' },
+      { category: '수정', text: '13장 「첫 굴」에서 부숴야 할 뿌리 마디가 「방향 미상에서」 쳐들어오는 공세처럼 예고되던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.166.0',
     date: '2026-12-27',
     kind: 'minor',

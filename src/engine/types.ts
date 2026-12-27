@@ -3082,6 +3082,8 @@ export interface WaveForecast {
   secondsUntil: number;
   /** 등장 지점 월드 좌표 (화면 가장자리 표시·미니맵용) */
   pos: Vec2 | null;
+  /** 5.167 땅속 길로 솟아 나온다 */
+  under: boolean;
 }
 
 /* ──────────────────────── 렌더링 계약 (renderer ↔ UI) ──────────────────────── */

@@ -13,6 +13,7 @@ import { endDot } from './endDot';
 import { commandDodge } from '../engine/dodge';
 import { commandGoal, goalMarch } from '../engine/goalMarch';
 import { BaseAlarm, StrikeAlarm } from './BaseAlarm';
+import { EtherHint } from './EtherHint';
 import { fleeStep, victorySpot } from '../engine/victoryScene';
 import { battleNotes } from '../engine/afterAction';
 import { fxDoctrine } from '../engine/fornaxDoc';
@@ -938,6 +939,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {!result && <BaseAlarm state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDefend={onDefendBase} />}
         {!result && <StrikeAlarm state={s} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} onDodge={onDodge} />}
         {/* 5.129: 다른 안내 상자 뒤에 겹쳐 가려지던 것을 같은 줄에 차례로 세운다 */}
+        {!coach && !result && <EtherHint state={s} ctx={loop.ctx} onLook={(p) => { loop.setCamera({ ...loop.camera, x: p.x, y: p.y }); rerender(); }} />}
         {slowHint && !result && (
           <button className="cbtn cut" style={S.slow} data-hud="self" onClick={() => setSlowHint(false)}>
             이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정의 그래픽 품질에서 「절전」을 고르세요. (눌러서 닫기)

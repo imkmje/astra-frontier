@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { waveFrom } from './waveFrom';
 import { updateBaseGuard } from './baseGuard';
 import { castIdle, castMiss } from './castReady';
 import { fleeStep, updateFear } from './fear';
@@ -845,13 +846,13 @@ export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveFo
   const out: WaveForecast[] = [];
   for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] !== undefined || w.allied) continue;
+    if (w.quiet && !w.warningLead) continue; // 5.167 처음부터 서 있는 목표는 쳐들어오는 공세가 아니다
     const at = waveStartTime(s, w);
     if (at === null) continue;
     out.push({
       waveId: w.id, label: s.marked ? `${w.label} ◆` : w.label,
-      direction: ctx.pointDefs.get(w.spawnPointId)?.direction,
       secondsUntil: Math.max(0, at - s.time),
-      pos: ctx.pointDefs.get(w.spawnPointId)?.pos ?? null,
+      ...waveFrom(ctx, w),
     });
   }
   return out.sort((a, b) => a.secondsUntil - b.secondsUntil).slice(0, limit);

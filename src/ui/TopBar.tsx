@@ -115,7 +115,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
   const C = 2 * Math.PI * R;
   return (
     <div className="cut hud-panel" style={S.threat} data-st={urgent ? 'warn' : undefined}
-      role="status" aria-label={`다음 공세 ${dir?.label ?? ''} ${Math.ceil(next.secondsUntil)}초 후`}>
+      role="status" aria-label={`다음 공세 ${dir?.label ?? ''}${next.under ? ' 땅속' : ''} ${Math.ceil(next.secondsUntil)}초 후`}>
       <svg className="tb-compass" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden style={{ flex: 'none' }}>
         <circle r={R} fill="none" stroke="var(--line)" strokeWidth="4" />
         {/* 남은 시간 링: 12시 방향에서 시계 방향으로 줄어든다 */}
@@ -132,7 +132,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
       </svg>
       <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0, overflow: 'hidden' }}>
         <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음 {next.label}</span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}에서</span>
+        <span style={{ fontSize: 16, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}{next.under && ' 땅속'}에서</span>
         {after && <span style={{ ...S.small, whiteSpace: 'nowrap', display: 'flex', gap: 4, minWidth: 0 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>이어서 {after.direction ? DIR[after.direction]?.label : ''}</span><span className="tnum" style={{ flex: 'none' }}><Num>{fmtTime(after.secondsUntil)}</Num></span></span>}
       </div>
       <strong className="tnum tb-clock" style={{ marginLeft: 'auto', paddingLeft: 8, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
