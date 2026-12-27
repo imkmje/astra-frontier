@@ -13,6 +13,7 @@ import { BLIGHT, MARCHING, blightOf, raisedOf, scrapsOf } from './relic';
 import { WHIRL, rampartsOf, sheltered, soaked } from './tide';
 import { DOUBLE, ECHO, GUNS, canSwap, doubleOf, echoOf, mended } from './orbit';
 import { asleep, blowAt, blowR, canBlow, coming as brewing, craters, lasting, rested, ripeOf, drowsy, type Vigil } from './vigil';
+import { FLOCK, HOURS, NOON, ahead, canPoint, coming as rising, dialOf, lasting as running, lit, type Errand } from './errand';
 import { AWARD, BEAM, DOME, ICE, VEIL, coming as mustering, dyed, lasting as laid, type Muster } from './muster';
 import { LIFT, aloft, canThrow, coming as nearing, liftOf, onRoad as onMarch, postOf, type Trek } from './trek';
 import { AXE, FACES, MASK, canRecall, coming, eyeMul, isLine, nextFace, onLine, planted, type Rove } from './rove';
@@ -122,6 +123,22 @@ function obey(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ u: UnitState
   return false;
 }
 
+/** 메리디아: 해시계 안에 적이 있으면 바늘을 그쪽에 세운다. 이미 비추고 있거나 태엽을 감은 동안에는 그냥 돌게 둔다 */
+function turnHand(a: ArenaState, h: HeroSt): void {
+  if (!canPoint(a, h) || a.b.time < h.errand.wound || a.b.time < h.brain.castAt || !canCast(a, h, 0)) return; const p = dialOf(a, h)!; if (rising(a, p) || p.until - a.b.time < 0.8 || p.hold > a.b.time) return;
+  const inside = (t: UnitState) => dist(t.pos, p.pos) < p.r + t.radius * 0.5, men = foes(a, h).filter(inside).sort((x, y) => x.hp - y.hp)[0], mob = men ? null : a.b.units.find((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && inside(m) && !lit(a, m, h.side));
+  const t = men ?? mob; if (t) cast(a, h, 0, { x: t.pos.x + t.vel.x * 0.3, y: t.pos.y + t.vel.y * 0.3 });
+}
+/** 누비: 다친 우리 영웅에게 모은 꽃가루를 보내고, 그럴 일이 없으면 적 영웅이나 병사 줄에 보내 꽃가루를 모은다 */
+function sendMail(a: ArenaState, h: HeroSt): void {
+  const f = h.errand.flock, u = bodyOf(a, h); if (!f || !u || a.b.time < h.brain.castAt || !canCast(a, h, 0)) return; const R = h.def.skills[0].range, near = foes(a, h).filter((t) => dist(t.pos, u.pos) < R).sort((x, y) => dist(x.pos, u.pos) - dist(y.pos, u.pos))[0];
+  let sick: UnitState | null = null, low = f.pollen < 0.25 ? 0 : 0.35 + 0.5 * f.pollen; for (const v of pals(a, h, u, R)) { const k = v.hp / v.stats.maxHp; if (k < low) { low = k; sick = v; } }
+  if (sick) { cast(a, h, 0, sick.pos); return; } if (h.recallAt || f.mode !== 'home' && a.b.time < f.until - 0.3) return;
+  if (near) { cast(a, h, 0, near.pos); return; } if (f.pollen > 0.95) return;
+  const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && dist(m.pos, u.pos) < R && seen(a, h.side, m)); if (mob.length > 1) { const c = mob.sort((x, y) => dist(x.pos, u.pos) - dist(y.pos, u.pos))[Math.floor(mob.length / 2)]; cast(a, h, 0, c.pos); }
+  else if (h.brain.hunt !== null) { const c = a.b.units.find((m) => m.hp > 0 && kindOf(a, m) === 'beast' && dist(m.pos, u.pos) < 260); if (c) cast(a, h, 0, c.pos); }
+}
+
 export function think(a: ArenaState, h: HeroSt): void {
   decide(a, h);
   // 하겐: 훈장이 있으면 싸움이 붙었거나 병사들과 함께 밀 때 곧바로 단다
@@ -130,6 +147,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     const l = a.b.units.filter((m) => m.side === h.side && m.hp > 0 && soldier(kindOf(a, m)) && kindOf(a, m) !== 'larva' && kindOf(a, m) !== 'wraith' && dist(m.pos, u.pos) < AWARD.far).length;
     if (close(330) || l > 2 && h.attack && (h.muster.medals > 1 || close(620))) cast(a, h, 2, u.pos);
   }
+  if (h.def.key === 'meridia') turnHand(a, h); else if (h.def.key === 'nubi') sendMail(a, h);
   // 비아토르: 세워 둔 이정표가 가까우면 마저 걸어가 닿는다
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
   const l = dist(p.pos, u.pos); if (l > 12 && l < 280) h.move = { x: (p.pos.x - u.pos.x) / l, y: (p.pos.y - u.pos.y) / l };
@@ -322,6 +340,15 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || !laid(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeMuster(a, h, u, p, hp); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 도는 볕과 차례로 치는 정오, 떨어질 볕과 소포, 재채기 가루, 내리는 답장, 머무는 홀씨 떼
+  for (const p of a.errands) {
+    if (p.side === side || !running(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeErrand(a, h, u, p, hp); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
+  for (const o of a.heroes) {
+    const f = o.side !== side ? o.errand.flock : null; if (!f || f.mode !== 'stay' || f.uid !== null || h.def.melee && hp > 0.5 || (o.id * 7 + h.id * 13 + Math.floor(f.until)) % 10 >= K.dodge || dist(f, u.pos) > FLOCK.r + u.radius + 6) continue;
+    const ang = Math.atan2(u.pos.y - f.y, u.pos.x - f.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   for (const f of foes) {
     const r = f.h.dread.ray; if (!r || (f.h.id * 7 + h.id * 13 + Math.floor(r.at)) % 10 >= K.dodge) continue;
     const cx = Math.cos(r.dir), cy = Math.sin(r.dir), rx = u.pos.x - f.u.pos.x, ry = u.pos.y - f.u.pos.y, al = rx * cx + ry * cy, off = ry * cx - rx * cy;
@@ -439,6 +466,16 @@ function dodgeMuster(a: ArenaState, h: HeroSt, u: UnitState, p: Muster, hp: numb
   // 밤: 닫히기 전이면 가까운 쪽으로 나가고, 닫힌 뒤에는 얼더라도 하늘이 내려앉기 한참 전에 나간다
   if (p.kind !== 'dome' || !inside(p.pos, p.r)) return null; const left = p.until - now; return mustering(a, p) || left > DOME.freeze + 0.8 && !brave ? out(p.pos) : null;
 }
+function dodgeErrand(a: ArenaState, h: HeroSt, u: UnitState, p: Errand, hp: number): number | null {
+  const now = a.b.time, brave = h.def.melee && hp > 0.55, l = dist(p.pos, u.pos), out = l < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x); if (l > p.r + u.radius + 8) return null;
+  if (p.kind === 'flare' || p.kind === 'pod') return rising(a, p) || p.kind === 'pod' && hp < 0.5 ? out : null;
+  if (p.kind === 'sneeze' || p.kind === 'reply') return brave && !(p.kind === 'reply' && p.until - now < 1.2) ? null : out;
+  // 해시계: 볕이 곧 덮칠 때만 비켜선다. 테가 가까우면 밖으로, 아니면 바늘이 지나간 뒤쪽으로
+  if (p.kind === 'dial') { const gap = ahead(p.dir, out); return rising(a, p) || brave || gap > 1.1 && gap < Math.PI * 2 - 0.5 ? null : l > p.r * 0.5 ? out : out - Math.PI / 2; }
+  // 열두 번의 정오: 차례를 읽는다. 다음 시각이 내 자리면 이미 친 쪽(시계 반대쪽)으로 돌고, 다 치기 전에 밖으로 나간다
+  if (p.kind !== 'hours') return null; const next = NOON + p.n * Math.PI / 6, gap = ahead(next - HOURS.half, out), left = p.until - now;
+  if (rising(a, p) || left < 1.5 || l > p.r * 0.7) return out; return gap < 1.3 ? out - Math.PI / 2 * 0.8 : out;
+}
 function dodgeRove(a: ArenaState, h: HeroSt, u: UnitState, p: Rove, hp: number): number | null {
   if (isLine(p.kind)) { if (!coming(a, p) || !onLine(p, u.pos, u.radius + 14)) return null; return p.dir + ((u.pos.y - p.pos.y) * Math.cos(p.dir) - (u.pos.x - p.pos.x) * Math.sin(p.dir) >= 0 ? 1 : -1) * Math.PI / 2; }
   const brave = h.def.melee && hp > 0.55, hot = (p.kind === 'lasso' || p.kind === 'ice' || p.kind === 'toss' && p.face !== 2) && coming(a, p) || p.kind === 'noon' && !brave || p.kind === 'revel' && !brave || p.kind === 'smoke' && !h.def.melee;
@@ -496,6 +533,7 @@ const foes = (a: ArenaState, h: HeroSt): UnitState[] => a.heroes.map((o) => (o.s
 const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3, blizzard: 0.1, iceage: 0.15, oil: 0.2, firestorm: 0.5, ironrain: 0.35, citadel: 0.75, foldspace: 0.2, cutrift: 0.05, bigfold: 0.35, overloadwave: 0.1, acidrain: 0.3, matriarch: 0.2, wail: 0.2, sporenade: 0.45, junkfall: 0.5, scraptitan: 0.4,
   glacierjail: 0.12, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
+Object.assign(LATE, { highnoon: 0.2, twelvenoons: 0.3, seedparcel: 0.25, skyreply: 0.25 });
 Object.assign(LATE, { cinderfall: 0.25, wakemount: 0.3, lullaby: 0.1, hushword: 0.2, longnight: 0.3 });
 Object.assign(LATE, { staffdown: 0.2, liftup: 0.15, pressdown: 0.2, gathering: 0.1, threefalls: 0.3 });
 Object.assign(LATE, { shipsalvo: 0.4, shockshell: 0.35, twilightguns: 0.3, echoburst: 0.05, echoshroud: 0.1, deadeye: 0.1, timber: 0.1, greattree: 0.6 });
@@ -708,6 +746,16 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'lampsweep') { const v = near.find((f) => dyed(a, f.u, h.side) && f.d < s.range * 0.9) ?? t; if (v.d > s.range * 0.88) continue; at = { ...v.u.pos }; }
     else if (s.id === 'icehunt') { const v = foes(a, h).find((f) => dyed(a, f, h.side) && dist(f.pos, u.pos) < s.range + ICE.seek * 0.7); if (v) { const l = dist(v.pos, u.pos), k = Math.min(1, s.range / Math.max(1, l)); at = { x: u.pos.x + (v.pos.x - u.pos.x) * k, y: u.pos.y + (v.pos.y - u.pos.y) * k }; } else if (t.d > s.range + s.size * 0.3 || !fleeing && h.cds[0] < 1.2 && thin > 0.35) continue; }
     else if (s.id === 'skyfall') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; }
+    // 메리디아: 해시계는 적이 안에 들되 내 쪽으로 조금 당겨 세우고, 한낮은 볕에 든 적부터, 정오는 여럿이 모였을 때
+    else if (s.id === 'sundial') { if (canPoint(a, h) || t.d > s.range + s.size * 0.5) continue; at = fleeing ? toward(Math.min(0.5, 90 / Math.max(1, t.d))) : toward(Math.min(0.8, s.range / Math.max(1, t.d))); }
+    else if (s.id === 'highnoon') { const v = near.find((f) => lit(a, f.u, h.side) && f.d < s.range + s.size * 0.4) ?? t; if (v.d > s.range + s.size * 0.4) continue; at = lead(a, v.u, 0.65, K.miss); }
+    else if (s.id === 'windup') { if (!(t.d < u.stats.attackRange + 60) && !(fleeing && t.d < 240)) continue; }
+    else if (s.id === 'twelvenoons') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; }
+    // 누비: 떼는 think 가 보낸다. 가루는 떼 곁에 적이 있을 때, 답장은 함께 싸우는 자리에
+    else if (s.id === 'sendflock') continue;
+    else if (s.id === 'seedparcel') { if (t.d > s.range + s.size * 0.4) continue; if (fleeing) at = toward(0.5); }
+    else if (s.id === 'sneezedust') { const f = h.errand.flock; if (!f || f.mode === 'go' || !near.some((q) => dist(q.u.pos, f) < s.size * 0.85)) continue; }
+    else if (s.id === 'skyreply') { const m = pals(a, h, u, 480), low = Math.min(...m.map((v) => v.hp / v.stats.maxHp)), n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.3 || !(n > 1 || m.length > 1 && low < 0.65 || thin < 0.5 || fleeing)) continue; }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
@@ -759,7 +807,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = skillNow(a, h, i);
-    if (!canCast(a, h, i) || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' && s.id !== 'doorbash' && s.id !== 'crater' || s.id === 'crater' && canBlow(a, h) || s.use === 'buff' || s.id === 'palm' || s.id === 'bulkhead' || s.id === 'deadeye' || s.id === 'axe' && h.rove.axe || s.id === 'liftup' && canThrow(a, h)) continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
+    if (!canCast(a, h, i) || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' && s.id !== 'doorbash' && s.id !== 'crater' && s.id !== 'sundial' || s.id === 'crater' && canBlow(a, h) || s.id === 'sundial' && canPoint(a, h) || s.id === 'sendflock' || s.id === 'sneezedust' || s.use === 'buff' || s.id === 'palm' || s.id === 'bulkhead' || s.id === 'deadeye' || s.id === 'axe' && h.rove.axe || s.id === 'liftup' && canThrow(a, h)) continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
     if (s.id === 'crystalchain') { const l = mob.filter((m) => dist(m.pos, u.pos) < s.range && blightOf(a, m) > 1); if (l.length < 3 || l.reduce((x, m) => x + blightOf(a, m), 0) < 9) continue; } // 결정은 쌓인 것이 있어야 터진다
     if (s.id === 'echodouble' && canSwap(a, h)) continue;
     let best: UnitState | null = null, n = 2;

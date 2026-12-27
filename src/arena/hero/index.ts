@@ -62,6 +62,8 @@ import { nadir, nadirMoves, nadirShape } from './nadir';
 import { velken, velkenMoves, velkenShape } from './velken';
 import { hagen, hagenMoves, hagenShape } from './hagen';
 import { ivar, ivarMoves, ivarShape } from './ivar';
+import { meridia, meridiaMoves, meridiaShape } from './meridia';
+import { nubi, nubiMoves, nubiShape } from './nubi';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -253,6 +255,10 @@ export const DESIGNS: Record<string, Design> = {
     shape: hagenShape, habit: { spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.55, shift: 0.15 } },
   aiva_hero: { frame: { bones: { upperarm: [1.01, 1.08], lowerarm: [1.02, 1.1], neck_01: [0.95, 1.1], thigh: [1, 1.07] } }, build: ivar, moves: ivarMoves, tall: 11.1,
     shape: ivarShape, habit: { hunch: 0.09, spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.7, shift: 0.35 } },
+  amer_hero: { frame: { bones: { upperarm: [1.06, 1.0], lowerarm: [1.08, 1.0], neck_01: [1.08, 1.0], thigh: [1.1, 0.98], calf: [1.12, 0.98] } }, build: meridia, moves: meridiaMoves, tall: 11.7,
+    shape: meridiaShape, habit: { hunch: 0, spread: 0.05, arms: 0.06 }, stand: { calm: 'idle', breath: 0.35, shift: 0.12 } },
+  anub_hero: { frame: { bones: { upperarm: [1, 1.03], lowerarm: [1, 1.03], thigh: [1, 1.04], calf: [1, 1.04] } }, build: nubi, moves: nubiMoves, tall: 10.3,
+    shape: nubiShape, habit: { hunch: 0, spread: -0.05, arms: 0.04 }, stand: { calm: 'idle', breath: 0.9, shift: 0.5 } },
   avk_hero: { frame: { bones: { upperarm: [1.02, 1.14], lowerarm: [1.03, 1.18], hand: [1.08, 1.12], thigh: [0.98, 1.1], calf: [0.96, 1.12], neck_01: [0.95, 1.1] } }, build: velken, moves: velkenMoves, tall: 11.8,
     shape: velkenShape, habit: { hunch: 0.07, spread: 0.06, arms: 0.08 }, stand: { calm: 'idle', breath: 0.7, shift: 0.4 } },
   // 레테: 밤 간호사의 넋. 가늘고 긴 몸이 흰 옷과 면사포에 싸여 떠 있다

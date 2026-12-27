@@ -8,6 +8,7 @@ import { segD2 } from './ground';
 import { coming, isLine, type Rove } from './rove';
 import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
+import { FLOCK, HOURS } from './errand';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import type { ArenaState } from './rules';
 
@@ -58,6 +59,12 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     const k = Math.min(1, (now - p.born) / DANGER.in, ((soon ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
     if (p.kind === 'veil') { if (inView(a, p)) out.push({ pos: p.pos, r: p.r, k, to: p.to, wide: VEIL.wide }); } else if (inView(a, { ...p, to: undefined })) out.push({ pos: p.pos, r: p.kind === 'atten' ? ATTEN.r : p.r, k });
   }
+  // 메리디아·누비의 것: 볕이 도는 해시계와 정오의 판, 떨어질 볕과 소포, 재채기, 내리는 답장, 머무는 홀씨 떼
+  for (const p of a.errands) {
+    if (p.side !== 'enemy' || p.gone || p.kind === 'wind' || p.kind === 'mail' || !inView(a, p as never)) continue; const end = p.kind === 'flare' ? p.at : p.kind === 'hours' ? p.at + HOURS.every * (HOURS.n - 1) + HOURS.last : p.until;
+    const k = Math.min(1, (now - p.born) / DANGER.in, (end - now) / DANGER.out); if (k > 0) out.push({ pos: p.pos, r: p.r, k });
+  }
+  for (const h of a.heroes) { const f = h.side === 'enemy' ? h.errand.flock : null; if (f && f.mode === 'stay' && now < f.until && inView(a, { side: h.side, pos: f, r: FLOCK.r } as never)) out.push({ pos: { x: f.x, y: f.y }, r: FLOCK.r, k: Math.min(1, (f.until - now) / DANGER.out) }); }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;
 }

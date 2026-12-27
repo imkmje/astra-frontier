@@ -10,6 +10,7 @@
 import { HEROES, type HeroKey } from './heroes';
 import { MAP, type MapId } from './map';
 import type { ArenaState } from './rules';
+import { newErrand } from './errand';
 import { newMuster } from './muster';
 import { createArena } from './sim';
 
@@ -87,7 +88,7 @@ export function fromText(text: string): ArenaState {
   if (a.heroes.length !== 6 || !Number.isFinite(a.b.time) || !(a.info instanceof Map) || !a.cores.player || !a.cores.enemy) throw new Error('판의 모양이 아니다');
   const fresh = createArena({ hero: a.heroes[0].def.key, seed: 1, map, rule: a.rule, level: a.level });
   if (fresh.b.missionId !== a.b.missionId) throw new Error('다른 전장이다');
-  // 하겐·이바르가 들어오기 전에 적은 판에는 그 칸이 없다
-  for (const h of a.heroes) h.muster ??= newMuster();
-  return { ...a, musters: a.musters ?? [], ctx: fresh.ctx };
+  // 하겐·이바르, 메리디아·누비가 들어오기 전에 적은 판에는 그 칸이 없다
+  for (const h of a.heroes) { h.muster ??= newMuster(); h.errand ??= newErrand(); }
+  return { ...a, musters: a.musters ?? [], errands: a.errands ?? [], ctx: fresh.ctx };
 }

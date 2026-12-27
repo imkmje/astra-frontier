@@ -8,9 +8,10 @@
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
  * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
+ * 메리디아·누비의 해시계와 홀씨 떼 규칙은 errand.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -724,6 +725,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'lampsweep', icon: 'iv_lamp', name: '등대 불빛', desc: '0.3초 뒤 등대 불빛을 켜 고른 쪽을 부채꼴로 0.9초 동안 쓸어 냅니다. 불빛은 이바르를 따라다니며 지나간 적을 한 번씩 다치게 하고 잠깐 드러냅니다. 오로라에 물든 적은 50% 더 다치고 0.4초 동안 묶이며, 물든 시간이 5초로 다시 늘어납니다.', aim: 'dir', range: 370, size: 40, cone: true, cd: 10, dmg: 75 },
       { id: 'icehunt', icon: 'iv_icicle', name: '고드름', desc: '0.5초 뒤부터 0.15초마다 고드름이 하나씩 여섯 떨어집니다. 고른 자리에서 450 안에 오로라에 물든 적이 있으면 영웅부터 그 자리를 찾아 떨어지고, 없으면 고른 자리에 흩어져 떨어집니다. 고드름마다 둘레 60 안의 적이 다치고 1초 동안 20% 느려집니다.', aim: 'point', range: 360, size: 120, cd: 11, dmg: 22, hits: 6 },
       { id: 'skyfall', use: 'mass', icon: 'ult_ivar', name: '하늘이 내려앉는 밤', desc: '0.6초 뒤 고른 자리 둘레를 여섯 장막이 닫아 4초 동안 가둡니다. 안의 적은 20% 느려지고 0.5초마다 다칩니다. 닫힌 장막에 닿은 적은 오로라에 물들고 1초 동안 얼어붙으며, 3초 뒤에 다시 얼 수 있습니다. 끝나는 순간 하늘이 내려앉아 안의 적이 3.5배로 다칩니다.', aim: 'point', range: 400, size: 210, cd: 100, dmg: 27, hits: 8 },
+    ],
+  },
+  meridia: {
+    key: 'meridia', unitId: 'amer_hero', born: { style: 'tracer', speed: 860, trail: 18 }, name: '메리디아', role: '해시계지기', cls: 'marksman', color: '#ffd27a',
+    blurb: '태양족의 시각을 재던 집안의 마지막 사람. 땅에 해시계를 세워 도는 볕으로 적을 태우고, 볕에 든 적을 골라 쏩니다. 「정각의 종」: 바늘이 한 바퀴를 돌 때마다 해시계 안의 우리 영웅은 최대 체력의 3%를 되찾고 적은 볕 피해의 3배를 받습니다. 볕에 든 적은 메리디아의 평타에 12% 더 다칩니다.',
+    melee: false, hp: 910, hpUp: 95, atk: 69, atkUp: 6.3, armor: 23, armorUp: 2.9, speed: 118, range: 210, atkCd: 1.02, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'sundial', use: 'hold', icon: 'mech_meridia', name: '해시계', desc: '고른 자리에 해시계를 9초 동안 세웁니다. 볕 한 줄기가 열두 시부터 4.5초에 한 바퀴를 돌며, 볕에 든 적은 0.4초마다 타고 우리 영웅은 걸음이 12%, 공격 속도가 15% 빨라집니다. 다시 누르면 바늘이 고른 쪽으로 빠르게 돌아가 2.5초 동안 멈추고, 그동안 50% 더 다치게 합니다.', aim: 'point', range: 340, size: 170, cd: 11, dmg: 17, hits: 6 },
+      { id: 'highnoon', icon: 'md_flare', name: '한낮', desc: '0.5초 뒤 고른 자리에 정오의 볕이 내리꽂힙니다. 이미 볕에 든 적은 50% 더 다치고, 맞은 적은 2초 동안 볕에 든 것으로 칩니다.', aim: 'point', range: 380, size: 95, cd: 7, dmg: 75 },
+      { id: 'windup', use: 'buff', icon: 'md_wind', name: '태엽 감기', desc: '5초 동안 해시계의 바늘이 2.5배 빠르게 돌고, 멈춘 바늘도 다시 돕니다. 메리디아는 그동안 걸음이 12%, 공격 속도가 25% 빨라집니다.', aim: 'self', range: 60, size: 60, cd: 14, dmg: 0 },
+      { id: 'twelvenoons', use: 'mass', icon: 'ult_meridia', name: '열두 번의 정오', desc: '0.6초 뒤 고른 자리에 커다란 해시계 판이 펼쳐집니다. 열두 시부터 시계 방향으로 0.3초마다 한 시각씩 볕이 내리쳐, 그 자리의 적이 다치고 1초 동안 25% 느려집니다. 열두 번을 모두 치고 0.6초 뒤에는 판 전체가 터져 2배로 다칩니다. 판 안의 우리 영웅은 공격 속도가 20% 빨라집니다.', aim: 'point', range: 420, size: 250, cd: 100, dmg: 78, hits: 4 },
+    ],
+  },
+  nubi: {
+    key: 'nubi', unitId: 'anub_hero', born: { style: 'tracer', speed: 700, trail: 16 }, name: '누비', role: '홀씨 배달부', cls: 'support', color: '#ffb59a',
+    blurb: '편지와 약을 나르던 우편배달부. 홀씨 떼를 적에게 보내 꽃가루를 모으고, 우리 영웅에게 보내 낫게 합니다. 「받는 이 표시」: 홀씨에 닿은 적에게 3초 동안 받는 이 표시가 붙어, 누구에게 맞아도 4% 더 다칩니다.',
+    melee: false, hp: 940, hpUp: 98, atk: 57, atkUp: 5.2, armor: 25, armorUp: 3.2, speed: 124, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'sendflock', use: 'aid', icon: 'mech_nubi', name: '홀씨 배달', desc: '홀씨 떼를 고른 영웅이나 자리로 보내 5초 동안 머물게 합니다. 둘레 100 안의 적은 0.5초마다 다치고 15% 느려지며, 떼는 꽃가루를 모읍니다. 우리 영웅에게 닿으면 꽃가루를 모두 풀어 최대 체력의 2~10%를 되찾게 합니다. 가득 찬 배달은 5초 동안 공격력도 10% 올립니다.', aim: 'point', range: 460, size: 100, cd: 5, dmg: 10, hits: 10 },
+      { id: 'seedparcel', icon: 'nb_pod', name: '씨앗 소포', desc: '0.6초 뒤 고른 자리에 소포가 떨어지고 싹이 4초 동안 돋습니다. 싹 위의 적은 30% 느려지고 0.5초마다 15%씩 더 다칩니다. 싹을 밟은 우리 영웅은 한 번씩 약을 챙겨 최대 체력의 3%를 되찾습니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 66 },
+      { id: 'sneezedust', use: 'call', icon: 'nb_sneeze', name: '재채기 가루', desc: '홀씨 떼가 있는 자리에서 가루가 퍼집니다. 0.3초 뒤부터 1.2초마다 세 번, 떼 둘레 130 안의 적이 재채기를 해 다치고 0.3초 동안 묶입니다. 가루는 떼를 따라다닙니다.', aim: 'self', range: 130, size: 130, cd: 14, dmg: 26, hits: 3 },
+      { id: 'skyreply', use: 'mass', icon: 'ult_nubi', name: '하늘 가득한 답장', desc: '0.6초 뒤 고른 자리에 6초 동안 답장과 홀씨가 눈처럼 내립니다. 0.5초마다 안의 적은 다치고 25% 느려지며, 우리 영웅은 최대 체력의 0.8%를 되찾습니다. 끝나는 순간 커다란 홀씨 꽃이 피어 적이 5배로 다치고, 떼의 꽃가루가 가득 찹니다.', aim: 'point', range: 420, size: 230, cd: 100, dmg: 18, hits: 12 },
     ],
   },
 };

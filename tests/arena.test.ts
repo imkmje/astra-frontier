@@ -774,7 +774,7 @@ describe('아레나', () => {
     expect(holdOf(HEROES.velo.skills[3].desc)).toBe(8); expect(holdOf(HEROES.lennox.skills[3].desc)).toBe(5); expect(holdOf('고른 자리에 내리꽂힙니다. 1초 동안 얼고')).toBe(0); expect(holdOf('99초 동안')).toBe(UFX.hold); expect(holdOf('')).toBe(0);
     for (const k of HERO_KEYS) expect(ok(holdOf(HEROES[k].skills[3].desc), UFX.hold), k).toBe(true);
     // 전장에 올리기: 내 것·우리 편·보이는 적에게 붙고, 안 보이는 적에게는 붙지 않는다
-    const a = createArena({ hero: 'velo', seed: 5 }), world = new THREE.Scene(); let puffs = 0;
+    const a = createArena({ hero: 'velo', seed: 5, teams: { player: ['velo', 'helia', 'selin'], enemy: ['nox', 'ruen', 'kshir'] } } as never), world = new THREE.Scene(); let puffs = 0;
     while (a.b.time < 6) stepArena(a);
     for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; give(a, h, 1e4, 0); h.cds = [0, 0, 0, 0]; }
     a.heroes.forEach((h, i) => { const u = bodyOf(a, h)!; u.pos = { x: 1500 + (i < 3 ? 0 : 200), y: 420 + (i % 3) * 90 }; });

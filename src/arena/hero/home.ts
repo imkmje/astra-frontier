@@ -45,6 +45,8 @@ import { nadirHome } from './nadir';
 import { velkenHome } from './velken';
 import { hagenHome } from './hagen';
 import { ivarHome } from './ivar';
+import { meridiaHome } from './meridia';
+import { nubiHome } from './nubi';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -679,6 +681,37 @@ export const HOMES: Record<string, Home> = {
       const pool = mesh(g, pond(1.0, 0.1), fading(light(0x6ff0bc, 0.5, 1.4)), [0, Y, 0]), veils = Array.from({ length: 5 }, (_, i) => mesh(g, new THREE.CylinderGeometry(0.62 + i * 0.05, 0.56 + i * 0.05, 1.9, 18, 1, true, i * 1.27, 0.95), beamMat(i % 2 ? 0x9a7cf0 : 0x6ff0bc, 0.5, 1.5), [0, 0.95, 0]));
       return (t, B) => { const end = S(4.8, 5.6, t), k = S(0.3, 1.2, t) * (1 - end); tower.visible = k > 0.01; tower.scale.set(1, Math.max(0.001, k), 1); size(pool, S(0.6, 1.8, t) * (1 - end)); lamp.visible = t > 1.1; ray.visible = t > 1.2 && end < 1; ray.rotation.y = 0.6 + (t - 1.2) * 2.1; ray.scale.setScalar(Math.max(0.001, S(1.2, 1.6, t) * (1 - end)));
         veils.forEach((v, i) => { const q = S(2.2 + i * 0.22, 3.2 + i * 0.22, t) * (1 - end); v.visible = q > 0.01; v.scale.set(1 - 0.35 * S(3.9, 4.8, t), Math.max(0.001, q), 1 - 0.35 * S(3.9, 4.8, t)); v.position.y = 0.95 + 1.5 * (1 - q); v.rotation.y = t * (0.35 + 0.08 * i); }); if (t > 2.4 && t < 4.9 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.5, 0.3 + rnd(t * 3) * 1.5, Math.sin(a) * 0.5], 0.22); } };
+    },
+  },
+  /* 메리디아: 발밑에 돌 해시계가 놓이고 볕이 열두 시각을 하나씩 켜며 돈다. 한 바퀴가 차면 정오의 볕기둥이 내려와 그 속으로 사라진다 */
+  amer_hero: {
+    turn: -1.57, act: meridiaHome,
+    body: (t) => ({ up: 0.32 * S(4.0, 4.8, t), melt: S(4.3, 4.85, t), flash: 0.5 * S(3.8, 4.5, t) }),
+    build: (g) => {
+      const stone = solid(0xb4a68c, 0.95), brass = solid(0xc08a3c, 0.3, 0.9, { emissive: 0x7a4a10, emissiveIntensity: 0.5 }), dial = new THREE.Group(); g.add(dial); mesh(dial, new THREE.CylinderGeometry(0.98, 1.02, 0.045, 48), stone, [0, 0.02, 0]); for (const r of [0.95, 0.6]) mesh(dial, ring(r, 0.012, 60).rotateX(PI / 2), brass, [0, 0.045, 0]);
+      const marks = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * PI * 2, big = i % 3 === 0; mesh(dial, new THREE.BoxGeometry(big ? 0.05 : 0.026, 0.014, big ? 0.24 : 0.15), brass, [Math.sin(a) * 0.79, 0.048, Math.cos(a) * 0.79], [0, a, 0]); return { a, o: mesh(g, ball(0.045, undefined, undefined, 12), light(0xffc04a, 1, 2.6), [Math.sin(a) * 0.96, 0.1, Math.cos(a) * 0.96]) }; });
+      const P: number[] = [], C: number[] = [], N = 14; for (let i = 0; i < N; i++) for (const [q, r] of [[i, 0], [i, 1], [i + 1, 1]]) { const w = (q / N - 0.5) * 0.7; P.push(Math.sin(w) * r * 0.95, 0, Math.cos(w) * r * 0.95); C.push(1, 1, 1, r ? 0.85 : 0.5); } const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); wg.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); const hand = mesh(g, wg, fading(light(0xffb83c, 0.9, 1.8)), [0, 0.06, 0]);
+      const pool = mesh(g, pond(1.15, 0.2), fading(light(0xffc04a, 0.5, 1.4)), [0, 0.055, 0]), ray = mesh(g, beam(0.5, 0.85, 3), beamMat(0xffd070, 0.62, 1.4));
+      return (t, B) => { const end = S(4.85, 5.6, t), k = S(0.05, 0.6, t) * (1 - end), n = 12 * S(0.8, 3.7, t); dial.visible = k > 0.01; dial.scale.setScalar(Math.max(1e-3, k)); dial.rotation.y = -1.2 * (1 - S(0.05, 0.7, t)); size(hand, t > 0.7 ? k * (1 - S(3.7, 4.0, t)) : 0); hand.rotation.y = -n / 12 * PI * 2; size(pool, S(3.4, 4.1, t) * (1 - end)); size(ray, S(3.7, 4.4, t) * (1 - end), S(3.7, 4.4, t) * (1 - end));
+        marks.forEach((q, i) => { const j = (12 - i) % 12, on = S(j, j + 0.6, n) * (1 - end); size(q.o, on * (1 + 0.8 * S(3.7, 3.9, t) * (1 - S(4, 4.4, t)))); if (B.hit(0.8 + j * 0.24)) B.puff('spark', [Math.sin(q.a) * 0.96, 0.12, Math.cos(q.a) * 0.96], 0.2); }); if (t > 3.8 && t < 4.9 && B.tick(8)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.45, 0.3 + rnd(t * 3) * 1.6, Math.sin(a) * 0.45], 0.26); } };
+    },
+  },
+  /* 누비: 편지를 넘겨 보는 동안 발밑에 풀이 돋고, 홀씨 떼가 감아 올라 커다란 홀씨 하나가 되어 그를 태우고 떠오른다 */
+  anub_hero: {
+    turn: -1.57, act: nubiHome,
+    body: (t) => ({ up: 1.1 * S(3.5, 4.9, t) ** 1.6, spin: 0.7 * S(3.6, 4.9, t), melt: S(4.4, 4.9, t) }),
+    build: (g) => {
+      const green = solid(0x7fc653, 0.7, 0, { side: THREE.DoubleSide, emissive: 0x1d4a12, emissiveIntensity: 0.6 }), paper = solid(0xf0e6c8, 0.9, 0, { side: THREE.DoubleSide }), wax = solid(0x3f8a3a, 0.4), leaf = leafGeo(1, 0.34, 0.3);
+      const grass = Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, r = 0.22 + 0.7 * Math.sqrt(rnd(i)), o = mesh(g, leaf, green, [Math.cos(a) * r, 0, Math.sin(a) * r], [-1.1 + 0.6 * rnd(i + 3), a, 0]); return { o, at: 0.2 + 1.1 * r, k: 0.13 + 0.12 * rnd(i + 8) }; });
+      const mails = Array.from({ length: 7 }, (_, i) => { const o = new THREE.Group(); g.add(o); mesh(o, new THREE.BoxGeometry(0.17, 0.11, 0.006), paper); mesh(o, ball(0.017, 0.017, 0.007, 10), wax, [0, 0, 0.005]); return { o, i }; });
+      const tuftOf = (n: number) => { const l: THREE.BufferGeometry[] = []; for (let i = 0; i < n; i++) { const w = PI * (0.05 + 0.9 * i / (n - 1)); l.push(sweep([[0, 0, 0], [Math.cos(w) * 0.95, Math.sin(w) * 0.95, 0]], [[0.022, 0.022], [0.05, 0.05]], { seg: 2 })); } l.push(sweep([[0, 0, 0], [0, -0.7, 0]], [[0.03, 0.03], [0.06, 0.06]], { seg: 2 })); return l; }, bits = tuftOf(6), M1 = light(0xb8f58a, 1, 1.7), M2 = light(0xffb07a, 1, 1.9);
+      const seeds = Array.from({ length: 34 }, (_, i) => { const o = new THREE.Group(); g.add(o); for (const b of bits) mesh(o, b, i % 3 ? M1 : M2); return { o, i }; });
+      const big = new THREE.Group(); g.add(big); const MB = fading(light(0xd8ffb4, 0.95, 1.5)), plain = light(0xffc090, 1, 2.2); for (let i = 0; i < 26; i++) { const w = i * 2.39996, e = Math.acos(1 - 0.72 * (i + 0.5) / 26), d: P3 = [Math.sin(e) * Math.cos(w), Math.cos(e), Math.sin(e) * Math.sin(w)], q = sweep([[0, 0, 0], [d[0] * 0.62, d[1] * 0.5, d[2] * 0.62]], [[0.004, 0.004], [0.007, 0.007]], { seg: 3 }); const c = new Float32Array(q.attributes.position.count * 4).fill(1); q.setAttribute('color', new THREE.BufferAttribute(c, 4)); mesh(big, q, MB); mesh(big, ball(0.03, undefined, undefined, 8), plain, [d[0] * 0.64, d[1] * 0.52, d[2] * 0.64]); } mesh(big, sweep([[0, 0, 0], [0.03, -0.5, 0], [0, -1.0, 0]], [[0.008, 0.008]], { seg: 6 }), plain);
+      const pool = mesh(g, pond(1.0, 0.1), fading(light(0x9fe86a, 0.45, 1.3)), [0, Y, 0]);
+      return (t, B) => { const end = S(4.85, 5.6, t), go = S(3.5, 4.9, t); size(pool, S(0.2, 1.4, t) * (1 - end)); for (const q of grass) size(q.o, q.k * S(q.at, q.at + 0.5, t) * (1 - end));
+        for (const q of mails) { const at = 0.5 + q.i * 0.36, k = S(at, at + 0.35, t) * (1 - S(4.4, 4.9, t)), a = q.i * 0.9 + t * 0.9, r = 0.62 + 0.1 * Math.sin(q.i); size(q.o, k); q.o.position.set(Math.cos(a) * r, 0.7 + 0.13 * q.i + 0.05 * Math.sin(t * 3 + q.i) + 1.3 * go ** 1.6, Math.sin(a) * r); q.o.rotation.set(0.3 * Math.sin(t * 2 + q.i), PI / 2 - a, 0.3 * Math.sin(t * 2.6 + q.i)); }
+        for (const q of seeds) { const v = q.i / 34, a = q.i * 2.4 + t * (1.4 + 0.6 * rnd(q.i)), rise = S(1.2 + v, 3.4, t), r = 0.85 - 0.35 * rise + 0.12 * Math.sin(t * 2 + q.i), k = S(0.4 + v, 0.9 + v, t) * (1 - S(4.5, 5, t)); size(q.o, 0.075 * k); q.o.position.set(Math.cos(a) * r, 0.25 + 1.5 * v * rise + 0.12 * Math.sin(t * 2.4 + q.i) + 1.4 * go ** 1.6, Math.sin(a) * r); q.o.rotation.set(0, PI / 2 - a, 0.4 * Math.sin(t * 2 + q.i)); }
+        const b = S(3.0, 3.7, t) * (1 - S(4.7, 5.1, t)); size(big, b); big.position.set(0, 2.05 + 1.1 * go ** 1.6, 0); big.rotation.y = 0.7 * go + 0.2 * Math.sin(t * 2); if (t > 1 && t < 4.8 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.6, 0.3 + rnd(t * 3) * 1.4, Math.sin(a) * 0.6], 0.18); } };
     },
   },
   /* 벨켄: 발밑에 돌 테가 솟아 화구가 되고, 차오른 용암 속으로 천천히 가라앉는다 */

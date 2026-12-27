@@ -15,7 +15,8 @@ describe('영웅과 병사', () => {
     expect(early.grown).toBe(1); expect(late.grown!).toBeGreaterThan(1.5); expect(troopCut(early, true)).toBeCloseTo(TROOP_CUT.base); expect(troopCut(late, true)).toBeCloseTo(TROOP_CUT.base * late.grown! ** TROOP_CUT.grow);
   }, 30000);
   it('어느 영웅이든 그때쯤의 레벨이면, 아이템 없이도 나중의 병사를 처음보다 적은 평타로 잡는다', () => {
-    const a = createArena({ hero: 'volkova', seed: 7, auto: true }); run(a, 7); const shots = (lv: number) => { const t = fresh(a), i = a.info.get(t.uid)!; return HERO_KEYS.map((k) => { const h = { ...a.heroes[0], level: lv, def: HEROES[k], gear: { ...a.heroes[0].gear, atk: 0 } }; return t.stats.maxHp / (heroAtk(h) * troopCut(i, true) * 100 / (100 + i.armor)); }); };
+    // 구성을 정해 둔다: 새 영웅이 늘 때마다 편이 바뀌면, 포탑을 앞서 무너뜨린 쪽의 더 센 병사를 재게 된다
+    const a = createArena({ hero: 'volkova', seed: 7, auto: true, teams: { player: ['volkova', 'velo', 'ion'], enemy: ['hagen', 'odra', 'vespa'] } }); run(a, 7); const shots = (lv: number) => { const t = fresh(a), i = a.info.get(t.uid)!; return HERO_KEYS.map((k) => { const h = { ...a.heroes[0], level: lv, def: HEROES[k], gear: { ...a.heroes[0].gear, atk: 0 } }; return t.stats.maxHp / (heroAtk(h) * troopCut(i, true) * 100 / (100 + i.armor)); }); };
     const first = shots(1); run(a, 300); const mid = shots(5); first.forEach((n, k) => expect(mid[k], HERO_KEYS[k]).toBeLessThan(n));
   }, 30000);
   it('처음 가진 골드로 어느 재료 아이템이든 하나 살 수 있다', () => { for (const i of ITEMS) if (!i.from) expect(i.cost, i.name).toBeLessThanOrEqual(PURSE.start); });
