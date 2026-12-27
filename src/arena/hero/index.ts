@@ -256,7 +256,7 @@ export const DESIGNS: Record<string, Design> = {
   aiva_hero: { frame: { bones: { upperarm: [1.01, 1.08], lowerarm: [1.02, 1.1], neck_01: [0.95, 1.1], thigh: [1, 1.07] } }, build: ivar, moves: ivarMoves, tall: 11.1,
     shape: ivarShape, habit: { hunch: 0.09, spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.7, shift: 0.35 } },
   amer_hero: { frame: { bones: { upperarm: [1.06, 1.0], lowerarm: [1.08, 1.0], neck_01: [1.08, 1.0], thigh: [1.1, 0.98], calf: [1.12, 0.98] } }, build: meridia, moves: meridiaMoves, tall: 11.7,
-    shape: meridiaShape, habit: { hunch: 0, spread: 0.05, arms: 0.06 }, stand: { calm: 'idle', breath: 0.35, shift: 0.12 } },
+    shape: meridiaShape, habit: { hunch: 0, spread: -0.04, arms: 0.02 }, stand: { calm: 'idle', breath: 0.35, shift: 0.12, pose: { spine_01: [-0.05, 0, 0], spine_02: [-0.07, 0, 0], spine_03: [-0.07, 0, 0], Head: [0.08, 0, 0], upperarm_l: [0.12, 0, 0], lowerarm_l: [0.5, 0, 0] } } },
   anub_hero: { frame: { bones: { upperarm: [1, 1.03], lowerarm: [1, 1.03], thigh: [1, 1.04], calf: [1, 1.04] } }, build: nubi, moves: nubiMoves, tall: 10.3,
     shape: nubiShape, habit: { hunch: 0, spread: -0.05, arms: 0.04 }, stand: { calm: 'idle', breath: 0.9, shift: 0.5 } },
   avk_hero: { frame: { bones: { upperarm: [1.02, 1.14], lowerarm: [1.03, 1.18], hand: [1.08, 1.12], thigh: [0.98, 1.1], calf: [0.96, 1.12], neck_01: [0.95, 1.1] } }, build: velken, moves: velkenMoves, tall: 11.8,
