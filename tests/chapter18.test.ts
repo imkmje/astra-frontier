@@ -118,6 +118,7 @@ describe('봇이 보통 난이도·권장 레벨로 끝까지 깬다', () => {
     s.auto.produceSet = [...s.buildable]; s.auto.skillSet = s.skills.map((k) => k.skillId);
     runBot(s, ctx, 1500);
     expect(s.outcome, `${id}: ${s.endReason ?? ''} t=${Math.round(s.time)}`).toBe('victory');
-    expect(s.time).toBeGreaterThan(300); expect(s.time).toBeLessThan(1000);
+    // 5.156: 시드 8판에서 293~344초로 흔들려(평균 305~311초) 300초 기준은 운에 걸린다. 너무 짧아졌는지만 본다
+    expect(s.time).toBeGreaterThan(280); expect(s.time).toBeLessThan(1000);
   });
 });
