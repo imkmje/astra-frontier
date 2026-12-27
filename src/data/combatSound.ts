@@ -43,7 +43,8 @@ export function materialOf(def: UnitDef): HitMaterial {
 /** 둔기(주먹·망치·방패·몸통)로 치는 근접 병력. 나머지 근접은 날붙이 */
 const BLUNT = new Set(['mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
   'exm_warden', 'cn_warden', 'fx_apprentice', 'fx_anvil', 'jn_shield', 'jn_titan', 'gd_giant', 'ru_ancient', 'cc_shield', 'kt_giant', 'en_coldHusk',
-  'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer']);
+  'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer',
+  'vel_warden', 'grt_hulk', 'arc_carrier', 'ves_host', 'odr_digger', 'cd_digger', 'cd15_digger', 'urs_bog', 'cd_bog', 'sl_weaver']);
 /**
  * 탄으로 적혀 있지만 몸으로 치는 병력 (총·광선 소리를 내면 어색한 것).
  * 던지는 병력은 여기 없다: 던진 것이 날아가 맞으므로 총성만 바꾼다 (THROWN).
@@ -52,13 +53,17 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
   'jn_spear', 'gd_infantry', 'ru_pruner', 'kt_crab', 'en_grasp', 'en_colossus',
   'arc_swarmling', 'arc_spawnling', 'arc_mother', 'sel_stalker', 'sel_behemoth', 'sel_broodling', 'sl_spinner', 'sl_cocoon', 'ev_hulk',
   'en_mite', 'en_carapace', 'en_leech', 'en_maw', 'en_rammer',
-  'ksh_jaw', 'ksh_maw', 'cd_jaw', 'cd_maw', 'cd15_maw']);
+  'ksh_jaw', 'ksh_maw', 'cd_jaw', 'cd_maw', 'cd15_maw',
+  // 5.150 설명에는 찌르고 물어뜯고 내리찍는다고 되어 있는데 총성이 나던 병력
+  'vel_lancer', 'vel_warden', 'lin_warden', 'grt_hulk', 'sg_hewer', 'vn_colossus', 'mag_scrapWall', 'arc_carrier', 'sl_weaver', 'ves_larva', 'ves_host',
+  'odr_worm', 'odr_digger', 'cd_worm', 'cd_digger', 'cd15_digger', 'urs_tendril', 'urs_bog', 'cd_tendril', 'cd_bog']);
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
 const THROWN = new Set(['rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
+export const isBlunt = (def: UnitDef): boolean => BLUNT.has(def.id) || !!def.projectile.cleave?.slam;
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);
 
 /** 활을 쏘는 병력 */
@@ -92,7 +97,7 @@ export function deathBodyOf(def: UnitDef): DeathBody | undefined {
 export function weaponOf(def: UnitDef | undefined, style: UnitDef['projectile']['style']): HitWeapon {
   if (def) {
     if (def.projectile.cleave?.flame || FLAME.has(def.id)) return 'beam';
-    if (isClose(def)) return BLUNT.has(def.id) || def.projectile.cleave?.slam ? 'blunt' : 'blade';
+    if (isClose(def)) return isBlunt(def) ? 'blunt' : 'blade';
   }
   return style === 'beam' ? 'beam' : style === 'shell' || style === 'grenade' || style === 'missile' ? 'shell' : 'bullet';
 }

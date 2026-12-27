@@ -99,7 +99,7 @@ const commander: CommanderDef = {
       buildTime: 9,
       unlockLevel: 2,
       deployMode: 'factory',
-      stats: { maxHp: 615, armor: 4, moveSpeed: 46, attackDamage: 17, attackCooldown: 0.3, attackRange: 110, sightRange: 240 },
+      stats: { maxHp: 615, armor: 4, moveSpeed: 46, attackDamage: 17, attackCooldown: 0.3, attackRange: 150, sightRange: 240 },
       projectile: { style: 'beam', speed: 0, color: '#ffae5c', trailLength: 0, splashRadius: 35 },
       visual: { hull: 'capsule', size: 16, turret: { length: 12, width: 6 }, locomotion: 'tracks' },
       role: 'front',
@@ -125,12 +125,12 @@ const commander: CommanderDef = {
     {
       id: 'mrg_dropTurrets',
       name: '자동 포탑 투하',
-      description: '지정한 곳에 자동 포탑 2기를 떨어뜨립니다. 포탑은 40초 뒤 스스로 해체됩니다 (방어 시설 개수 제한에 들지 않음).',
+      description: '지정한 곳에 자동 포탑 3기를 떨어뜨립니다. 포탑은 40초 뒤 스스로 해체됩니다 (방어 시설 개수 제한에 들지 않음).',
       cooldown: 45,
-      etherCost: 30,
+      etherCost: 20,
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 70 },
-      effects: [{ kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 2, scatter: 50, delay: 0.8 }],
+      effects: [{ kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 3, scatter: 50, delay: 0.8 }],
       fx: { shake: 0.25, particles: 'debris', color: '#7ee08a' },
       glyph: '⌖',
     },
@@ -210,7 +210,7 @@ const commander: CommanderDef = {
     ] },
     { level: 4, perks: [
       { type: 'unlockSkill', skillId: 'mrg_overclock' },
-      { type: 'skillTweak', skillId: 'mrg_dropTurrets', effectScale: 1.5, label: '자동 포탑 투하 3기로' },
+      { type: 'skillTweak', skillId: 'mrg_dropTurrets', effectScale: 1.34, label: '자동 포탑 투하 4기로' },
     ] },
     { level: 5, perks: [
       { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
