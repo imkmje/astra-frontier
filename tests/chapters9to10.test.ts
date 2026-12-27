@@ -110,7 +110,8 @@ describe('9~10장 (5.10)', () => {
       runBot(s, ctx, 1500, { useUlt: true });
       expect(s.outcome, `${id}: ${s.endReason}`).toBe('victory');
       // 8~15분 안팎의 길이 (봇은 사람보다 빠르다)
-      expect(s.time).toBeGreaterThan(150);
+      // 5.166 같은 전력이라도 씨앗에 따라 「목마른 탑」은 116~242초로 갈린다. 100초 아래면 전력이 정말 넘치는 것이다
+      expect(s.time).toBeGreaterThan(100);
     }, 120_000);
   }
 });

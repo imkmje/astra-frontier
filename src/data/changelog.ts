@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.166.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '뒤처진 일곱 사령관',
+    changes: [
+      { category: '밸런스', text: '에코의 병력 체력과 공격력을 25%, 우르샤는 16%, 나디르는 15% 올렸습니다. 셀린은 초반에 쉽게 무너지던 것을 막으려고 병력 체력만 27% 올렸습니다.' },
+      { category: '밸런스', text: '루엔, 베일, 레테의 병력 체력과 공격력을 8% 올렸습니다.' },
+      { category: '밸런스', text: '사령관 63명을 극한 난이도의 같은 작전 여섯 곳에서 비교해, 눈에 띄게 뒤처진 일곱만 골라 올렸습니다. 매우 어려움까지는 일곱 모두 전에도 이기던 작전들입니다.' },
+    ],
+  },
+  {
     version: '5.165.0',
     date: '2026-12-27',
     kind: 'minor',
