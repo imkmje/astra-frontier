@@ -238,7 +238,7 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const shown = Math.min(n, b.stage + 1);
       if (b.boss) {
         const hp = b.boss.hp / b.boss.stats.maxHp;
-        return { ...base, progress: (b.stage + 1 - hp) / n, pointId: null, pin: true, detail: `보스 ${shown}/${n} · 체력 ${Math.ceil(hp * 100)}%` };
+        return { ...base, progress: (b.stage + 1 - hp) / n, pointId: null, pin: true, detail: `보스 ${shown}/${n} · 체력 ${Math.ceil(hp * 100)}%${b.mending ? ' · 회복 중' : ''}`, warn: b.mending };
       }
       const sp = ob.stages[b.stage]?.spawnAt;
       return {

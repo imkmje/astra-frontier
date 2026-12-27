@@ -32,6 +32,9 @@ export const CHASE_WARN = 15;
 export const BOSS_INTERMISSION = 8;
 /** 보스가 나오기 몇 초 전에 경보음을 울릴지 */
 const BOSS_ALARM = 5;
+/** 보스가 되채우는 중인지 재는 간격(초)과, 그사이 이만큼(최대 체력의 비율) 넘게 올라야 「회복 중」 */
+export const MEND_WATCH = 5;
+const MEND_RISE = 0.005;
 
 /** 한 틱 길이 (simulation.STEP 과 같다. 서로 불러오지 않으려고 여기 따로 둔다) */
 const TICK = 1 / 30;
@@ -267,11 +270,11 @@ export function stagePos(ctx: BattleCtx, st: BossStageDef): Vec2 | null {
 const gapOf = (ob: BossRushDef, i: number) => ob.stages[i]?.intermission ?? (i === 0 ? 0 : BOSS_INTERMISSION);
 
 /** 보스 연전 정보 (화면·AI 용) */
-export function bossRushInfo(s: BattleState, ob: BossRushDef): { stage: number; boss: UnitState | null; nextIn: number | null } {
+export function bossRushInfo(s: BattleState, ob: BossRushDef): { stage: number; boss: UnitState | null; nextIn: number | null; mending?: boolean } {
   const st = s.bossRush && s.bossRush.obId === ob.id ? s.bossRush : null;
   if (!st) return { stage: 0, boss: null, nextIn: gapOf(ob, 0) };
   const boss = st.uid !== null ? s.units.find((u) => u.uid === st.uid && u.hp > 0) ?? null : null;
-  return { stage: st.stage, boss, nextIn: st.nextAt !== null ? Math.max(0, st.nextAt - s.time) : null };
+  return { stage: st.stage, boss, nextIn: st.nextAt !== null ? Math.max(0, st.nextAt - s.time) : null, mending: !!boss && !!st.mending };
 }
 
 function updateBossRush(s: BattleState, ctx: BattleCtx, ob: BossRushDef): void {
@@ -301,9 +304,17 @@ function updateBossRush(s: BattleState, ctx: BattleCtx, ob: BossRushDef): void {
     return;
   }
   const boss = s.units.find((u) => u.uid === st.uid && u.hp > 0);
-  if (boss && boss.side === 'enemy') return;
+  if (boss && boss.side === 'enemy') {
+    if (!st.seen) st.seen = { at: s.time, hp: boss.hp };
+    else if (s.time - st.seen.at >= MEND_WATCH) {
+      st.mending = boss.hp - st.seen.hp > boss.stats.maxHp * MEND_RISE;
+      st.seen = { at: s.time, hp: boss.hp };
+    }
+    return;
+  }
   // 쓰러뜨렸다
   st.uid = null;
+  st.seen = undefined; st.mending = undefined;
   st.stage++;
   s.flash = Math.max(s.flash, 0.2);
   if (st.stage >= ob.stages.length) { radio(s, '관제', '마지막 보스를 쓰러뜨렸습니다!', 'good'); return; }

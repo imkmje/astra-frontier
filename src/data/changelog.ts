@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.165.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '보스가 회복할 때',
+    changes: [
+      { category: '신규', text: '보스 연전에서 보스의 체력이 도로 차오르면 목표 창의 보스 체력 옆에 「회복 중」이 붉은 글씨로 나옵니다. 9장 「목마른 탑」처럼 스스로 회복하는 보스를 상대할 때, 때려도 체력이 줄지 않는 까닭을 바로 알 수 있습니다.' },
+    ],
+  },
+  {
     version: '5.164.0',
     date: '2026-12-27',
     kind: 'minor',

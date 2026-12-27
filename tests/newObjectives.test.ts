@@ -190,6 +190,21 @@ describe('추격 (chase)', () => {
 });
 
 describe('보스 연전 (bossRush)', () => {
+  it('보스 체력이 도로 오르면 「회복 중」, 멈추거나 줄면 사라진다 (5.165)', () => {
+    const { s, ctx } = battle([rush]);
+    run(s, ctx, 1.1);
+    const b = () => bossRushInfo(s, rush as Extract<ObjectiveDef, { type: 'bossRush' }>).boss!;
+    b().hp = b().stats.maxHp * 0.5;
+    run(s, ctx, 5.2);
+    b().hp += b().stats.maxHp * 0.1;
+    run(s, ctx, 5.2);
+    expect(objectiveStatus(s, ctx)).toMatchObject({ warn: true });
+    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+% · 회복 중$/);
+    b().hp -= b().stats.maxHp * 0.2;
+    run(s, ctx, 5.2);
+    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+%$/);
+  });
+
   it('mend: 보스를 하나 쓰러뜨리면 버티는 지점이 최대치의 일부만큼 낫는다 (5.164)', () => {
     const mend = { pointIds: ['playerBase'], ratio: 0.25, text: '숨을 돌립니다.' };
     const go = (hp: number, on: boolean) => {

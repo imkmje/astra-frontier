@@ -3044,7 +3044,9 @@ export interface BattleState {
   /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */
   chase?: { obId: Id; uid: number | null; escorts: number[]; escaped: boolean; down: boolean; warned: boolean };
   /** 보스 연전 상태: 지금 단계, 살아 있는 보스 uid, 다음 보스가 나오는 시각 */
-  bossRush?: { obId: Id; stage: number; uid: number | null; nextAt: number | null };
+  bossRush?: { obId: Id; stage: number; uid: number | null; nextAt: number | null;
+    /** (5.165) 보스 체력을 5초마다 잰 값과, 그사이 올랐는가 (화면의 「회복 중」. 싸움에는 영향이 없다) */
+    seen?: { at: number; hp: number }; mending?: boolean };
   /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
   timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */
