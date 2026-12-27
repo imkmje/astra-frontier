@@ -12,7 +12,7 @@ import { Toast, toast, type ToastMsg } from './Toast';
 import { commanderById, commanders, deputyOptions, progression } from '../data/registry';
 import { type CommanderPair, pairOf, pairsWith } from '../data/pairs';
 import { groupByOrigin, groupDeputiesByOrigin, originOf, originSynergy, synergyText } from '../data/origins';
-import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
+import { DIFFICULTIES, difficultyOf, isDifficulty } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
@@ -36,7 +36,7 @@ type Tab = 'doctrine' | 'deputy' | 'ally' | 'diff' | 'supply' | 'talk';
 export function loadDifficulty(): Difficulty {
   try {
     const v = localStorage.getItem(DIFF_KEY);
-    return v === 'easy' || v === 'hard' || v === 'veryHard' ? v : 'normal';
+    return isDifficulty(v) ? v : 'normal';
   } catch { return 'normal'; }
 }
 export function saveDifficulty(d: Difficulty): void {
@@ -295,7 +295,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'diff' && <>
-            <div style={{ ...S.chips, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
+            <div style={{ ...S.chips, gridTemplateColumns: `repeat(${DIFFICULTIES.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label="난이도">
               {DIFFICULTIES.map((d) => {
                 const on = d.id === difficulty;
                 return (
@@ -308,7 +308,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               })}
             </div>
             <p style={S.note}>{diff.description}{m.enemyBoost && (
-              <> 이 작전의 적은 난이도와 별도로 체력 +{Math.round((m.enemyBoost.hp ?? 0) * 100)}%, 공격력 +{Math.round((m.enemyBoost.damage ?? 0) * 100)}%입니다.</>
+              <>. 이 작전의 적은 난이도와 별도로 체력 +{Math.round((m.enemyBoost.hp ?? 0) * 100)}%, 공격력 +{Math.round((m.enemyBoost.damage ?? 0) * 100)}%입니다.</>
             )}</p>
 
             {marked && (

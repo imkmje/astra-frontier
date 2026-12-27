@@ -18,7 +18,15 @@ export const DIFFICULTIES: DifficultyDef[] = [
   { id: 'hard', label: '어려움', description: '적 체력 +30%, 공격력 +20%. 보상 140%', enemyHp: 0.3, enemyDamage: 0.2, rewardMul: 1.4 },
   { id: 'veryHard', label: '매우 어려움', description: '적 체력 +70%, 공격력 +40%, 장갑 +1. 모든 공세가 우회·집결·약한 곳 노리기 수법을 씁니다. 보상 200%',
     enemyHp: 0.7, enemyDamage: 0.4, enemyArmor: 1, rewardMul: 2 },
+  { id: 'extreme', label: '극한', description: '적 체력 +180%, 공격력 +70%, 장갑 +2. 모든 공세가 우회·집결·약한 곳 노리기 수법을 씁니다. 다 키운 부대를 위한 난이도입니다. 보상 250%',
+    enemyHp: 1.8, enemyDamage: 0.7, enemyArmor: 2, rewardMul: 2.5 },
 ];
+
+/** 저장된 값이 아는 난이도인가 */
+export const isDifficulty = (v: unknown): v is Difficulty => DIFFICULTIES.some((d) => d.id === v);
+/** 이 난이도 이상인가 (업적·적 수법) */
+export const atLeast = (d: Difficulty | undefined, min: Difficulty): boolean =>
+  DIFFICULTIES.findIndex((x) => x.id === d) >= DIFFICULTIES.findIndex((x) => x.id === min);
 
 export const difficultyOf = (id: Difficulty | undefined): DifficultyDef =>
   DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[1];

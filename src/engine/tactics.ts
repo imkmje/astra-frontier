@@ -8,6 +8,7 @@
  */
 import type { BattleState, Id, Vec2, WaveDef, WaveTactic } from './types';
 import type { BattleCtx } from './combat';
+import { atLeast } from './difficulty';
 import { blockedAt, findPath, navOf } from './nav';
 
 /** 모이는 웨이브가 마지막 유닛이 나온 뒤 더 기다리는 시간 */
@@ -25,10 +26,10 @@ const VERY_HARD_CYCLE: WaveTactic[] = ['flank', 'muster', 'weakest'];
 export function tacticOf(s: BattleState, ctx: BattleCtx, w: WaveDef): WaveTactic | undefined {
   if (w.pathId || ctx.mission.endless) return undefined;
   if (w.tactic) return w.tactic;
-  if (s.difficulty !== 'hard' && s.difficulty !== 'veryHard') return undefined;
+  if (!atLeast(s.difficulty, 'hard')) return undefined;
   const i = ctx.mission.waves.findIndex((x) => x.id === w.id);
   if (i < 0) return undefined;
-  return s.difficulty === 'veryHard' ? VERY_HARD_CYCLE[i % VERY_HARD_CYCLE.length] : HARD_CYCLE[i % HARD_CYCLE.length];
+  return atLeast(s.difficulty, 'veryHard') ? VERY_HARD_CYCLE[i % VERY_HARD_CYCLE.length] : HARD_CYCLE[i % HARD_CYCLE.length];
 }
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
