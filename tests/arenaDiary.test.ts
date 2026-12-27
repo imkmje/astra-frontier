@@ -53,8 +53,8 @@ describe('판 기록', () => {
       for (const o of a.heroes) if (o !== h && o !== foe) { const x = bodyOf(a, o); if (x) { x.pos.x = o.side === 'player' ? 200 : MAP_W - 100; } }
       u.pos.x = MAP_W / 2; t.pos.x = u.pos.x + 80; t.pos.y = u.pos.y; h.cds.fill(0); if (k === 'muyoung' && i === 0) h.rove.mask = 2; /* 탈 바꾸기는 붉은 탈이 될 때만 다치게 한다 (첫 차례인 검은 탈은 묶기만 한다) */ const spot = { ...t.pos };
       if (!cast(a, h, i, { ...t.pos })) { unused.push(k + i); continue; }
-      for (let n = 0; n < 270; n++) { t.pos.x = spot.x; t.pos.y = spot.y; stun(a, t, 1); t.hp = t.stats.maxHp; u.hp = u.stats.maxHp; step(a); }
-      expect(D.uses[i + 1], k).toBe(1); const other = D.dmg.map(sum).filter((_, s) => s > 0 && s !== i + 1 && s !== REST);
+      for (let n = 0; n < 270; n++) { if (k === 'velken' && i === 0 && n === 60) expect(cast(a, h, i, { ...spot })).toBe(true); /* 화구는 다시 눌러 터뜨려야 다치게 한다 */ t.pos.x = spot.x; t.pos.y = spot.y; stun(a, t, 1); t.hp = t.stats.maxHp; u.hp = u.stats.maxHp; step(a); }
+      expect(D.uses[i + 1], k).toBe(k === 'velken' && i === 0 ? 2 : 1); const other = D.dmg.map(sum).filter((_, s) => s > 0 && s !== i + 1 && s !== REST);
       if (sum(other) > 0) lost.push(`${k} ${HEROES[k].skills[i].name} 다른 출처 ${other}`);
       if (HEROES[k].skills[i].dmg > 0 && !sum(D.dmg[i + 1])) lost.push(`${k} ${HEROES[k].skills[i].name} 안 적힘 ${D.dmg.map(sum)}`);
     }

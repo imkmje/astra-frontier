@@ -42,6 +42,8 @@ import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
 import { viatorHome } from './viator';
 import { nadirHome } from './nadir';
+import { velkenHome } from './velken';
+import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -649,6 +651,30 @@ export const HOMES: Record<string, Home> = {
       return (t, B) => { const end = S(4.8, 5.6, t); size(shade, S(0.2, 1.4, t) * (1 - end)); size(rim, (0.4 + 0.6 * S(0.4, 2.2, t)) * (1 - end)); rim.visible = t > 0.4 && end < 1; rim.rotation.y = -t * 0.8;
         for (const q of bits) { const e = t - q.at; q.o.visible = e > 0 && end < 1; if (e <= 0) continue; const up = q.v * e + 1.6 * Math.max(0, t - 3.6) ** 2 * 3; q.o.position.set(Math.cos(q.a + t * 0.5) * q.r, 0.03 + up, Math.sin(q.a + t * 0.5) * q.r); q.o.rotation.set(e * 1.3 + q.a, e * 0.9, q.a); q.o.scale.setScalar(Math.max(0.001, S(0, 0.3, e) * (1 - end))); }
         if (B.hit(3.62)) for (let i = 0; i < 6; i++) B.puff('spark', [Math.cos(i) * 0.3, 1.2 + 0.2 * i, Math.sin(i) * 0.3], 0.4); };
+    },
+  },
+  /* 벨켄: 발밑에 돌 테가 솟아 화구가 되고, 차오른 용암 속으로 천천히 가라앉는다 */
+  avk_hero: {
+    turn: -1.57, act: velkenHome,
+    body: (t) => ({ up: -1.3 * S(3.5, 4.75, t), spin: 0.12 * Math.sin(t * 9) * S(3.4, 4.2, t) * 0.3, melt: S(4.5, 4.9, t), flash: 0.4 * S(3.6, 4.6, t) }),
+    build: (g) => {
+      const rock = solid(0x3d3835, 0.95), wall = Array.from({ length: 13 }, (_, i) => ({ o: mesh(g, chunk(0.13 + 0.05 * rnd(i), i + 31), rock), a: i / 13 * PI * 2, at: 0.3 + 0.09 * ((i * 5) % 13) }));
+      const pool = mesh(g, pond(0.62, 0.05), fading(light(0xff6a1e, 0.9, 2.2)), [0, Y * 2, 0]), hot = mesh(g, pond(0.4, 0.1), fading(light(0xffd890, 0.7, 2)), [0, Y * 3, 0]), col = mesh(g, beam(0.42, 0.24, 2.4), beamMat(0xff7a2a, 0.7, 1.4));
+      return (t, B) => { const end = S(4.9, 5.7, t); for (const w of wall) { const k = S(w.at, w.at + 0.35, t) * (1 - end); w.o.visible = k > 0.01; w.o.position.set(Math.cos(w.a) * 0.66, -0.12 + 0.2 * k, Math.sin(w.a) * 0.66); w.o.rotation.set(w.a, w.a * 2, 0); w.o.scale.set(1.1, 1.25 * k + 0.01, 1.1); }
+        size(pool, S(0.7, 2.6, t) * (1 - end)); size(hot, S(1.6, 3.4, t) * (1 + 0.08 * Math.sin(t * 8)) * (1 - end)); size(col, S(3.5, 4.5, t) * (1 - end), S(3.5, 4.6, t) * (1 - end)); if (t > 1 && t < 4.9 && B.tick(3)) { const q = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(q) * 0.5, 0.25, Math.sin(q) * 0.5], 0.3); } if (t > 1.6 && t < 4.9 && B.tick(6)) { const q = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(q) * 0.42, 0.2 + rnd(t * 3) * 0.6, Math.sin(q) * 0.42], 0.3); } if (B.hit(4.7)) for (let i = 0; i < 6; i++) B.puff('fire', [Math.cos(i) * 0.3, 0.25, Math.sin(i) * 0.3], 0.5); };
+    },
+  },
+  /* 레테: 곁에 빈 침대 하나가 어렴풋이 나타나고, 초승달빛이 내려와 그 속으로 옅어져 사라진다 */
+  alt_hero: {
+    turn: -1.57, act: letheHome,
+    body: (t) => ({ up: 0.35 * S(2.6, 4.6, t), melt: S(4.2, 4.85, t) }),
+    build: (g) => {
+      const bed = new THREE.Group(), iron = veil(0x8f86c8, 0.75), sheet = veil(0xdcd8f4, 0.7); g.add(bed); bed.position.set(0.62, 0, -0.1);
+      for (const x of [-0.2, 0.2]) for (const z of [-0.45, 0.45]) mesh(bed, new THREE.CylinderGeometry(0.014, 0.014, z < 0 ? 0.62 : 0.46, 8), iron, [x, z < 0 ? 0.31 : 0.23, z]);
+      for (const z of [-0.45, 0.45]) for (const y of [0.3, z < 0 ? 0.6 : 0.45]) mesh(bed, new THREE.CylinderGeometry(0.011, 0.011, 0.4, 8), iron, [0, y, z], [0, 0, PI / 2]);
+      for (const x of [-0.1, 0, 0.1]) mesh(bed, new THREE.CylinderGeometry(0.007, 0.007, 0.3, 6), iron, [x, 0.45, -0.45]); mesh(bed, new THREE.BoxGeometry(0.38, 0.09, 0.88), sheet, [0, 0.29, 0]); mesh(bed, new THREE.SphereGeometry(0.1, 14, 8).scale(1.5, 0.5, 0.9), sheet, [0, 0.37, -0.32]);
+      const pool = mesh(g, pond(0.95, 0.1), fading(light(0xb8a8ff, 0.5, 1.5)), [0, Y, 0]), ray = mesh(g, beam(0.2, 0.62, 2.6), beamMat(0xc8bcff, 0.6)), s = new THREE.Shape(); s.absarc(0, 0, 0.17, 0.62, PI * 2 - 0.62, false); s.absarc(0.09, 0, 0.112, PI * 2 - 1.08, 1.08, true); const moon = mesh(g, new THREE.ShapeGeometry(s, 20), light(0xe8e4ff, 0.95, 2), [0, 2.35, 0]);
+      return (t, B) => { const end = S(4.8, 5.5, t), k = S(0.4, 1.5, t) * (1 - end); size(pool, k); bed.visible = k > 0.01; iron.opacity = 0.75 * k; sheet.opacity = 0.7 * k; size(moon, S(1.4, 2.4, t) * (1 - end)); moon.position.y = 2.5 - 0.2 * S(1.4, 3, t); moon.rotation.z = 0.4 + 0.1 * Math.sin(t * 2); size(ray, S(2.4, 3.6, t) * (1 - end), S(2.4, 3.6, t) * (1 - end)); if (t > 1 && t < 4.8 && B.tick(3)) { const q = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(q) * 0.45, 0.2 + rnd(t * 3) * 1.4, Math.sin(q) * 0.45], 0.22); } };
     },
   },
   /* 마르타 */

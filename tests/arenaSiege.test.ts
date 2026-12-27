@@ -5,7 +5,7 @@ import { bodyOf, guarded, reach, towersOf } from '../src/arena/rules';
 import { SIEGE_SLACK, workNear } from '../src/arena/siege';
 import { createArena, stepArena } from '../src/arena/sim';
 
-const scene = () => { const a = createArena({ hero: 'velo', seed: 7 }), h = a.heroes[0], u = bodyOf(a, h)!, t = towersOf(a, 'enemy').find((x) => !guarded(a, x))!, foe = bodyOf(a, a.heroes.find((x) => x.side === 'enemy')!)!; return { a, h, u, t, foe }; };
+const scene = () => { const a = createArena({ hero: 'velo', seed: 7, teams: { player: ['velo', 'lennox', 'borea'], enemy: ['halvar', 'orr', 'ion'] } }) /* 영웅이 늘어도 짝이 바뀌지 않게 정해 둔다 */, h = a.heroes[0], u = bodyOf(a, h)!, t = towersOf(a, 'enemy').find((x) => !guarded(a, x))!, foe = bodyOf(a, a.heroes.find((x) => x.side === 'enemy')!)!; return { a, h, u, t, foe }; };
 
 describe('포탑부터 치기', () => {
   it('사거리에 들 때만 고르고, 한번 고르면 조금 벗어나도 붙든다', () => {

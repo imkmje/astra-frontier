@@ -287,6 +287,16 @@ export const SKILL_SOUND: Record<string, Def> = {
   pressdown: S((k, t, v, f) => { k.tone('sine', 300, 60, t, 0.42, 0.25 * v); f('boomSmall', t + 0.4, 0.7 * v, 0.6); k.tone('sine', 58, 26, t + 0.4, 0.6, 0.6 * v); f('hitStone', t + 0.42, 0.5 * v, 0.6); }),
   gathering: S((k, t, v) => { k.hiss('bandpass', 2600, 300, t + 0.1, 0.9, 0.2 * v, 1.8); k.tone('sine', 240, 80, t + 0.2, 0.8, 0.2 * v); }),
   threefalls: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { const s = t + 0.6 + i * 1.2; k.tone('sine', 100, 360, s, 0.55, 0.2 * v); k.hiss('bandpass', 400, 2600, s, 0.5, 0.1 * v, 1.6); f(i === 2 ? 'boomBig' : 'boomSmall', s + 0.6, (i === 2 ? 0.9 : 0.6) * v, 0.6); k.tone('sine', 60, 24, s + 0.6, 0.7, 0.6 * v); } }, 0.6),
+  // 벨켄: 갈라지는 땅과 끓는 김, 날아와 꽂히는 돌, 구르는 발, 솟아오르는 산
+  crater: S((k, t, v, f) => { f('hitStone', t, 0.55 * v, 0.55); k.tone('sine', 74, 44, t, 0.5, 0.45 * v); k.hiss('lowpass', 500, 1500, t + 0.1, 0.8, 0.16 * v); f('dieWood', t + 0.06, 0.25 * v, 0.5); }),
+  cinderfall: S((k, t, v, f) => { for (let i = 0; i < 6; i++) { const s = t + 0.5 + i * 0.15; k.tone('sine', 620 - i * 30, 180, s - 0.26, 0.25, 0.05 * v); f('hitStone', s, 0.5 * v, 0.6 + (i * 5 % 4) * 0.08); k.tone('sine', 100, 42, s, 0.22, 0.34 * v); k.hiss('lowpass', 1700, 400, s, 0.2, 0.14 * v); } }, 0.45),
+  stokeup: S((k, t, v, f) => { f('swingHeavy', t, 0.35 * v, 0.6); f('boomSmall', t + 0.25, 0.6 * v, 0.55); k.tone('sine', 52, 78, t + 0.25, 0.9, 0.5 * v); k.hiss('lowpass', 300, 1300, t + 0.3, 0.8, 0.2 * v); }),
+  wakemount: S((k, t, v, f) => { k.tone('sine', 36, 58, t, 0.8, 0.6 * v); k.hiss('lowpass', 160, 900, t, 0.8, 0.3 * v); f('boomBig', t + 0.7, v, 0.5); k.tone('sine', 66, 22, t + 0.7, 1.5, 0.8 * v); f('hitStone', t + 0.72, 0.7 * v, 0.45); for (let i = 0; i < 12; i++) { const s = t + 0.7 + i * 0.5; k.hiss('lowpass', 700, 200, s, 0.3, 0.13 * v); k.tone('sine', 92, 40, s + 0.7, 0.24, 0.26 * v); } }, 0.65),
+  // 레테: 오르골 같은 자장가, 귓속말, 이불 덮는 소리, 밤이 내려앉는 종소리
+  lullaby: S((k, t, v) => { for (const [i, n] of [659, 523, 587, 440, 523, 392].entries()) { k.tone('sine', n, n, t + i * 0.32, 0.7, 0.11 * v); k.tone('triangle', n * 2, n * 2, t + i * 0.32, 0.25, 0.025 * v); } k.tone('sine', 196, 194, t, 2.4, 0.07 * v, undefined, 0.4); }, 0.7),
+  hushword: S((k, t, v) => { for (let i = 0; i < 3; i++) k.hiss('bandpass', 5200 - i * 700, 3000, t + i * 0.12, 0.14, 0.12 * v, 1.6); k.tone('sine', 440, 392, t + 0.4, 0.5, 0.13 * v); k.tone('sine', 220, 165, t + 0.4, 0.4, 0.14 * v); }, 0.5),
+  deeprest: S((k, t, v) => { k.hiss('lowpass', 1800, 500, t, 0.5, 0.12 * v); for (const [i, n] of [392, 494, 659].entries()) k.tone('sine', n, n, t + 0.08 + i * 0.13, 1, 0.12 * v, undefined, 0.05); }, 0.6),
+  longnight: S((k, t, v, f) => { k.tone('sine', 330, 82, t, 0.8, 0.26 * v); k.hiss('lowpass', 1900, 220, t, 0.9, 0.2 * v); for (const [i, n] of [131, 196, 262].entries()) k.tone('sine', n, n * 0.99, t + 0.7, 3.4 - i * 0.6, (0.2 - i * 0.05) * v, undefined, 0.08); for (let i = 0; i < 4; i++) k.tone('sine', [523, 440, 392, 659][i], [523, 440, 392, 659][i], t + 1.1 + i * 0.9, 0.9, 0.07 * v); f('boomSmall', t + 4.7, 0.5 * v, 0.8); k.tone('sine', 392, 784, t + 4.6, 0.8, 0.12 * v); }, 0.75),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {

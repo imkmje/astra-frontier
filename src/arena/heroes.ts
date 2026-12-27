@@ -6,9 +6,10 @@
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
+ * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -678,6 +679,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'pressdown', icon: 'nd_press', name: '짓누르기', desc: '0.4초 뒤 고른 자리를 짓눌러 피해를 주고 2.5초 동안 35% 느리게 합니다. 공중에 뜬 적은 피해를 40% 더 입습니다.', aim: 'point', range: 340, size: 110, cd: 10, dmg: 78 },
       { id: 'gathering', icon: 'nd_gather', name: '한데 모으기', desc: '고른 자리의 적을 조금 다치게 하고 0.8초에 걸쳐 가운데로 110만큼 끌어당깁니다. 괴수와 건물은 끌려오지 않습니다.', aim: 'point', range: 330, size: 180, cd: 16, dmg: 40 },
       { id: 'threefalls', use: 'mass', icon: 'ult_nadir', name: '세 번 뒤집히는 하늘', desc: '고른 자리의 위아래가 0.6초 뒤부터 1.2초마다 세 번 뒤집힙니다. 뒤집힐 때마다 안의 적 영웅과 병사가 0.4초 동안 떠올랐다가 땅에 처박혀 다칩니다. 세 번째에는 피해가 60% 더 큽니다. 괴수와 건물은 뜨지 않고 피해만 입습니다.', aim: 'point', range: 400, size: 220, cd: 100, dmg: 50, hits: 3 },
+    ],
+  },
+  velken: {
+    key: 'velken', unitId: 'avk_hero', born: { style: 'tracer', speed: 640, trail: 16 }, name: '벨켄', role: '늙은 화구지기', cls: 'controller', color: '#ff8a3c',
+    blurb: '오래된 화구를 지켜 온 느린 이. 땅에 화구를 열어 두고, 압력이 차기를 기다렸다가 터뜨립니다. 「이어진 땅속」: 화구 하나가 터지면 열려 있는 다른 화구의 압력이 25% 오릅니다.',
+    melee: false, hp: 1230, hpUp: 136, atk: 66, atkUp: 6.8, armor: 35, armorUp: 4, speed: 115, range: 160, atkCd: 1.15, lifesteal: 0, splash: 0, body: 12,
+    skills: [
+      { id: 'crater', use: 'hold', icon: 'mech_velken', name: '화구 트기', desc: '고른 자리에 화구를 엽니다. 5초에 걸쳐 압력이 차고, 셋까지 열어 둡니다. 압력이 25%를 넘으면 그 화구를 다시 눌러 0.35초 뒤에 터뜨립니다. 압력이 낮으면 피해가 아래의 35%뿐이고 둘레도 65%로 좁지만, 가득 차면 제 피해를 모두 주고 0.9초 동안 묶습니다. 터뜨릴 화구가 있으면 빈 땅을 눌러 새로 여는 것은 대기가 찼을 때만 됩니다. 터뜨리지 않은 화구는 14초 뒤 그냥 꺼집니다.', aim: 'point', range: 340, size: 140, cd: 7, dmg: 225 },
+      { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 54, hits: 6 },
+      { id: 'stokeup', use: 'close', icon: 'vn_stoke', name: '압력 돋우기', desc: '0.25초 뒤 발을 굴러 둘레의 적을 다치게 하고 1.5초 동안 40% 느리게 합니다. 열어 둔 모든 화구의 압력이 35% 오릅니다.', aim: 'self', range: 160, size: 160, cd: 11, dmg: 86 },
+      { id: 'wakemount', use: 'mass', icon: 'ult_velken', name: '깨어난 산', desc: '0.7초 뒤 고른 자리에 화산이 솟아 가운데 둘레 120 안의 적을 크게(용암 덩이의 4배) 다치게 하고, 열어 둔 모든 화구의 압력을 가득 채웁니다. 화산은 0.5초마다 용암 덩이를 하나씩 열두 번 던집니다. 덩이가 떨어질 자리는 0.7초 앞서 보이고, 저마다 둘레 70 안의 적을 다치게 합니다.', aim: 'point', range: 420, size: 300, cd: 98, dmg: 50, hits: 12 }
+    ],
+  },
+  lethe: {
+    key: 'lethe', unitId: 'alt_hero', born: { style: 'tracer', speed: 700, trail: 18 }, name: '레테', role: '밤 간호사의 넋', cls: 'support', color: '#b8c4ff',
+    blurb: '숨을 거둔 뒤에도 밤 병실을 돌보는 간호사의 넋. 자장가로 적을 재우고 우리 편을 쉬게 합니다. 「이어진 꿈」: 잠든 적이 맞으면, 320 안에서 함께 잠든 적 둘까지 그 피해의 25%를 나눠 입습니다. 나눠 입은 피해로는 깨지 않습니다.',
+    melee: false, hp: 985, hpUp: 106, atk: 58, atkUp: 5.6, armor: 24, armorUp: 3.2, speed: 121, range: 185, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'lullaby', use: 'hold', icon: 'mech_lethe', name: '자장가', desc: '고른 자리에 4초 동안 자장가를 띄웁니다. 안의 적은 20% 느려지고 0.5초마다 조금씩 다치며, 1초를 머물면 1.6초 동안 잠듭니다. 잠든 적은 최대 체력의 12%만큼 맞으면 깨고, 깬 뒤 5초 동안은 다시 졸리지 않습니다. 괴수와 건물은 잠들지 않습니다.', aim: 'point', range: 340, size: 130, cd: 14, dmg: 16, hits: 8 },
+      { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적을 다치게 하고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 94 },
+      { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 12%를 되찾습니다. 그 자리에서 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 되찾습니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
+      { id: 'longnight', use: 'mass', icon: 'ult_lethe', name: '아무도 깨지 않는 밤', desc: '0.7초 뒤 고른 자리에 4초 동안 밤이 내려앉습니다. 안의 적은 0.5초만 머물러도 잠들고, 잠든 동안에는 맞아도 깨지 않으며, 이어진 꿈으로 나눠 입는 피해가 40%로 늘어납니다. 안의 적은 1초마다 다치고, 동이 트는 마지막에는 2.5배로 다칩니다.', aim: 'point', range: 380, size: 230, cd: 100, dmg: 48, hits: 4 }
     ],
   },
 };

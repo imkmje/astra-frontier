@@ -1,3 +1,4 @@
+import { craters } from '../src/arena/vigil';
 import { describe, expect, it, vi } from 'vitest';
 import { kitOf } from '../src/arena/gate';
 import { startOf, newRun, loadRun, saveRun, planNow } from '../src/arena/gates';
@@ -65,7 +66,7 @@ describe('영웅 모두 무언가 는다', () => {
     const { a, h, s } = still(k, level, picks); a.heroes.forEach((o, n) => { const v = bodyOf(a, o)!; if (n >= 3) { v.stats.maxHp = v.hp = 90000; } else v.hp = v.stats.maxHp * 0.4; }); h.elem.panL = 0.5; h.relic.souls = 3; if (k === 'evan') for (const o of a.heroes.slice(3)) infect(a, h, bodyOf(a, o)!, 5);
     if (k === 'odra' || k === 'ruen') { cast(a, h, k === 'ruen' ? 0 : 1, { x: s.x + 30, y: s.y }); run(a, 1.5); }
     h.cds = [0, 0, 0, 0]; const s0 = a.b.time; expect(cast(a, h, i, { x: s.x + 70, y: s.y }), `${k} ${i}`).toBe(true); const out: string[] = [];
-    while (a.b.time < s0 + 13) { run(a, 0.1);
+    while (a.b.time < s0 + 13) { run(a, 0.1); if (k === 'velken' && i === 0 && a.b.time > s0 + 3 && craters(a, h).length === 1 && !a.vigils.some((p) => p.kind === 'blow')) cast(a, h, i, { x: s.x + 70, y: s.y }); /* 화구는 다시 눌러 터뜨린다 */
       out.push(a.heroes.map((o) => { const v = bodyOf(a, o); return v ? [Math.round(v.hp), v.slowFactor < 1 && a.b.time < v.slowUntil ? Math.round(v.slowFactor * 100) : 1, Math.round(v.stats.moveSpeed), Math.round(v.stats.attackDamage), Math.round(v.stats.attackRange), Math.round(v.stats.attackCooldown * 100), o.boosts.length, Math.round(a.info.get(v.uid)!.cocoon?.max ?? 0)].join() : 'x'; }).join(' ') + `|${a.b.units.filter((v) => !['hero', 'tower', 'core'].includes(kindOf(a, v))).map((v) => v.stats.maxHp).join()}|${a.fields.length} ${a.posts.length} ${a.hatch.length} ${a.glades.length} ${a.tides.length} ${a.orbits.length} ${a.elems.length} ${h.siegeUntil > a.b.time} ${!!h.post.gate} ${h.hideUntil > a.b.time}`); }
     return out.join('\n');
   };

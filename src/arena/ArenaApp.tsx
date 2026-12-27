@@ -32,6 +32,7 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { DREAM, SLEEP, VENT, blowNext, canBlow } from './vigil';
 import { LIFT, STEPS, WEIGHT, canThrow, liftOf } from './trek';
 import { DARK, STILL } from './ground';
 import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, isLevel, type ArenaState, type HeroSt, type Level } from './rules';
@@ -143,6 +144,10 @@ const WORDS: Array<[string, string]> = [
   [`걸음 1~${STEPS.max}`, `비아토르가 ${STEPS.per}만큼 걸을 때마다 하나씩 늘어납니다. 하나마다 공격력이 ${pct(STEPS.atk)} 오르고 받는 피해가 ${pct(STEPS.taken)} 줄어듭니다. ${STEPS.keep}초 동안 걷지 않으면 하나씩 사라집니다.`],
   ['떠오름', `나디르가 공중에 띄웠습니다. 움직이지도 공격하지도 못합니다. 나디르가 다시 쓰면 ${LIFT.far} 안의 고른 자리로 던져집니다.`],
   ['남은 무게', `나디르가 띄웠다 떨어뜨린 적입니다. ${WEIGHT.sec}초 동안 ${pct(WEIGHT.slow)} 느려지고 받는 피해가 ${pct(WEIGHT.taken)} 늘어납니다.`],
+  ['화구', `벨켄이 연 화구에 찬 압력입니다. ${VENT.fill}초에 걸쳐 차고, ${pct(VENT.ripe)}를 넘으면 벨켄이 터뜨릴 수 있습니다. 가득 찼을 때 맞으면 묶이므로, 둘레의 눈금이 다 차기 전에 벗어나세요.`],
+  ['졸음', `레테의 자장가나 밤 안에 머물렀거나 속삭임에 맞아 쌓였습니다. 가득 차면 ${SLEEP.sec}초 동안 잠들고, 자리를 벗어나면 빠르게 가십니다.`],
+  ['잠듦', `레테가 재웠습니다. 최대 체력의 ${pct(SLEEP.wake)}만큼 맞으면 깹니다. 함께 잠든 적끼리는 피해의 ${pct(DREAM.share)}(밤 안에서는 ${pct(DREAM.night)})를 나눠 입습니다. 밤 안에서는 맞아도 깨지 않습니다.`],
+  ['잠 깸', `레테의 잠에서 막 깨어났습니다. ${SLEEP.rest}초 동안 다시 졸리지 않습니다.`],
   [`나이테 1~${RINGS.max}`, `시구르가 돌아오는 도끼로 적을 벨 때마다 늘어납니다. 한 줄마다 공격력이 ${pct(RINGS.atk)} 오르고 받는 피해가 ${pct(RINGS.taken)} 줄어듭니다.`],
   ['서리 갑주', `보레아가 둘러 준 얼음 갑옷입니다. ${RIME.sec}초 동안 받는 피해가 ${pct(RIME.taken)} 줄고, 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.`],
   ['공성 모드', `아이언클레드가 그 자리에 몸을 고정했습니다. 걷지 못하는 대신 사거리가 ${pct(SIEGE.range)}, 공격력이 ${pct(SIEGE.atk)} 늘고 방어력이 ${SIEGE.armor} 오릅니다.`],
@@ -588,6 +593,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 2 && canSwap(a, h) && <strong>바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
             {i === 0 && cd <= 0 && canRecall(a, h) && <strong>부르기 {Math.ceil(planted(a, h)!.until - a.b.time)}</strong>}
             {i === 0 && cd <= 0 && canThrow(a, h) && <strong>던지기 {Math.max(0, liftOf(a, h)!.until - a.b.time).toFixed(1)}</strong>}
+            {i === 0 && cd <= 0 && canBlow(a, h) && <strong>터뜨리기 {Math.floor(blowNext(a, h) * 100 + 1e-6)}%</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
             {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}

@@ -59,6 +59,8 @@ import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
 import { viator, viatorMoves, viatorShape } from './viator';
 import { nadir, nadirMoves, nadirShape } from './nadir';
+import { velken, velkenMoves, velkenShape } from './velken';
+import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -244,6 +246,12 @@ export const DESIGNS: Record<string, Design> = {
   // 나디르: 위상 종족. 가늘고 긴 몸이 망토에 싸여 땅에서 떠 있다
   anad_hero: { frame: { hand: 'open', bones: { upperarm: [1.05, 0.92], lowerarm: [1.1, 0.9], neck_01: [1.2, 0.85] } }, build: nadir, moves: nadirMoves, tall: 11.2,
     shape: nadirShape, habit: { arms: 0.05 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
+  // 벨켄: 돌로 굳은 심층의 늙은 파수꾼. 어깨와 주먹이 크고 걸음이 무겁다
+  avk_hero: { frame: { bones: { upperarm: [1.02, 1.14], lowerarm: [1.03, 1.18], hand: [1.08, 1.12], thigh: [0.98, 1.1], calf: [0.96, 1.12], neck_01: [0.95, 1.1] } }, build: velken, moves: velkenMoves, tall: 11.8,
+    shape: velkenShape, habit: { hunch: 0.07, spread: 0.06, arms: 0.08 }, stand: { calm: 'idle', breath: 0.7, shift: 0.4 } },
+  // 레테: 밤 간호사의 넋. 가늘고 긴 몸이 흰 옷과 면사포에 싸여 떠 있다
+  alt_hero: { frame: { sex: 'f', hand: 'open', bones: { upperarm: [1.03, 0.94], lowerarm: [1.05, 0.92], neck_01: [1.12, 0.9] } }, build: lethe, moves: letheMoves, tall: 11,
+    shape: letheShape, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
