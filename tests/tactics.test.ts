@@ -34,6 +34,8 @@ describe('적 지휘 (4.16)', () => {
   it('매우 어려움(4.27)에서는 쉬는 웨이브 없이 우회·집결·약한 쪽', () => {
     const a = make([wave('w0'), wave('w1'), wave('w2'), wave('w3')], 'veryHard');
     expect(a.ctx.mission.waves.map((w) => tacticOf(a.state, a.ctx, w))).toEqual(['flank', 'muster', 'weakest', 'flank']);
+    const e = make([wave('w0'), wave('w1')], 'extreme');
+    expect(e.ctx.mission.waves.map((w) => tacticOf(e.state, e.ctx, w))).toEqual(['flank', 'muster']);
   });
 
   it('매우 어려움 적은 어려움보다 체력·공격력·장갑이 높다', () => {
@@ -43,6 +45,9 @@ describe('적 지휘 (4.16)', () => {
     expect(v.maxHp).toBeGreaterThan(h.maxHp * 1.25);
     expect(v.attackDamage).toBeGreaterThan(h.attackDamage);
     expect(v.armor).toBe(h.armor + 1);
+    const x = hp('extreme');
+    expect(x.maxHp).toBeGreaterThan(v.maxHp * 1.2);
+    expect(x.attackDamage).toBeGreaterThan(v.attackDamage);
     expect(id).toBeTruthy();
   });
 

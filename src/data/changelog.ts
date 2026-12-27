@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.162.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '극한 난이도',
+    changes: [
+      { category: '신규', text: '매우 어려움 위에 새 난이도 「극한」이 생겼습니다. 적 체력 +180%, 공격력 +70%, 장갑 +2이고, 보상은 250%입니다. 레벨과 연구를 다 채운 부대를 위한 난이도입니다. 다른 난이도는 그대로입니다.' },
+      { category: '신규', text: '극한 난이도로 작전을 성공하면 도전 과제 「끝까지 버틴 사람」을 이루고, 부대 색 「극광」을 얻습니다.' },
+      { category: '수정', text: '출격 준비의 난이도 설명에서 두 문장이 마침표 없이 이어지던 곳을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.161.0',
     date: '2026-12-27',
     kind: 'minor',

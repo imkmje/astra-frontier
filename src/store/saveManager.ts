@@ -3,6 +3,7 @@
  * - src/data 를 import 하지 않는다. 필요한 데이터(사령관 id, 연구 id, 진행표)는 인자로 받는다.
  * - localStorage 가 막혀 있어도(사생활 보호 모드/용량 초과) 예외 대신 결과 객체를 돌려준다.
  */
+import { DIFFICULTIES, isDifficulty } from '../engine/difficulty';
 import { CURRENT_SAVE_VERSION } from '../engine/types';
 import type { ArenaLog } from '../engine/types';
 import { sanitizeArenaLog, withArenaLogs } from './arenaRecords';
@@ -260,7 +261,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   }
   // (3.18) 내 플레이 기록: 모양이 맞는 줄만 남긴다
   if (rec && Array.isArray(rec.history)) {
-    const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard', 'veryHard'];
+    const OUT = ['victory', 'defeat', 'retreat'], DIFF = DIFFICULTIES.map((d) => d.id) as string[];
     records.history = rec.history.filter((l): l is PlayLog => isRecord(l) && typeof l.at === 'string' && typeof l.m === 'string' && typeof l.c === 'string'
       && OUT.includes(l.o as string) && DIFF.includes(l.d as string) && [l.t, l.b, l.k, l.u].every((x) => typeof x === 'number' && Number.isFinite(x))).slice(0, 300);
   }
@@ -326,7 +327,7 @@ function sanitizeFrontier(v: unknown): FrontierSave | undefined {
   if (signals < 1) return undefined;
   return {
     seed: nonNegInt(v.seed), nodes, owned, signals: Math.min(9, signals),
-    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
+    difficulty: isDifficulty(v.difficulty) ? v.difficulty : 'normal',
     battles: nonNegInt(v.battles),
     ...(typeof v.target === 'string' && ids.has(v.target) ? { target: v.target } : {}),
   };
@@ -346,7 +347,7 @@ function sanitizeAbyss(v: unknown): AbyssSave | undefined {
     : [];
   return {
     seed: nonNegInt(v.seed), floor, missionId: v.missionId, history: ids(v.history, 12), relics: ids(v.relics, 200), commanderId: v.commanderId,
-    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
+    difficulty: isDifficulty(v.difficulty) ? v.difficulty : 'normal',
     carry: { baseHp: ratio(c.baseHp), units },
     ...(v.awaitingRelic === true ? { awaitingRelic: true } : {}),
   };
@@ -365,7 +366,7 @@ function sanitizeExpedition(v: unknown): ExpeditionSave | undefined {
     : [];
   return {
     seed: nonNegInt(v.seed), missionIds: ids, stage, commanderId: v.commanderId,
-    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
+    difficulty: isDifficulty(v.difficulty) ? v.difficulty : 'normal',
     carry: { baseHp: ratio(c.baseHp), units, alloy: nonNegInt(c.alloy), ether: nonNegInt(c.ether) },
     picks: Array.isArray(v.picks) ? v.picks.filter((x): x is string => typeof x === 'string') : [],
     ...(v.awaitingSupply === true ? { awaitingSupply: true } : {}),

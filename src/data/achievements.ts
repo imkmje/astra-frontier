@@ -2,12 +2,13 @@
  * 도전 과제 (1.5.0). 전투가 끝날 때마다 한 번씩 확인한다 (세이브에 결과가 반영된 뒤).
  * check 는 순수 함수: 세이브와 방금 끝난 전투 정보만 본다.
  */
-import type { SaveData } from '../engine/types';
+import { atLeast } from '../engine/difficulty';
+import type { Difficulty, SaveData } from '../engine/types';
 
 export interface BattleFacts {
   missionId: string;
   victory: boolean;
-  difficulty: 'easy' | 'normal' | 'hard' | 'veryHard';
+  difficulty: Difficulty;
   time: number;
   kills: number;
   /** 끝났을 때 기지 내구도 비율 (0~1) */
@@ -56,8 +57,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ch19', name: '함께 붙든 문', description: '19장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「기록석」)', check: (s, f) => cleared(s, f.chapterMissions[19] ?? []) },
   { id: 'ach_ch20', name: '다녀왔느냐', description: '20장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「첫 볕」)', check: (s, f) => cleared(s, f.chapterMissions[20] ?? []) },
   { id: 'ach_ch18', name: '해의 불씨', description: '18장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「불씨」)', check: (s, f) => cleared(s, f.chapterMissions[18] ?? []) },
-  { id: 'ach_hard', name: '강철 의지', description: '어려움 이상 난이도로 작전을 성공합니다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && (f.difficulty === 'hard' || f.difficulty === 'veryHard') && !f.endless },
-  { id: 'ach_veryHard', name: '한계 너머', description: '매우 어려움 난이도로 작전을 성공합니다. (보상: 부대 색 「진홍」)', check: (_, f) => f.victory && f.difficulty === 'veryHard' && !f.endless },
+  { id: 'ach_hard', name: '강철 의지', description: '어려움 이상 난이도로 작전을 성공합니다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && atLeast(f.difficulty, 'hard') && !f.endless },
+  { id: 'ach_veryHard', name: '한계 너머', description: '매우 어려움 난이도로 작전을 성공합니다. (보상: 부대 색 「진홍」)', check: (_, f) => f.victory && atLeast(f.difficulty, 'veryHard') && !f.endless },
+  { id: 'ach_extreme', name: '끝까지 버틴 사람', description: '극한 난이도로 작전을 성공합니다. (보상: 부대 색 「극광」)', check: (_, f) => f.victory && f.difficulty === 'extreme' && !f.endless },
   { id: 'ach_flawless', name: '철옹성', description: '기지가 한 번도 다치지 않은 채 작전을 성공합니다. (보상: 부대 색 「상아」)', check: (_, f) => f.victory && f.baseHpRatio >= 0.999 && !f.endless },
   { id: 'ach_allBonus', name: '완벽주의', description: '보너스 목표를 모두 이룬 채 작전을 성공합니다.', check: (_, f) => f.victory && f.allBonus },
   { id: 'ach_fast', name: '번개 작전', description: '6분 안에 작전을 성공합니다.', check: (_, f) => f.victory && f.time <= 360 && !f.endless },
