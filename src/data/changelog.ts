@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.171.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '빛에 묻히지 않는 병력',
+    changes: [
+      { category: '변경', text: '푸른빛·청록빛이 다른 색보다 유난히 크게 번지던 것을 줄였습니다. 볼코바·미로·린네아·오르처럼 푸르게 빛나는 부대도 병력의 모양이 또렷하게 보입니다. 금빛·붉은빛은 그대로입니다.' },
+      { category: '수정', text: '아우레아의 저울추 수호기 발밑에 있던 새하얀 원판을 옅은 고리로 바꿨습니다. 너무 밝아서 몸보다 먼저 눈에 띄었습니다.' },
+    ],
+  },
+  {
     version: '5.170.0',
     date: '2026-12-27',
     kind: 'minor',
