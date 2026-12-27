@@ -162,6 +162,7 @@ export function validateRegistry(): ValidationIssue[] {
       if (o.type === 'bossRush') {
         if (!o.stages.length) err(w, `목표 ${o.id}: 보스 단계가 없음`);
         if (o.targetPointId && !pts.has(o.targetPointId)) err(w, `목표 ${o.id}: 진격 지점 '${o.targetPointId}' 없음`);
+        (o.mend?.pointIds ?? []).forEach((id) => { if (!m.map.points.some((p) => p.id === id && p.hp)) err(w, `목표 ${o.id}: 낫게 할 지점 '${id}' 없음`); });
         o.stages.forEach((st, i) => {
           if (!unitById.has(st.unitId)) err(w, `목표 ${o.id}: ${i + 1}단계 보스 '${st.unitId}' 없음`);
           if (typeof st.spawnAt === 'string' && !pts.has(st.spawnAt)) err(w, `목표 ${o.id}: ${i + 1}단계 출현 지점 '${st.spawnAt}' 없음`);

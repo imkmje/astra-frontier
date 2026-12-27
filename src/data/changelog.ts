@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.164.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '숨을 돌리는 촉수',
+    changes: [
+      { category: '밸런스', text: '15장 「붙잡은 손」에서 뿌리 짐승을 하나 쓰러뜨릴 때마다 우르샤의 촉수 셋이 최대 내구도의 25%만큼 낫습니다. 높은 난이도에서 가운데 촉수만 거듭 맞아 무너지던 문제를 줄였습니다.' },
+    ],
+  },
+  {
     version: '5.163.0',
     date: '2026-12-27',
     kind: 'minor',

@@ -1455,7 +1455,9 @@ export type ObjectiveDef =
    * (첫 보스는 목표가 시작되고 intermission 초 뒤). 마지막 보스를 쓰러뜨리면 달성.
    * 보스와 호위는 targetPointId(기본 아군 기지)로 진격한다.
    */
-  | { id: Id; type: 'bossRush'; label: string; stages: BossStageDef[]; targetPointId?: Id };
+  | { id: Id; type: 'bossRush'; label: string; stages: BossStageDef[]; targetPointId?: Id;
+      /** (5.164) 보스를 하나 쓰러뜨릴 때마다 아직 버티는 아군 지점이 최대 내구도의 ratio 만큼 낫는다. text = 그때 관제가 전하는 말 */
+      mend?: { pointIds: Id[]; ratio: number; text: string } };
 
 /** 목표가 불러내는 병력 묶음 (추격 호위·보스 호위) */
 export interface GoalSquadDef { unitId: Id; count: number }

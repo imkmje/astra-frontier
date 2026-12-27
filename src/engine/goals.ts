@@ -308,5 +308,16 @@ function updateBossRush(s: BattleState, ctx: BattleCtx, ob: BossRushDef): void {
   s.flash = Math.max(s.flash, 0.2);
   if (st.stage >= ob.stages.length) { radio(s, '관제', '마지막 보스를 쓰러뜨렸습니다!', 'good'); return; }
   st.nextAt = s.time + gapOf(ob, st.stage);
-  radio(s, '관제', `보스 격파! 다음 보스까지 ${Math.ceil(gapOf(ob, st.stage))}초.`, 'good');
+  if (ob.mend) mendPoints(s, ctx, ob.mend);
+  radio(s, '관제', `보스 격파!${ob.mend ? ` ${ob.mend.text}` : ''} 다음 보스까지 ${Math.ceil(gapOf(ob, st.stage))}초.`, 'good');
+}
+
+/** 보스를 쓰러뜨리면 버티던 지점이 숨을 돌린다 (무너진 지점은 되살리지 않는다) */
+function mendPoints(s: BattleState, ctx: BattleCtx, m: NonNullable<BossRushDef['mend']>): void {
+  for (const id of m.pointIds) {
+    const p = s.points[id], def = ctx.pointDefs.get(id);
+    if (!p || !def?.hp || !p.hp || p.hp <= 0) continue;
+    p.hp = Math.max(p.hp, Math.min(def.hp, p.hp + def.hp * m.ratio));
+    emit(s, 'ring', def.pos, '#7dffb0', { life: 1, size: def.radius * 2 });
+  }
 }
