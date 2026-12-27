@@ -1098,10 +1098,12 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
     const byId = units.get(p.ownerUid)?.defId ?? '';
     const byDef = unitById.get(byId);
-    explosionFx(s, p.target, splash, color, FLAME.has(byId), !!byDef && (FLAME.has(byId) || (p.def.style === byDef.projectile.style && (burstsSoft(byId) ? 'soft' : isClose(byDef))))); // 불길은 터지지 않는다 (5.58)
+    const soft = !!byDef && p.def.style === byDef.projectile.style && burstsSoft(byId);
+    explosionFx(s, p.target, splash, color, FLAME.has(byId) || soft, !!byDef && (FLAME.has(byId) || (soft ? 'soft' : p.def.style === byDef.projectile.style && isClose(byDef)))); // 불길은 터지지 않는다 (5.58)
     // 5.57 폭발음 위에, 노린 적이 실제로 맞았으면 그 몸이 울리는 소리
     const struck = p.targetUid !== null ? units.get(p.targetUid) : undefined;
     if (struck && struck.hurtAt === s.time) { hitSound(s, unitById.get(byId), p.def.style, unitById.get(struck.defId), struck.pos, p.damage); heavyMark(s, units.get(p.ownerUid), struck, p.from, p.damage); }
+    else if (soft) hitSound(s, byDef, p.def.style, 'stone', p.target, p.damage); // 5.152 폭발음이 없으므로, 땅에 떨어져도 물건이 터지는 소리는 난다
     if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, units.get(p.ownerUid), p.target); // 아이언클레드 「탄막 사격」 교리
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
     if (p.def.pool) {

@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.152.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '재질에 맞는 소리',
+    changes: [
+      { category: '변경', text: '던진 것이 맞을 때 재질에 맞는 소리가 납니다. 산성 덩이는 치익 타들어 가고, 얼음은 깨지고, 돌은 둔하게 박히고, 물은 부딪쳐 흩어집니다. 전에는 모두 포탄이 터지는 소리였습니다.' },
+      { category: '변경', text: '쏘는 소리도 갈랐습니다. 빛 덩이, 소리 물결, 물줄기, 무거운 물건을 던지는 소리를 새로 만들었습니다. 전에는 총성이나 대포 소리가 났습니다.' },
+      { category: '변경', text: '「불씨 사수」는 활 소리를, 「증기 작살꾼」은 작살을 밀어내는 소리를 냅니다.' },
+      { category: '수정', text: '포탄이 아닌 것이 터질 때 폭발음이 한 겹 더 깔리던 것을 없앴습니다. 진짜 포탄과 불붙은 병은 그대로 터집니다.' },
+    ],
+  },
+  {
     version: '5.151.0',
     date: '2026-12-27',
     kind: 'minor',

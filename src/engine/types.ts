@@ -3123,7 +3123,9 @@ export type SoundKind =
   /** 5.77 몸을 땅에 메치는 소리 · 맨몸으로 뛰어드는 소리 */
   | 'slam' | 'leap'
   /** 5.60 저격 · 대포 · 활 · 결정(유령) 탄 · 생물이 뱉는 탄 */
-  | 'shotSniper' | 'shotCannon' | 'shotBow' | 'shotShard' | 'shotSpit';
+  | 'shotSniper' | 'shotCannon' | 'shotBow' | 'shotShard' | 'shotSpit'
+  /** 5.152 빛 덩이 · 소리 물결 · 물줄기 · 무거운 것 던지기 */
+  | 'shotGlow' | 'shotWave' | 'shotJet' | 'shotHurl';
 /** 5.60 쓰러질 때 나는 소리의 몸 종류. 기계는 본래의 쓰러지는 소리를 쓴다 */
 export type DeathBody = 'human' | 'beast' | 'wood' | 'crystal' | 'stone' | 'ghost';
 
@@ -3132,7 +3134,9 @@ export type HitWeapon = 'bullet' | 'shell' | 'beam' | 'blade' | 'blunt';
 /** 5.57 무엇이 맞았나 (몸 재질) */
 export type HitMaterial = 'metal' | 'flesh' | 'crystal' | 'stone' | 'ghost';
 /** 5.77 때리는 느낌: 같은 무기 갈래라도 누가 때렸는지에 따라 소리가 다르다 (기사의 칼 ≠ 진동 칼날 ≠ 발톱) */
-export type HitFeel = 'bullet' | 'dart' | 'shell' | 'beam' | 'burn' | 'vibro' | 'edge' | 'claw' | 'slam' | 'fist';
+export type HitFeel = 'bullet' | 'dart' | 'shell' | 'beam' | 'burn' | 'vibro' | 'edge' | 'claw' | 'slam' | 'fist'
+  /** 5.152 던진 것이 터지는 느낌: 산성 · 얼음 · 돌 · 빛 · 소리 물결 · 홀씨 · 물 */
+  | 'acid' | 'ice' | 'rock' | 'glow' | 'wave' | 'puff' | 'water';
 /** 5.77 세력 색: 맞는 소리 위에 얇게 얹는 울림 */
 export type HitTone = 'light' | 'glass' | 'bio' | 'scrap' | 'frost' | 'void' | 'halo';
 export interface HitSound { w: HitWeapon; m: HitMaterial; big: boolean; feel?: HitFeel; tone?: HitTone }

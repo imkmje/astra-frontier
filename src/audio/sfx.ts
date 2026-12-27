@@ -50,6 +50,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   hit: { max: 4, window: 0.08 },
   swing: { max: 3, window: 0.1 }, toss: { max: 2, window: 0.12 }, flame: { max: 1, window: 0.28 }, drum: { max: 1, window: 0.15 },
   shotSniper: { max: 2, window: 0.15 }, shotCannon: { max: 2, window: 0.18 }, shotBow: { max: 3, window: 0.1 }, shotShard: { max: 3, window: 0.1 }, shotSpit: { max: 3, window: 0.12 },
+  shotGlow: { max: 2, window: 0.12 }, shotWave: { max: 2, window: 0.15 }, shotJet: { max: 2, window: 0.12 }, shotHurl: { max: 2, window: 0.14 },
 };
 
 
@@ -140,6 +141,10 @@ const RECIPES: Record<SoundKind, Recipe> = {
   shotBow: (a, t, v) => { a.hiss('bandpass', 900, 2200, t, 0.12, 0.08 * v, 1.5); },
   shotShard: (a, t, v) => { a.tone('sine', 1700, 1250, t, 0.14, 0.05 * v); },
   shotSpit: (a, t, v) => { a.hiss('bandpass', 700, 260, t, 0.14, 0.16 * v, 1.2); },
+  shotGlow: (a, t, v) => { a.hiss('bandpass', 500, 1500, t, 0.22, 0.14 * v, 0.9); a.tone('sine', 150, 95, t, 0.2, 0.2 * v); },
+  shotWave: (a, t, v) => { a.tone('sine', 130, 98, t, 0.4, 0.25 * v, a.out, 0.02); a.hiss('bandpass', 420, 260, t, 0.3, 0.1 * v, 0.9); },
+  shotJet: (a, t, v) => { a.hiss('bandpass', 1500, 800, t, 0.3, 0.18 * v, 0.7); a.tone('sine', 150, 80, t, 0.1, 0.2 * v); },
+  shotHurl: (a, t, v) => { a.hiss('lowpass', 900, 240, t, 0.22, 0.25 * v); a.tone('sine', 150, 60, t, 0.16, 0.35 * v); },
   // 4.48 궁극기: 낮게 깔리는 쿵 + 빨려 드는 바람 + 위로 솟는 금속 울림
   ult: (a, t, v) => {
     a.hiss('lowpass', 300, 2400, t, 0.6, 0.18 * v);
@@ -168,6 +173,8 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   toss: { n: 3, gain: 0.22, rate: 0.9 }, flame: { n: 3, gain: 0.3 }, drum: { n: 2, gain: 0.6 },
   // 5.60 저격 · 대포 · 활 · 결정 탄 · 생물 탄
   shotSniper: { n: 3, gain: 0.34 }, shotCannon: { n: 3, gain: 0.5 }, shotBow: { n: 2, gain: 0.2 }, shotShard: { n: 3, gain: 0.13 }, shotSpit: { n: 3, gain: 0.24 },
+  // 5.152 빛 덩이 · 소리 물결 · 물줄기 · 무거운 것 던지기
+  shotGlow: { n: 3, gain: 0.26 }, shotWave: { n: 3, gain: 0.26 }, shotJet: { n: 3, gain: 0.24 }, shotHurl: { n: 3, gain: 0.34 },
 };
 
 /* ───────────── 맞는 소리 (5.57) ───────────── */
@@ -185,6 +192,8 @@ const HIT_FILES: Record<string, number> = {
   uiTap: 1, uiSelect: 1, uiOpen: 1, uiBack: 1, uiConfirm: 1, uiBuy: 1, jingleWin: 1, jingleLose: 1,
   // 5.77 때리는 느낌 · 두꺼운 장갑판 · 튕기는 탄 · 세력 색
   feelBullet: 4, feelDart: 3, feelShell: 3, feelBeam: 3, feelSlam: 3, feelVibro: 3, feelClaw: 3, hitPlate: 4, hitPlateBig: 3, ricochet: 3,
+  // 5.152 던진 것이 재질대로 터지는 소리
+  feelAcid: 3, feelIce: 3, feelRock: 3, feelGlow: 3, feelWave: 3, feelPuff: 3, feelWater: 3,
   toneLight: 2, toneGlass: 2, toneBio: 2, toneScrap: 2, toneFrost: 2, toneVoid: 2, toneHalo: 2,
   // 5.58 휘두르는 바람: 가벼운 것 · 칼날 · 무거운 것
   swingLight: 3, swingBlade: 3, swingHeavy: 3,
@@ -211,6 +220,14 @@ const FEEL: Record<HitFeel, { file: string; gain: number; mat: number; rate: num
   claw: { file: 'feelClaw', gain: 0.4, mat: 0.6, rate: 1, tone: 1 },
   slam: { file: 'feelSlam', gain: 0.62, mat: 0.8, rate: 0.9, tone: 1 },
   fist: { file: 'feelFist', gain: 0.62, mat: 0.3, rate: 0.95, tone: 0.45 },
+  // 5.152 던진 것이 터진 소리가 앞서고, 맞은 몸의 재질은 뒤에서만 알린다
+  acid: { file: 'feelAcid', gain: 0.28, mat: 0.3, rate: 0.95, tone: 0.3 },
+  ice: { file: 'feelIce', gain: 0.3, mat: 0.35, rate: 0.95, tone: 0.3 },
+  rock: { file: 'feelRock', gain: 0.34, mat: 0.4, rate: 0.95, tone: 0.5 },
+  glow: { file: 'feelGlow', gain: 0.3, mat: 0.25, rate: 0.95, tone: 0.8 },
+  wave: { file: 'feelWave', gain: 0.3, mat: 0.25, rate: 0.95, tone: 0.8 },
+  puff: { file: 'feelPuff', gain: 0.24, mat: 0.3, rate: 1, tone: 0.4 },
+  water: { file: 'feelWater', gain: 0.3, mat: 0.3, rate: 1, tone: 0.3 },
 };
 /** 세력 색의 크기. 맑게 울리는 것(유리·종)은 자주 나면 거슬리므로 작게 */
 const TONE_GAIN: Record<HitTone, number> = { light: 0.07, glass: 0.05, bio: 0.13, scrap: 0.08, frost: 0.06, void: 0.08, halo: 0.045 };
@@ -246,6 +263,7 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   shotCannon: { send: 0.42, body: (a, t, v) => { a.tone('sine', 88, 32, t, 0.45, 0.45 * v); } },
   shotBow: { send: 0.1, body: (a, t, v) => { a.tone('triangle', 240, 170, t, 0.07, 0.16 * v); } },   // 시위가 튕기는 소리
   shotShard: { send: 0.28 }, shotSpit: { send: 0.1, body: (a, t, v) => { a.hiss('bandpass', 620, 240, t, 0.1, 0.12 * v, 1.2); } },
+  shotGlow: { send: 0.3 }, shotWave: { send: 0.35 }, shotJet: { send: 0.18 }, shotHurl: { send: 0.22 },
   toss: { send: 0.08 }, flame: { send: 0.18 }, drum: { send: 0.45, body: (a, t, v) => { a.tone('sine', 92, 44, t, 0.5, 0.4 * v); } },
   slam: { send: 0.35 }, leap: { send: 0.15 }, slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
 };
@@ -332,7 +350,7 @@ class Sfx {
     void this.loadSamples();
   }
 
-  /** 녹음 효과음을 받아 둔다 (198개, 모두 합쳐 약 1.3MB). 실패한 것은 합성음으로 남는다 */
+  /** 녹음 효과음을 받아 둔다 (232개, 모두 합쳐 약 1.5MB). 실패한 것은 합성음으로 남는다 */
   private async loadSamples(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return;

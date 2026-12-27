@@ -2,6 +2,7 @@
  * 5.57 맞는 소리 표: 무엇으로 쳤나(무기) × 무엇이 맞았나(몸 재질).
  * 병종마다 적지 않고 태그로 정한 뒤, 태그만으로는 틀리는 것만 이름으로 바로잡는다.
  */
+import { FLIGHT, type FlightBurst } from './flight';
 import type { DeathBody, HitFeel, HitMaterial, HitTone, HitWeapon, SoundKind, UnitDef } from '../engine/types';
 
 /** 이름 앞머리로 정하는 재질 (위상 종족은 결정, 잔향·망령은 유령, 파수대는 돌) */
@@ -67,11 +68,17 @@ export const isBlunt = (def: UnitDef): boolean => BLUNT.has(def.id) || !!def.pro
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);
 
 /** 활을 쏘는 병력 */
-const BOW = new Set(['vlo_archer', 'en_hollowArcher', 'cc_archer']);
+const BOW = new Set(['vlo_archer', 'fx_ember', 'en_hollowArcher', 'cc_archer']);
 /** 생체이지만 총을 든 병력 */
 const GUN = new Set(['ev_rifle', 'mar_diver']);
 /** 생체이지만 사람 모습인 병력: 짐승 소리를 내지 않는다 */
 const HUMAN = new Set(['zrk_novice', 'zrk_wrestler', 'zrk_spiker', 'zrk_hero', 'tr_hero', 'tr_slinger', 'tr_shield', 'mar_diver', 'ev_rifle', 'ev_charger', 'ev_flamer', 'ru_pruner', 'au_scribe', 'cn_reader']);
+/** 던져 올리는 묵직한 것 */
+const HURLED = new Set(['rock', 'ice', 'crate']);
+/** 5.152 터지는 모습에 맞춘 소리. 없는 것(부스러기·불꽃)은 무기 갈래의 소리를 그대로 쓴다 */
+const BURST_FEEL: Partial<Record<FlightBurst, HitFeel>> = { acid: 'acid', frost: 'ice', stone: 'rock', light: 'glow', sound: 'wave', spore: 'puff', web: 'puff', water: 'water', ink: 'water' };
+/** 박히는 것: 무엇이 묻었든 꽂히는 소리가 앞선다 */
+const PIERCES = new Set(['arrow', 'spear', 'spike', 'card', 'rivet']);
 const WOOD = new Set(['ru_ancient', 'ru_sprout', 'ru_bush', 'ru_tree', 'ru_pollen']);
 
 const creature = (def: UnitDef): boolean => materialOf(def) === 'flesh' && (def.tags.includes('bio') || !def.tags.includes('infantry')) && !HUMAN.has(def.id);
@@ -80,6 +87,14 @@ const creature = (def: UnitDef): boolean => materialOf(def) === 'flesh' && (def.
 export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base: SoundKind): SoundKind {
   if (style === 'beam' || style === 'rail' || style === 'missile') return base;
   if (BOW.has(def.id)) return 'shotBow';
+  // 5.152 총성·대포 소리가 나던 빛 덩이, 소리 물결, 물줄기, 무거운 물건
+  const fly = FLIGHT[def.id];
+  if (fly && !fly.body && fly.burst === 'light') return 'shotGlow';
+  if (fly && !fly.body && fly.burst === 'sound') return 'shotWave';
+  if (fly?.burst === 'water') return 'shotJet';
+  if (fly?.body === 'blob') return 'shotSpit';
+  if (fly?.body === 'spear') return 'shotHurl'; // 김으로 쏘는 작살 (손으로 던지는 창은 THROWN)
+  if (fly?.body && HURLED.has(fly.body) && (style === 'shell' || style === 'grenade')) return 'shotHurl';
   const m = materialOf(def), dmg = def.stats.attackDamage, small = style === 'bullet' || style === 'tracer';
   if (m === 'flesh' && !GUN.has(def.id) && creature(def) && (small || style === 'grenade')) return 'shotSpit';
   if (small) return m === 'crystal' || m === 'ghost' || m === 'stone' ? 'shotShard' : dmg >= 40 ? 'shotSniper' : base;
@@ -133,12 +148,16 @@ export function toneOf(def: UnitDef): HitTone | undefined {
 /** 누가 w 로 때렸을 때의 느낌. 주인을 모르면(이미 쓰러짐) 무기 갈래의 기본값 */
 export function feelOf(def: UnitDef | undefined, w: HitWeapon): HitFeel {
   if (!def) return w === 'blade' ? 'vibro' : w === 'blunt' ? 'slam' : w;
+  if (w === 'shell' || w === 'bullet') {
+    const fly = FLIGHT[def.id], burst = fly && !PIERCES.has(fly.body ?? '') ? BURST_FEEL[fly.burst] : undefined;
+    if (burst) return burst;
+  }
   if (w === 'shell') return 'shell';
   if (w === 'beam') return def.projectile.cleave?.flame || FLAME.has(def.id) ? 'burn' : 'beam';
   if (w === 'bullet') {
     if (isThrown(def)) return 'dart';
     const shot = shotOf(def, def.projectile.style, 'shotLight');
-    return shot === 'shotBow' || shot === 'shotSpit' || shot === 'shotShard' ? 'dart' : 'bullet';
+    return shot === 'shotBow' || shot === 'shotSpit' || shot === 'shotShard' || shot === 'shotHurl' ? 'dart' : 'bullet';
   }
   const m = materialOf(def), beast = m === 'flesh' && creature(def);
   if (w === 'blade') return beast || def.id === 'en_mite' ? 'claw' : has(def.id, OLD_ARMS) ? 'edge' : 'vibro';

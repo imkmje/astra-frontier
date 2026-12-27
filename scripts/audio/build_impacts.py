@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """5.77 맞는 소리 새로 만들기: 공개 녹음(모두 CC0)에 계산으로 만든 소리(낮은 압력, 짧은 잡음, 전기 튐)를 겹쳐 public/audio/sfx 에 넣는다.
-쓰는 법: python3 -I scripts/audio/build_impacts.py <받아 둔 원본 폴더>   (ffmpeg·numpy 필요. 원본 폴더 배치는 SRC 표)
+쓰는 법: python3 -I scripts/audio/build_impacts.py <받아 둔 원본 폴더> [다시 쓸 소리 이름,...]   (ffmpeg·numpy 필요. 원본 폴더 배치는 SRC 표)
 5.57 의 소리는 대장간·주먹 녹음이라 총과 광선에 어울리지 않았다. 그 소리는 기사와 맨손 병력에게만 남긴다."""
 import os, subprocess, sys
 import numpy as np
@@ -17,6 +17,9 @@ SRC = {  # 짧은 이름: (폴더/파일 틀, 제목, 만든 이, 주소)
     'buz': ('buzz/%s.ogg', 'Electric Buzz', 'themightyglider', O + 'electric-buzz'),
     'brk': ('breaker/%s.wav', 'SFX Circuit Breaker', 'CleytonKauffman', O + 'sfx-circuit-breaker'),
     'min': ('mint/%s', 'SFXMint CC0 Sound Effects · Horror & Sci-Fi Game SFX Pack', 'flreey', 'https://huggingface.co/datasets/flreey/sfxmint-cc0-sound-effects'),
+    'bfh': ('rubberduck_breaking/x/bfh1_%s.ogg', '75 CC0 breaking / falling / hit sfx', 'rubberduck', O + '75-cc0-breaking-falling-hit-sfx'),
+    'cc1': ('rubberduck_100/x/%s.ogg', '100 CC0 SFX', 'rubberduck', O + '100-cc0-sfx'),
+    'cc2': ('rubberduck_100v2/x/sfx100v2_%s.ogg', '100 CC0 SFX #2', 'rubberduck', O + '100-cc0-sfx-2'),
 }
 root = sys.argv[1]
 rng = np.random.default_rng(577)   # 다시 만들어도 같은 소리가 나오게
@@ -185,8 +188,43 @@ S['uiBack'] = .3, [mix((K('latch-soft', .7), .7), (noise(400, 1800, .05, .25, .0
 S['uiConfirm'] = 1.1, [mix((K('button-medium', .8), .5), (rec('kit', 'mechanical/mechanical-lock-heavy', 1, .5), .4), (thump(140, 48, .16, .03), .8), (pad([147, 220, 294], 1.1, .05, .3), .6), (noise(200, 1500, .06), .5))]
 S['uiBuy'] = .7, [mix((K('toggle-on-soft', .9), .6), (rec('kit', 'mechanical/mechanical-latch-heavy', 1.2, .3), .3), (pad([294, 440, 587], .7, .03, .18, 2600), .5), (glass(1175, .1), .13, .04))]
 
+# ── 5.152 던진 것이 맞아 터지는 소리: 산성 덩이도 얼음도 빛도 모두 포탄처럼 터지던 것을 재질대로 가른다 ──
+def swell(lo, hi, sec, peak, decay):
+    """차올랐다가 풀리는 바람. 음정이 없어 삐 소리로 들리지 않는다"""
+    t = T(sec); x = band(rng.standard_normal(len(t)), lo, hi) * np.minimum(1, t / peak) ** 1.6 * np.exp(-np.maximum(0, t - peak) / decay)
+    return x / np.abs(x).max()
+def hum(freqs, sec, attack, decay, shake=0.):
+    """몸으로 느껴지는 낮은 울림"""
+    t = T(sec); x = sum(np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) / (1 + i * .5) for i, f in enumerate(freqs)) * (1 + shake * np.sin(2 * np.pi * 23 * t))
+    x = np.tanh(1.6 * x) * (1 - np.exp(-t / attack)) * np.exp(-t / decay); return x / np.abs(x).max()
+# 산성: 끼얹는 소리는 짧게만, 그 뒤 치이익 타들어 간다 (질척하지 않게)
+S['feelAcid'] = .6, [mix((noise(350, 1900, .03), .9), (thump(J(210), 95, .04, .02), .35), (noise(1700, 4800, .16, .6, .03), .42, .02), (crackle(900, 1300, 5200, .2, .55), .5, .03)) for _ in range(3)]
+# 얼음: 묵직하게 부딪고 조각이 흩어진다. 유리처럼 쨍하지 않게 높은 쪽을 눌러 둔다
+S['feelIce'] = .55, [mix((thump(J(200), 80, .06, .02), .4), (band(rec('bfh', n, .72, .5), 300, 5200), .6), (rec('bfh', 'rock_hit_01', r, .2), .5), (noise(500, 3200, .03), .7), (crackle(170, 1500, 7000, .13, .45), .35, .04)) for n, r in (('glass_breaking_01', .8), ('glass_breaking_03', .7), ('glass_breaking_05', .9))]
+# 돌·나무·쇳덩이: 둔하게 박히고 부스러기가 구른다
+S['feelRock'] = .55, [mix((thump(J(180), 70, .07, .022), .5), (rec('bfh', b, .85, .4), .55), (noise(260, 1700, .04), 1), (rec('cc2', s, 1., .4), .3, .05), (crackle(90, 500, 3800, .14, .45), .35, .05)) for b, s in (('rock_breaking_01', 'stones_01'), ('rock_breaking_02', 'stones_02'), ('rock_breaking_03', 'stones_03'))]
+# 빛: 압력이 한 번 부풀었다 꺼지고 뜨거운 가루가 남는다
+S['feelGlow'] = .5, [mix((swell(300, 2600, .4, .018, .07), .9), (hum((J(228), J(341)), .4, .006, .09), .5), (noise(1600, 5600, .012), .4), (crackle(260, 1400, 6500, .13, .42), .4, .04)) for _ in range(3)]
+# 소리 물결: 공기가 몸을 떠민다
+S['feelWave'] = .6, [mix((hum((J(186), J(279), J(421)), .55, .008, .12, .35), .9), (swell(180, 1300, .5, .03, .09), .8), (thump(J(150), 55, .09, .03), .45)) for _ in range(3)]
+# 홀씨·거미줄: 먼지 주머니가 터지는 마른 '펍'
+S['feelPuff'] = .35, [mix((swell(260, 2200, .3, .01, .05), 1), (thump(J(230), 110, .03, .015), .35), (noise(1800, 5200, .06, .25, .02), .16, .03)) for _ in range(3)]
+# 물: 물이 부딪쳐 흩어진다
+S['feelWater'] = .55, [mix((rec('cc1', n, r, .5), .7), (noise(300, 2400, .05), .8), (thump(J(170), 75, .06, .025), .4), (noise(1500, 6000, .1, .45, .03), .25, .03)) for n, r in (('splash_01', .85), ('splash_02', .8), ('splash_01', .72))]
+# ── 5.152 쏘는 소리 ──
+# 빛을 모아 놓는다: 빨려 들었다가 밀려 나간다
+S['shotGlow'] = .42, [mix((swell(350, 2400, .4, .07, .06), .9), (hum((J(212), J(318)), .36, .03, .08), .5), (thump(J(190), 85, .05, .025), .4, .06), (crackle(160, 1200, 5000, .1, .3), .2, .07)) for _ in range(3)]
+# 소리 물결을 내보낸다
+S['shotWave'] = .5, [mix((hum((J(174), J(261), J(392)), .5, .02, .13, .25), .9), (swell(200, 1200, .45, .05, .1), .6)) for _ in range(3)]
+# 물줄기를 뿜는다
+S['shotJet'] = .42, [mix((swell(450, 4200, .42, .03, .1), .9), (thump(J(160), 80, .05, .025), .45), (rec('cc1', 'splash_02', r, .3), .22, .04)) for r in (1.1, .95, 1.2)]
+# 무거운 것을 던져 올린다: 퉁 밀어내고 바람이 인다
+S['shotHurl'] = .5, [mix((thump(J(165), 62, .08, .03), .6), (noise(240, 1300, .035), .8), (rec('kit', 'whooshes/whoosh-medium-hard', r, .45), .5, .03), (rec('brk', 'switch off', .6, .12), .16)) for r in (.95, .85, 1.05)]
+
+only = set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None
 total = n = 0
 for kind, (sec, items) in S.items():
+    if only and kind not in only: continue
     for i, x in enumerate(items):
         f = os.path.join(OUT, f'{kind}_{i}.mp3')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '80k', '-map_metadata', '-1', f], input=finish(x, sec).astype(np.float32).tobytes(), check=True)

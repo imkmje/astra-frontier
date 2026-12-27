@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 import { jumpSound } from '../src/engine/hero';
 import { deathBodyOf, feelOf, shotOf, toneOf, isClose, isThrown, materialOf, weaponOf } from '../src/data/combatSound';
+import { FLIGHT } from '../src/data/flight';
 import { landDelay } from '../src/data/attackMotion';
 import { missions, unitById } from '../src/data/registry';
 import { heavyMark, hitSound } from '../src/engine/fx';
@@ -51,7 +52,7 @@ describe('맞는 소리', () => {
     for (const [id, f] of [['v07_shockRifleman', 'bullet'], ['v07_orbitalSniper', 'bullet'], ['v07_jumpAssaulter', 'vibro'], ['v07_heavyDropper', 'bullet'],
       ['vk_frame', 'bullet'], ['vk_warden', 'slam'], ['vk_beam', 'beam'], ['vk_swarm', 'beam'], ['ion_hero', 'vibro'], ['exm_hero', 'vibro'], ['en_colossus', 'slam'],
       ['vlo_knight', 'edge'], ['vlo_squire', 'fist'], ['en_hollowGuard', 'edge'], ['zrk_hero', 'fist'], ['ksh_jaw', 'claw'], ['en_mite', 'claw'], ['sel_behemoth', 'fist'],
-      ['ign_flamer', 'burn'], ['mrg_flameTank', 'burn'], ['vlo_archer', 'dart'], ['hlv_javelin', 'dart'], ['odr_spitter', 'dart'], ['icl_siegeWalker', 'shell'], ['ev_rifle', 'bullet']] as const)
+      ['ign_flamer', 'burn'], ['mrg_flameTank', 'burn'], ['vlo_archer', 'dart'], ['hlv_javelin', 'dart'], ['odr_spitter', 'acid'], ['icl_siegeWalker', 'shell'], ['ev_rifle', 'bullet']] as const)
       expect(feel(id), id).toBe(f);
     // 주인이 이미 쓰러졌어도 어울리는 기본값을 낸다
     expect(feelOf(undefined, 'blade')).toBe('vibro'); expect(feelOf(undefined, 'blunt')).toBe('slam'); expect(feelOf(undefined, 'bullet')).toBe('bullet');
@@ -126,8 +127,27 @@ describe('쏘는 소리·쓰러지는 소리 (5.60)', () => {
   it('병력에 어울리는 발사음을 고른다', () => {
     const shot = (id: string) => { const d = def(id), st = d.projectile.style; return shotOf(d, st, st === 'shell' || st === 'grenade' ? 'shotHeavy' : 'shotLight'); };
     expect(shot('v07_shockRifleman')).toBe('shotLight'); expect(shot('v07_orbitalSniper')).toBe('shotSniper'); expect(shot('vlo_archer')).toBe('shotBow');
-    expect(shot('en_spitter')).toBe('shotSpit'); expect(shot('jn_archer')).toBe('shotShard'); expect(shot('exm_cannon')).toBe('shotCannon'); expect(shot('icl_siegeWalker')).toBe('shotHeavy');
+    expect(shot('en_spitter')).toBe('shotSpit'); expect(shot('jn_archer')).toBe('shotShard'); expect(shot('icl_siegeWalker')).toBe('shotHeavy');
     expect(shot('ev_rifle')).toBe('shotLight');
+  });
+  it('5.152 던지고 뿜는 것은 총성·대포·포탄 소리를 내지 않고, 재질대로 터진다', () => {
+    const base = { shell: 'shotHeavy', grenade: 'shotHeavy' } as Record<string, 'shotHeavy'>;
+    const shot = (id: string) => shotOf(def(id), def(id).projectile.style, base[def(id).projectile.style] ?? 'shotLight');
+    const feel = (id: string) => feelOf(def(id), weaponOf(def(id), def(id).projectile.style));
+    for (const [id, a, b] of [['exm_cannon', 'shotGlow', 'glow'], ['rl_lantern', 'shotGlow', 'glow'], ['rie_resonator', 'shotWave', 'wave'], ['tn_choir', 'shotWave', 'wave'], ['mar_spout', 'shotJet', 'water'],
+      ['bor_mortar', 'shotHurl', 'ice'], ['mag_crusher', 'shotHurl', 'rock'], ['en_brood', 'shotSpit', 'acid'], ['urs_inker', 'shotSpit', 'water'], ['nb_blower', 'shotSpit', 'puff'],
+      ['fx_ember', 'shotBow', 'dart'], ['vn_harpooner', 'shotHurl', 'dart'], ['zrk_spiker', 'shotLight', 'dart'], ['sg_logcart', 'shotCannon', 'rock']] as const) {
+      if (!isThrown(def(id))) expect(shot(id), id).toBe(a);
+      expect(feel(id), id).toBe(b);
+    }
+    // 던지는 물건 표에 있는 병력은 하나도 포탄 소리로 터지지 않는다 (불붙은 병은 불꽃이 맞다)
+    for (const [id, f] of Object.entries(FLIGHT)) if (f.burst !== 'fire') expect(feel(id), id).not.toBe('shell');
+    // 실제로 싸울 때: 폭발음이 겹치지 않고 재질 소리가 난다. 진짜 포탄은 그대로 터진다
+    for (const [id, b] of [['bor_mortar', 'ice'], ['sel_spitter', 'acid'], ['rie_resonator', 'wave'], ['exm_cannon', 'glow']] as const) {
+      const l = bout(id, 'un_ironwall', 150);
+      expect(l.some((e) => e.kind === 'hit' && e.hit!.feel === b), id).toBe(true); expect(l.some((e) => e.kind === 'boomSmall' || e.kind === 'boomBig'), id).toBe(false);
+    }
+    expect(bout('icl_siegeWalker', 'un_ironwall', 150).some((e) => e.kind === 'boomSmall')).toBe(true);
   });
   it('사람은 짐승 소리를, 기계는 살 소리를 내지 않는다', () => {
     for (const id of ['v07_shockRifleman', 'zrk_hero', 'tr_hero', 'ru_pruner', 'un_rifle']) expect(deathBodyOf(def(id)), id).toBe('human');
