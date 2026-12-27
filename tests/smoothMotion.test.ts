@@ -35,7 +35,14 @@ describe('쓰러지는 연출', () => {
   it('사람·생물·차량·비행은 쓰러지고, 시설은 그대로 사라진다', () => {
     const d = (id: string) => unitById.get(id)!;
     expect(deathStyle('soldier', d('en_infantry'))).toBe(1);
-    expect(deathStyle('mite', d('en_mite'))).toBe(2);
+    expect(deathStyle('crusher', d('en_carapace'))).toBe(2);
+    const was = unitLook.frontier; unitLook.frontier = true;
+    // 5.154 결정은 깨지고, 돌은 허물어지고, 나무는 넘어간다
+    expect(deathStyle('mite', d('en_mite'))).toBe(6);
+    expect(deathStyle('walker', d('en_colossus'))).toBe(7);
+    expect(deathStyle('soldier', d('rie_wisp'))).toBe(4);
+    expect(deathStyle('walker', d('ru_ancient'))).toBe(1);
+    unitLook.frontier = was;
     expect(deathStyle('tank', d('en_crusher'))).toBe(3);
     expect(deathStyle('turret', d('df_turret'))).toBe(0);
   });

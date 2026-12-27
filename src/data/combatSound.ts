@@ -61,7 +61,7 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
-const THROWN = new Set(['rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
+const THROWN = new Set(['rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'tr_hero', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isBlunt = (def: UnitDef): boolean => BLUNT.has(def.id) || !!def.projectile.cleave?.slam;
@@ -73,6 +73,7 @@ const BOW = new Set(['vlo_archer', 'fx_ember', 'en_hollowArcher', 'cc_archer']);
 const GUN = new Set(['ev_rifle', 'mar_diver']);
 /** 생체이지만 사람 모습인 병력: 짐승 소리를 내지 않는다 */
 const HUMAN = new Set(['zrk_novice', 'zrk_wrestler', 'zrk_spiker', 'zrk_hero', 'tr_hero', 'tr_slinger', 'tr_shield', 'mar_diver', 'ev_rifle', 'ev_charger', 'ev_flamer', 'ru_pruner', 'au_scribe', 'cn_reader']);
+const isSmall = (style: UnitDef['projectile']['style']): boolean => style === 'bullet' || style === 'tracer';
 /** 던져 올리는 묵직한 것 */
 const HURLED = new Set(['rock', 'ice', 'crate']);
 /** 5.152 터지는 모습에 맞춘 소리. 없는 것(부스러기·불꽃)은 무기 갈래의 소리를 그대로 쓴다 */
@@ -89,13 +90,15 @@ export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base
   if (BOW.has(def.id)) return 'shotBow';
   // 5.152 총성·대포 소리가 나던 빛 덩이, 소리 물결, 물줄기, 무거운 물건
   const fly = FLIGHT[def.id];
+  if (fly?.way) return 'shotHurl';
+  if (fly?.body === 'ice' && isSmall(style)) return 'shotShard';
   if (fly && !fly.body && fly.burst === 'light') return 'shotGlow';
   if (fly && !fly.body && fly.burst === 'sound') return 'shotWave';
   if (fly?.burst === 'water') return 'shotJet';
   if (fly?.body === 'blob') return 'shotSpit';
   if (fly?.body === 'spear') return 'shotHurl'; // 김으로 쏘는 작살 (손으로 던지는 창은 THROWN)
   if (fly?.body && HURLED.has(fly.body) && (style === 'shell' || style === 'grenade')) return 'shotHurl';
-  const m = materialOf(def), dmg = def.stats.attackDamage, small = style === 'bullet' || style === 'tracer';
+  const m = materialOf(def), dmg = def.stats.attackDamage, small = isSmall(style);
   if (m === 'flesh' && !GUN.has(def.id) && creature(def) && (small || style === 'grenade')) return 'shotSpit';
   if (small) return m === 'crystal' || m === 'ghost' || m === 'stone' ? 'shotShard' : dmg >= 40 ? 'shotSniper' : base;
   return dmg >= 46 ? 'shotCannon' : base;

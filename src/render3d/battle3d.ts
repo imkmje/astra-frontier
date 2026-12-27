@@ -65,6 +65,8 @@ import { FlameJets, holdOf } from './flameJet';
 import { ShotMarks, drawsMark, shotLook, type ShotLook } from './shotLooks';
 import { FLIGHT, type Flight } from '../data/flight';
 import { Flights } from './flights';
+import { Falls } from './falls';
+import { fallOf, type FallLook } from '../data/fall';
 import { isClose } from '../data/combatSound';
 import { landDelay } from '../data/attackMotion';
 import * as M from '../mockup/models';
@@ -212,12 +214,12 @@ export class Battle3D {
   private segCol = new Float32Array(MAX_SEG * 12);
   private segGeo = new THREE.BufferGeometry();
   // 상태 변화 추적
-  private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
-  private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
+  private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean; /** 5.154 몸의 재질대로 쓰러진다 (아레나는 옛 모습 그대로) */ fall?: FallLook; tint?: string; dark?: boolean }>();
+  private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean; /** 5.154 몸의 재질대로 쓰러진다 (아레나는 옛 모습 그대로) */ fall?: FallLook; tint?: string; dark?: boolean }>();
   private muzzlePrev = new Map<number, number>();
   private jets: FlameJets; private jetT = -1;
   /** 5.150 탄이 아닌 공격의 자국과, 병력마다 무엇으로 때리는지 */
-  private marks: ShotMarks; private looks = new Map<number, { look: ShotLook; style: string; flight?: Flight }>(); private flights: Flights;
+  private marks: ShotMarks; private looks = new Map<number, { look: ShotLook; style: string; flight?: Flight }>(); private flights: Flights; private falls: Falls;
   /** 5.150 병력마다 마지막으로 쏜 포구 자리, 날고 있는 탄마다 떠난 자리와 닿을 높이 (전에는 모두 땅에서 1.6 높이로 나갔다) */
   private guns = new Map<number, { at: THREE.Vector3; t: number }>();
   private paths = new Map<number, ShotPath>(); private pathsOld = new Map<number, ShotPath>();
@@ -333,7 +335,7 @@ export class Battle3D {
       Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
     }
 
-    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog); this.jets = new FlameJets(this.fx); this.marks = new ShotMarks(this.fx, (x, z) => this.hf.at(x, z)); this.flights = new Flights(this.fx); this.scene.add(this.flights.group);
+    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog); this.jets = new FlameJets(this.fx); this.marks = new ShotMarks(this.fx, (x, z) => this.hf.at(x, z)); this.flights = new Flights(this.fx); this.scene.add(this.flights.group); this.falls = new Falls(this.fx, this.ground); this.scene.add(this.falls.group);
     this.scene.add(this.vfx.group);
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
@@ -524,7 +526,7 @@ export class Battle3D {
   /** 병력의 따로 그리는 자세까지 셰이더를 준비한다 (prewarm 뒤에. 아레나가 쓴다) */
   loosen(): Promise<unknown> { this.units.loosen(); this.pipe.spare(); return this.ready(this.world); }
   /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 불과 연기를 낸다 */
-  settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); this.jets.clear(); this.marks.clear(); this.looks.clear(); this.guns.clear(); this.paths.clear(); }
+  settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); this.jets.clear(); this.marks.clear(); this.falls?.clear(); this.looks.clear(); this.guns.clear(); this.paths.clear(); }
 
   /* ───────────── 배치 ───────────── */
 
@@ -1492,7 +1494,7 @@ export class Battle3D {
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.updateCores(state, realTime, dt);
     this.updateHomes(state, realTime, dt);
-    this.updateHeavy(dt);
+    this.updateHeavy(dt); this.falls.update(dt);
     this.fx.update(dt);
     if (this.shelf.length) for (const g of this.shelf.filter(drawn)) { this.shelf.splice(this.shelf.indexOf(g), 1); this.scene.add(g); }
     if (!draw) return;
@@ -1666,7 +1668,7 @@ export class Battle3D {
       if (u.hp <= 0) continue;
       const def = unitById.get(u.defId);
       const air = !!def?.tags.includes('air');
-      next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air, foot: this.L.towers && !!def?.tags.includes('infantry') });
+      next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air, foot: this.L.towers && !!def?.tags.includes('infantry'), fall: this.L.towers && def ? fallOf(def) : undefined, tint: def?.projectile.color, dark: !!def?.id.startsWith('en_') });
       if (def && !this.looks.has(u.uid)) this.looks.set(u.uid, { look: shotLook(def), style: def.projectile.style, flight: FLIGHT[def.id] });
       // 포구 섬광이 새로 켜졌을 때 한 번
       const prev = this.muzzlePrev.get(u.uid) ?? 0;
@@ -1689,7 +1691,9 @@ export class Battle3D {
       const X = d.x * S, Z = d.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + (d.air ? 6 : 0), Z);
       const size = Math.max(0.45, Math.min(2.2, d.r / 16));
-      if (d.bio) {
+      if (d.fall && d.fall !== 'blast' && d.fall !== 'beast') {
+        this.falls.fall(d.fall, X, this.tmpA.y, Z, size, col(d.tint ?? '#cfe3ff'), d.dark);
+      } else if (d.bio || d.fall === 'beast') {
         // 생물: 불꽃 대신 체액 튀김
         for (let i = 0; i < 12 * size; i++) {
           const a = Math.random() * 6.28;
@@ -1803,7 +1807,7 @@ export class Battle3D {
 
   private drawShots(state: BattleState, run: number): void {
     this.nSeg = 0;
-    const seg = this.seg.bind(this); this.flights.begin();
+    const seg = this.seg.bind(this); this.flights.begin(state.time);
     const next = this.shotsNext; next.clear();
     const before = this.paths, paths = this.pathsOld; this.pathsOld = before; this.paths = paths; paths.clear();
     for (const p of state.projectiles) {
@@ -1832,7 +1836,7 @@ export class Battle3D {
         continue;
       }
       if (own?.flight && own.style === d.style) { // 5.151 던지고 뱉는 것은 제 모양으로
-        if (!p.impacted) this.flights.fly(own.flight, x, y, z, dx, (d.arc ? Math.cos(p.progress * Math.PI) * Math.PI * dist * 0.22 : 0) + path.end - (fy - this.hf.at(fx, fz)), dz, c, state.time, p.id, seg);
+        if (!p.impacted) this.flights.fly(own.flight, x, own.flight.way === 'ground' ? this.hf.at(x, z) : y, z, dx, (d.arc ? Math.cos(p.progress * Math.PI) * Math.PI * dist * 0.22 : 0) + path.end - (fy - this.hf.at(fx, fz)), dz, c, state.time, p.id, seg, path);
         continue;
       }
       switch (d.style) {

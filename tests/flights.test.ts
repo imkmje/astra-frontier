@@ -41,4 +41,19 @@ describe('날아가는 물건', () => {
       new Flights(a as unknown as FX).burst(FLIGHT[id].burst, at, 0, C, 1); new Flights(b as unknown as FX).burst(FLIGHT[id].burst, at, 0, C, 0);
       expect(n(a), id).toBeGreaterThan(0); expect(n(b), id).toBeGreaterThan(0); expect(n(b), id).toBeLessThanOrEqual(n(a)); expect(n(a), id).toBeLessThan(45); }
   });
+  it('5.153 뻗은 팔은 적에게 닿았다가 거두어지고, 남지 않는다', () => {
+    const f = new Flights(fx() as unknown as FX), seg = vi.fn(), from = { x: 0, y: 3, z: 0 }, arm = () => f.group.children.find((x) => x.name === 'flight:limb') as THREE.Mesh | undefined;
+    f.begin(1); f.fly(FLIGHT.en_brood, 12, 1, 5, 12, 0, 5, C, 1, 7, seg, from); f.end();
+    expect(arm()!.visible).toBe(true);
+    const p = arm()!.geometry.getAttribute('position'), end = p.count - 1;
+    expect(Math.hypot(p.getX(0), p.getZ(0))).toBeLessThan(1.5); // 뿌리는 몸에
+    expect(Math.hypot(p.getX(end) - 12, p.getY(end) - 1, p.getZ(end) - 5)).toBeLessThan(0.1); // 끝은 적에게
+    for (const v of p.array) expect(Number.isFinite(v)).toBe(true);
+    f.begin(1.1); f.end(); f.begin(1.3); f.end(); expect(arm()!.visible).toBe(true); expect(p.getX(end)).toBeLessThan(11);
+    f.begin(1.6); f.end(); expect(arm()!.visible).toBe(false);
+  });
+  it('5.153 땅을 치는 공격은 물건 없이 흙만 솟는다', () => {
+    const a = fx(), f = new Flights(a as unknown as FX); f.begin(1); f.fly(FLIGHT.en_sunHand, 5, 0, 0, 1, 0, 0, C, 1, 3, vi.fn(), { x: 0, y: 2, z: 0 }); f.end();
+    expect(f.group.children.length).toBe(0); expect(a.smoke.add.mock.calls.length).toBeGreaterThan(0);
+  });
 });

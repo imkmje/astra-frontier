@@ -17,6 +17,8 @@ export interface Flight {
   big?: number;
   /** 물건의 바탕색을 따로 정할 때 */
   paint?: number;
+  /** 5.153 날아가지 않고 닿는 공격. limb: 촉수나 팔이 뻗어 내려쳤다가 거두어진다 · ground: 땅을 쳐서 충격이 땅을 타고 간다 */
+  way?: 'limb' | 'ground';
 }
 
 const f = (burst: FlightBurst, body?: FlightBody, big = 1): Flight => ({ burst, body, big });
@@ -34,11 +36,19 @@ export const FLIGHT: Readonly<Record<Id, Flight>> = {
   sg_sling: f('stone', 'cone'), sg_logcart: f('stone', 'log', 1.2), ign_tosser: f('fire', 'bottle'),
   // 뿜거나 뱉는 덩이
   sel_spitter: f('acid', 'blob'), arc_hornbug: f('acid', 'blob'), ves_queen: f('acid', 'blob', 1.4), odr_spitter: f('acid', 'blob', 0.9), cd_spitter: f('acid', 'blob', 0.9),
-  en_spitter: f('acid', 'blob', 1.1), en_brood: f('acid', 'blob', 1.4), en_hiveMother: f('acid', 'blob', 1.4), en_festKing: f('acid', 'blob', 1.6), cd_blackMother: f('acid', 'blob', 1.6),
+  en_spitter: f('acid', 'blob', 1.1), en_hiveMother: f('acid', 'blob', 1.4), en_festKing: f('acid', 'blob', 1.6), cd_blackMother: f('acid', 'blob', 1.6),
   urs_inker: f('ink', 'blob'), cd_inker: f('ink', 'blob'), cd15_bog: f('ink', 'blob', 1.8),
   ru_pollen: f('spore', 'blob', 0.9), nb_blower: f('spore', 'blob', 0.7), sel_broodmother: f('spore', 'blob', 0.7),
   sl_webber: f('web', 'blob', 0.9), cd_trapper: f('web', 'blob', 0.7), ksh_trapper: f('web', 'blob', 0.7),
   mar_spout: f('water', 'blob', 1.4), mar_skiff: f('water', 'blob', 0.8),
+  // 5.153 멀리까지 내려치는 거대한 적: 쏘아 보내지 않고 직접 닿는다
+  en_brood: { burst: 'stone', way: 'limb', paint: 0x4a3560 }, en_agwi: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x5a2226 }, cd_rootHeart: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x3a2434 },
+  en_sunHand: { burst: 'stone', way: 'ground', big: 1.5 },
+  // 5.153 방어 시설
+  df_thornSpine: f('acid', 'spike'), arc_nest: f('acid', 'spike', 0.8), df_sporePod: f('acid', 'blob', 1.3), df_acidGeyser: f('acid', 'blob', 1.4),
+  df_frostSpire: f('frost', 'ice', 0.6), df_hailMortar: f('frost', 'ice', 1.3), df_resonator: f('sound', undefined, 1.2), df_echoBattery: f('sound', undefined, 1.1),
+  // 5.153 영웅과 남은 적
+  tr_hero: f('chip', 'spear', 1.2), cha_hero: f('light', undefined, 1.3), en_obelisk: { ...f('stone', 'rock', 1.6), paint: 0x35303c }, en_wraith: f('chip', 'spike', 0.9),
   // 빛 덩이
   lt_cradle: f('light', undefined, 1.2), md_needle: f('light', undefined, 1.2), rl_orrery: f('light', undefined, 1.2), rl_lantern: f('light'), wa_bellman: f('light', undefined, 0.8), wa_shrine: f('light', undefined, 1.1),
   iv_beacon: f('light', undefined, 1.1), nox_corona: f('light', undefined, 1.2), jn_gunner: f('light', undefined, 1.1), orr_anchor: f('light', undefined, 1.5), exm_cannon: f('light', undefined, 1.2),

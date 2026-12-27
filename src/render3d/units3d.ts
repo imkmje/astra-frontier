@@ -65,6 +65,7 @@ import type { UnitDef, UnitState, Vec2 } from '../engine/types';
 import { morphOf, regenCocoonOf } from '../engine/types';
 import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, regenPose, type MorphPose } from '../engine/morph';
+import { fallOf } from '../data/fall';
 import { bodyMotion, POSE_FRAME, poseModel, type Gauge } from './bodyMotion';
 import { EXM_CLIPS, EXM_FRAME, EXM_UNITS, attackVariant, castPick, exmFrames, exmPh, hoverPick } from './exmAnim';
 
@@ -993,11 +994,12 @@ function clipOf(f: number): number { return f < 0 ? -1 : f < F.WALK_FRAMES ? 0 :
 const YAW_RATE = 14;
 /** 4.79 쓰러지는 연출 시간(초) */
 export const DEATH_SEC = 0.75;
-/** 쓰러지는 모양: 0 없음 · 1 옆으로 넘어짐(사람·보행기) · 2 주저앉음(생물) · 3 가라앉음(차량) · 4 흩어짐(유령·위상) · 5 추락(비행) */
-type DeathStyle = 0 | 1 | 2 | 3 | 4 | 5;
+/** 쓰러지는 모양: 0 없음 · 1 옆으로 넘어짐(사람·보행기) · 2 주저앉음(생물) · 3 가라앉음(차량) · 4 흩어짐(유령·위상) · 5 추락(비행) · 6 깨짐(결정·얼음) · 7 허물어짐(돌) */
+type DeathStyle = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export function deathStyle(kind: ModelKind, def: UnitDef): DeathStyle {
   if (def.tags.includes('structure') || def.stats.moveSpeed <= 0) return 0;
   if (kind === 'air' || kind === 'drone') return 5;
+  if (unitLook.frontier) { const f = fallOf(def); if (f === 'crystal' || f === 'ice') return 6; if (f === 'stone') return 7; if (f === 'ghost') return 4; if (f === 'wood') return 1; } // 5.154 몸의 재질대로 (아레나는 그대로)
   if (kind === 'wraith') return 4;
   if (kind === 'mite' || kind === 'crusher') return 2;
   if (kind === 'soldier' || kind === 'walker') return def.tags.includes('bio') && kind === 'walker' ? 2 : 1;
@@ -1729,6 +1731,10 @@ export class UnitLayer {
           _dp.y -= (fall * 0.12 + sink * 0.9) * h; break;
         case 4: // 흩어짐 (유령·위상)
           _ds.multiplyScalar(Math.max(0.01, 1 - k)); _dp.y += k * h * 0.4; break;
+        case 6: // 깨짐: 잠깐 버티다 사라지고, 그 자리에는 조각이 튄다
+          _ds.multiplyScalar(k < 0.1 ? 1 : 0.0001); break;
+        case 7: // 허물어짐: 부르르 떨며 제자리에서 무너져 내린다
+          _dp.x += Math.sin(k * 90) * 0.12 * (1 - fall); _ds.set(_ds.x * (1 + fall * 0.12), Math.max(0.0001, _ds.y * (1 - fall)), _ds.z * (1 + fall * 0.12)); break;
         case 5: // 추락 (비행)
           _dq2.setFromAxisAngle(DEATH_AX, dr.side * k * 1.2); _dq.multiply(_dq2);
           _dp.y -= k * k * 8; break;

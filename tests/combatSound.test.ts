@@ -135,7 +135,7 @@ describe('쏘는 소리·쓰러지는 소리 (5.60)', () => {
     const shot = (id: string) => shotOf(def(id), def(id).projectile.style, base[def(id).projectile.style] ?? 'shotLight');
     const feel = (id: string) => feelOf(def(id), weaponOf(def(id), def(id).projectile.style));
     for (const [id, a, b] of [['exm_cannon', 'shotGlow', 'glow'], ['rl_lantern', 'shotGlow', 'glow'], ['rie_resonator', 'shotWave', 'wave'], ['tn_choir', 'shotWave', 'wave'], ['mar_spout', 'shotJet', 'water'],
-      ['bor_mortar', 'shotHurl', 'ice'], ['mag_crusher', 'shotHurl', 'rock'], ['en_brood', 'shotSpit', 'acid'], ['urs_inker', 'shotSpit', 'water'], ['nb_blower', 'shotSpit', 'puff'],
+      ['bor_mortar', 'shotHurl', 'ice'], ['mag_crusher', 'shotHurl', 'rock'], ['en_hiveMother', 'shotSpit', 'acid'], ['en_brood', 'shotHurl', 'rock'], ['df_frostSpire', 'shotShard', 'ice'], ['urs_inker', 'shotSpit', 'water'], ['nb_blower', 'shotSpit', 'puff'],
       ['fx_ember', 'shotBow', 'dart'], ['vn_harpooner', 'shotHurl', 'dart'], ['zrk_spiker', 'shotLight', 'dart'], ['sg_logcart', 'shotCannon', 'rock']] as const) {
       if (!isThrown(def(id))) expect(shot(id), id).toBe(a);
       expect(feel(id), id).toBe(b);

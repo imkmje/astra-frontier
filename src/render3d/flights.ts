@@ -8,6 +8,9 @@ import { CELL } from './puffs';
 type Seg = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number, w: number) => void;
 /** 물건 하나가 한꺼번에 떠 있을 수 있는 수 */
 export const MAX_BODIES = 48;
+/** 뻗은 팔 하나의 고리 수 · 고리마다 점 수 · 거두는 데 걸리는 초 · 한꺼번에 뻗을 수 있는 수 */
+const JOINTS = 18, SIDES = 10, FOLD = 0.32, MAX_LIMBS = 8;
+interface Limb { a: THREE.Vector3; b: THREE.Vector3; l: Flight; id: number; seen: boolean; hit: number }
 
 /** 앞이 +x */
 const cyl = (r0: number, r1: number, len: number, n: number, x = 0) => new THREE.CylinderGeometry(r1, r0, len, n).rotateZ(-Math.PI / 2).translate(x, 0, 0);
@@ -50,13 +53,14 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 
 export class Flights {
   readonly group = new THREE.Group();
-  private pools = new Map<FlightBody | 'orb', THREE.InstancedMesh>();
+  private pools = new Map<FlightBody | 'orb', THREE.InstancedMesh>(); private arms: THREE.Mesh[] = [];
+  private limbs = new Map<number, Limb>(); private now = 0;
   private dir = new THREE.Vector3(); private q = new THREE.Quaternion(); private q2 = new THREE.Quaternion();
-  private m = new THREE.Matrix4(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color(); private side = new THREE.Vector3();
+  private m = new THREE.Matrix4(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color(); private side = new THREE.Vector3(); private v = new THREE.Vector3();
   constructor(private fx: FX) {}
 
-  begin(): void { for (const m of this.pools.values()) m.count = 0; }
-  end(): void { for (const m of this.pools.values()) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
+  begin(t = 0): void { this.now = t; for (const l of this.limbs.values()) l.seen = false; for (const m of this.pools.values()) m.count = 0; }
+  end(): void { this.drawLimbs(); for (const m of this.pools.values()) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
   count(b: FlightBody): number { return this.pools.get(b)?.count ?? 0; }
 
   /** 처음 던질 때 만든다: 던지는 병력이 없는 전투에서는 아무것도 만들지 않는다 */
@@ -72,7 +76,8 @@ export class Flights {
   }
 
   /** 날아가는 한 장면. (vx, vy, vz)는 나아가는 쪽, t 는 전투 시각, id 는 도는 모습이 저마다 다르게 하는 값 */
-  fly(l: Flight, x: number, y: number, z: number, vx: number, vy: number, vz: number, color: THREE.Color, t: number, id: number, seg: Seg): void {
+  fly(l: Flight, x: number, y: number, z: number, vx: number, vy: number, vz: number, color: THREE.Color, t: number, id: number, seg: Seg, from?: { x: number; y: number; z: number }): void {
+    if (l.way) { if (from) this.reach(l, from, x, y, z, vx, vz, id); return; }
     const big = l.big ?? 1; this.dir.set(vx, vy, vz).normalize();
     const { x: dx, y: dy, z: dz } = this.dir, add = this.fx.glow, r = () => Math.random() - 0.5;
     if (!l.body) {
@@ -118,9 +123,66 @@ export class Flights {
     }
   }
 
+  /** 5.153 날아가지 않고 닿는 공격 */
+  private reach(l: Flight, from: { x: number; y: number; z: number }, x: number, y: number, z: number, vx: number, vz: number, id: number): void {
+    const big = l.big ?? 1;
+    if (l.way === 'ground') { // 갈라지며 달려가는 땅: 흙이 줄지어 솟는다. y 는 땅 높이로 넘어온다
+      const n = Math.hypot(vx, vz) || 1, px = -vz / n, pz = vx / n;
+      for (let i = 0; i < 2; i++) {
+        const w = (Math.random() - 0.5) * 2.4 * big;
+        this.fx.smoke.add({ x: x + px * w, y: y + 0.4, z: z + pz * w, vx: px * w * 1.5, vy: 5 + Math.random() * 4, vz: pz * w * 1.5, drag: 2.6, life: 0.7, s0: 0.9 * big, s1: 2.4 * big, r: 0.46, g: 0.4, b: 0.34, a: 0.5 });
+        this.fx.smoke.add({ x: x + px * w, y: y + 0.4, z: z + pz * w, vx: px * w * 2, vy: 9 + Math.random() * 5, vz: pz * w * 2, drag: 0.4, life: 0.55, s0: 0.5 * big, s1: 0.4 * big, r: 0.3, g: 0.26, b: 0.23, a: 1 });
+      }
+      return;
+    }
+    let m = this.limbs.get(id);
+    if (!m) this.limbs.set(id, m = { a: new THREE.Vector3(from.x, from.y, from.z), b: new THREE.Vector3(), l, id, seen: true, hit: -1 });
+    m.seen = true; m.b.set(x, y, z);
+  }
+
+  /** 팔 하나의 살: 고리를 이어 붙인 관. 모양은 프레임마다 drawLimbs 가 고친다 */
+  private arm(i: number): THREE.Mesh {
+    let m = this.arms[i];
+    if (!m) {
+      const g = new THREE.BufferGeometry(), n = (JOINTS + 1) * SIDES, idx: number[] = [];
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      for (let a = 0; a < JOINTS; a++) for (let b = 0; b < SIDES; b++) { const p = a * SIDES + b, q = a * SIDES + ((b + 1) % SIDES); idx.push(p, q, p + SIDES, q, q + SIDES, p + SIDES); }
+      g.setIndex(idx);
+      m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide })); m.frustumCulled = false; m.castShadow = true; m.name = 'flight:limb';
+      this.arms[i] = m; this.group.add(m);
+    }
+    return m;
+  }
+
+  /** 뻗은 팔: 뿌리가 굵고 끝이 가늘며 활처럼 휜다. 치고 나면 제자리로 거둔다 */
+  private drawLimbs(): void {
+    let n = 0;
+    for (const [id, m] of this.limbs) {
+      if (!m.seen && m.hit < 0) m.hit = this.now;
+      const back = m.hit < 0 ? 0 : (this.now - m.hit) / FOLD;
+      if (back >= 1 || back < 0) { this.limbs.delete(id); continue; }
+      if (n >= MAX_LIMBS) continue;
+      const mesh = this.arm(n++), P = mesh.geometry.getAttribute('position') as THREE.BufferAttribute, N = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
+      const big = m.l.big ?? 1, out = 1 - back * back, d = m.a.distanceTo(m.b) * out, H = 1.2 + d * 0.16, sway = Math.sin(m.id * 2.4) * d * 0.07;
+      this.dir.subVectors(m.b, m.a); this.side.set(-this.dir.z, 0, this.dir.x).normalize();
+      for (let i = 0; i <= JOINTS; i++) {
+        const u = i / JOINTS, h = 4 * u * (1 - u), dh = 4 - 8 * u, r = i === JOINTS ? 0.02 : (1.05 - 0.85 * u) * big;
+        this.p.copy(m.a).addScaledVector(this.dir, u * out).addScaledVector(this.side, h * sway).setY(m.a.y + this.dir.y * u * out + h * H);
+        this.s.copy(this.dir).multiplyScalar(out).addScaledVector(this.side, dh * sway); this.s.y += dh * H; this.q.setFromUnitVectors(X, this.s.normalize());
+        for (let k = 0; k < SIDES; k++) {
+          const a = (k / SIDES) * 6.2832; this.v.set(0, Math.cos(a), Math.sin(a)).applyQuaternion(this.q);
+          P.setXYZ(i * SIDES + k, this.p.x + this.v.x * r, this.p.y + this.v.y * r, this.p.z + this.v.z * r); N.setXYZ(i * SIDES + k, this.v.x, this.v.y, this.v.z);
+        }
+      }
+      P.needsUpdate = N.needsUpdate = true; (mesh.material as THREE.MeshStandardMaterial).color.set(m.l.paint ?? 0x6a5a55);
+    }
+    this.arms.forEach((m, i) => { m.visible = i < n; });
+  }
+
   /** 던지거나 뱉는 순간: 총구 불빛 대신 제 색의 옅은 김. 손으로 던지는 것은 아무것도 내지 않는다 */
   leave(l: Flight, at: THREE.Vector3, dir: THREE.Vector3, color: THREE.Color): void {
     const big = l.big ?? 1, { r, g, b } = color;
+    if (l.way) return;
     if (l.burst === 'light') { this.fx.glow.add({ x: at.x, y: at.y, z: at.z, life: 0.14, s0: 1.4 * big, s1: 3 * big, r, g, b, a: 0.7 }); return; }
     if (l.body !== 'blob' && l.burst !== 'frost') return;
     const k = l.burst === 'ink' ? 0.35 : 1;
