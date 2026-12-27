@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.160.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '누가 맞는지 보고 쏘기',
+    changes: [
+      { category: '신규', text: '스킬이나 궁극기를 겨누면 그 안에 든 상대의 발밑에 고리가 생기고, 위쪽에 적 5기처럼 몇 기인지 나옵니다. 회복하거나 강화하는 스킬은 내 병력을 초록 고리로 보여 줍니다.' },
+      { category: '신규', text: '숨어 있거나 땅속에 있는 적은 세지 않습니다. 하나만 골라 맞히는 스킬과 병력을 부르는 스킬에는 나오지 않습니다.' },
+    ],
+  },
+  {
     version: '5.159.2',
     date: '2026-12-27',
     kind: 'patch',

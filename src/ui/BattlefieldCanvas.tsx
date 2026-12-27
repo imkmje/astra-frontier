@@ -7,6 +7,7 @@
  *  지점 고르기    : (집결지 지정 등) 탭한 월드 좌표를 onPick 으로 넘긴다
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
+import { aimSide } from '../engine/aimHits';
 import { loadTapAttack, tapIsAttack } from './movePrefs';
 import { useEffect, useRef, useState } from 'react';
 import { BattleLoading } from './BattleLoading';
@@ -209,14 +210,14 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
           const len = u.targeting.length;
           const pos = moved ? from : { x: w.x - Math.cos(dir) * len / 2, y: w.y - Math.sin(dir) * len / 2 };
           loop.overlay.aim = {
-            pos, dir, targeting: { ...u.targeting, width: u.targeting.width * k }, color: '#ffd36b',
+            pos, dir, targeting: { ...u.targeting, width: u.targeting.width * k }, color: '#ffd36b', count: aimSide(u),
             valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
           };
           return;
         }
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: (u ? ultRadius(u) : 200) * (u?.targeting.type === 'point' && u.targeting.fixed ? 1 : loop.state.areaMul?.player ?? 1) },
-          color: '#ffd36b', valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
+          color: '#ffd36b', valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height, count: u ? aimSide(u) : undefined,
         };
         return;
       }
@@ -291,7 +292,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
       if (hh) { pos = { ...hh.pos }; dir = Math.atan2(w.y - hh.pos.y, w.x - hh.pos.x); }
       const m = loop.ctx.mission.map;
       loop.overlay.aim = {
-        pos, dir, targeting: scaleTargeting(sk.targeting, loop.state.areaMul?.player ?? 1), color: loop.ctx.theme.player,
+        pos, dir, targeting: scaleTargeting(sk.targeting, loop.state.areaMul?.player ?? 1), color: loop.ctx.theme.player, count: aimSide(sk),
         valid: pos.x >= 0 && pos.y >= 0 && pos.x <= m.width && pos.y <= m.height,
       };
       // (4.28) 영웅형: 사령관 곁에서만 — 쓸 수 있는 원을 보여 주고 밖이면 빨갛게

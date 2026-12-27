@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { aimHits } from './aimHits';
 import { outerArcs, type Ring } from './auraRings';
 import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, warmSpots, shelterShapes, windDir, windFront } from './fieldWorks';
 import { layerOfDef } from './janu';
@@ -1626,6 +1627,45 @@ function drawMarkers(ctx: CanvasRenderingContext2D, overlay: RenderOverlay): voi
   ctx.globalAlpha = 1;
 }
 
+const HIT_COLOR = { foe: '#ff7a52', ally: '#7dffb0' } as const;
+/** 5.160 겨눈 모양 안에 든 상대의 발밑에 고리를 두른다 */
+function drawAimHits(ctx: CanvasRenderingContext2D, s: BattleState, aim: NonNullable<RenderOverlay['aim']>): void {
+  if (!aim.count || !aim.valid) return;
+  ctx.globalAlpha = 1;
+  const hits = aimHits(s, aim, aim.count), thin = hits.length > 10 ? 0.6 : 1; // 떼로 몰리면 고리가 엉키지 않게 가늘게
+  for (const u of hits) {
+    if (!visible(u.pos.x, u.pos.y, 60)) continue;
+    const r = u.radius * 1.35 + 3;
+    ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, r, 0, TAU);
+    ctx.strokeStyle = 'rgba(8,8,6,0.8)'; ctx.lineWidth = px(5.5 * thin); ctx.stroke();
+    ctx.strokeStyle = HIT_COLOR[aim.count]; ctx.lineWidth = px(3 * thin); ctx.stroke();
+  }
+}
+
+/** 겨눈 모양 위쪽에 '적 5기'. 위가 정보 창에 가리면 아래쪽에 적는다 */
+function drawAimCount(ctx: CanvasRenderingContext2D, s: BattleState, overlay: RenderOverlay, project: (x: number, y: number, h: number) => { x: number; y: number } | null): void {
+  const aim = overlay.aim;
+  if (!aim?.count || !aim.valid) return;
+  const n = aimHits(s, aim, aim.count).length, tg = aim.targeting;
+  const text = `${aim.count === 'foe' ? '적' : '아군'} ${n ? `${n}기` : '없음'}`;
+  ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width / 2 + 10;
+  // 줄·부채꼴은 뻗은 끝, 원은 위쪽 가장자리
+  const far = tg.type === 'line' ? { x: aim.pos.x + Math.cos(aim.dir) * tg.length, y: aim.pos.y + Math.sin(aim.dir) * tg.length } : null, R = tg.type === 'point' ? tg.previewRadius : 0;
+  const spots = far ? [project(far.x, far.y, 0), project(aim.pos.x, aim.pos.y, 0)] : [project(aim.pos.x, aim.pos.y - R, 0), project(aim.pos.x, aim.pos.y + R, 0)];
+  for (let i = 0; i < 2; i++) {
+    const p = spots[i];
+    if (!p) continue;
+    const x = p.x, y = p.y + (i ? 20 : -20);
+    if (y < 14 || (i === 0 && underHud(overlay.hud, x - w, y - 13, x + w, y + 13))) continue;
+    ctx.globalAlpha = 0.86; ctx.fillStyle = '#101317';
+    ctx.beginPath(); ctx.roundRect(x - w, y - 13, w * 2, 26, 6); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = n ? HIT_COLOR[aim.count] : '#b9bcc2';
+    ctx.fillText(text, x, y + 1);
+    return;
+  }
+}
+
 function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['aim']>): void {
   const c = aim.valid || aim.footprint ? aim.color : '#ff4a3a';
   const tg = aim.targeting;
@@ -1894,7 +1934,7 @@ export function renderGroundLayer(
   if (state.rally) drawRally(ctx, state.rally, realTime);
   drawSalvage(ctx, state, realTime);
   drawMarkers(ctx, overlay);
-  if (overlay.aim) drawAim(ctx, overlay.aim);
+  if (overlay.aim) { drawAim(ctx, overlay.aim); drawAimHits(ctx, state, overlay.aim); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   groundMode = false;
 }
@@ -2398,6 +2438,7 @@ export function renderScreenOverlay(
     }
     ctx.globalAlpha = 1;
   }
+  drawAimCount(ctx, state, overlay, project);
   if (overlay.aim && overlay.aim.targeting.type === 'global') {
     ctx.globalAlpha = 0.06; ctx.fillStyle = overlay.aim.valid ? overlay.aim.color : '#ff4a3a';
     ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1;
