@@ -61,6 +61,10 @@ import { loadTurrets } from './turretKit';
 import { FX } from '../mockup/fx';
 import { ShockRing } from './shockRing';
 import { CELL } from './puffs';
+import { FlameJets, holdOf } from './flameJet';
+import { ShotMarks, drawsMark, shotLook, type ShotLook } from './shotLooks';
+import { isClose } from '../data/combatSound';
+import { landDelay } from '../data/attackMotion';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
@@ -73,7 +77,7 @@ import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
-import type { BattleState, Camera, MapPointDef, MissionDef, WaveDef, Origin, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+import type { BattleState, Camera, MapPointDef, MissionDef, WaveDef, Origin, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport } from '../engine/types';
 
 leanSetup(); // 재질이 하나라도 만들어지기 전에. 예전에는 생성자 안에서 불러, 첫 판에서만 궁극기 연출의 재질이 두 번씩 그려지고 셰이더도 두 벌씩 만들어졌다
 /** 이 묶음에 지금 그릴 것이 하나라도 있나 */
@@ -113,7 +117,8 @@ function col(c: string): THREE.Color {
   return v;
 }
 
-const MAX_SEG = 800;
+const MAX_SEG = 1200;
+interface ShotPath { x: number; y: number; z: number; end: number; air: boolean }
 
 /** 삽화 방향: 깊이 차이로 먹선을 긋고 밝기를 몇 단계로 묶는다 */
 const InkShader = {
@@ -208,8 +213,14 @@ export class Battle3D {
   private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
   private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
   private muzzlePrev = new Map<number, number>();
-  private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
-  private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
+  private jets: FlameJets; private jetT = -1;
+  /** 5.150 탄이 아닌 공격의 자국과, 병력마다 무엇으로 때리는지 */
+  private marks: ShotMarks; private looks = new Map<number, { look: ShotLook; style: string }>();
+  /** 5.150 병력마다 마지막으로 쏜 포구 자리, 날고 있는 탄마다 떠난 자리와 닿을 높이 (전에는 모두 땅에서 1.6 높이로 나갔다) */
+  private guns = new Map<number, { at: THREE.Vector3; t: number }>();
+  private paths = new Map<number, ShotPath>(); private pathsOld = new Map<number, ShotPath>();
+  private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number }>();
+  private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string; end: number }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
   private lamps: LampPool;
@@ -320,7 +331,7 @@ export class Battle3D {
       Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
     }
 
-    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
+    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog); this.jets = new FlameJets(this.fx); this.marks = new ShotMarks(this.fx, (x, z) => this.hf.at(x, z));
     this.scene.add(this.vfx.group);
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
@@ -511,7 +522,7 @@ export class Battle3D {
   /** 병력의 따로 그리는 자세까지 셰이더를 준비한다 (prewarm 뒤에. 아레나가 쓴다) */
   loosen(): Promise<unknown> { this.units.loosen(); this.pipe.spare(); return this.ready(this.world); }
   /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 불과 연기를 낸다 */
-  settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); }
+  settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); this.jets.clear(); this.marks.clear(); this.looks.clear(); this.guns.clear(); this.paths.clear(); }
 
   /* ───────────── 배치 ───────────── */
 
@@ -1453,7 +1464,9 @@ export class Battle3D {
     // 4.71 아스테르: 하늘의 트와일라잇 · 지원이 내려올 자리
     this.ship.update(state, this.ground, this.camera, realTime);
     this.detectEvents(state);
-    this.drawShots(state);
+    const run = state.time === this.jetT ? 0 : dt; this.jetT = state.time;
+    this.jets.update(run, this.camera);
+    this.drawShots(state, run);
     this.drones.update(state, this.ground, (u) => this.topOf(u), realTime);
     for (const tr of this.drones.trails) this.seg(tr[0], tr[1], tr[2], tr[3], tr[4], tr[5], this.zapC, 0.6 * tr[6], 4 * tr[6], 0.3);
     if (state.droneZaps?.length) this.drawZaps(state);
@@ -1622,6 +1635,29 @@ export class Battle3D {
     }
   }
 
+  /** 5.150 불 뿜기: 포구(tmpA)에서 노린 적까지, 부채꼴로 뿜는 병력은 부채꼴 끝까지 불길을 잇는다 */
+  private breathe(state: BattleState, u: UnitState, def: UnitDef): void {
+    const cl = def.projectile.cleave, foe = u.targetUid !== null ? state.units.find((e) => e.uid === u.targetUid) : undefined;
+    const a = foe ? Math.atan2(foe.pos.y - u.pos.y, foe.pos.x - u.pos.x) : u.turretAngle;
+    const far = cl ? cl.radius : foe ? Math.hypot(foe.pos.x - u.pos.x, foe.pos.y - u.pos.y) : u.stats.attackRange;
+    const X = (u.pos.x + Math.cos(a) * far) * S, Z = (u.pos.y + Math.sin(a) * far) * S;
+    this.jets.fire(u.uid, this.tmpA, this.tmpB.set(X, this.hf.at(X, Z) + 1.4, Z), holdOf(def), cl ? Math.tan((cl.arc * Math.PI) / 180) * 1.5 : 0.22, def.tags.includes('heavy') && u.radius > 18 ? 1.5 : 1);
+  }
+
+  /** 5.150 탄이 아닌 공격: 무기(tmpA)에서 노린 적의 몸 앞까지. 영웅과 내리찍기는 저마다 연출이 따로 있다 */
+  private strike(state: BattleState, u: UnitState, def: UnitDef, look: ShotLook): void {
+    const cl = def.projectile.cleave;
+    if (def.tags.includes('hero') || cl?.slam) return;
+    const foe = u.targetUid !== null ? state.units.find((e) => e.uid === u.targetUid) : undefined;
+    const a = foe ? Math.atan2(foe.pos.y - u.pos.y, foe.pos.x - u.pos.x) : u.turretAngle;
+    const gap = foe ? Math.max(u.radius, Math.hypot(foe.pos.x - u.pos.x, foe.pos.y - u.pos.y) - foe.radius * 0.9) : u.stats.attackRange;
+    const X = (u.pos.x + Math.cos(a) * gap) * S, Z = (u.pos.y + Math.sin(a) * gap) * S, g = this.hf.at(X, Z);
+    this.tmpB.set(X, foe ? g + Math.max(1.2, this.topOf(foe) * 0.45) : g + 2, Z);
+    // 큰 적의 몸속에 묻히지 않도록 카메라 쪽으로 조금 당긴다
+    if (foe) this.tmpB.addScaledVector(this.markV.subVectors(this.camera.position, this.tmpB).normalize(), foe.radius * S * 0.9);
+    this.marks.add(look, this.tmpA, this.tmpB, col(def.projectile.color ?? '#ffd08a'), Math.max(0.7, Math.min(2.2, u.radius / 13)), isClose(def) ? cl?.delay ?? landDelay(def.id) : 0);
+  }
+
   private detectEvents(state: BattleState): void {
     const next = this.aliveNext; next.clear();
     for (const u of state.units) {
@@ -1629,13 +1665,18 @@ export class Battle3D {
       const def = unitById.get(u.defId);
       const air = !!def?.tags.includes('air');
       next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air, foot: this.L.towers && !!def?.tags.includes('infantry') });
+      if (def && !this.looks.has(u.uid)) this.looks.set(u.uid, { look: shotLook(def), style: def.projectile.style });
       // 포구 섬광이 새로 켜졌을 때 한 번
       const prev = this.muzzlePrev.get(u.uid) ?? 0;
       if (u.muzzleFlash > prev + 0.01 && def) {
         const big = def.projectile.style === 'shell' || (def.projectile.splashRadius ?? 0) > 0;
         this.units.muzzleOf(u, def, this.ground, this.tmpA);
+        const gun = this.guns.get(u.uid); if (gun) { gun.at.copy(this.tmpA); gun.t = state.time; } else this.guns.set(u.uid, { at: this.tmpA.clone(), t: state.time });
         this.tmpB.set(Math.cos(u.turretAngle), 0, Math.sin(u.turretAngle));
-        this.fx.muzzle(this.tmpA, this.tmpB, big, u.side === 'enemy' ? 0xff8a50 : 0xffb860);
+        const look = shotLook(def);
+        if (look === 'flame') this.breathe(state, u, def);
+        else if (drawsMark(look)) this.strike(state, u, def, look);
+        else this.fx.muzzle(this.tmpA, this.tmpB, big, u.side === 'enemy' ? 0xff8a50 : 0xffb860);
       }
       this.muzzlePrev.set(u.uid, u.muzzleFlash);
     }
@@ -1688,6 +1729,7 @@ export class Battle3D {
   }
 
   private nSeg = 0;
+  private beamC = new THREE.Color(); private markV = new THREE.Vector3(); private pale = new THREE.Color(1, 1, 1);
   /** 사격 줄기 하나: a→b, 색 c, 양 끝 밝기 ka·kb, 굵기 w(m). 카메라 쪽으로 넓은 면을 돌린다 */
   private seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number, w: number): void {
     if (this.nSeg >= MAX_SEG) return;
@@ -1706,6 +1748,18 @@ export class Battle3D {
     for (let k = 0; k < 2; k++) { const j = i + k * 3; C[j] = c.r * ka; C[j + 1] = c.g * ka; C[j + 2] = c.b * ka; }
     for (let k = 2; k < 4; k++) { const j = i + k * 3; C[j] = c.r * kb; C[j + 1] = c.g * kb; C[j + 2] = c.b * kb; }
     this.nSeg++;
+  }
+
+  /** 5.150 가운데가 밝고 가장자리로 갈수록 사라지는 줄기: 가운데 줄에서 양옆으로 반쪽씩 */
+  private soft(ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number, w: number): void {
+    for (const sg of [-1, 1]) {
+      const i = this.nSeg * 12; this.seg(ax, ay, az, bx, by, bz, c, ka, kb, w * sg);
+      if (this.nSeg * 12 === i) return;
+      const P = this.segPos, C = this.segCol;
+      // 첫 꼭짓점(a-)과 셋째(b-)를 가운데 줄로 옮기고, 바깥쪽 둘은 어둡게
+      P[i] = ax; P[i + 1] = ay; P[i + 2] = az; P[i + 6] = bx; P[i + 7] = by; P[i + 8] = bz;
+      for (const j of [i + 3, i + 9]) C[j] = C[j + 1] = C[j + 2] = 0;
+    }
   }
 
   private zapC = new THREE.Color(0x5fe3ff);
@@ -1728,22 +1782,34 @@ export class Battle3D {
     }
   }
 
-  private drawShots(state: BattleState): void {
+  /** 탄 하나가 떠난 자리(포구)와 닿을 높이(노린 몸의 가운데). 처음 보일 때 한 번만 정한다 */
+  private pathOf(state: BattleState, p: BattleState['projectiles'][number]): ShotPath {
+    const d = p.def, X = p.from.x * S, Z = p.from.y * S, g = this.hf.at(X, Z), gun = d.fromY === undefined ? this.guns.get(p.ownerUid) : undefined;
+    const foe = p.targetUid !== null ? state.units.find((u) => u.uid === p.targetUid) : undefined;
+    const end = foe ? Math.max(0.8, this.topOf(foe) * 0.45) : 0.8, air = !!foe && !!this.alive.get(foe.uid)?.air;
+    if (gun && state.time - gun.t < 0.4 && Math.hypot(gun.at.x - X, gun.at.z - Z) < 8) return { x: gun.at.x, y: Math.max(g + 0.6, gun.at.y), z: gun.at.z, end, air };
+    return { x: X, y: g + (d.fromY ?? 1.6), z: Z, end, air };
+  }
+
+  private drawShots(state: BattleState, run: number): void {
     this.nSeg = 0;
     const seg = this.seg.bind(this);
     const next = this.shotsNext; next.clear();
+    const before = this.paths, paths = this.pathsOld; this.pathsOld = before; this.paths = paths; paths.clear();
     for (const p of state.projectiles) {
-      const d = p.def;
+      const d = p.def, own = this.looks.get(p.ownerUid);
+      if (own && drawsMark(own.look) && own.style === d.style) continue; // 탄이 아닌 공격은 ShotMarks 가 그린다
       const color = d.color ?? (p.side === 'player' ? '#ffd08a' : '#ff8a5a');
       const c = col(color);
-      const fx = p.from.x * S, fz = p.from.y * S, fy = this.hf.at(fx, fz) + (d.fromY ?? 1.6);
+      const known = before.get(p.id), path = known ?? this.pathOf(state, p); paths.set(p.id, path);
+      const fx = path.x, fz = path.z, fy = path.y;
       const x = p.pos.x * S, z = p.pos.y * S;
       const tx = p.target.x * S, tz = p.target.y * S;
       const dx = tx - fx, dz = tz - fz; const dist = Math.hypot(dx, dz) || 1;
       const ux = dx / dist, uz = dz / dist;
       const lift = d.arc ? Math.sin(p.progress * Math.PI) * dist * 0.22 : 0;
-      const y = this.hf.at(x, z) + 1.6 * (1 - p.progress) + 0.8 * p.progress + lift;
-      if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color });
+      const y = (fy - this.hf.at(fx, fz)) * (1 - p.progress) + path.end * p.progress + this.hf.at(x, z) + lift;
+      if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color, end: (d.splashRadius ?? 0) > 0 && !path.air ? 0.8 : path.end });
       if (d.orb) {
         // 꼭대기에서 떨어지는 불덩이: 겹친 빛 셋 + 불티 꼬리
         if (p.impacted) continue;
@@ -1778,23 +1844,33 @@ export class Battle3D {
           const L = d.linger ?? 0.14, W = d.beamWidth ?? 1;
           const a = p.impacted ? Math.max(0, Math.min(1, p.fade / L)) : Math.max(0, 1 - p.progress * 0.7);
           // 5.97 가는 심지 + 옅은 겉빛. 쏜 쪽은 흐리고 맞는 쪽이 밝다 (전에는 처음부터 끝까지 굵은 흰 막대였다)
-          const ey = this.hf.at(x, z) + 1.2, b = a * Math.min(W, 1.6);
+          const ey = this.hf.at(x, z) + path.end, b = a * Math.min(W, 1.6);
           seg(fx, fy, fz, x, ey, z, c, 0.18 * b, 0.75 * b, (0.34 + 0.3 * a) * Math.max(1, W * 0.8));
           seg(fx, fy, fz, x, ey, z, c, 0.7 * b, 2.8 * b, 0.13 + 0.1 * a * W);
           break;
         }
         case 'beam': {
+          if (this.jets.has(p.ownerUid)) { next.delete(p.id); break; } // 불길은 FlameJets 가 그린다
           const fl = (0.75 + 0.25 * Math.sin(this.lastT * 70 + p.id)) * (p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : 1);
-          seg(fx, fy, fz, tx, this.hf.at(tx, tz) + 1.2, tz, c, 3 * fl, 3 * fl, 0.45);
+          // 5.150 납작한 띠 하나이던 것을 가는 심지와 옅은 겉빛 두 겹으로. 굵기(beamWidth)도 이제 보인다
+          const W = d.beamWidth ?? 1, ty = this.hf.at(tx, tz) + path.end;
+          seg(fx, fy, fz, tx, ty, tz, this.beamC.copy(c).lerp(this.pale, 0.55), 1.6 * fl, 2.6 * fl, 0.15 * W);
+          this.soft(fx, fy, fz, tx, ty, tz, c, 1.5 * fl, 2.2 * fl, 0.7 * W);
+          this.soft(fx, fy, fz, tx, ty, tz, c, 0.4 * fl, 0.7 * fl, 2 * W);
+          if (!known) {
+            this.fx.glow.add({ x: tx, y: ty, z: tz, life: 0.18, s0: 2.6 * W, s1: 1 * W, r: c.r, g: c.g, b: c.b, a: 0.9 });
+            for (let i = 0; i < 3; i++) this.fx.glow.add({ x: tx, y: ty, z: tz, vx: (Math.random() - 0.5) * 12, vy: 2 + Math.random() * 5, vz: (Math.random() - 0.5) * 12, drag: 4, life: 0.25, s0: 0.8, s1: 0.2, r: c.r, g: c.g, b: c.b, a: 1 });
+          }
           break;
         }
       }
     }
+    this.marks.update(run, this.camera, seg);
     // 사라진(착탄한) 포탄 → 명중 효과
     for (const [id, s] of this.shots) {
       if (next.has(id)) continue;
       const X = s.x * S, Z = s.y * S;
-      this.tmpA.set(X, this.hf.at(X, Z) + 0.8, Z);
+      this.tmpA.set(X, this.hf.at(X, Z) + s.end, Z);
       if (s.splash > 0) this.boom(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)), false);
       else if (s.style === 'beam' || s.style === 'rail') this.fx.spark(this.tmpA, col(s.color).getHex());
       else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });

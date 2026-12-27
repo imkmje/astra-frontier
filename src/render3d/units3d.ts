@@ -7,6 +7,7 @@
  * 2.5.0 에서 병종마다 고유 모델로 늘린다.
  */
 import * as THREE from 'three';
+import { gunTip } from './gunTip';
 import { COMMANDER_MODELS as BASE_MODELS } from './commanderModels';
 /**
  * 4.76 고도화한 병력 모델: src/render3d/models/*.ts 가 `export const MODELS: Record<병종 id, (ph) => Group>` 를 내면
@@ -1772,13 +1773,16 @@ export class UnitLayer {
     const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;
     const y = ground(X, Z) + tpl.base;
     const yaw = -u.facing, tyaw = -u.turretAngle;
-    if (tpl.model.muzzle && tpl.model.turret) {
+    // 5.150 포구를 적어 두지 않은 모델은 앞 끝을 재어 쓴다 (탑은 꼭대기, 영웅은 저마다 연출이 있어 그대로)
+    const fixed = def.tags.includes('structure') || def.tags.includes('hero'), tip = tpl.model.muzzle ?? (fixed ? null : gunTip(tpl.model));
+    if (tip && !tpl.model.turret && !fixed) return out.copy(tip).multiplyScalar(sc).applyQuaternion(_q.setFromAxisAngle(UP, yaw)).add(_p.set(X, y, Z));
+    if (tip && tpl.model.turret) {
       _q.setFromAxisAngle(UP, yaw);
       _off.copy(tpl.model.turret.pivot).multiplyScalar(sc).applyQuaternion(_q);
       _q2.setFromAxisAngle(UP, tyaw);
-      return out.copy(tpl.model.muzzle).multiplyScalar(sc).applyQuaternion(_q2).add(_off).add(_p.set(X, y, Z));
+      return out.copy(tip).multiplyScalar(sc).applyQuaternion(_q2).add(_off).add(_p.set(X, y, Z));
     }
-    const h = kind === 'soldier' ? 1.6 : Math.max(0.8, tpl.model.height * sc * 0.6);
+    const h = kind === 'soldier' ? 1.6 : Math.max(0.8, tpl.model.height * sc * (def.tags.includes('structure') ? 0.86 : 0.6));
     return out.set(X + Math.cos(tyaw) * u.radius * 0.1, y + h, Z - Math.sin(tyaw) * u.radius * 0.1);
   }
 
