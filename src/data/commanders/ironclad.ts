@@ -11,7 +11,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'icl_scoutCar', count: 5 }],
   ultimate: {
     name: '전 포열 동시 사격',
-    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 바뀝니다. 그리고 고른 넓은 구역(반경 260)에 10초 동안 포탄 30발이 쏟아집니다.',
+    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 바뀝니다. 그리고 고른 넓은 구역(반경 260)에 10초 동안 포탄 30발이 쏟아져, 한 발마다 주변(70)에 피해 110을 줍니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [
       { kind: 'bombardment', shells: 30, interval: 0.33, spread: 260, shellRadius: 70, damagePerShell: 110 },

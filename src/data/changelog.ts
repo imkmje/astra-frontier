@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.158.1',
+    date: '2026-12-27',
+    kind: 'patch',
+    title: '궁극기의 진짜 숫자',
+    changes: [
+      { category: '수정', text: '발키리, 아이언클레드, 모르간, 헬리아, 마그나, 벨로, 브란, 보레아, 셀린, 이그나의 궁극기 설명에 빠져 있던 피해량을 채웠습니다. 「크게 터집니다」처럼 적혀 있던 곳에 숫자가 나옵니다.' },
+      { category: '수정', text: '아스테르의 궁극기 설명에 적이 묶이는 시간을 적었습니다.' },
+    ],
+  },
+  {
     version: '5.158.0',
     date: '2026-12-27',
     kind: 'minor',

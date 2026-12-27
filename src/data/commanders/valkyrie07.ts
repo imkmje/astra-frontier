@@ -11,7 +11,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'v07_shockRifleman', count: 6 }],
   ultimate: {
     name: '전 중대 강하',
-    description: '고른 곳에 강하 포드 8개가 연달아 떨어져 착지 피해를 주고, 곧이어 중장 강하병 4기가 내려와 20초 동안 싸웁니다.',
+    description: '고른 곳에 강하 포드 8개가 연달아 떨어져 하나마다 주변(60)에 피해 150을 주고, 곧이어 중장 강하병 4기가 내려와 20초 동안 싸웁니다.',
     targeting: { type: 'point', previewRadius: 150 },
     effects: [
       { kind: 'bombardment', shells: 8, interval: 0.22, spread: 140, shellRadius: 60, damagePerShell: 150 },

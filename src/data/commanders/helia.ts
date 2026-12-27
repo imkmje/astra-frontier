@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'hel_ray', count: 6 }],
   ultimate: {
     name: '인공 태양',
-    description: '고른 곳 하늘에 작은 태양이 떠 12초 동안 아래 넓은 원을 불태우고, 끝날 때 크게 터집니다.',
+    description: '고른 곳 하늘에 작은 태양이 떠 12초 동안 아래 원(반경 220) 안의 적에게 초당 44 피해를 주고, 끝날 때 크게 터져 주변(260)에 피해 380을 줍니다.',
     targeting: { type: 'point', previewRadius: 220 },
     effects: [
       { kind: 'zone', radius: 220, duration: 12, tickInterval: 0.5, damagePerTick: 22 },

@@ -19,3 +19,13 @@ it('피해를 주는 스킬은 설명에 피해량이 적혀 있다', () => {
     if (e.kind === 'damageArea' && e.damage > 0) expect(k.description, `${c.name} ${k.name}`).toMatch(/\d/);
   }
 });
+it('궁극기의 피해량은 설명에 적힌 숫자와 같다', () => {
+  for (const c of commanders) {
+    const u = c.ultimate; if (!u) continue;
+    const nums = [...u.description.matchAll(/\d+(?:\.\d+)?/g)].map((m) => +m[0]);
+    for (const e of u.effects) {
+      const need = e.kind === 'damageArea' ? [e.damage] : e.kind === 'bombardment' ? [e.damagePerShell] : e.kind === 'zone' && e.damagePerTick ? [e.damagePerTick, e.damagePerTick / e.tickInterval] : [];
+      if (need.length && need[0] > 0) expect(need.some((n) => nums.some((x) => Math.abs(x - n) < 0.06)), `${c.name} ${u.name} ${need}`).toBe(true);
+    }
+  }
+});

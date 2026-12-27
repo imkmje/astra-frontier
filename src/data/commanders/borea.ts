@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'bor_rifle', count: 5 }, { unitId: 'bor_lancer', count: 1 }],
   ultimate: {
     name: '빙하기',
-    description: '고른 곳 주변 아주 넓게 10초 동안 혹한이 몰아쳐 적이 이동 속도가 절반으로 떨어지고 0.5초마다 14 피해를 받으며, 끝날 때 안에 남은 적은 모두 4초 동안 얼어붙습니다(보스는 더 짧게).',
+    description: '고른 곳 주변(400)에 10초 동안 혹한이 몰아칩니다. 안의 적은 이동 속도가 절반으로 떨어지고 초당 28 피해를 받으며, 끝날 때 안에 남은 적은 모두 4초 동안 얼어붙습니다(보스는 더 짧게).',
     targeting: { type: 'point', previewRadius: 400 },
     effects: [
       { kind: 'zone', radius: 400, duration: 10, tickInterval: 0.5, damagePerTick: 14, slow: 0.5 },
