@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.158.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '스킬의 진짜 숫자',
+    changes: [
+      { category: '신규', text: '전투 중 스킬을 길게 누르면 나오는 카드에 지금 피해량, 반경, 길이와 폭이 나옵니다. 레벨 보상과 숙련으로 달라진 값은 노란 글씨로 나오고, 그 아래에 기본값이 작게 적힙니다.' },
+      { category: '변경', text: '사령관 화면과 전투 정보 창의 스킬 줄에도 피해량과 회복량을 적었고, 재사용 시간은 레벨 보상으로 줄어든 값으로 보여 줍니다.' },
+    ],
+  },
+  {
     version: '5.157.2',
     date: '2026-12-27',
     kind: 'patch',

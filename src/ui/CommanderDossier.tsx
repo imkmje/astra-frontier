@@ -4,6 +4,7 @@
  * 능력 단추: 스킬 셋 · 고유 장치 · 궁극기(그림), 그 옆 글자 단추: 고유 능력(교리) · 병력 · 사연.
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
+import { skillLine } from './cardFacts';
 import { ultPowerNote } from '../engine/ultPower';
 import { ARMY_CAP, HERO_ARMY_PENALTY, ULT_UNLOCK } from '../engine/types';
 import { Fragment, useState, type ReactNode } from 'react';
@@ -44,7 +45,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal, abyssB
     ...c.skills.map((s): Pane => {
       const locked = level < s.unlockLevel;
       return { key: s.id, kind: 'icon', label: s.name, locked, icon: <SkillIcon id={s.id} glyph={s.glyph} size={44} muted={locked} />,
-        meta: locked ? `스킬 · ${s.unlockLevel}레벨에 해금` : `스킬 · 에테르 ${s.etherCost} · ${s.cooldown}초`, body: s.description };
+        meta: locked ? `스킬 · ${s.unlockLevel}레벨에 해금` : `스킬 · ${skillLine(s, c, level)}`, body: s.description };
     }),
     ...(c.mechanic ? [{ key: 'mech', kind: 'icon', label: c.mechanic.name, icon: <AbilityArt id={`mech_${c.id}`} fallback={<MechGlyph />} />,
       meta: '고유 장치', body: c.mechanic.description } as Pane] : []),

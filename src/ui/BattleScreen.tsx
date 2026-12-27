@@ -6,7 +6,7 @@ import { outroWithCommander } from '../data/lore/commanderLines';
 import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { HeroButton } from './HeroButton';
-import { heroInfo, skillCooldownFact, unitFacts } from './cardFacts';
+import { heroInfo, skillCooldownFact, slotFacts, unitFacts } from './cardFacts';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
 import { endDot } from './endDot';
@@ -463,7 +463,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     saveAuto(); rerender();
   };
   const infoTarget: InfoTarget | null = !info ? null
-    : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? ''), cooldown: skillCooldownFact(s, info.slot) }
+    : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? ''), cooldown: skillCooldownFact(s, info.slot), power: slotFacts(s, info.slot) }
       : info.kind === 'unit' ? { kind: 'unit', id: info.id, cost: unitCostOf(s, info.id), auto: s.auto.produceSet.includes(info.id), facts: unitFacts(s, info.id) }
         : info.kind === 'income' ? {
           kind: 'income', alloy: alloyRate, ether: etherRate, earned: s.earned,

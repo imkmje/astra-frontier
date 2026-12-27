@@ -2,6 +2,7 @@
  * 위키 데이터 뽑기: 게임 데이터(레지스트리·기원·장·도전 과제·업데이트 기록)를 위키용 JSON 하나로 묶는다.
  * scripts/wiki/build.mjs 가 vite 로 이 파일을 불러 쓴다 (import.meta.glob 때문에 vite 를 거친다).
  */
+import { skillFacts } from '../../src/ui/cardFacts';
 import { ultPowerNote } from '../../src/engine/ultPower';
 import { commanders, missions, enemyUnits, deputyOnly } from '../../src/data/registry';
 import { ORIGINS, ORIGIN_NAME, originOf } from '../../src/data/origins';
@@ -36,7 +37,7 @@ function simOf(id: string) {
   return { deputies: deps, factions: fs };
 }
 
-const skill = (s: SkillDef) => ({ name: s.name, desc: s.description, cd: s.cooldown, ether: s.etherCost, lv: s.unlockLevel });
+const skill = (s: SkillDef) => ({ name: s.name, desc: s.description, num: skillFacts(s).map(([k, v]) => `${k} ${v}`).join(', '), cd: s.cooldown, ether: s.etherCost, lv: s.unlockLevel });
 const unit = (u: UnitDef) => ({
   id: u.id, name: u.name, desc: u.description, tags: u.tags, lv: u.unlockLevel,
   alloy: u.cost.alloy, ether: u.cost.ether,

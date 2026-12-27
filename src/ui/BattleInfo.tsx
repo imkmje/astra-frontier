@@ -3,6 +3,7 @@
  * 내 사령관 · 부관 · AI 아군 · 이번 작전의 적을 탭으로 나눠 보여 준다.
  * 사령관 화면(CommanderDossier)과 달리 초상은 작게 두고, 설명은 누르지 않아도 다 펼쳐 둔다.
  */
+import { skillLine } from './cardFacts';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { commanderById, deputyById, unitById } from '../data/registry';
 import { ULT_UNLOCK, type BattleState, type CommanderDef, type Loadout, type MissionDef, type UnitDef, type UnitTag } from '../engine/types';
@@ -66,7 +67,7 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
             <>
               <Who id={dep.id} color={dep.themeColor} name={dep.name} sub={`${dep.origin ? `${originName(dep.origin)} · ` : ''}${dep.title} · 부관`} />
               <Row icon={<SkillIcon id={dep.skill.id} glyph={dep.skill.glyph} size={40} />} name={dep.skill.name}
-                meta={`부관 스킬 · 에테르 ${dep.skill.etherCost} · ${dep.skill.cooldown}초`} text={dep.skill.description} />
+                meta={`부관 스킬 · ${skillLine(dep.skill)}`} text={dep.skill.description} />
               <Row name={dep.passive.name} meta="부관 지원 능력" text={dep.passive.description} />
             </>
           )}
@@ -119,7 +120,7 @@ function CommanderPage({ c, level, doctrineId, note }: { c: CommanderDef; level:
       {c.skills.map((s) => {
         const locked = level < s.unlockLevel;
         return <Row key={s.id} locked={locked} icon={<SkillIcon id={s.id} glyph={s.glyph} size={40} muted={locked} />} name={s.name}
-          meta={locked ? `스킬 · ${s.unlockLevel}레벨에 해금` : `스킬 · 에테르 ${s.etherCost} · ${s.cooldown}초`} text={s.description} />;
+          meta={locked ? `스킬 · ${s.unlockLevel}레벨에 해금` : `스킬 · ${skillLine(s, c, level)}`} text={s.description} />;
       })}
       {c.mechanic && <Row icon={<Art id={`mech_${c.id}`} mark="⬡" />} name={c.mechanic.name} meta="고유 장치" text={c.mechanic.description} />}
       {c.ultimate && <Row locked={level < ULT_UNLOCK} icon={<Art id={`ult_${c.id}`} mark="★" />} name={c.ultimate.name}

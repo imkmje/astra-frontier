@@ -1,9 +1,9 @@
 /** 5.136 설명 카드: 기본값이 아니라 지금 실제로 나오는 병력의 수치를 적는다 */
 import { describe, expect, it } from 'vitest';
-import { commanders, missions } from '../src/data/registry';
-import { createBattle } from '../src/engine/simulation';
+import { commanders, missions, skillById, enemyUnits } from '../src/data/registry';
+import { castSkill, createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
-import { heroInfo, skillCooldownFact, unitFacts } from '../src/ui/cardFacts';
+import { heroInfo, skillCooldownFact, skillFacts, skillLine, slotFacts, unitFacts } from '../src/ui/cardFacts';
 
 const front = missions.find((m) => m.id === 'endlessFront')!;
 const battle = (id: string, level: number) => createBattle({ mission: front, loadout: { mainCommanderId: id, deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: level }).state;
@@ -35,5 +35,45 @@ describe('설명 카드의 수치 (5.136)', () => {
       for (const line of h.body.split('\n')) expect(line).toMatch(/\.$/);
       expect(h.body + h.how).not.toMatch(/undefined|NaN|perRank/);
     }
+  });
+});
+
+/** 스킬 한 번에 쓰러지지 않고 보호막·재생이 없는 적 */
+const FAT = enemyUnits.find((u) => u.stats.maxHp >= 500 && !u.stats.maxShield && !u.tags.includes('boss') && !u.tags.includes('structure'))!;
+
+describe('스킬 카드의 피해와 크기 (5.158)', () => {
+  const all = commanders.flatMap((c) => c.skills.map((k) => [`${c.name} ${k.name}`, c, k] as const));
+  it('정보 창의 한 줄은 레벨 보상으로 줄어든 재사용 시간을 적는다', () => {
+    const c = commanders.find((x) => x.id === 'seraph')!, k = c.skills[0], s = battle('seraph', 20);
+    const slot = s.skills.findIndex((x) => x.skillId === k.id);
+    expect(skillLine(k, c, 20)).toContain(` ${Math.round(k.cooldown * (s.skills[slot].cooldownMul ?? 1) * 10) / 10}초`);
+    expect(skillLine(k)).toContain(` ${k.cooldown}초`);
+  });
+  it('모든 스킬의 값이 온전하고, 기본값과 같으면 곁에 적지 않는다', () => {
+    for (const [name, , k] of all) {
+      expect(skillFacts(k).every((f) => f.length === 2), name).toBe(true);
+      for (const f of skillFacts(k, 1.3, 1.2)) { expect(f.join(' '), name).not.toMatch(/NaN|undefined|Infinity/); expect(f[1], name).not.toBe(f[2]); }
+    }
+  });
+  it.each(['helia', 'rien', 'veil'])('%s: 구역 피해 스킬은 카드에 적힌 만큼 적의 체력을 깎고, 적힌 반경까지 닿는다', (id) => {
+    const s = battle(id, 20), ctx = createBattle({ mission: front, loadout: { mainCommanderId: id, deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 20 }).ctx;
+    const slot = s.skills.findIndex((x) => skillById.get(x.skillId)!.effects.some((e) => e.kind === 'damageArea'));
+    const sk = skillById.get(s.skills[slot].skillId)!, facts = slotFacts(s, slot);
+    const dmg = +facts.find((f) => f[0] === '피해')![1], r = +facts.find((f) => f[0] === '반경')![1];
+    const e = sk.effects.find((x) => x.kind === 'damageArea')!;
+    expect(r).toBeGreaterThan(e.kind === 'damageArea' ? e.radius : 0); // 20레벨: 반경이 넓어져 있다
+    const at = { x: 900, y: 500 };
+    s.units = [];
+    const inside = spawnUnit(s, FAT.id, 'enemy', 'enemyAI', { x: at.x + r - 4, y: at.y })!;
+    const outside = spawnUnit(s, FAT.id, 'enemy', 'enemyAI', { x: at.x - r - 60, y: at.y })!;
+    for (const u of [inside, outside]) { u.order = { type: 'idle' }; u.hp = u.stats.maxHp; u.shield = 0; }
+    const full = outside.hp;
+    s.resources.ether = 500; s.skills[slot].cooldownLeft = 0;
+    expect(castSkill(s, ctx, slot, at, 0).ok).toBe(true);
+    const before = inside.hp, hit = dmg - inside.stats.armor;
+    for (let i = 0; i < 45; i++) step(s, ctx);
+    expect(before - inside.hp).toBeGreaterThan(hit * 0.95);
+    expect(before - inside.hp).toBeLessThan(hit * 1.3); // 기지 포탑이 함께 때려도 크게 어긋나지 않는다
+    expect(outside.hp).toBe(full);
   });
 });

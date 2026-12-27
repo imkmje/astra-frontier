@@ -326,7 +326,7 @@ export function ComboMeter({ loop }: { loop: GameLoop }) {
 const TARGET_TEXT = { point: '지도의 한 지점', line: '직선 방향', global: '전장 전체 (조준 없음)' } as const;
 
 export type InfoTarget =
-  | { kind: 'skill'; slot: number; cost: number; auto: boolean; cooldown: Fact }
+  | { kind: 'skill'; slot: number; cost: number; auto: boolean; cooldown: Fact; /** 지금 피해와 크기 */ power: Fact[] }
   | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean; facts: Fact[] }
   | { kind: 'pad'; key: PadKey }
   | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean; art?: string }
@@ -347,7 +347,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     title = sk.name;
     icon = <span style={{ color: 'var(--accent)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={44} /></span>;
     body = sk.description;
-    facts = [['에테르', `${target.cost}`], target.cooldown, ['조준', TARGET_TEXT[sk.targeting.type]]];
+    facts = [...target.power, ['에테르', `${target.cost}`], target.cooldown, ['조준', TARGET_TEXT[sk.targeting.type]]];
     autoLabel = '자동 사용'; auto = target.auto;
     pos = { bottom: 220, right: 8 };
   } else if (target.kind === 'unit') {
