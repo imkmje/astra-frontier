@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.184.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '무리로 오는 적',
+    changes: [
+      { category: '변경', text: '공세로 오는 적이 길 한가운데에 한 줄로 늘어서지 않고, 옆으로 벌어져 무리로 몰려옵니다. 기지나 거점이 가까워지면 다시 모여듭니다. 좁은 바위 사이는 전처럼 줄지어 지나갑니다.' },
+      { category: '밸런스', text: '외전 「깃발 싸움」이 보통 난이도에서도 지나치게 어렵던 것을 누그러뜨렸습니다. 상대의 첫 부대가 작아지고, 새 부대가 24초가 아니라 28초마다 옵니다. 상대 병력의 추가 체력과 공격력은 10%에서 5%로 줄었습니다.' },
+    ],
+  },
+  {
     version: '5.183.0',
     date: '2026-12-28',
     kind: 'minor',

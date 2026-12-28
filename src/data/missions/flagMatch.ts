@@ -4,15 +4,15 @@ import { SIDE_CHAPTER } from '../chapters';
 /**
  * 5.137 외전 「깃발 싸움」: 정사와 상관없는 놀이 작전. 개척 연합 본대와 벌이는 합동 훈련.
  * 깃발 셋을 두고 겨룬다. 가진 깃발 하나마다 초당 1점, 먼저 700점을 채우는 쪽이 이긴다 (규칙은 engine/race.ts).
- * 상대 부대는 기지로 오지 않고 깃발만 노린다. 24초마다 새 부대가 오고, 갈수록 무거워진다.
+ * 상대 부대는 기지로 오지 않고 깃발만 노린다. 28초마다 새 부대가 오고, 갈수록 무거워진다.
  */
 const LANES = [['spE', 'flagC'], ['spN', 'flagN'], ['spS', 'flagS']] as const;
 /** 첫 세 조는 시작하자마자 깃발마다 하나씩, 그 뒤로는 EVERY 초마다 한 조씩 */
-const EVERY = 24, TEAMS = 34;
+const EVERY = 28, TEAMS = 34;
 const waves: WaveDef[] = Array.from({ length: TEAMS }, (_, i) => {
   const [spawnPointId, targetPointId] = LANES[(i < 3 ? i : i + Math.floor(i / 3)) % 3], k = Math.max(0, i - 2);
   const n: Array<[string, number]> = [
-    ['un_rifle', i < 3 ? 9 : 9 + Math.floor(k / 3)], ['un_shield', i < 3 ? 2 : 2 + Math.floor(k / 4)], ['un_walker', k < 2 ? 0 : 1 + Math.floor((k - 2) / 4)],
+    ['un_rifle', i < 3 ? 6 : 8 + Math.floor(k / 3)], ['un_shield', i < 3 ? 1 : 1 + Math.floor(k / 4)], ['un_walker', k < 2 ? 0 : 1 + Math.floor((k - 2) / 4)],
     ['un_gunship', k % 2 ? 0 : k < 4 ? 0 : 3 + Math.floor(k / 6)], ['un_howitzer', k < 5 ? 0 : 1 + Math.floor(k / 9)],
   ];
   return {
@@ -37,7 +37,7 @@ const mission: MissionDef = {
   baseAlloyPerSecond: 5.5,
   race: { goal: 700 },
   enemyCap: 80,
-  enemyBoost: { hp: 0.1, damage: 0.1 },
+  enemyBoost: { hp: 0.05, damage: 0.05 },
   map: {
     width: 2800,
     height: 1500,
