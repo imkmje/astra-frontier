@@ -67,6 +67,7 @@ import { nubi, nubiMoves, nubiShape } from './nubi';
 import { rael, raelMoves, raelShape } from './rael';
 import { riko, rikoMoves, rikoShape } from './riko';
 import { doha, dohaMoves, dohaShape } from './doha';
+import { vesper, vesperMoves, vesperShape } from './vesper';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -262,6 +263,8 @@ export const DESIGNS: Record<string, Design> = {
     shape: meridiaShape, habit: { hunch: 0, spread: -0.04, arms: 0.02 }, stand: { calm: 'idle', breath: 0.35, shift: 0.12, pose: { spine_01: [-0.05, 0, 0], spine_02: [-0.07, 0, 0], spine_03: [-0.07, 0, 0], Head: [0.08, 0, 0], upperarm_l: [0.12, 0, 0], lowerarm_l: [0.5, 0, 0] } } },
   adoh_hero: { frame: { sex: 'f', bones: { upperarm: [1.05, 1.04], lowerarm: [1.05, 1.04], thigh: [1.08, 1.0], calf: [1.1, 1.0], neck_01: [1.08, 0.96] } }, build: doha, moves: dohaMoves, tall: 10.3,
     shape: dohaShape, habit: { hunch: 0, spread: -0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.2, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
+  avsp_hero: { frame: { bones: { upperarm: [1.1, 1.0], lowerarm: [1.1, 1.0], thigh: [1.12, 1.0], calf: [1.12, 1.0], neck_01: [1.1, 1.04] } }, build: vesper, moves: vesperMoves, tall: 11.3,
+    shape: vesperShape, habit: { hunch: 0, spread: 0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.16, pose: { spine_01: [-0.04, 0, 0], spine_02: [-0.06, 0, 0], spine_03: [-0.06, 0, 0], Head: [0.07, 0, 0] } } },
   anub_hero: { frame: { bones: { upperarm: [1, 1.03], lowerarm: [1, 1.03], thigh: [1, 1.04], calf: [1, 1.04] } }, build: nubi, moves: nubiMoves, tall: 10.3,
     shape: nubiShape, habit: { hunch: 0, spread: -0.05, arms: 0.04 }, stand: { calm: 'idle', breath: 0.9, shift: 0.5 } },
   arae_hero: { frame: { bones: { thigh: [1.1, 0.95], calf: [1.12, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.07, 0.92], neck_01: [1.15, 0.9] } }, build: rael, moves: raelMoves, tall: 12.4,

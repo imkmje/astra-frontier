@@ -12,13 +12,13 @@ export const SAME: Readonly<Record<string, number>> = {
   drag: 0.47, grenade: 0.47, lure: 0.47, evidence: 0.47, coal: 0.47, spore: 0.47, level: 0.47, glacierjail: 0.47, sprayspring: 0.47, lasso: 0.47, toss: 0.47, sun: 0.5,
   icefall: 0.5, overloadwave: 0.5, wail: 0.5, scrapdrop: 0.5, echoshroud: 0.5, endlessmarch: 0.5, cinderfall: 0.5, lullaby: 0.5, icehunt: 0.5, highnoon: 0.5,
   polestar: 0.5, bog: 0.53, drift: 0.53, stasis: 0.53, brood: 0.53, toll: 0.57, company: 0.57, swarm: 0.6, ashfall: 0.6, shards: 0.6, grasp: 0.6, starhammer: 0.6,
-  sunflare: 0.6, lightrain: 0.6, volley: 0.6, barrage: 0.6, trap: 0.6, tunnel: 0.6, foldspace: 0.6, timber: 0.6, twelvenoons: 0.6, seedparcel: 0.6, comet: 0.6,
+  sunflare: 0.6, lightrain: 0.6, volley: 0.6, barrage: 0.6, trap: 0.6, tunnel: 0.6, foldspace: 0.6, timber: 0.6, twelvenoons: 0.6, sunset: 0.6, seedparcel: 0.6, comet: 0.6,
   climb: 0.7, collapse: 0.7, sunray: 0.7, matriarch: 0.7, deadeye: 0.7, wakemount: 0.7, allin: 0.77, acidrain: 0.8, shipsalvo: 0.8, ironrain: 0.83, meteor: 0.9,
   abyss: 0.9, descent: 0.9, orbital: 0.9, podraid: 0.9, citadel: 0.9, sporenade: 0.9, junkfall: 0.9, shockshell: 0.9, twilightguns: 0.9, skyfall: 0.9, skyreply: 0.9,
 };
 /** 날아가는 것: 사거리의 40% 와 90% 에 선 적에게 닿기까지 */
 export const FLIES: Readonly<Record<string, readonly [number, number]>> = {
-  wave: [0.17, 0.37], throw: [0.13, 0.33], slash: [0.13, 0.33], palm: [0.13, 0.27], icevolley: [0.13, 0.27], flare: [0.1, 0.23], avalanche: [0.37, 0.9], snowwall: [0.67, 0.9], rend: [0.13, 0.27], runaway: [0.5, 0.9], spear: [0.1, 0.23], strafe: [0.5, 0.73], soulcall: [0.67, 0.9], bigwave: [0.23, 0.47], focusfire: [0.2, 0.8], lampsweep: [0.63, 0.7],
+  wave: [0.17, 0.37], throw: [0.13, 0.33], slash: [0.13, 0.33], palm: [0.13, 0.27], icevolley: [0.13, 0.27], flare: [0.1, 0.23], avalanche: [0.37, 0.9], snowwall: [0.67, 0.9], rend: [0.13, 0.27], runaway: [0.5, 0.9], spear: [0.1, 0.23], strafe: [0.5, 0.73], soulcall: [0.67, 0.9], bigwave: [0.23, 0.47], focusfire: [0.2, 0.8], lampsweep: [0.63, 0.7], mirrorcharge: [0.07, 0.23],
 };
 /** 스킬 id 를 사거리의 k 만큼 떨어진 적에게 쓸 때 내다볼 시간(초) */
 export function leadOf(id: string, k: number): number {

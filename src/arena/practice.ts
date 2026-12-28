@@ -13,6 +13,7 @@ import { clearVigil, wakeUp } from './vigil';
 import { clearMuster } from './muster';
 import { clearErrand } from './errand';
 import { clearFate } from './fate';
+import { clearDusk } from './dusk';
 import { clearHunt } from './hunt';
 import { MAX_LEVEL } from './heroes';
 import { HAVEN_POS, MAP } from './map';
@@ -47,7 +48,7 @@ export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Ma
 
 /** 공포·냉기·화상 따위를 모두 씻고, 그 영웅이 세워 둔 방벽과 포탑도 거둔다 */
 const calm = (a: ArenaState, u: UnitState): void => {
-  { const o = heroOf(a, u); if (o) { clearOrbit(a, o); clearRove(a, o); clearTrek(a, o); clearVigil(a, o); clearMuster(a, o); clearErrand(a, o); clearFate(a, o); clearHunt(a, o); } unecho(a, u); wakeUp(a, u); }
+  { const o = heroOf(a, u); if (o) { clearOrbit(a, o); clearRove(a, o); clearTrek(a, o); clearVigil(a, o); clearMuster(a, o); clearErrand(a, o); clearFate(a, o); clearHunt(a, o); clearDusk(a, o); } unecho(a, u); wakeUp(a, u); }
   soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); unblight(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); clearRelic(a, h); clearTide(a, h); } };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
 const spotOf = (a: ArenaState, h: HeroSt): Vec2 => here(DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)]);

@@ -23,6 +23,10 @@ export interface ClothSpec {
   legs?: number;
   /** 몸이 돌아설 때 함께 도는 정도 0~1: 몸 앞에 붙는 두꺼운 자락에 적는다. 안 적으면 제자리에 남았다가 끌려오느라, 빨리 돌면 다리가 자락을 뚫는다 */
   cling?: number;
+  /** 등 망토: 매단 줄의 가운데보다 이만큼(m) 앞까지만 온다. 뛰다가 멈춰도 자락이 옆구리로 감겨 와 몸 앞에 걸리지 않게 */
+  back?: number;
+  /** 위에서 밑단으로 물드는 두 빛깔. 재질은 흰색으로 둔다 */
+  dye?: [number, number];
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
@@ -45,6 +49,7 @@ export class Cloth {
     // 주름: 위는 매단 자리에 붙고 아래로 갈수록 깊어진다. 골마다 깊이와 너비를 조금씩 달리해 자로 그은 듯하지 않게
     const wide = this.hor.slice(0, C - 1).reduce((a, b) => a + b, 0), [pn, pd] = s.pleat ?? [Math.max(2, Math.round(wide / 0.085)), Math.min(0.024, 0.008 + wide * 0.035) * Math.min(1, Math.max(0.4, 1.15 - 1.8 * (s.stiff ?? 0.16)))];
     if (pd > 0) { const F = this.fold = new Float32Array(N); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i / (W - 1), v = j / (H - 1), x = u * pn * Math.PI * 2 + 0.25 * Math.sin(u * 9 + pn), grow = Math.min(1, v / 0.3); F[j * W + i] = pd * grow * grow * (3 - 2 * grow) * (0.7 + 0.3 * v) * (Math.sin(x + 0.9) + 0.28 * Math.sin(x * 2.3 + 1.7)) * (0.72 + 0.28 * Math.sin(u * 5.3 + 2)); } }
+    if (s.dye) { const c = new THREE.Color(), e = new THREE.Color(s.dye[1]); for (let j = 0; j < H; j++) { const t = c.set(s.dye[0]).lerp(e, Math.min(1, j / (H - 1) * 1.1)).toArray(); for (let i = 0; i < W * 3; i++) col[j * W * 3 + i] *= t[i % 3]; } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('bindPos', new THREE.BufferAttribute(bind, 3)); g.setIndex(ix);
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
     // 그림자 지도를 그린 때의 점 자리를 적어 둔다. 다음 장면에서는 거기서 그늘을 읽어, 펄럭이는 천에 제 그늘이 한 장면씩 얼룩지지 않는다 (paint.ts 의 SHADE_AT)
@@ -62,6 +67,7 @@ export class Cloth {
     if (spun && !jumped) { // 매단 줄의 가운데를 축으로, 점과 그 빠르기를 함께 돌린다
       _a.fromArray(rest, 0).add(_b.fromArray(rest, (C - 1) * 3)).multiplyScalar(0.5); _a.z = 0; _a.applyMatrix4(m); const cs = Math.cos(spun), sn = Math.sin(spun); for (const l of [p, q]) for (let i = C; i < n; i++) { const x = l[i * 3] - _a.x, z = l[i * 3 + 2] - _a.z; l[i * 3] = _a.x + x * cs + z * sn; l[i * 3 + 2] = _a.z + z * cs - x * sn; }
     }
+    let fx = 0, fz = 0, edge = 0; if (this.s.back !== undefined) { fx = m.elements[8]; fz = m.elements[10]; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; _a.fromArray(rest, 0).add(_b.fromArray(rest, (C - 1) * 3)).multiplyScalar(0.5).applyMatrix4(m); edge = _a.x * fx + _a.z * fz + this.s.back * scale; }
     const sub = 2, h = Math.min(0.034, dt) / sub, g = -9.8 * scale * 1.5, st = this.s.stiff ?? 0.16, wk = (this.s.wind ?? 1) * scale;
     for (let z = 0; z < sub; z++) {
       for (let c = 0; c < C; c++) { _a.fromArray(rest, c * 3).applyMatrix4(m); for (let i = 0; i < 3; i++) { const o = c * 3 + i, v = _a.getComponent(i); p[o] += (v - p[o]) * (z + 1) / sub; q[o] = p[o]; } }
@@ -75,6 +81,7 @@ export class Cloth {
         for (let r = 1; r < R; r++) for (let c = 0; c < C - 1; c++) this.pull(r * C + c, r * C + c + 1, this.hor[r * (C - 1) + c] * scale, false);
         if (this.s.crisp) this.press(this.s.crisp[0] * scale, this.s.crisp[1] * scale);
         for (let i = C; i < n; i++) { const o = i * 3; for (const w of hit) { _a.fromArray(p, o); _c.subVectors(w.b, w.a); const u = Math.min(1, Math.max(0, _d.subVectors(_a, w.a).dot(_c) / (_c.lengthSq() || 1))); _d.copy(w.a).addScaledVector(_c, u); _a.sub(_d); const l = _a.length(); if (l < w.r && l > 1e-5) { _a.multiplyScalar(w.r / l).add(_d); _a.toArray(p, o); } } }
+        if (this.s.back !== undefined) for (let i = C; i < n; i++) { const o = i * 3, d = p[o] * fx + p[o + 2] * fz - edge; if (d > 0) { p[o] -= d * fx; p[o + 2] -= d * fz; } }
       }
     }
     this.ink.value = jumped || ++this.age > 3 ? BACK.NONE : BACK.CLOTH; // 순간 이동했거나 그림자를 끈 천은 제자리에서 읽는다
