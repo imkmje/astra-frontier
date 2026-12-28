@@ -78,7 +78,7 @@ describe('조준 원과 실제 범위 (5.160)', () => {
     expect(n).toBeGreaterThan(1);
   });
   it('땅을 고르는 궁극기 규칙은 조준 원만큼 넓어진다', () => {
-    const self = new Set(['firestorm', 'maelstrom', 'heartbeat']); // ultRun.ts 가 시작할 때 키운다
+    const self = new Set(['firestorm', 'maelstrom', 'heartbeat', 'twelveCross']); // ultRun.ts·dash.ts 가 시작할 때 키운다
     for (const c of commanders) {
       const u = c.ultimate, sp = u?.special as { kind: string; radius?: number; reach?: number; global?: boolean } | undefined;
       if (!u || !sp || u.targeting.type !== 'point' || sp.global || self.has(sp.kind)) continue;

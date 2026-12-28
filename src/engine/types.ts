@@ -568,6 +568,10 @@ export type Effect =
   | { kind: 'boltCall'; radius: number; damage: number; delay: number; stun: number }
   | { kind: 'boltWard'; radius: number; duration: number; guard: number; dps: number; reach: number }
   | { kind: 'rodBurst'; radius: number; base: number; per: number; stun: number }
+  /** 5.192 라훈: 곧게 꿰뚫는 창(drop 이면 가장 가까운 병력에게서 누른 쪽으로) · reach 까지 순식간에 달려가고 길에 번개를 남기기 · 곁의 아군을 빠르게 하고 질주를 charge 만큼 채우기 */
+  | { kind: 'javelin'; length: number; width: number; damage: number; slow: number; sec: number; drop?: true }
+  | { kind: 'boltStep'; reach: number; width: number; damage: number; duration: number; dps: number; slow: number }
+  | { kind: 'goodNews'; radius: number; speed: number; haste: number; duration: number; charge: number }
   | { kind: 'harpoonRain'; radius: number; damage: number; count: number; pull: number }
   | { kind: 'sailUp'; radius: number; shield: number; duration: number; haste: number }
   | { kind: 'twister'; radius: number; duration: number; dps: number; speed: number; slow: number; lift: number }
@@ -793,6 +797,8 @@ export type UltRun =
   /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
   | { kind: 'replySky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; heal: number; burst: number }
   /** 5.190 폭풍 전선 (타마르): (x,y) 에서 ang 쪽으로 gone 만큼 나아간 폭풍 벽 */
+  /** 5.192 벼락이 되어 (라훈): (x,y) 둘레 radius 의 적 사이를 every 초마다 left 번 가로지른다 */
+  | { kind: 'twelveCross'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; next: number; every: number; left: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number; hits: Record<number, number>; n: number }
   /** 5.191 하늘이 고른 자리 (이르마): every 초마다 가장 튼튼한 적에게 벼락 하나씩 left 번 */
   | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
   | { kind: 'stormFront'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; speed: number; damage: number; push: number; stun: number; bolt: number; next: number; hit: number[]; n: number }
@@ -920,6 +926,7 @@ export type UltSpecial =
   /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
+  | { kind: 'twelveCross'; count: number; every: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number }
   | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
   | { kind: 'stormFront'; reach: number; width: number; speed: number; damage: number; push: number; stun: number; bolt: number }
   | { kind: 'lowSky'; radius: number; duration: number; dps: number; burst: number; freeze: number; boost: number; guard: number }
@@ -1174,6 +1181,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'sporeFlock'; maxDistance: number; speed: number; radius: number; dps: number; slow: number; capacity: number; heal: number; burstHeal: number; burstAttack: number; burstSec: number; name: string; description: string }
   /** 5.109 오로라 드리우기 (이바르): 누른 곳에 길이 length 의 장막이 duration 초 선다. 지나는 내 편 공격 피해 +boost, 적 공격 피해 -guard. 건너는 적은 damage 피해를 받고 freeze 초 언다 */
   /** 5.190 바람 부르기 (타마르): 누른 쪽으로 폭 width, 길이 length 의 바람길 */
+  /** 5.192 질주 (라훈): duration 초 동안 speed 로 내달리며 스친 적마다 graze. 멈추면 stopRadius 에 stopBase + stopPer × 스친 횟수(최대 stopMax) */
+  | { type: 'boltDash'; recharge: number; duration: number; speed: number; graze: number; stopRadius: number; stopBase: number; stopPer: number; stopMax: number; stopStun: number; name: string; description: string }
   /** 5.191 피뢰침 (이르마): 둘레 gather 안의 번개를 full 번 모으면 reach 안 적 무리에 벼락 */
   | { type: 'boltRod'; recharge: number; maxDistance: number; max: number; gather: number; full: number; reach: number; damage: number; blast: number; stun: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
@@ -1842,6 +1851,13 @@ export interface MechanicState {
   deliveries?: number;
   /** 5.190 바람 부르기 (타마르): 부른 수 · 바람 냄새로 이번 1초에 앞당긴 양 */
   windsCalled?: number;
+  /** 5.192 라훈: 질주한 수 · 한 번에 가장 많이 스친 수 · 달리는 기세(겹 · 모자란 거리 · 지난 자리 · 마지막으로 움직인 때) */
+  dashes?: number;
+  dashBest?: number;
+  pace?: number;
+  paceRun?: number;
+  paceAt?: Vec2;
+  paceStill?: number;
   /** 5.191 피뢰침 (이르마): 세운 수 · 부른 벼락 수 */
   rodsSet?: number;
   rodBolts?: number;
@@ -2268,6 +2284,8 @@ export interface UnitState {
   wardReach?: number;
   wardDps?: number;
   wardHitAt?: number;
+  /** 5.192 질주하는 중 (라훈): 화면에서 몸을 낮추고 번개를 두른다 */
+  dashing?: boolean;
   leapFrom?: Vec2;
   leapAt?: number;
   /** 4.77 어퍼컷에 맞아 떠오른 시각 (화면에서 잠깐 띄운다) */
@@ -2744,10 +2762,12 @@ export interface SporeFlock {
 
 /** 5.190 바람길 (타마르): (x,y) 에서 ang 쪽으로 len, 양옆 half. eye 면 (x,y) 를 가운데로 한 반경 half 의 원 */
 export interface StormWind { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; len: number; half: number; at: number; until: number; speed: number; slow: number; push?: number; attack?: number; eye?: true }
+/** 5.192 질주 (라훈): home 은 달리기 시작한 자리, n 은 스친 횟수, trail 은 지난 자리 */
+export interface BoltDash { who: 'player' | 'allyAI'; uid: number; at: number; until: number; home: Vec2; goal: Vec2 | null; n: number; last: number; hit: Record<number, number>; safe: Vec2; trail: Array<{ x: number; y: number; at: number }> }
 /** 5.191 피뢰침 (이르마): 모은 번개 charge/full. on 은 등에 멘 병력 */
 export interface BoltRod { id: number; who: 'player' | 'allyAI'; x: number; y: number; at: number; charge: number; full: number; gather: number; reach: number; damage: number; blast: number; stun: number; struckAt: number; fedAt: number; on?: number }
 /** 5.190 폭풍족 그림: 옮겨붙는 번개 · 떨어지는 작살 · 전기가 차는 병력 · 돛 · 뜨는 적 · 벼락 */
-export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
+export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst' | 'spear' | 'streak' | 'news'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
 /** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
 export interface AuroraCurtain {
@@ -2870,6 +2890,9 @@ export interface BattleState {
   winds?: StormWind[];
   /** 5.191 이르마의 피뢰침 · 예고한 벼락 */
   rods?: BoltRod[];
+  /** 5.192 라훈의 질주 · 번개 걸음이 남긴 길 */
+  dashes?: BoltDash[];
+  boltTrails?: Array<{ x: number; y: number; x2: number; y2: number; r: number; at: number; until: number; next: number; dps: number; slow: number; uid: number }>;
   boltCalls?: Array<{ x: number; y: number; r: number; at: number; from: number; damage: number; stun: number; who: 'player' | 'allyAI' }>;
   harpoons?: Array<{ x: number; y: number; r: number; at: number; damage: number; pull: number; to: Vec2 }>;
   twisters?: Array<{ id: number; x: number; y: number; ang: number; speed: number; r: number; at: number; until: number; dps: number; slow: number; lift: number; held: number[] }>;

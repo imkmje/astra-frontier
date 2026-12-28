@@ -75,6 +75,9 @@ function effectText(e: Effect): string {
     case 'podDrop': return `피해 ${e.damage} · 싹 초당 ${e.dps} · ${e.duration}초`;
     case 'tailwind': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
     case 'sneeze': return `재채기 ${e.times}번 · 한 번에 ${e.stun}초 멈춤 · 피해 ${e.damage}`;
+    case 'javelin': return `피해 ${e.damage} · 이동 -${Math.round(e.slow * 100)}% ${e.sec}초`;
+    case 'boltStep': return `길 위 피해 ${e.damage} · 남은 번개 초당 ${e.dps} · ${e.duration}초`;
+    case 'goodNews': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
     case 'boltCall': return `${e.delay}초 뒤 피해 ${e.damage} · 기절 ${e.stun}초`;
     case 'boltWard': return `받는 피해 -${Math.round(e.guard * 100)}% · 붙은 적 초당 ${e.dps} · ${e.duration}초`;
     case 'rodBurst': return `피뢰침마다 ${e.base} + 번개 하나에 ${e.per} · 기절 ${e.stun}초`;

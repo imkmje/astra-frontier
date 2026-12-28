@@ -23,6 +23,7 @@ import { startHours, stepHours } from './sundial';
 import { startFalls, stepFalls } from './weight';
 import { startRollCall, stepRollCall } from './medal';
 import { startParade, stepParade } from './pilgrim';
+import { startCross, stepCross } from './dash';
 import { startSkyPick, stepSkyPick } from './rod';
 import { startStormFront, stepStormFront } from './storm';
 import { startLowSky, stepLowSky } from './aurora';
@@ -84,6 +85,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
   if (sp.kind === 'maskStage') { startMaskStage(s, sp, who); return true; }
   if (sp.kind === 'highNoon') { startHighNoon(s, sp, who); return true; }
   if (sp.kind === 'replySky') { startReplySky(s, sp, pos, who); return true; }
+  if (sp.kind === 'twelveCross') { startCross(s, sp, pos, who); return true; }
   if (sp.kind === 'skyPick') { startSkyPick(s, sp, who); return true; }
   if (sp.kind === 'stormFront') { startStormFront(s, sp, pos, who); return true; }
   if (sp.kind === 'lowSky') { startLowSky(s, sp, pos, who); return true; }
@@ -533,6 +535,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'maskStage') return stepMaskStage(s, ctx, r);
   if (r.kind === 'highNoon') return stepHighNoon(s, ctx, r);
   if (r.kind === 'replySky') return stepReplySky(s, ctx, r);
+  if (r.kind === 'twelveCross') return stepCross(s, ctx, r);
   if (r.kind === 'skyPick') return stepSkyPick(s, ctx, r);
   if (r.kind === 'stormFront') return stepStormFront(s, ctx, r);
   if (r.kind === 'lowSky') return stepLowSky(s, ctx, r);

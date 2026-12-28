@@ -1399,7 +1399,7 @@ function separate(s: BattleState): void {
   const keyOf = (x: number, y: number) => (Math.floor(x / cell) + 4096) * 8192 + (Math.floor(y / cell) + 4096);
   for (let i = 0; i < n; i++) {
     // 5.16 바닥에 깔린 틈(덫·출구)과 틈 속에 삼켜진 적은 몸이 없다
-    if (us[i].hp <= 0 || us[i].riftHeld || NO_BODY.has(us[i].defId)) continue;
+    if (us[i].hp <= 0 || us[i].riftHeld || us[i].dashing || NO_BODY.has(us[i].defId)) continue;
     const k = keyOf(us[i].pos.x, us[i].pos.y);
     const b = grid.get(k);
     if (b) b.push(i); else grid.set(k, [i]);
@@ -1407,7 +1407,7 @@ function separate(s: BattleState): void {
   const near: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = us[i];
-    if (a.hp <= 0 || a.riftHeld || NO_BODY.has(a.defId)) continue;
+    if (a.hp <= 0 || a.riftHeld || a.dashing || NO_BODY.has(a.defId)) continue;
     const cx = Math.floor(a.pos.x / cell) + 4096, cy = Math.floor(a.pos.y / cell) + 4096;
     near.length = 0;
     for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
@@ -1494,7 +1494,7 @@ export function keepOffBodies(s: BattleState, ctx: BattleCtx, dt: number): void 
     const body = bodyOf(s, p) * p.radius;
     if (!body) continue;
     for (const u of s.units) {
-      if (u.hp <= 0 || u.order.type === 'followPath' || u.stats.moveSpeed <= 0 || u.controller === 'defense' || isAir(u) || digs(u)) continue;
+      if (u.hp <= 0 || u.order.type === 'followPath' || u.stats.moveSpeed <= 0 || u.controller === 'defense' || u.dashing || isAir(u) || digs(u)) continue;
       const min = body + u.radius * 0.5, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y, d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2), nx = d > 0.01 ? dx / d : Math.cos(u.uid), ny = d > 0.01 ? dy / d : Math.sin(u.uid);
@@ -1523,8 +1523,8 @@ function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
   const { width, height, terrain } = ctx.mission.map;
   for (const u of s.units) {
     if (u.hp <= 0 || u.order.type === 'followPath') continue;
-    // 5.157.1 공중·땅속 병력도 지도 밖으로는 나가지 않는다 (바위만 그냥 지난다)
-    if (!isAir(u) && !digs(u)) for (const poly of terrain.blockers) {
+    // 5.157.1 공중·땅속 병력도 지도 밖으로는 나가지 않는다 (바위만 그냥 지난다). 5.192 질주하는 라훈은 바위를 뛰어넘는다
+    if (!isAir(u) && !digs(u) && !u.dashing) for (const poly of terrain.blockers) {
       const near = closestOnPolygonEdge(u.pos, poly);
       const inside = pointInPolygon(u.pos, poly);
       const d = Math.sqrt(dist2(u.pos, near));

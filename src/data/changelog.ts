@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.192.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '멈추지 않는 창 라훈',
+    changes: [
+      { category: '신규', text: '폭풍족의 셋째 사령관 「라훈」(멈추지 않는 창): 배와 배 사이를 뛰어다니며 소식을 나르던 젊은 전령입니다. 전장에 직접 나와 싸우는 영웅형이고, 가벼운 창병·투창병·신호 연을 이끕니다.' },
+      { category: '신규', text: '라훈의 고유 장치 「질주」: 8초 동안 적 사이를 저절로 내달리며 스친 적마다 번개를 튀깁니다. 다시 누르면 멈추면서 모은 만큼 큰 벼락을 터뜨립니다.' },
+      { category: '신규', text: '라훈의 스킬 투창·번개 걸음·소식이요!와 궁극기 「벼락이 되어」, 교리 셋을 넣었습니다.' },
+      { category: '신규', text: '라훈의 사연, 결말 뒤 이야기, 조합 대사를 넣었습니다.' },
+    ],
+  },
+  {
     version: '5.191.2',
     date: '2026-12-28',
     kind: 'patch',

@@ -43,7 +43,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
     case 'diceThrow': return { ...e, radius: e.radius * k, spread: e.spread * k };
-    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'boltCall': case 'boltWard': case 'rodBurst': case 'harpoonRain': case 'sailUp': case 'twister': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
+    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'boltCall': case 'goodNews': case 'boltWard': case 'rodBurst': case 'harpoonRain': case 'sailUp': case 'twister': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'layerSwap': case 'overlap': case 'refuge': return { ...e, radius: e.radius * k };
     case 'snowDrift': case 'snowBurst': case 'snowLaunch': return { ...e, radius: e.radius * k };
     case 'shedArea': return { ...e, radius: e.radius * k };
@@ -57,7 +57,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     // 5.160 빠져 있던 것들: 조준 원과 피해 원은 커지는데 얼리기·밀치기·느리게 하는 원만 제자리에 있었다
     case 'freeze': case 'shove': case 'tremor': case 'evidence': case 'brace': case 'lure': case 'smokeRoll': case 'ruSeed': return { ...e, radius: e.radius * k };
     case 'cone': return { ...e, arc: wideArc(e.arc, k) };
-    case 'harpoon': case 'treeFall': return { ...e, width: e.width * k };
+    case 'harpoon': case 'treeFall': case 'javelin': case 'boltStep': return { ...e, width: e.width * k };
     case 'siegeVolley': return { ...e, splashRadius: e.splashRadius * k };
     case 'spawnUnits': return { ...e, scatter: e.scatter * k };
     default: return e;
