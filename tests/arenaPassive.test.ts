@@ -7,9 +7,9 @@ import { paintedName } from '../src/ui/SkillIcon';
 const UNPAINTED: string[] = [];
 
 describe('고유 패시브의 이름·설명·그림', () => {
-  it('65명 모두 이름 붙은 패시브가 있고, 소개 글에는 패시브 문장이 남지 않는다', () => {
+  it('66명 모두 이름 붙은 패시브가 있고, 소개 글에는 패시브 문장이 남지 않는다', () => {
     const all = HERO_KEYS.map((k) => ({ k, h: HEROES[k], p: passiveOf(HEROES[k]) }));
-    expect(all.length).toBe(65);
+    expect(all.length).toBe(66);
     expect(all.filter((x) => !x.p.named).map((x) => x.k)).toEqual([]);
     expect(new Set(all.map((x) => x.p.name)).size).toBe(66);
     for (const { k, h, p } of all) {
