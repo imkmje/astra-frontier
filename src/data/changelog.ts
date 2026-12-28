@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.181.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '남는 자재의 쓸모',
+    changes: [
+      { category: '신규', text: '자재가 넉넉한데 연구가 비어 있으면 [업그레이드] 버튼의 테두리가 밝아집니다. 20초 넘게 그대로면 본부가 무전으로 한 번 알려 줍니다. 자동 업그레이드를 켜 두었으면 나오지 않습니다.' },
+      { category: '변경', text: '진 전투를 되짚을 때, 업그레이드를 한 번도 하지 않고 자재를 많이 남겼으면 그 점을 먼저 짚어 줍니다.' },
+    ],
+  },
+  {
     version: '5.180.1',
     date: '2026-12-28',
     kind: 'patch',

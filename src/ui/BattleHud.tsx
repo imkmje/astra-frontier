@@ -42,6 +42,8 @@ interface PadProps {
   onAttackMove: () => void;
   upgradesOpen: boolean;
   research: number | null; // 0~1 연구 진행
+  /** 5.181 자재가 넉넉한데 연구가 놀고 있다 → 단추를 밝힌다 */
+  upgradeReady: boolean;
   onGroup: (g: Group) => void;
   onRetreat: () => void;
   onRally: () => void;
@@ -59,7 +61,7 @@ export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
   attackMove: { title: '공격 이동', text: '누른 뒤 지도를 누르면, 선택한 부대가 그곳으로 가면서 가는 길에 만난 적과 싸웁니다(붉은 표시). 그냥 땅을 누르면 적을 무시하고 이동만 합니다(초록 표시). 도착한 뒤에는 둘 다 다가오는 적과 싸웁니다.' },
   retreat: { title: '후퇴', text: '싸우지 않고 집결지(없으면 기지 앞)로 물러납니다. 선택한 부대가 있으면 그 부대만, 없으면 전군이 물러납니다.' },
   rally: { title: '집결지', text: '누른 뒤 지도를 누르면 깃발을 꽂습니다. 새로 나온 병력은 그곳으로 가며, 가는 길에 만난 적과는 싸웁니다. 다시 눌러 [기지 앞으로]를 고르면 해제됩니다.' },
-  upgrade: { title: '업그레이드', text: '자재·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다.' },
+  upgrade: { title: '업그레이드', text: '자재·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다. 자재가 넉넉한데 연구가 비어 있으면 버튼 테두리가 밝아집니다.' },
 };
 
 /** 5.11 설정에서 땅 누르기 기본을 공격 이동으로 바꿨을 때 같은 버튼의 설명 */
@@ -115,7 +117,7 @@ export function SquadPad(p: PadProps) {
         {!loadTapAttack() && <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>공격</span>}
         <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>이동</span>
       </HoldButton>
-      <HoldButton className="cbtn cut" style={S.padBtn} keyId="upgrade" ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
+      <HoldButton className={`cbtn cut${p.upgradeReady && !p.upgradesOpen ? ' up-ready' : ''}`} style={S.padBtn} keyId="upgrade" ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel={p.upgradeReady ? '업그레이드 (지금 살 수 있음)' : '업그레이드'}>
         <span style={{ whiteSpace: 'nowrap', fontSize: 13, letterSpacing: '-0.03em' }}>업그레이드</span>
         {p.research !== null && <span className="hud-bar" style={{ position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
       </HoldButton>

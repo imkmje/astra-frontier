@@ -2739,6 +2739,8 @@ export interface BattleState {
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number; paid: ResourceCost } | null;
   /** 예약된 업그레이드 (비용은 예약할 때 미리 냄, 취소하면 전액 환불) */
   upgradeQueue: Array<{ upgradeId: Id; paid: ResourceCost }>;
+  /** 5.181 살 만한 업그레이드가 있는데 연구가 놀기 시작한 시각 */
+  upgradeIdleAt?: number;
   /** 바닥에 떨어진 자재 잔해 (아군이 지나가면 회수) */
   salvage: Array<{ pos: Vec2; amount: number; until: number }>;
   /** 이번 전투에서 번 자재 (출처별, 설명 창·결과용) */

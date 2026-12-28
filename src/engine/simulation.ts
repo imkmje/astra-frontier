@@ -56,6 +56,7 @@ import { rescueTargets } from './bulkhead';
 import { heroAim, heroCastCheck, heroDefOf, heroLeap, heroUnit, updateHeroes } from './hero';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
+import { updateUpgradeHint } from './upgradeHint';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, missionBoostMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
@@ -1509,6 +1510,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateProduction(s, ctx);
   updateBuilds(s, ctx);
   updateUpgrades(s, ctx, dt);
+  updateUpgradeHint(s);
   updateAutoplay(s, ctx, dt);
   updateAlly(s, ctx, dt);
   updateHeroes(s, ctx);

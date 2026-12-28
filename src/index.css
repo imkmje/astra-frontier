@@ -108,6 +108,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hint-pulse { animation: hint-pulse 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .hint-pulse { animation: none; box-shadow: inset 0 0 0 3px #fff !important; } }
 
+/* 5.181 살 수 있는 업그레이드가 있는데 연구가 비어 있다: 테두리와 글자만 밝힌다 (계속 깜빡이면 거슬리므로 멈춰 있는 빛) */
+.up-ready { color: var(--accent) !important; box-shadow: inset 0 0 0 2px var(--accent), 0 0 12px 1px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+
 /* 4.48 궁극기: 가득 차면 금빛으로 숨쉬듯 빛난다 */
 @keyframes ult-glow { 0%, 100% { box-shadow: inset 0 0 0 2px #ffd36b, 0 0 8px 1px rgba(255,211,107,0.45); } 50% { box-shadow: inset 0 0 0 2px #fff4d0, 0 0 22px 6px rgba(255,211,107,0.75); } }
 .ult-ready { animation: ult-glow 1.4s ease-in-out infinite; background: linear-gradient(180deg, rgba(255,211,107,0.18), rgba(255,211,107,0.04)) !important; }

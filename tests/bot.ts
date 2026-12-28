@@ -38,6 +38,8 @@ export interface BotRun {
   allyLevel?: number;
   /** 출격 보급품 id (등급이 붙을 수 있다) */
   supplies?: string[];
+  /** 5.181 전투 업그레이드를 자동으로 산다. 난이도를 잴 때는 꼭 켠다 (끄고 재면 실제보다 훨씬 어렵게 나온다) */
+  upgrade?: boolean;
 }
 
 export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
@@ -49,6 +51,7 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);
+  if (r.upgrade) s.auto.upgrade = true;
   return { s, ctx };
 }
 

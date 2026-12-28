@@ -35,6 +35,7 @@ import { BattleInfo } from './BattleInfo';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock, ProductionQueue } from './CommandDock';
+import { upgradeReady } from '../engine/upgradeHint';
 import { UpgradePanel } from './UpgradePanel';
 import { BuildButton } from './BuildButton';
 import { RadioFeed } from './RadioFeed';
@@ -957,7 +958,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <div style={S.padWrap} data-hud>
           <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             attackMoving={attackMoving} onAttackMove={onAttackMove}
-            upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
+            upgradesOpen={showUpgrades} upgradeReady={upgradeReady(s)} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>

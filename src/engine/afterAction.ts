@@ -6,11 +6,12 @@ import { heldBy, raceFlags } from './race';
 import { haulName } from './sideOps';
 import type { BattleCtx } from './combat';
 import { etherDry } from './etherAdvice';
+import { availableUpgrades } from './objectives';
 import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart' | 'torch' | 'ether'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart' | 'torch' | 'ether' | 'upgrade'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -53,6 +54,11 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   if (left >= 500 && s.time >= 60 && eth.length && etherDry(s, ctx)) out.push({
     id: 'ether', fact: `자재는 ${josa(left.toLocaleString('ko-KR'), '이/가')} 남았는데 에테르가 떨어져 상위 병력을 만들지 못했습니다.`,
     tip: `에테르 거점 ${eth.length}곳을 하나도 차지하지 않은 상태였습니다. 가까운 곳부터 차지해 두세요.`,
+  });
+  // 5.181 업그레이드를 한 단계도 하지 않은 채 자재가 남았다
+  else if (left >= 500 && s.time >= 120 && !s.auto.upgrade && !s.upgradeResearch && !Object.values(s.battleUpgrades).some((n) => n > 0) && availableUpgrades(s).length) out.push({
+    id: 'upgrade', fact: `자재 ${josa(left.toLocaleString('ko-KR'), '이/가')} 남았는데 전투 업그레이드를 한 번도 하지 않았습니다.`,
+    tip: '[업그레이드] 창의 [자동]을 켜 두면 남는 자재로 알아서 병력을 강화합니다. 한 번 켜 두면 다음 전투에도 이어집니다.',
   });
   else if (left >= 500 && s.time >= 60) {
     const full = armyCount(s) >= armyCap(s) - 1;
