@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.191.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '벼락 관측사 이르마',
+    changes: [
+      { category: '신규', text: '폭풍족의 둘째 사령관 「이르마」(벼락 관측사): 사십 년 동안 벼락이 떨어진 자리를 적어 온 노학자입니다. 구리 방패병·전기 총수·벼락포를 이끕니다.' },
+      { category: '신규', text: '이르마의 고유 장치 「피뢰침」: 땅에 세우면 둘레에서 옮겨붙는 번개를 모으고, 열두 개가 차면 가까운 적 무리에 큰 벼락이 떨어집니다. 둘까지 세울 수 있습니다.' },
+      { category: '신규', text: '이르마의 스킬 벼락 예고·전기 방벽·방전과 궁극기 「하늘이 고른 자리」, 교리 셋을 넣었습니다.' },
+      { category: '신규', text: '이르마의 사연, 결말 뒤 이야기, 조합 대사를 넣었습니다.' },
+    ],
+  },
+  {
     version: '5.190.0',
     date: '2026-12-28',
     kind: 'minor',

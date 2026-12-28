@@ -41,6 +41,7 @@ import { planMedal } from './medal';
 import { planPilgrimage } from './pilgrim';
 import { planAurora } from './aurora';
 import { planWind } from './storm';
+import { planRod } from './rod';
 import { planFlock } from './flock';
 import { planAxe } from './axes';
 import { planMask } from './masks';
@@ -452,6 +453,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     // (5.110) 홀씨 떼: 가득 차면 다친 아군에게, 아니면 적 무리 위로
     case 'sporeFlock': return planFlock(s, ctx, who);
     // (5.109) 오로라: 싸우는 무리와 적 사이에 드리운다
+    // (5.191) 피뢰침: 맞붙은 자리 가까이에 세운다
+    case 'boltRod': return planRod(s, ctx, who);
     case 'windCall': return planWind(s, ctx, who);
     case 'aurora': return planAurora(s, ctx, who);
     // (5.108) 순례길: 싸움이 없는 무리를 적 앞까지 데려간다

@@ -24,6 +24,7 @@ import { awning, noonFlare, windDial } from './sundial';
 import { gravPress, gravPull, lighten } from './weight';
 import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
+import { boltCall, boltWard, rodBurst } from './rod';
 import { harpoonRain, sailUp, twister } from './storm';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
 import { podDrop, sneezeDust, tailwind } from './flock';
@@ -415,6 +416,14 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'podDrop') podDrop(s, fx.pos, e, fx.scale);
       else if (e.kind === 'tailwind') tailwind(s, fx.pos, e);
       else sneezeDust(s, fx.pos, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'boltCall': case 'boltWard': case 'rodBurst': {
+      // 5.191 벼락 예고 · 전기 방벽 · 방전 (이르마)
+      if (e.kind === 'boltCall') boltCall(s, fx.pos, e, fx.owner ?? 'player', fx.scale);
+      else if (e.kind === 'boltWard') boltWard(s, fx.pos, e, fx.scale);
+      else rodBurst(s, ctx, e, fx.owner ?? 'player', fx.scale);
       fx.done = true;
       return;
     }

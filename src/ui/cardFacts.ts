@@ -62,6 +62,9 @@ function effectFacts(e: Effect, scale: number): Array<[label: string, value: str
     case 'treeFall': return [['피해', k(e.damage)], ['길이 · 폭', `${n0(e.length)} · ${n0(e.width)}`]];
     case 'tearDreams': return [['피해', k(e.damage)]];
     case 'sneeze': return [['피해', `${k(e.damage)} × ${e.times}번`], ['반경', n0(e.radius)]];
+    case 'boltCall': return [['피해', k(e.damage)], ['반경', n0(e.radius)]];
+    case 'boltWard': return [['받는 피해', `-${Math.round(e.guard * 100)}%`], ['반경', n0(e.radius)]];
+    case 'rodBurst': return [['피해', `${k(e.base)} + 번개당 ${k(e.per)}`], ['반경', n0(e.radius)]];
     case 'harpoonRain': return [['피해', `${k(e.damage)} × ${e.count}개`], ['반경', n0(e.radius)]];
     case 'twister': return [['초당 피해', k(e.dps)], ['반경', n0(e.radius)]];
     case 'icicleFall': return [['피해', `${k(e.damage)} × ${e.count}개`], ['반경', n0(e.radius)]];

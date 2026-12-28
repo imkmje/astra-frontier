@@ -69,6 +69,7 @@ const SPECS: Spec[] = [
   { id: 'fornax', mech: { name: '별의 용광로', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '거둔 별빛 백오십', title: '별의 대장장이' },
   { id: 'tonica', mech: { name: '악장 바꾸기', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '끊기지 않은 연주', title: '마지막 지휘자' },
   { id: 'canon', mech: { name: '판결 기입', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '기록된 백오십', title: '지워지지 않는 이름' },
+  { id: 'irma', mech: { name: '피뢰침', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '벼락 백오십 줄', title: '벼락 관측사' },
   { id: 'tamar', mech: { name: '바람 부르기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '번개 백오십 번', title: '폭풍 항해사' },
   { id: 'sigur', mech: { name: '도끼 던지기', n: 25 }, sig: { kind: 'kills', n: 150 }, sigName: '장작 한 짐', title: '얼음숲 나무꾼' },
   { id: 'muyoung', mech: { name: '탈 바꾸기', n: 40 }, sig: { kind: 'kills', n: 150 }, sigName: '흥겨운 판', title: '탈춤꾼' },

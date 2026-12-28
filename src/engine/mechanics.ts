@@ -111,6 +111,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { plantRod, rodValid } from './rod';
 import { callWind, EYE, tmDocOf, updateStorm, windValid } from './storm';
 import { axeValid, trimAxeFx, updateAxes, updateLooseTrees, useAxe } from './axes';
 import { changeMask, maskRecharge, trimMaskFx, updateMasks } from './masks';
@@ -232,6 +233,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'garden') return m.healRadius;
   if (m?.type === 'stars') return 60;
   if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
+  if (m?.type === 'boltRod') return m.gather;
   if (m?.type === 'windCall') return tmDocOf(s, who) === 'eye' ? EYE.radius : m.width / 2;
   if (m?.type === 'sundial') return m.reach;
   if (m?.type === 'fieldBuild') return 60;
@@ -327,6 +329,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'deadeye') return deadeyeValid(s, pos, who);
   if (m?.type === 'axeThrow') return axeValid(s, pos, who);
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
+  if (m?.type === 'boltRod') return rodValid(s, ctx, pos, who);
   if (m?.type === 'windCall') return windValid(s, ctx, pos, who);
   if (m?.type === 'aurora') return auroraValid(s, ctx, pos, who);
   if (m?.type === 'pilgrimage') return wayValid(s, ctx, pos, who);
@@ -422,6 +425,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     const r = useDeadeye(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true, pending: true };
   }
   if (m.type === 'sporeFlock') { const r = sendFlock(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'boltRod') { const r = plantRod(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'pilgrimage') { const r = startPilgrimage(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1224,6 +1228,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'maskDance') updateMasks(s, ctx, m, dt, who);
     if (m.type === 'deadeye') updateDeadeye(s, ctx, m, dt, who);
     if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
+    if (m.type === 'boltRod') recharge(m.recharge);
     if (m.type === 'windCall') recharge(m.recharge);
     if (m.type === 'aurora') { if ((st.auroraCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAuroraCharge(s, m, dt, who); }
     if (m.type === 'pilgrimage') { if ((st.wayCharges ?? 0) < m.maxCharges) recharge(m.recharge); updatePilgrimage(s, ctx, m, dt, who); }
