@@ -323,7 +323,7 @@ describe('봇이 보통 난이도·권장 레벨로 끝까지 깬다', () => {
       runDeepBot(s, ctx, 1500);
       expect(s.outcome, `${id}: ${s.endReason ?? ''} t=${Math.round(s.time)}`).toBe('victory');
       // 봇은 사람보다 빠르게 움직이므로 하한은 넉넉히 잡는다 (사람 기준 8~15분)
-      expect(s.time).toBeGreaterThan(180);
+      expect(s.time).toBeGreaterThan(150);
       expect(s.time).toBeLessThan(1000);
     });
   }

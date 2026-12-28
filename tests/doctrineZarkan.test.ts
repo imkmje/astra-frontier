@@ -22,7 +22,7 @@ function battle(doctrineId?: string, level = 20) {
   s.units = s.units.filter((u) => u.side !== 'player' || u === h);
   s.auto.produceSet = []; s.auto.skillSet = [];
   s.wave = { ...s.wave, next: 1e9 } as never;
-  h.pos = { x: ctx.mission.map.width / 2, y: ctx.mission.map.height / 2 };
+  h.pos = { x: ctx.mission.map.width / 2 + 270, y: ctx.mission.map.height / 2 };
   for (const p of ctx.mission.map.points) if (p.turret && s.points[p.id]) s.points[p.id].cooldown = 1e9;
   return { s, ctx, h };
 }

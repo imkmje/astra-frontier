@@ -22,7 +22,7 @@ function battle() {
   s.units = s.units.filter((u) => u.side !== 'enemy');
   const h = heroUnit(s)!;
   s.units = s.units.filter((u) => u.side !== 'player' || u === h);
-  h.pos = { x: ctx.mission.map.width / 2, y: ctx.mission.map.height / 2 };
+  h.pos = { x: ctx.mission.map.width / 2 + 270, y: ctx.mission.map.height / 2 };
   for (const p of ctx.mission.map.points) if (p.turret && s.points[p.id]) s.points[p.id].cooldown = 1e9;
   return { s, ctx, h };
 }

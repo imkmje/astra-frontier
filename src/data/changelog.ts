@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.188.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '담 밖에 서는 병력',
+    changes: [
+      { category: '수정', text: '중계탑, 도관, 레이더 같은 점령 시설 속에 병력이 파묻혀 보이지 않던 문제를 고쳤습니다. 시설 한가운데로 보내면 가장자리에 서서 점령하고, 지나갈 때는 옆으로 돌아갑니다.' },
+      { category: '수정', text: '병력이 우리 기지의 담과 건물을 뚫고 서 있던 문제를 고쳤습니다. 기지 안으로 보내도 담 밖에 섭니다.' },
+      { category: '변경', text: '서리 기지가 밝은 사막에서 하얗게 번져 모양이 안 보이던 것을 고쳤습니다. 눈 덮인 지붕과 담, 마당이 또렷하게 보입니다.' },
+    ],
+  },
+  {
     version: '5.187.0',
     date: '2026-12-28',
     kind: 'minor',

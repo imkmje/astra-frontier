@@ -1472,29 +1472,48 @@ function centroid(poly: Vec2[]): Vec2 {
   return { x: x / poly.length, y: y / poly.length };
 }
 
-/** 5.187 부술 표적(알집·둥지·발전기 등)이 서 있는 동안 땅의 병력은 그 몸통 속에 서지 않는다: 가장자리로 부드럽게 밀려난다 */
-const CORE_BODY = 0.82, CORE_PUSH = 150;
-export function keepOffCores(s: BattleState, ctx: BattleCtx, dt: number): void {
+/**
+ * 5.187 서 있는 구조물의 몸통 (지점 반지름에 대한 비율, 0 = 몸통 없음). 땅의 병력은 그 속에 서지 않고 가장자리로 부드럽게 밀려난다.
+ *   부술 표적(알집·둥지·발전기 등)은 무너질 때까지, 5.188 점령 시설(중계탑·도관·레이더 등)과 자원지의 바위는 늘 서 있다.
+ *   점령 시설의 몸통은 점령 원의 절반쯤이라 둘레에 서서 차지할 수 있다. 지나다니는 문과 깃대는 몸통이 없다.
+ */
+export function bodyOf(s: BattleState, p: MapPointDef): number {
+  if (p.bare) return 0;
+  switch (p.kind) {
+    case 'core': return (s.points[p.id]?.hp ?? 0) > 0 ? 0.82 : 0;
+    case 'playerBase': return (s.points[p.id]?.hp ?? 0) > 0 ? 0.85 : 0;
+    case 'relay': return p.post === 'gate' ? 0 : 0.52;
+    case 'relic': return p.relic === 'flag' ? 0 : 0.52;
+    case 'alloyNode': case 'etherNode': return 0.4;
+    default: return 0;
+  }
+}
+const CORE_PUSH = 150;
+export function keepOffBodies(s: BattleState, ctx: BattleCtx, dt: number): void {
   for (const p of ctx.mission.map.points) {
-    if (p.kind !== 'core' || p.bare) continue;
-    const st = s.points[p.id];
-    if (!st || st.hp === null || st.hp <= 0) continue;
+    const body = bodyOf(s, p) * p.radius;
+    if (!body) continue;
     for (const u of s.units) {
       if (u.hp <= 0 || u.order.type === 'followPath' || u.stats.moveSpeed <= 0 || u.controller === 'defense' || isAir(u) || digs(u)) continue;
-      const min = p.radius * CORE_BODY + u.radius * 0.5, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y, d2 = dx * dx + dy * dy;
+      const min = body + u.radius * 0.5, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y, d2 = dx * dx + dy * dy;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2), nx = d > 0.01 ? dx / d : Math.cos(u.uid), ny = d > 0.01 ? dy / d : Math.sin(u.uid);
       const sp = Math.hypot(u.vel.x, u.vel.y), out = Math.min(min - d, (CORE_PUSH + sp) * dt);
       u.pos.x += nx * out; u.pos.y += ny * out;
-      // 표적 너머로 가던 병력은 둘레를 따라 돌아간다
-      if (sp > 0) {
+      // 초소가 몸통 속이면 초소도 가장자리로 옮긴다 (제자리걸음을 하지 않게)
+      if (u.post && dist2(u.post, p.pos) < min * min) u.post = { x: p.pos.x + nx * (min + 2), y: p.pos.y + ny * (min + 2) };
+      if (sp <= 0) continue;
+      const o = u.order;
+      if ((o.type === 'move' || o.type === 'attackMove') && u.targetUid === null && dist2(o.pos, p.pos) < min * min) {
+        // 가려던 곳이 몸통 속: 가장자리에 닿으면 다 온 것이다
+        if (d + out >= min - 1) { u.order = { type: 'idle' }; u.vel.x = 0; u.vel.y = 0; }
+      } else if (o.type === 'advance' && o.pointId === p.id && !o.via) { u.vel.x = 0; u.vel.y = 0; } else {
+        // 구조물 너머로 가던 병력은 둘레를 따라 돌아간다
         let tx = -ny, ty = nx;
         const along = tx * u.vel.x + ty * u.vel.y;
         if (along < 0 || (along === 0 && u.uid % 2)) { tx = -tx; ty = -ty; }
         u.pos.x += tx * sp * dt * 0.7; u.pos.y += ty * sp * dt * 0.7;
       }
-      // 초소가 몸통 속이면 초소도 가장자리로 옮긴다 (제자리걸음을 하지 않게)
-      if (u.post && dist2(u.post, p.pos) < min * min) u.post = { x: p.pos.x + nx * (min + 2), y: p.pos.y + ny * (min + 2) };
     }
   }
 }
@@ -1597,7 +1616,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
 
   for (const u of s.units) if (u.hp > 0) updateUnitAI(s, ctx, u, units, dt);
   separate(s);
-  keepOffCores(s, ctx, dt);
+  keepOffBodies(s, ctx, dt);
   resolveTerrain(s, ctx);
   updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);

@@ -149,7 +149,7 @@ const card=(c,sub)=>`<a class="card" href="#c-${hid(c.id)}" style="--c:${esc(c.c
 const firstNote=(d,f)=>f?d.note(`업데이트 기록에서 이 이름이 처음 나온 버전: ${f.v} (${f.date}) 「${f.title}」.`):'';
 const sec=(s)=>s<60?`${s}초`:`${Math.floor(s/60)}분${s%60?` ${s%60}초`:''}`;
 const skillTable=(list)=>`<div class="scroll"><table class="t"><thead><tr><th>스킬</th><th>해금</th><th>대기</th><th>에테르</th><th>설명</th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td class="n">${s.lv}레벨</td><td class="n">${sec(s.cd)}</td><td class="n">${s.ether}</td><td class="d">${esc(s.desc)}${s.num?`<br><small>기본 수치: ${esc(s.num)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`;
-const unitTable=(list,enemy)=>`<div class="scroll"><table class="t"><thead><tr><th>이름</th>${enemy?'':'<th>해금</th><th>비용</th>'}<th>체력</th><th>보호막</th><th>장갑</th><th>공격</th><th>사거리</th><th>설명</th></tr></thead><tbody>${list.map(u=>`<tr><td>${enemy||!u.id?'':`<img class="up" src="units/${esc(u.id)}.webp" alt="" width="72" height="72" loading="lazy">`}<b class="${u.boss?'boss':''}">${esc(u.name)}</b>${u.boss?'<br><small>우두머리</small>':''}</td>${enemy?'':`<td class="n">${u.lv}레벨</td><td class="n">자재 ${u.alloy}${u.ether?`<br>에테르 ${u.ether}`:''}</td>`}<td class="n">${u.hp}</td><td class="n">${u.shield||'-'}</td><td class="n">${u.armor}</td><td class="n">${u.dmg} / ${u.cd}초</td><td class="n">${u.range}</td><td class="d">${esc(u.desc)}</td></tr>`).join('')}</tbody></table></div>`;
+const unitTable=(list,enemy)=>`<div class="scroll"><table class="t"><thead><tr><th>이름</th>${enemy?'':'<th>해금</th><th>비용</th>'}<th>체력</th><th>보호막</th><th>장갑</th><th>공격</th><th>사거리</th><th>설명</th></tr></thead><tbody>${list.map(u=>`<tr><td>${enemy||!u.id?'':`<img class="up" data-u="${esc(u.id)}" alt="" width="72" height="72">`}<b class="${u.boss?'boss':''}">${esc(u.name)}</b>${u.boss?'<br><small>우두머리</small>':''}</td>${enemy?'':`<td class="n">${u.lv}레벨</td><td class="n">자재 ${u.alloy}${u.ether?`<br>에테르 ${u.ether}`:''}</td>`}<td class="n">${u.hp}</td><td class="n">${u.shield||'-'}</td><td class="n">${u.armor}</td><td class="n">${u.dmg} / ${u.cd}초</td><td class="n">${u.range}</td><td class="d">${esc(u.desc)}</td></tr>`).join('')}</tbody></table></div>`;
 const box=(t,d,small='')=>`<div class="box"><b>${esc(t)}</b>${small?`<small>${esc(small)}</small>`:''}<p>${esc(d)}</p></div>`;
 
 /* ───── 문서들 ───── */
@@ -372,6 +372,10 @@ q.addEventListener('input',()=>{
 q.addEventListener('keydown',(e)=>{if(e.key==='Enter'){const a=hits.querySelector('a');if(a)location.hash=a.getAttribute('href')}});
 hits.addEventListener('click',()=>{hits.style.display='none';q.value=''});
 window.addEventListener('hashchange',route);
+// 병력 그림: 한 파일로 묶인 것을 받아, 문서가 바뀔 때마다 빈 자리에 끼운다
+let UP={};const fillUnits=()=>document.querySelectorAll('img[data-u]').forEach(i=>{const b=UP[i.dataset.u];if(b){i.src='data:image/webp;base64,'+b;i.removeAttribute('data-u')}});
+new MutationObserver(fillUnits).observe(document.body,{childList:true,subtree:true});
+fetch('units.json').then(r=>r.json()).then(d=>{UP=d;fillUnits()}).catch(()=>{});
 fetch('data.json').then(r=>r.json()).then(data=>{
   D=data;
   docs=[

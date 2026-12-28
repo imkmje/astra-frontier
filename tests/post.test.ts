@@ -26,7 +26,7 @@ describe('교전 후 원위치 복귀 (3.30)', () => {
   it('사거리 밖에서 쏜 적에게 반격하러 갔다가, 적이 쓰러지면 제자리로 돌아온다', () => {
     const { s, ctx, u, post } = setup();
     run(s, ctx, 0.5);
-    const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: post.x + u.stats.attackRange + 110, y: post.y })!;
+    const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: post.x, y: post.y + u.stats.attackRange + 110 })!;
     e.order = { type: 'idle' }; e.hp = 1;
     u.lastAttacker = e.uid;
     let farthest = 0;

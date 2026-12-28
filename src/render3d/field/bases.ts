@@ -88,6 +88,8 @@ function bioBase(root: THREE.Group): BaseKit {
 /* ═════════ 서리: 눈 쌓인 산장 요새 ═════════ */
 function frostBase(root: THREE.Group): BaseKit {
   const m = ORIGIN_MATS.frost(), ice = std(0xa9d8f4, 0.14, 0.05, true), wood = std(0x4c4440, 0.9), warm = new THREE.MeshStandardMaterial({ color: 0xffc27a, emissive: 0xffa850, emissiveIntensity: 1.9 });
+  // 5.188 눈이 넓게 깔려 밝은 사막에서는 하얗게 타 버리던 것: 눈과 밝은 강철을 한 단계 눌러 지붕과 담의 모양이 보이게 한다
+  m.snow.color.multiplyScalar(0.64); m.steel.color.multiplyScalar(0.72); ice.color.multiplyScalar(0.8);
   root.add(mesh(plate(oct(45, 37, 6), 0.1, 0.4), m.dark), mesh(plate(oct(41.5, 33.5, 5), 0.42, 0.4, 0.3), m.snow));
   for (const [w, d, x, z] of [[24, 3, 6, 4], [3, 15, 1, 3]] as const) root.add(mesh(box(w, 0.06, d), m.steel, x, 0.46, z));
   /** 가파른 눈 지붕 집 */
