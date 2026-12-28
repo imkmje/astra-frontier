@@ -39,12 +39,13 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
   const dep = deputyById.get(loadout.deputyId);
   const [tab, setTab] = useState<Tab>(abyss ? 'abyss' : 'main');
   const notes = fieldNotes(mission); // 5.44 다리·거울탑·벽·바람
+  const tips = mission.notes ?? [];     // 5.183 알아 둘 것
   const tabs: Array<{ key: Tab; label: string }> = [
     ...(abyss ? [{ key: 'abyss' as Tab, label: `심연 ${abyss.floor}층` }] : []),
     { key: 'main', label: '내 사령관' },
     ...(dep ? [{ key: 'deputy' as Tab, label: '부관' }] : []),
     ...(ally ? [{ key: 'ally' as Tab, label: 'AI 아군' }] : []),
-    ...(notes.length ? [{ key: 'field' as Tab, label: '전장' }] : []),
+    ...(notes.length || tips.length ? [{ key: 'field' as Tab, label: '작전 규칙' }] : []),
     { key: 'enemy', label: '이번 작전의 적' },
   ];
 
@@ -71,6 +72,7 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
               <Row name={dep.passive.name} meta="부관 지원 능력" text={dep.passive.description} />
             </>
           )}
+          {tab === 'field' && tips.length > 0 && <Row name="알아 둘 것" meta={mission.name} text={<ul className="bi-notes">{tips.map((n) => <li key={n}>{n}</li>)}</ul>} />}
           {tab === 'field' && notes.map((n) => <Row key={n.name} name={n.name} meta="이 전장의 특징" text={n.desc} />)}
           {tab === 'enemy' && <EnemyPage state={state} mission={mission} />}
           {tab === 'abyss' && abyss && <AbyssPage abyss={abyss} />}

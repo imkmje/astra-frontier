@@ -289,7 +289,7 @@ function chapterDoc(c){
   if(fs.length) d.h2('새로 나오는 적',`<p>${fs.map(f=>link('f-'+f.id,f.name)).join(', ')}</p>`);
   d.h2('작전');
   for(const m of c.missions) d.h3(m.name,(m.story?`<p>${esc(m.story.what)}</p>${m.story.quotes.map(says).join('')}`:'')
-    +`<details class="ops"${m.story?'':' open'}><summary>작전 설명과 목표</summary><p>${esc(m.briefing)}</p><p><b>권장 레벨</b> ${m.lv}${m.time?`, <b>제한 시간</b> ${sec(m.time)}`:''}</p><ol>${m.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ol></details>`);
+    +`<details class="ops"${m.story?'':' open'}><summary>작전 설명과 목표</summary><p>${esc(m.briefing)}</p>${m.notes?.length?`<p><b>알아 둘 것</b></p><ul>${m.notes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<p><b>권장 레벨</b> ${m.lv}${m.time?`, <b>제한 시간</b> ${sec(m.time)}`:''}</p><ol>${m.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ol></details>`);
   const th=D.story.threads.filter(t=>t[1]===c.n||t[3]===c.n);
   if(th.length) d.h2('복선',threadTable(th,c.n));
   if(ph&&ph.chapters[ph.chapters.length-1]===c.n) d.h2(`페이즈 ${ph.id} 결말`,endingBox(ph));

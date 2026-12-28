@@ -64,6 +64,12 @@ export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {
         </div>
       </div>
       <p style={{ ...S.p, maxWidth: '62ch' }}>{m.briefing}</p>
+      {!!m.notes?.length && (
+        <section className="md-notes" aria-label="알아 둘 것">
+          <b>알아 둘 것</b>
+          <ul>{m.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </section>
+      )}
       <dl style={S.stats}>
         {stats.map(([k, v]) => (
           <div key={k} style={S.stat}><dt style={S.statK}>{k}</dt><dd style={S.statV} className="tnum">{v}</dd></div>

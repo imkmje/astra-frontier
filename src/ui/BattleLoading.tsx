@@ -52,6 +52,7 @@ export function BattleLoading({ mission, commanderId, failText, deputyId, allyId
         {goals.length > 0 && (
           <ol className="bl-goals" aria-label="주 목표">{goals.map((g, i) => <li key={i}>{g}</li>)}</ol>
         )}
+        {!!mission.notes?.length && <ul className="bl-notes" aria-label="알아 둘 것">{mission.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
         {foes.length > 0 && <span className="bl-foes"><em>맞서는 적</em>{foes.join(', ')}</span>}
         {c && <span className="bl-cmdr">지휘 <b>{c.name}</b> <OriginTag origin={c.origin} color={c.themeColor} />{c.title}</span>}
         {(dep || ally) && (

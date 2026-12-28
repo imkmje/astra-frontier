@@ -126,13 +126,13 @@ export function extract() {
     chapters: Object.entries(CHAPTERS).map(([n, ch]) => ({
       n: Number(n), name: ch.name, blurb: ch.blurb, plot: chapterPlot(Number(n)),
       missions: missions.filter((m) => chapterOf(m) === Number(n)).map((m) => ({
-        id: m.id, name: m.name, briefing: m.briefing, lv: m.recommendedLevel,
+        id: m.id, name: m.name, briefing: m.briefing, notes: m.notes ?? [], lv: m.recommendedLevel,
         objectives: m.objectives.map((o) => o.label), time: m.timeLimit ?? null, story: missionStory(m),
       })),
     })),
     story: story(),
     others: missions.filter((m) => !CHAPTERS[chapterOf(m)]).map((m) => ({
-      id: m.id, name: m.name, briefing: m.briefing, lv: m.recommendedLevel, objectives: m.objectives.map((o) => o.label),
+      id: m.id, name: m.name, briefing: m.briefing, notes: m.notes ?? [], lv: m.recommendedLevel, objectives: m.objectives.map((o) => o.label),
       endless: m.mode === 'endless',
     })),
     achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, name: a.name, desc: a.description })),

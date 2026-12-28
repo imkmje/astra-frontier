@@ -1561,6 +1561,8 @@ export interface MissionDef {
   /** 기지의 초당 에테르 자동 수급 (기본 0) */
   baseEtherPerSecond?: number;
   briefing: string;
+  /** (5.183) 알아 둘 것: 이 작전에서만 통하는 규칙과 주의. 한 줄에 하나씩 */
+  notes?: string[];
   order: number;                 // 선택 화면 정렬
   /** (4.83) 표적 지휘관일 때 공세끼리 떨어뜨리는 간격(초). 생략하면 MARKED_WAVE_GAP */
   markedWaveGap?: number;

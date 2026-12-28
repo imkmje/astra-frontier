@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.183.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '알아 둘 것',
+    changes: [
+      { category: '변경', text: '길게 이어 쓰던 작전 설명을 둘로 나눴습니다. 위에는 무슨 일이 벌어졌고 무엇을 해야 하는지를, 아래 「알아 둘 것」에는 그 작전에서만 통하는 규칙과 주의할 점을 한 줄씩 적었습니다. 설명이 길던 작전 43곳에 들어갔습니다.' },
+      { category: '신규', text: '전장을 불러오는 동안에도 「알아 둘 것」이 목표 아래에 나옵니다.' },
+      { category: '신규', text: '전투 중에 일시정지하고 [정보]를 누르면 「작전 규칙」 칸에서 「알아 둘 것」을 다시 읽을 수 있습니다.' },
+    ],
+  },
+  {
     version: '5.182.0',
     date: '2026-12-28',
     kind: 'minor',
