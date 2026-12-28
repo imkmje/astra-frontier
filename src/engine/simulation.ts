@@ -662,6 +662,8 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       if (u && elite) makeElite(s, u);
       // 5.11 땅속 길로 솟아 나오는 웨이브
       if (u && w.tunnelId) arriveByTunnel(s, ctx, u, w.tunnelId);
+      // 5.184 한 줄로 나오지 않게 옆으로 벌려 세운다
+      else if (u && order.type === 'advance') spreadOut(s, ctx, u, order.via ?? ctx.pointDefs.get(order.pointId)?.pos);
     }
   }
 }
@@ -1058,12 +1060,50 @@ function moveToward(u: UnitState, goal: Vec2, speed: number, dt: number): boolea
   return false;
 }
 
+/** 5.184 공세로 온 적은 길 한가운데로만 걷지 않고 저마다 옆으로 이만큼까지 비켜 걷는다 (한 줄로 늘어서지 않게) */
+const LANE = 64, LANE_AIR = 100;
+/** 갈 곳이 이만큼 남으면 모이기 시작해 LANE_IN 안에서는 곧장 간다 */
+const LANE_IN = 150, LANE_FADE = 260;
+/** 옆으로 비켜 걷는 거리. 태어난 차례로 정해져 무작위를 쓰지 않는다 (이웃한 차례끼리는 멀리 갈린다) */
+export function laneOf(u: UnitState): number {
+  if (u.side !== 'enemy' || !u.waveId) return 0;
+  const f = (u.uid * 0.6180339887) % 1;
+  return (f * 2 - 1) * (isAir(u) ? LANE_AIR : LANE);
+}
+/** w 로 가는 길에서 lane 만큼 옆. 그쪽이 바위에 가리면 w 그대로 */
+function besideWay(s: BattleState, ctx: BattleCtx, u: UnitState, w: Vec2, lane: number): Vec2 {
+  const dx = w.x - u.pos.x, dy = w.y - u.pos.y, d = Math.hypot(dx, dy);
+  if (d <= LANE_IN) return w;
+  const k = lane * Math.min(1, (d - LANE_IN) / LANE_FADE);
+  const p = { x: w.x - (dy / d) * k, y: w.y + (dx / d) * k };
+  if (isAir(u) || digs(u)) return p;
+  const nav = navNow(s, ctx);
+  return nav && (blockedAt(nav, p) || !clearLine(nav, u.pos, p)) ? w : p;
+}
+/** 공세가 나오는 자리도 갈 길의 옆으로 벌린다. 지도 밖이나 바위 속이면 원래 자리 */
+function spreadOut(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2 | undefined): void {
+  const lane = laneOf(u);
+  if (!goal || !lane) return;
+  const dx = goal.x - u.pos.x, dy = goal.y - u.pos.y, d = Math.hypot(dx, dy);
+  if (d <= LANE_IN + LANE_FADE) return;
+  const p = { x: u.pos.x - (dy / d) * lane, y: u.pos.y + (dx / d) * lane };
+  const { width, height } = ctx.mission.map;
+  if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return;
+  const nav = isAir(u) || digs(u) ? null : navNow(s, ctx);
+  if (nav && (blockedAt(nav, p) || !clearLine(nav, u.pos, p, 0))) return;
+  u.pos.x = p.x; u.pos.y = p.y;
+}
+
 /** 길찾기를 거쳐 목표로 간다 (3.3.0): 목표가 바위에 가려 있으면 돌아가는 길의 다음 꺾이는 점으로 */
-export function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
+export function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number, lane = 0): boolean {
   // 위상 관문 (3.5): 관문을 거치는 편이 훨씬 가까우면 먼저 들어갈 관문으로 간다 (들어가면 updateGates 가 건네준다)
   const via = gateDetour(s, u, goal);
   if (via) { goal = via; }
   const w = waypoint(s, ctx, u, goal);
+  if (lane) {
+    const p = besideWay(s, ctx, u, w, lane);
+    if (p !== w) { moveToward(u, p, speed, dt); return false; }
+  }
   if (w === goal) return moveToward(u, goal, speed, dt);
   moveToward(u, w, speed, dt);
   return false;
@@ -1255,7 +1295,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       // (4.16) 우회: 거쳐 갈 곳에 닿으면 원래 목표로
       if (o.via) {
         if (dist2(u.pos, o.via) < 90 * 90 || (o.viaUntil !== undefined && s.time > o.viaUntil)) u.order = { type: 'advance', pointId: o.pointId };
-        else travel(s, ctx, u, o.via, speed, dt);
+        else travel(s, ctx, u, o.via, speed, dt, laneOf(u));
         break;
       }
       const pt = ctx.pointDefs.get(o.pointId);
@@ -1267,7 +1307,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
         const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
         if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
       }
-      travel(s, ctx, u, pt.pos, speed, dt);
+      travel(s, ctx, u, pt.pos, speed, dt, laneOf(u));
       break;
     }
     case 'followPath': {
