@@ -43,7 +43,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
 function baseHint(s: BattleState): MechanicHint | null {
   const m = mechanicOf(s);
   // 라엘은 별 하나로는 아직 써 본 것이 아니다: 별자리를 한 번 이을 때까지 알려 준다
-  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'boltRod' ? s.mechanic.rodsSet : m.type === 'windCall' ? s.mechanic.windsCalled : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
+  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'boltDash' ? s.mechanic.dashes : m.type === 'boltRod' ? s.mechanic.rodsSet : m.type === 'windCall' ? s.mechanic.windsCalled : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   switch (m.type) {
     case 'biomass':
@@ -138,6 +138,9 @@ function baseHint(s: BattleState): MechanicHint | null {
       return n >= 0.999 ? { key: 'flk-full', now: true, title: '꽃가루가 가득 찼습니다', text: '[홀씨 떼]를 누른 뒤 다친 아군이 모인 곳을 누르세요. 모은 것이 한꺼번에 쏟아집니다' }
         : { key: 'flk-send', now: n < 0.02, title: '누비의 고유 장치: 홀씨 떼', text: '[홀씨 떼]를 누른 뒤 적이 모인 곳을 누르세요. 적 위에서 꽃가루를 모읍니다' };
     }
+    case 'boltDash':
+      return s.mechanic.charge < 1 ? { key: 'rh-charge', now: false, title: '라훈의 고유 장치: 질주', text: '라훈이 적 사이를 저절로 내달리며 번개를 튀깁니다. 막대가 차면 알려 드립니다' }
+        : { key: 'rh-ready', now: true, title: '달려 보세요', text: '적이 가까이 모였을 때 [질주]를 누르세요. 달리는 중에 다시 누르면 멈추면서 벼락이 터집니다' };
     case 'boltRod':
       return s.mechanic.charge < 1 ? { key: 'ir-charge', now: false, title: '이르마의 고유 장치: 피뢰침', text: '이르마의 병력은 움직이며 전기를 모으고, 가득 차면 다음 공격이 곁의 적에게 번개로 옮겨붙습니다. 피뢰침은 그 번개를 모읍니다' }
         : { key: 'ir-ready', now: true, title: '피뢰침을 세워 보세요', text: '[피뢰침]을 누른 뒤 싸움이 벌어진 곳 가까이를 누르세요. 번개 12개가 모이면 큰 벼락이 떨어집니다' };

@@ -13,6 +13,7 @@ import { type BattleCtx, damageUnit, dist2, hookPull, knockBack } from './combat
 import { keyedBuff } from './fear';
 import { addShake, sound } from './fx';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
+import { updateTrails } from './dash';
 import { feedRods, updateRods } from './rod';
 import type { BattleState, CommanderMechanic, Effect, MechanicOwner, ProjectileState, StormFx, StormWind, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
@@ -167,6 +168,7 @@ export function callWind(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mechani
 export function updateStorm(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStatic(s, dt);
   updateRods(s, ctx, dt);
+  updateTrails(s, ctx);
   if (s.winds?.length) {
     s.winds = s.winds.filter((w) => w.until > s.time);
     const beat = tickNow(s.time, 0.25, dt);

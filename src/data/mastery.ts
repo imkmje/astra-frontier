@@ -222,6 +222,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 탄', describe: (n) => `정조준 피해 +${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'deadeye' ? { ...m, damage: m.damage * (1 + 0.02 * n) } : m) },
   },
+  rahun: {
+    troops: { name: '지치지 않는 전령대', describe: (n) => `라훈의 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['rh_runner', 'rh_thrower', 'rh_kite'] } }] },
+    command: { name: '짧은 숨 고르기', describe: (n) => `질주가 준비되는 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'boltDash' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '따가운 옷자락', describe: (n) => `질주하며 스친 적에게 주는 피해 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'boltDash' ? { ...m, graze: m.graze * (1 + 0.02 * n) } : m) },
+  },
   irma: {
     troops: { name: '묵묵한 관측대', describe: (n) => `이르마의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ir_warder', 'ir_gunner', 'ir_cannon'] } }] },

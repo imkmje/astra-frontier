@@ -61,7 +61,7 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
-const THROWN = new Set(['rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'tr_hero', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
+const THROWN = new Set(['rh_thrower', 'rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'tr_hero', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isBlunt = (def: UnitDef): boolean => BLUNT.has(def.id) || !!def.projectile.cleave?.slam;

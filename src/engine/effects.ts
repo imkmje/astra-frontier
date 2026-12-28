@@ -24,6 +24,7 @@ import { awning, noonFlare, windDial } from './sundial';
 import { gravPress, gravPull, lighten } from './weight';
 import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
+import { boltStep, goodNews, javelin } from './dash';
 import { boltCall, boltWard, rodBurst } from './rod';
 import { harpoonRain, sailUp, twister } from './storm';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
@@ -416,6 +417,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'podDrop') podDrop(s, fx.pos, e, fx.scale);
       else if (e.kind === 'tailwind') tailwind(s, fx.pos, e);
       else sneezeDust(s, fx.pos, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'javelin': case 'boltStep': case 'goodNews': {
+      // 5.192 투창 · 번개 걸음 · 소식이요! (라훈)
+      const who = fx.owner ?? 'player', h = heroUnit(s, who);
+      if (e.kind === 'javelin') javelin(s, ctx, e.drop ? undefined : h, fx.pos, fx.dir, e, fx.scale);
+      else if (h && e.kind === 'boltStep') boltStep(s, ctx, h, fx.pos, e, who, fx.scale);
+      else if (h && e.kind === 'goodNews') goodNews(s, h, e, who);
       fx.done = true;
       return;
     }
