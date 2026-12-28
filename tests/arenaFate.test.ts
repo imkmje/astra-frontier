@@ -108,7 +108,8 @@ describe('라엘·리코: 글과 소리, 컴퓨터', () => {
   }, 120000);
   it('여러 전장과 규칙에서 컴퓨터가 여덟 스킬을 모두 쓰고, 별자리를 잇고, 패를 모아서 편다', () => {
     const used = new Set<string>(), met = new Set<number>(); let plays = 0, good = 0, bad = 0, linked = 0, all = 0;
-    MAP_IDS.forEach((map, i) => { const a = createArena({ hero: 'rael', seed: 300 + i, auto: true, map, rule: RULE_KEYS[i % RULE_KEYS.length], teams }); let n = 0;
+    // 다섯 판만으로는 이은 비율이 0.70~0.85를 오르내려, 전장마다 두 판씩 잰다
+    [...MAP_IDS, ...MAP_IDS].forEach((map, i) => { const a = createArena({ hero: 'rael', seed: (i < MAP_IDS.length ? 300 : 400) + i % MAP_IDS.length, auto: true, map, rule: RULE_KEYS[i % MAP_IDS.length % RULE_KEYS.length], teams }); let n = 0;
       while (a.b.time < 420 && !a.winner) { stepArena(a); for (const h of a.heroes) expect(Number.isFinite(bodyOf(a, h)?.pos.x ?? 0)).toBe(true); if (n++ % 30 === 0) for (const h of a.heroes) if (h.def.key === 'rael' && starsOf(a, h).length > 2) { all++; if (signs(a, h)) linked++; }
         for (const p of a.fates) { used.add(p.kind); if (met.has(p.id + i * 1e6)) continue; met.add(p.id + i * 1e6); if (p.kind === 'play') { plays++; if (new Set(p.cards).size > 1) good++; if (broken(p.cards)) bad++; } } } });
     for (const k of ['star', 'fall', 'comet', 'shift', 'pole', 'ray', 'play', 'slip', 'stake', 'win', 'allin']) expect(used, k).toContain(k); expect(plays).toBeGreaterThan(30); expect(good / plays).toBeGreaterThan(0.5); expect(linked / all).toBeGreaterThan(0.7);
