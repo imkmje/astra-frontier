@@ -2,7 +2,7 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
 
 /**
  * 누비 — 공생 기원 (5.110). 칭호 「홀씨 배달부」. 영웅형이 아닌 일반형.
- * 정체성: 길이 끊긴 정착지마다 편지와 약을 나르던 우편배달부. 살아 있는 빛 홀씨 떼와 함께 다닌다. 말이 빠르고 밝은 존댓말, 배달 말투.
+ * 정체성: 길이 끊긴 정착지마다 편지와 약을 나르던 우편배달부. 눈밭에서 서로를 살린 어린 군체(홀씨 떼)와 함께 다닌다. 말이 빠르고 밝은 존댓말, 배달 말투.
  *   “받는 분 성함이… 아, 적군이시네요. 착불입니다.”
  *  - 고유 장치 「홀씨 떼」: 떼를 적 위로 보내 꽃가루를 모으고, 아군에게 불러 나눠 준다. (규칙은 engine/flock.ts)
  *  - 패시브 「받는 이 표시」: 홀씨가 묻은 적은 받는 피해가 는다.
@@ -18,7 +18,7 @@ const commander: CommanderDef = {
   name: '누비',
   title: '홀씨 배달부',
   origin: '공생',
-  description: '“받는 분 성함이… 아, 적군이시네요. 착불입니다.” 길이 끊긴 정착지마다 편지와 약을 나르던 우편배달부. 늘 함께 다니는 빛 홀씨 떼를 적 위로 보내면 꽃가루를 모으고, 아군 곁으로 부르면 모은 것을 나눠 줍니다. 가득 채워서 부르면 한꺼번에 쏟아집니다.',
+  description: '“받는 분 성함이… 아, 적군이시네요. 착불입니다.” 길이 끊긴 정착지마다 편지와 약을 나르던 우편배달부. 눈밭에서 서로를 살린 어린 군체, 홀씨 떼와 늘 함께 다닙니다. 떼를 적 위로 보내면 꽃가루를 모으고, 아군 곁으로 부르면 모은 것을 나눠 줍니다. 가득 채워서 부르면 한꺼번에 쏟아집니다.',
   themeColor: '#ffb59a',
   order: 60,
   startingSquad: [{ unitId: 'nb_porter', count: 3 }, { unitId: 'nb_blower', count: 2 }],
@@ -58,7 +58,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_porter',
       name: '우편 방패꾼',
-      description: '커다란 씨앗 꼬투리를 방패로 들고 맨 앞에서 버티는 배달부. 묵직한 도장 망치로 앞의 적을 내리찍습니다.',
+      description: '왼팔에 군체를 감고 다니는 배달부. 겹겹이 펼친 갑각을 방패 삼아 맨 앞에서 버팁니다. 묵직한 도장 망치로 앞의 적을 내리찍습니다.',
       side: 'player',
       tags: ['infantry', 'bio'],
       cost: { alloy: 90, ether: 0 },
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_blower',
       name: '홀씨 사수',
-      description: '키만 한 대롱으로 단단한 홀씨를 불어 쏩니다. 맞은 자리 주변(26)에도 홀씨가 튀어 함께 피해를 줍니다.',
+      description: '등에 업은 군체의 포자를 긴 관으로 불어 쏩니다. 맞은 자리 주변(26)에도 홀씨가 튀어 함께 피해를 줍니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 100, ether: 10 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_wagon',
       name: '홀씨 마차',
-      description: '집채만 한 홀씨 송이에 매달려 떠다니는 우편 마차. 소포를 멀리 던져 주변(60)을 함께 칩니다. 동시에 3기까지 둘 수 있습니다.',
+      description: '우편 가방을 메고 하늘을 떠다니는 커다란 군체. 소포를 멀리 던져 주변(60)을 함께 칩니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['vehicle', 'heavy', 'bio'],
       cost: { alloy: 215, ether: 45 },

@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.189.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '누비와 군체',
+    changes: [
+      { category: '변경', text: '누비의 병력을 군체와 짝지어 다니는 우편국 식구들로 다시 만들었습니다. 우편 방패꾼은 팔에 감긴 군체의 갑각을 방패로 쓰고, 홀씨 사수는 등에 업은 군체의 포자를 관으로 불어 쏩니다.' },
+      { category: '변경', text: '홀씨 마차는 우편 가방을 메고 떠다니는 커다란 군체로 바뀌었습니다. 능력과 수치는 그대로입니다.' },
+      { category: '변경', text: '누비의 사연을 고쳤습니다. 홀씨 떼의 정체는 눈밭에서 누비와 서로를 살린 어린 군체입니다.' },
+    ],
+  },
+  {
     version: '5.188.0',
     date: '2026-12-28',
     kind: 'minor',
