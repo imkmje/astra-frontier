@@ -34,7 +34,8 @@ export const DUMMY_AT: Vec2[] = [{ x: 1985, y: 500 }, { x: 2065, y: 410 }, { x: 
 export const DRILL_AT: Vec2 = { x: 1800, y: 500 };
 /** 스텔라 브리지는 그 자리가 허공 곁이라 윗길로 올리고, 솔리스 스퀘어는 큰길 높이에 맞춘다 */
 const here = (p: Vec2): Vec2 => (MAP.skyway ? { x: p.x, y: p.y - 100 } : MAP.mirrors ? { x: p.x, y: p.y + MAP.mid - 500 } : p);
-const BACK = 2, REST = 3;
+/** 되살아나기까지 · 안 맞은 뒤 체력을 채우기까지 · 걸린 상태를 씻기까지 (가장 긴 상태가 6초라 그보다 길게 둔다) */
+const BACK = 2, REST = 3, RINSE = 8;
 /** '스킬 대기 없음'이어도 이만큼은 쉰다: 소환 스킬을 연달아 눌러 병력이 끝없이 불어나지 않게 */
 export const FREE_CD = 0.3;
 
@@ -78,7 +79,7 @@ export function drillStep(a: ArenaState): void {
     if (!isDummy(a, h) || t - h.lastHurt < REST) continue;
     // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다.
     // 상태를 씻는 것은 맞은 뒤 한 번뿐이다: 그 뒤에 피해 없이 걸린 것(포자 속의 잠식, 공포, 분석)은 설명에 적힌 시간만큼 남아야 시험해 볼 수 있다
-    u.hp = u.stats.maxHp; if (d.washed.get(h.id) !== h.lastHurt) { d.washed.set(h.id, h.lastHurt); calm(a, u); }
+    u.hp = u.stats.maxHp; if (t - h.lastHurt >= RINSE && d.washed.get(h.id) !== h.lastHurt) { d.washed.set(h.id, h.lastHurt); calm(a, u); }
     const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6 && !feared(a, u) && !tauntOf(a, u)) put(u, p); u.facing = u.turretAngle = Math.PI;
   }
   if (me.dealt > d.was) { if (t - d.last > REST) { d.sum = 0; d.from = t; } d.sum += me.dealt - d.was; d.last = t; }

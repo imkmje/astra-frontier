@@ -688,7 +688,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   velken: {
     key: 'velken', unitId: 'avk_hero', born: { style: 'tracer', speed: 640, trail: 16 }, name: '벨켄', role: '늙은 화구지기', cls: 'controller', color: '#ff8a3c',
     blurb: '오래된 화구를 지켜 온 느린 이. 땅에 화구를 열어 두고, 압력이 차기를 기다렸다가 터뜨립니다. 「이어진 땅속」: 화구 하나가 터지면 열려 있는 다른 화구의 압력이 25% 오릅니다.',
-    melee: false, hp: 1230, hpUp: 136, atk: 66, atkUp: 6.8, armor: 35, armorUp: 4, speed: 115, range: 160, atkCd: 1.15, lifesteal: 0, splash: 0, body: 12,
+    melee: false, hp: 1275, hpUp: 141, atk: 66, atkUp: 6.8, armor: 35, armorUp: 4, speed: 115, range: 160, atkCd: 1.15, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'crater', use: 'hold', icon: 'mech_velken', name: '화구 트기', desc: '고른 자리에 화구를 엽니다. 5초에 걸쳐 압력이 차고, 셋까지 열어 둡니다. 압력이 25%를 넘으면 그 화구를 다시 눌러 0.35초 뒤에 터뜨립니다. 압력이 낮으면 피해가 아래의 35%뿐이고 둘레도 65%로 좁지만, 가득 차면 제 피해를 모두 주고 0.9초 동안 묶습니다. 터뜨릴 화구가 있으면 빈 땅을 눌러 새로 여는 것은 대기가 찼을 때만 됩니다. 터뜨리지 않은 화구는 14초 뒤 그냥 꺼집니다.', aim: 'point', range: 340, size: 140, cd: 7, dmg: 225 },
       { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 54, hits: 6 },

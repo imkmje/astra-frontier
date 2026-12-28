@@ -592,7 +592,7 @@ export class ArenaView {
   private readonly signs = new Nudge<string>();
   /** 이번 장면에 적힌 괴수 글의 네모 */ private notes: Box[] = [];
   private captions(W: number, H: number): void {
-    const all = [...this.boxes, ...this.notes, ...deck(W, H)], put = (key: string, reach: number) => (r: Box) => this.signs.put(key, r, all, { W, H, reach }); this.signs.begin(this.real);
+    const all = [...this.boxes, ...this.notes, ...deck(W, H), ...(this.digits.note ? [this.digits.note] : [])], put = (key: string, reach: number) => (r: Box) => this.signs.put(key, r, all, { W, H, reach }); this.signs.begin(this.real);
     const b = drawLevel(this.top, this.a, (p) => this.at(p), this.letters, this.vp.dpr, put('level', 320)); if (b) { all.push(b); this.boxes.push(b); }
     this.device(put); this.signs.end();
   }

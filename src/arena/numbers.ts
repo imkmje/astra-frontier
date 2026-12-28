@@ -25,6 +25,7 @@ export const pxOf = (d: Digit): number => (d.tone === 'deal' ? (grand(d) ? 30 : 
 
 export class Numbers {
   list: Digit[] = [];
+  /** 지금 떠 있는 알림 글의 네모. 거울탑 따위의 글이 이것을 비켜 선다 */ note: Rect | null = null;
   private met = new WeakSet<Popup>(); private spots = new Nudge<Digit>(); private taken: Rect[] = [];
 
   /** 새로 나온 것을 받는다. maxOf: 그 병력의 최대 체력 (없으면 0) */
@@ -47,7 +48,7 @@ export class Numbers {
 
   /** at: 병력이 선 화면 자리 (사라졌으면 null) · onto: 싸움터 자리 → 화면 자리 */
   draw(g: CanvasRenderingContext2D, letters: Letterer, dpr: number, now: number, real: number, boxes: readonly Rect[], room: Room, at: (uid: number) => Vec2 | null, onto: (p: Vec2) => Vec2 | null): void {
-    const taken = this.taken; taken.length = 0; for (const b of boxes) taken.push(b); this.spots.begin(real);
+    const taken = this.taken; taken.length = 0; for (const b of boxes) taken.push(b); this.spots.begin(real); this.note = null;
     for (const d of this.list) {
       if (d.gone) continue;
       const here = d.to === undefined ? null : at(d.to); if (here) { d.pos.x = here.x; d.pos.y = here.y; }
@@ -57,6 +58,7 @@ export class Numbers {
       const hw = letters.width(text, L, dpr) / 2 + 3, hh = px / 2 + 1, q = this.spots.put(d, { x0: x - hw, x1: x + hw, y0: y - hh, y1: y + hh }, taken, room);
       if (!q.free && rankOf(d) > 2) { d.gone = true; continue; }
       taken.push({ x0: x + q.tx - hw, x1: x + q.tx + hw, y0: y + q.ty - hh, y1: y + q.ty + hh });
+      if (d.tone === 'note') this.note = taken[taken.length - 1];
       const hit = now - d.last, pop = 1 + (d.heavy ? 0.5 : d.sum ? 0.22 : 0) * Math.max(0, 1 - hit / 0.14);
       g.globalAlpha = Math.max(0, Math.min(1, (1 - hit / DIGITS.live) * 2.4)); letters.put(g, text, L, dpr, x + q.dx, y + q.dy, pop);
     }

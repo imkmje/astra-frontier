@@ -324,7 +324,7 @@ describe('아레나', () => {
   it('연습 판: 맞지 않은 허수아비에게 피해 없이 건 상태는 제 시간만큼 남고, 맞은 뒤 쉬면 한 번 씻긴다', () => {
     const a = createArena({ hero: 'evan', seed: 5, practice: true }), h = a.heroes[0]; run(a, 3.5);
     const v = bodyOf(a, a.heroes[4])!, home = { ...v.pos }; infect(a, h, v, 3); run(a, 1); expect(blightOf(a, v)).toBe(3); run(a, BLIGHT.sec); expect(blightOf(a, v)).toBe(0);
-    infect(a, h, v, 3); hurt(a, v, 40, from(0, h.uid)); run(a, 2); expect(blightOf(a, v)).toBeGreaterThan(0); run(a, 1.3); expect(blightOf(a, v)).toBe(0); expect(v.hp).toBe(v.stats.maxHp);
+    infect(a, h, v, 3); hurt(a, v, 40, from(0, h.uid)); run(a, 3.3); expect(v.hp).toBe(v.stats.maxHp); expect(blightOf(a, v)).toBeGreaterThan(0); run(a, 1.5); expect(blightOf(a, v)).toBeGreaterThan(0); infect(a, h, v, 3); run(a, 3.5); expect(blightOf(a, v)).toBe(0); // 체력은 3초 뒤에 차고, 걸린 것은 8초 뒤에 씻긴다
     infect(a, h, v, 2); run(a, 0.5); expect(blightOf(a, v)).toBe(2); // 씻긴 뒤에 새로 걸린 것은 남는다
     fear(a, v, 1.5, { x: home.x - 100, y: home.y }); run(a, 1); expect(feared(a, v)).toBe(true); expect(v.pos.x).toBeGreaterThan(home.x + 30); run(a, 1.2); expect(dist2(v.pos, home)).toBeLessThan(100); // 달아났다가 공포가 끝나면 제자리로
   }, 60000);

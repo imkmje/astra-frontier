@@ -20,6 +20,7 @@ import { GIFT, gearOf, itemById, nextBuy, planFor, priceOf, SELL, SLOTS, type Ge
 import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
 import { isLone, loneAim } from './lone';
+import { leadOf } from './lead';
 import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
 import { MARCH, SIEGE, SLIP, away, marching, phaseArmor, phaseAtk, rangeOf, shooting, tickPhase, type Trap } from './phase';
@@ -1109,7 +1110,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
   }
   // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
   const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
-    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1, u: e }));
+    .map((e) => ({ e, k: leadOf(s.id, dist(e.pos, u.pos) / Math.max(1, s.range)) })).map(({ e, k }) => ({ x: e.pos.x + e.vel.x * k, y: e.pos.y + e.vel.y * k, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1, u: e }));
   if (isLone(s.id)) { const m = loneAim(a, h, u, s, foes); if (m) return m; } // 한 적만 맞히는 스킬: 여럿이 드는 자리가 아니라 노린 적이 정말 맞는 자리
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));
