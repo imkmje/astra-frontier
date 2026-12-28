@@ -692,7 +692,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: false, hp: 1275, hpUp: 141, atk: 66, atkUp: 6.8, armor: 35, armorUp: 4, speed: 115, range: 160, atkCd: 1.15, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'crater', use: 'hold', icon: 'mech_velken', name: '화구 트기', desc: '고른 자리에 화구를 엽니다. 5초에 걸쳐 압력이 차고, 셋까지 열어 둡니다. 압력이 25%를 넘으면 그 화구를 다시 눌러 0.35초 뒤에 터뜨립니다. 압력이 낮으면 피해가 아래의 35%뿐이고 둘레도 65%로 좁지만, 가득 차면 제 피해를 모두 주고 0.9초 동안 묶습니다. 터뜨릴 화구가 있으면 빈 땅을 눌러 새로 여는 것은 대기가 찼을 때만 됩니다. 터뜨리지 않은 화구는 14초 뒤 그냥 꺼집니다.', aim: 'point', range: 340, size: 140, cd: 7, dmg: 225 },
-      { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 58, hits: 6 },
+      { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 56, hits: 6 },
       { id: 'stokeup', use: 'close', icon: 'vn_stoke', name: '압력 돋우기', desc: '0.25초 뒤 발을 굴러 둘레의 적을 다치게 하고 1.5초 동안 40% 느리게 합니다. 열어 둔 모든 화구의 압력이 35% 오릅니다.', aim: 'self', range: 160, size: 160, cd: 11, dmg: 86 },
       { id: 'wakemount', use: 'mass', icon: 'ult_velken', name: '깨어난 산', desc: '0.7초 뒤 고른 자리에 화산이 솟아 가운데 둘레 120 안의 적을 크게(용암 덩이의 4배) 다치게 하고, 열어 둔 모든 화구의 압력을 가득 채웁니다. 화산은 0.5초마다 용암 덩이를 하나씩 열두 번 던집니다. 덩이가 떨어질 자리는 0.7초 앞서 보이고, 저마다 둘레 70 안의 적을 다치게 합니다.', aim: 'point', range: 420, size: 300, cd: 98, dmg: 50, hits: 12 }
     ],

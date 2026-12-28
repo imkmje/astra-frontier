@@ -44,7 +44,7 @@ function rowsOf(c: CommanderDef, l: CommanderLevelDef): Row[] {
 }
 
 function RowIcon({ r, color, size }: { r: Row; color: string; size: number }) {
-  if (r.icon === 'unit' && r.id) return <UnitThumb id={r.id} shape={unitById.get(r.id)?.visual.hull ?? 'circle'} size={size} />;
+  if (r.icon === 'unit' && r.id) return <span className="cg-unit" style={{ width: size, height: size }}><UnitThumb id={r.id} shape={unitById.get(r.id)?.visual.hull ?? 'circle'} size={size} /></span>;
   if (r.icon === 'skill' && r.id) return <SkillIcon id={r.id} glyph={skillById.get(r.id)?.glyph} size={size} />;
   const ch = r.icon === 'ult' ? '✦' : r.icon === 'doctrine' ? '◆' : r.icon === 'apex' ? '♛' : '+';
   return <span className="cg-glyph" style={{ width: size, height: size, fontSize: size * 0.5, color: r.icon === 'stat' ? 'var(--ink-dim)' : r.icon === 'ult' || r.icon === 'apex' ? '#ffd36b' : color }} aria-hidden>{ch}</span>;

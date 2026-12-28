@@ -71,12 +71,13 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal, abyssB
       </> },
     { key: 'units', kind: 'text', label: '병력', meta: c.hero ? `병력 · 사령관이 직접 출전해 상한 ${ARMY_CAP - HERO_ARMY_PENALTY}기 (보통 ${ARMY_CAP}기)` : `병력 · 상한 ${ARMY_CAP}기`,
       body: (
-        <ul className="chips">
+        <ul className="chips dos-units">
           {units.map((u) => {
             const locked = level < u.unlockLevel;
             return (
               <li key={u.id} className={locked ? 'locked' : ''} title={u.description}>
-                <b>{u.name}</b><em>{locked ? `${u.unlockLevel}레벨` : `자재 ${u.cost.alloy ?? 0}${u.cost.ether ? ` · 에테르 ${u.cost.ether}` : ''}`}</em>
+                <img src={`./units/${u.id}.webp`} alt="" width={60} height={60} draggable={false} />
+                <b>{u.name}</b><em>{locked ? `${u.unlockLevel}레벨` : `자재 ${u.cost.alloy ?? 0}${u.cost.ether ? `, 에테르 ${u.cost.ether}` : ''}`}</em>
               </li>
             );
           })}

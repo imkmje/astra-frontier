@@ -1816,7 +1816,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
-export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null };
+export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null, /** 5.187 무너진 구덩이를 3D 로 그리는가 (그러면 바닥에는 둘레의 금만 긋는다) */ pits: false };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';
@@ -2078,8 +2078,7 @@ function drawPhase3(ctx: CanvasRenderingContext2D, mission: MissionDef, state: B
     }
     for (const p of [tn.a, tn.b]) {
       if (!visible(p.x, p.y, tn.radius)) continue;
-      ctx.globalAlpha = 0.85; ctx.fillStyle = '#0c0806';
-      ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius * 0.5, 0, TAU); ctx.fill();
+      if (!groundRingStyle.pits) { ctx.globalAlpha = 0.85; ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius * 0.5, 0, TAU); ctx.fill(); }
       ctx.globalAlpha = open ? 0.9 : 0.45; ctx.strokeStyle = rim; ctx.lineWidth = px(open ? 3 : 2);
       if (!open) ctx.setLineDash([px(8), px(8)]);
       ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius, 0, TAU); ctx.stroke();
@@ -2110,6 +2109,21 @@ function drawPhase3(ctx: CanvasRenderingContext2D, mission: MissionDef, state: B
     if (pulse) continue;
     // 구멍: 가장자리가 들쭉날쭉한 검은 원. 막힘이 풀리기 1초 전부터 옅어진다
     const fade = Math.max(0, Math.min(1, h.openUntil - state.time));
+    if (groundRingStyle.pits) {
+      // 둘레 땅에 번진 금: 구덩이에서 바깥으로 뻗으며 꺾이고 가늘어진다
+      const out = Math.min(1, (state.time - h.hitAt) / 0.4);
+      ctx.strokeStyle = '#120c08'; ctx.lineCap = 'round';
+      for (let i = 0; i < 15; i++) {
+        const v = Math.sin(i * 12.9 + h.pos.x * 0.7 + h.pos.y) * 43758.5, r1 = v - Math.floor(v), len = h.radius * (0.12 + r1 * 0.34) * out;
+        let a = (i + r1 * 0.8) / 15 * TAU, x = h.pos.x + Math.cos(a) * h.radius * 0.9, y = h.pos.y + Math.sin(a) * h.radius * 0.9;
+        for (let j = 0; j < 3; j++) {
+          ctx.globalAlpha = 0.62 * fade * (1 - j * 0.24); ctx.lineWidth = h.radius * (0.03 - j * 0.009);
+          ctx.beginPath(); ctx.moveTo(x, y); a += (((r1 * 97 * (j + 1)) % 1) - 0.5) * 1.1;
+          x += Math.cos(a) * len / 3; y += Math.sin(a) * len / 3; ctx.lineTo(x, y); ctx.stroke();
+        }
+      }
+      continue;
+    }
     ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = '#080404';
     ctx.beginPath();
     for (let i = 0; i <= 18; i++) {

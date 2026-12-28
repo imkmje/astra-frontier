@@ -80,9 +80,11 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
 /** 4.41 병종 그림: 전장 3D 모양을 찍은 사진. 아직 못 찍었으면 예전 도형 */
 export function UnitThumb({ id, shape, size }: { id: string; shape: HullShape; size: number }) {
   useSyncExternalStore(subscribeThumbs, thumbsVersion);
-  const src = thumbOf(id);
+  // 5.186 전장에서 찍기 전에는 미리 찍어 둔 그림(public/units)을 쓴다. 그것도 없으면 도형
+  const [missing, setMissing] = useState('');
+  const src = thumbOf(id) ?? (missing === id ? undefined : `./units/${id}.webp`);
   if (!src) return <Hull shape={shape} size={Math.round(size * 0.62)} />;
-  return <img className="unit-thumb" src={src} alt="" width={size} height={size} draggable={false} style={{ flex: 'none', width: size, height: size, margin: -2 }} />;
+  return <img className="unit-thumb" src={src} alt="" onError={() => setMissing(id)} width={size} height={size} draggable={false} style={{ flex: 'none', width: size, height: size, margin: -2 }} />;
 }
 
 /** 병종 실루엣 아이콘 (렌더러와 같은 도형 이름) */

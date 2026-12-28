@@ -239,7 +239,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
         <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
             <span style={{ fontSize: 13, color: '#f0b45a', whiteSpace: 'nowrap' }}>목표 {Math.min(st.index + 1, st.total)}/{st.total}</span>
-            <b style={{ fontSize: open ? 16 : 14, flex: 1, minWidth: 0, textAlign: 'left', ...(open ? {} : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }}>{allDone ? '모든 목표 달성' : st.label}</b>
+            <b style={{ fontSize: open ? 16 : 14, flex: 1, minWidth: 0, textAlign: 'left', wordBreak: 'keep-all', lineHeight: 1.3 }}>{allDone ? '모든 목표 달성' : st.label}</b>
             <Icon name="down" size={14} style={{ flex: 'none', alignSelf: 'center', color: 'var(--ink-dim)', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
           </div>
           {st.progress !== null && (
