@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.191.1',
+    date: '2026-12-28',
+    kind: 'patch',
+    title: '옮겨 간 자리 지키기',
+    changes: [
+      { category: '수정', text: '영웅을 기지로 귀환시키면 떠났던 자리로 저절로 걸어 나가던 것을 고쳤습니다. 이제 다음 명령을 받을 때까지 기지 앞에 머뭅니다. 특히 브란은 거의 원래 자리까지 되돌아갔습니다.' },
+      { category: '수정', text: '레녹스가 도약해 내려앉은 자리, 오르의 「되감기 지대」, 비아토르의 「돌아오는 길」 교리도 같은 문제가 있어 함께 고쳤습니다. 옮겨 간 자리를 지킵니다.' },
+    ],
+  },
+  {
     version: '5.191.0',
     date: '2026-12-28',
     kind: 'minor',

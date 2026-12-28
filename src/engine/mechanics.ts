@@ -70,6 +70,7 @@
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
+import { holdHere } from './holdHere';
 import { aimHits, seen, type AimSide } from './aimHits';
 import { masteredMechanic } from '../data/mastery';
 import { plainMech, ratio } from './docMastery';
@@ -724,7 +725,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
       const u = s.units.find((o) => o.uid === uid && o.hp > 0);
       const at = blockedAtPos(ctx, { x, y }) ? null : { x, y };
       if (u) {
-        if (at && u.siegeState === 'mobile') { emit(s, 'ring', u.pos, REWIND_COLOR, { life: 0.35, size: u.radius * 2 }); u.pos = at; u.path = undefined; }
+        if (at && u.siegeState === 'mobile') { emit(s, 'ring', u.pos, REWIND_COLOR, { life: 0.35, size: u.radius * 2 }); u.pos = at; u.path = undefined; holdHere(u); }
         u.hp = Math.min(u.stats.maxHp, Math.max(u.hp, hp));
         u.shield = Math.min(u.stats.maxShield ?? 0, Math.max(u.shield, sh));
         u.slowUntil = 0;
