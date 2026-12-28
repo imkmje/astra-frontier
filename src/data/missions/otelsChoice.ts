@@ -52,7 +52,7 @@ const mission: MissionDef = {
   objectives: [
     { id: 'cap', type: 'capture', pointId: 'cordon', label: '총독파 포위선 뚫기' },
     { id: 'regroup', type: 'holdOut', duration: 130, label: '오텔 부대가 부상자를 추스르는 동안 포위선 지키기' },
-    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 180, need: 32, hero: true },
+    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 180, need: 38, hero: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 계곡 기지를 지켜라' },
@@ -82,14 +82,14 @@ const mission: MissionDef = {
       groups: [{ unitId: 'un_walker', count: 2, spawnInterval: 1.5 }, { unitId: 'un_howitzer', count: 1 }, { unitId: 'un_rifle', count: 8, spawnInterval: 0.4 }] },
     // 철수: 추격대가 착륙장으로 몰리고, 그 가운데 한 분대가 총구를 돌린다
     { id: 'x07', label: '총독파 추격대', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 5 }, spawnPointId: 'spNE', targetPointId: 'lz', warningLead: 10,
-      groups: [{ unitId: 'un_walker', count: 1 }, { unitId: 'un_shield', count: 3, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 8, spawnInterval: 0.4 }] },
+      groups: [{ unitId: 'un_walker', count: 2, spawnInterval: 1.5 }, { unitId: 'un_shield', count: 4, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 8, spawnInterval: 0.4 }] },
     { id: 'x08', label: '추격 공격기', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 30 }, spawnPointId: 'spE', targetPointId: 'lz', warningLead: 12, tactic: 'flank',
       groups: [{ unitId: 'un_gunship', count: 6, spawnInterval: 0.8 }] },
-    { id: 'x09', label: '총독파 추격대 남쪽 분대', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 65 }, spawnPointId: 'spSE', targetPointId: 'lz', warningLead: 12,
+    { id: 'x09', label: '총독파 추격대 남쪽 분대', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 40 }, spawnPointId: 'spSE', targetPointId: 'lz', warningLead: 12,
       groups: [{ unitId: 'un_walker', count: 1 }, { unitId: 'un_shield', count: 2, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 8, spawnInterval: 0.4 }] },
     { id: 'turn', label: '총구를 돌린 추격대', allied: true, trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 55 }, spawnPointId: 'defect', targetPointId: 'lz', warningLead: 0,
       groups: [{ unitId: 'ot_walker', count: 1 }, { unitId: 'ot_rifle', count: 6, spawnInterval: 0.4 }] },
-    { id: 'x10', label: '총독파 본대', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 110 }, spawnPointId: 'spNE', targetPointId: 'lz', warningLead: 14,
+    { id: 'x10', label: '총독파 본대', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 85 }, spawnPointId: 'spNE', targetPointId: 'lz', warningLead: 14,
       groups: [{ unitId: 'un_walker', count: 3, spawnInterval: 1.5 }, { unitId: 'un_howitzer', count: 2, spawnInterval: 1.2 }, { unitId: 'un_shield', count: 4, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 6, spawnInterval: 0.4 }] },
     { id: 'x11', label: '기지 뒤 공격기', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 60 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 16,
       groups: [{ unitId: 'un_gunship', count: 4, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 6, spawnInterval: 0.4 }] },
@@ -102,7 +102,7 @@ const mission: MissionDef = {
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 30 }, who: '벡스', text: '감찰관 나리, 총은 쏠 줄 아쇼? …오, 꽤 쏘네.' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 53 }, who: '하나', text: '남동쪽 추격대 한 분대가 멈췄어요! 총구를… 총독파 쪽으로 돌렸어요!', tone: 'warn' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 59 }, who: '오텔', text: '규정 제1조는 「개척민을 보호한다」입니다. 제12조보다 앞에 있죠. 따라오십시오, 여러분.' },
-    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 112 }, who: '관제', text: '총독파 본대가 착륙장으로 몰립니다. 마지막 한 명까지 태우십시오.', tone: 'warn' },
+    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 87 }, who: '관제', text: '총독파 본대가 착륙장으로 몰립니다. 마지막 한 명까지 태우십시오.', tone: 'warn' },
   ],
   dialogue: {
     intro: [

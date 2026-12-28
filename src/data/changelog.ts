@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.180.1',
+    date: '2026-12-28',
+    kind: 'patch',
+    title: '되돌린 수치',
+    changes: [
+      { category: '밸런스', text: '10장 「오텔의 선택」을 원래 수치로 되돌렸습니다(태울 병력 38기, 추격대 규모와 도착 시각). 전투 중 업그레이드까지 하면 원래 수치로도 충분히 깰 수 있었습니다.' },
+    ],
+  },
+  {
     version: '5.180.0',
     date: '2026-12-28',
     kind: 'minor',
