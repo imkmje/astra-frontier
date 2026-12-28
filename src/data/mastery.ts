@@ -222,6 +222,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 탄', describe: (n) => `정조준 피해 +${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'deadeye' ? { ...m, damage: m.damage * (1 + 0.02 * n) } : m) },
   },
+  irma: {
+    troops: { name: '묵묵한 관측대', describe: (n) => `이르마의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ir_warder', 'ir_gunner', 'ir_cannon'] } }] },
+    command: { name: '빠른 설치', describe: (n) => `피뢰침이 준비되는 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'boltRod' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '굵은 벼락', describe: (n) => `피뢰침이 부르는 벼락의 피해 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'boltRod' ? { ...m, damage: m.damage * (1 + 0.02 * n) } : m) },
+  },
   tamar: {
     troops: { name: '굳은살 박인 손', describe: (n) => `타마르의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['tm_hooker', 'tm_harpooner', 'tm_sailcar'] } }] },

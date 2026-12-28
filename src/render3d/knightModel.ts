@@ -379,6 +379,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   ska_lance: 0.42, bor_mortar: 0.42, mrg_mobileBattery: 0.42, en_rammer: 0.42, mag_coil: 1.0, brn_mortar: 1.1, lc_signal: 0.97, ug_hammer: 0.42, ug_hawkeye: 0.42, un_bridgehead: 0.77, en_archon: 1.74, en_spear: 1.2, en_obelisk: 0.97, mrg_sapper: 1.1,
   vn_warden: 0.68, vn_harpooner: 0.78, vn_colossus: 0.72,   // 5.103 벨켄
   iv_warden: 0.839, iv_signal: 1.2, iv_beacon: 1.885,   // 5.109 이바르 (보폭 ÷ 딛는 비율 · 바퀴는 한 바퀴)
+  ir_warder: 0.933, ir_gunner: 1.241, ir_cannon: 2.89,   // 5.191 이르마
   tm_hooker: 1.103, tm_harpooner: 1.31, tm_sailcar: 2.262,   // 5.190 타마르 (보폭 ÷ 딛는 비율 · 바퀴는 한 바퀴)
   nb_porter: 0.806, nb_blower: 1.167,   // 5.110 누비 (보폭 ÷ 딛는 비율)
   wa_companion: 0.767, wa_bellman: 0.733, wa_shrine: 0.833,   // 5.108 비아토르 (보폭 ÷ 딛는 비율)

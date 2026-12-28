@@ -125,6 +125,7 @@ export const LIVERIES: Record<string, Livery> = {
   sigur: { id: 'sigur', hull: 0x6d5a48, dark: 0x2c3a3c, accent: 0x9fe0ea },   // 얼음숲 나무꾼: 언 나무껍질, 짙은 침엽수, 얼음 날
   muyoung: { id: 'muyoung', hull: 0xe6dcc6, dark: 0x3b2f52, accent: 0xe8503f },   // 탈춤꾼: 흰 소매, 보랏빛 어둠, 붉은 띠
   kaya: { id: 'kaya', hull: 0x9a5a34, dark: 0x3a2c26, accent: 0xffc45c },      // 현상금 사냥꾼: 붉은 흙빛 줄무늬 망토, 금빛 조준경
+  irma: { id: 'irma', hull: 0xb8703c, dark: 0x35302e, accent: 0x9ad8ff },      // 벼락 관측사: 짙은 구리 · 검은 가죽, 창백한 전기
   tamar: { id: 'tamar', hull: 0xc27a42, dark: 0x4a3426, accent: 0x7fd4ff },    // 폭풍 항해사: 구릿빛 장비 · 가죽, 푸른 전기
   nubi: { id: 'nubi', hull: 0x47786a, dark: 0x1f3a38, accent: 0xffb59a },      // 홀씨 배달부: 검푸른 갑각, 살굿빛 홀씨
   ivar: { id: 'ivar', hull: 0xe9f0f5, dark: 0x24405a, accent: 0x7ff0c4 },      // 극야의 등대수: 눈빛 판금 · 남색 외투, 초록 등불
@@ -425,7 +426,7 @@ const NO_EMBLEM = new Set(['ksh_maw', 'odr_spitter', 'odr_digger', 'odr_eggsac',
   // 케흐트 거구: 문장이 머리 위에 떠서 얼굴을 가린다
   'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall',
   // 5.101~5.110 새 사령관의 큰 병력: 문장 판이 지붕·고리·송이 위에 떠 보인다
-  'rk_slot', 'rl_orrery', 'vn_colossus', 'lt_cradle', 'md_needle', 'nd_spire', 'wa_shrine', 'iv_beacon', 'nb_wagon', 'tm_sailcar']);
+  'rk_slot', 'rl_orrery', 'vn_colossus', 'lt_cradle', 'md_needle', 'nd_spire', 'wa_shrine', 'iv_beacon', 'nb_wagon', 'tm_sailcar', 'ir_cannon']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */

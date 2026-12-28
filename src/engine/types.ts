@@ -564,6 +564,10 @@ export type Effect =
   | { kind: 'sneeze'; radius: number; times: number; every: number; stun: number; damage: number }
   /** 5.109 고드름 (이바르): count 개가 차례로 떨어진다. 하나의 둘레는 radius 의 절반 */
   /** 5.190 타마르: 작살 count 개를 떨어뜨리고 맞은 적을 가운데로 pull 만큼 끈다 · 전기를 채우고 보호막 · 나아가는 회오리 */
+  /** 5.191 이르마: delay 초 뒤 떨어지는 벼락 · 받는 피해를 줄이고 붙은 적을 지지는 방벽 · 피뢰침이 모은 번개를 터뜨리기 */
+  | { kind: 'boltCall'; radius: number; damage: number; delay: number; stun: number }
+  | { kind: 'boltWard'; radius: number; duration: number; guard: number; dps: number; reach: number }
+  | { kind: 'rodBurst'; radius: number; base: number; per: number; stun: number }
   | { kind: 'harpoonRain'; radius: number; damage: number; count: number; pull: number }
   | { kind: 'sailUp'; radius: number; shield: number; duration: number; haste: number }
   | { kind: 'twister'; radius: number; duration: number; dps: number; speed: number; slow: number; lift: number }
@@ -789,6 +793,8 @@ export type UltRun =
   /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
   | { kind: 'replySky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; heal: number; burst: number }
   /** 5.190 폭풍 전선 (타마르): (x,y) 에서 ang 쪽으로 gone 만큼 나아간 폭풍 벽 */
+  /** 5.191 하늘이 고른 자리 (이르마): every 초마다 가장 튼튼한 적에게 벼락 하나씩 left 번 */
+  | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
   | { kind: 'stormFront'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; speed: number; damage: number; push: number; stun: number; bolt: number; next: number; hit: number[]; n: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 장막 여섯은 state.curtains 에 따로 있다 */
   | { kind: 'lowSky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; burst: number; freeze: number }
@@ -914,6 +920,7 @@ export type UltSpecial =
   /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
+  | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
   | { kind: 'stormFront'; reach: number; width: number; speed: number; damage: number; push: number; stun: number; bolt: number }
   | { kind: 'lowSky'; radius: number; duration: number; dps: number; burst: number; freeze: number; boost: number; guard: number }
   /** 5.108 끝없는 행렬 (비아토르) */
@@ -1167,6 +1174,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'sporeFlock'; maxDistance: number; speed: number; radius: number; dps: number; slow: number; capacity: number; heal: number; burstHeal: number; burstAttack: number; burstSec: number; name: string; description: string }
   /** 5.109 오로라 드리우기 (이바르): 누른 곳에 길이 length 의 장막이 duration 초 선다. 지나는 내 편 공격 피해 +boost, 적 공격 피해 -guard. 건너는 적은 damage 피해를 받고 freeze 초 언다 */
   /** 5.190 바람 부르기 (타마르): 누른 쪽으로 폭 width, 길이 length 의 바람길 */
+  /** 5.191 피뢰침 (이르마): 둘레 gather 안의 번개를 full 번 모으면 reach 안 적 무리에 벼락 */
+  | { type: 'boltRod'; recharge: number; maxDistance: number; max: number; gather: number; full: number; reach: number; damage: number; blast: number; stun: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
   /** 5.108 순례길 (비아토르): 누른 곳(내 병력에게서 maxDistance 안)에 이정표가 서고 가장 가까운 병력 둘레 gather 의 무리가 걸어간다. 걷는 동안 이동 +speed, 받는 피해 -guard. 닿으면(arrive) heal. 걸음은 step 만큼 걸을 때마다 하나, maxSteps 까지, 하나마다 stepAttack·stepGuard. stay 는 무리가 닿은 뒤 이정표가 남는 시간 */
@@ -1833,6 +1842,9 @@ export interface MechanicState {
   deliveries?: number;
   /** 5.190 바람 부르기 (타마르): 부른 수 · 바람 냄새로 이번 1초에 앞당긴 양 */
   windsCalled?: number;
+  /** 5.191 피뢰침 (이르마): 세운 수 · 부른 벼락 수 */
+  rodsSet?: number;
+  rodBolts?: number;
   scentSec?: number;
   scentGot?: number;
   /** 5.109 오로라 드리우기 (이바르): 모아 둔 오로라 · 드리운 수 */
@@ -2251,6 +2263,11 @@ export interface UnitState {
   volt?: number;
   voltPos?: Vec2;
   windUntil?: number;
+  /** 5.191 전기 방벽 (이르마): 방벽이 끝나는 때 · 닿는 거리 · 초당 피해 · 방벽에 지져진 때 */
+  wardUntil?: number;
+  wardReach?: number;
+  wardDps?: number;
+  wardHitAt?: number;
   leapFrom?: Vec2;
   leapAt?: number;
   /** 4.77 어퍼컷에 맞아 떠오른 시각 (화면에서 잠깐 띄운다) */
@@ -2727,8 +2744,10 @@ export interface SporeFlock {
 
 /** 5.190 바람길 (타마르): (x,y) 에서 ang 쪽으로 len, 양옆 half. eye 면 (x,y) 를 가운데로 한 반경 half 의 원 */
 export interface StormWind { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; len: number; half: number; at: number; until: number; speed: number; slow: number; push?: number; attack?: number; eye?: true }
+/** 5.191 피뢰침 (이르마): 모은 번개 charge/full. on 은 등에 멘 병력 */
+export interface BoltRod { id: number; who: 'player' | 'allyAI'; x: number; y: number; at: number; charge: number; full: number; gather: number; reach: number; damage: number; blast: number; stun: number; struckAt: number; fedAt: number; on?: number }
 /** 5.190 폭풍족 그림: 옮겨붙는 번개 · 떨어지는 작살 · 전기가 차는 병력 · 돛 · 뜨는 적 · 벼락 */
-export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
+export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
 /** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
 export interface AuroraCurtain {
@@ -2849,6 +2868,9 @@ export interface BattleState {
   sporeFx?: Array<{ x: number; y: number; at: number; kind: 'gift' | 'deliver' | 'pass' | 'pod' | 'seed' | 'sneeze' | 'dust' | 'wind' | 'breeze' | 'bloom'; r: number; k: number; uid?: number }>;
   /** 5.190 타마르의 바람길 · 떨어질 작살 · 회오리 */
   winds?: StormWind[];
+  /** 5.191 이르마의 피뢰침 · 예고한 벼락 */
+  rods?: BoltRod[];
+  boltCalls?: Array<{ x: number; y: number; r: number; at: number; from: number; damage: number; stun: number; who: 'player' | 'allyAI' }>;
   harpoons?: Array<{ x: number; y: number; r: number; at: number; damage: number; pull: number; to: Vec2 }>;
   twisters?: Array<{ id: number; x: number; y: number; ang: number; speed: number; r: number; at: number; until: number; dps: number; slow: number; lift: number; held: number[] }>;
   /** 5.190 폭풍족 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
