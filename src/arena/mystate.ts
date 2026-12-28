@@ -60,6 +60,9 @@ export function lastBlow(a: ArenaState, h: HeroSt): string {
   return `${src ? `${src.name}의 ` : ''}${name ? `「${name}」` : w.what}에 쓰러졌습니다`;
 }
 
+/** 마지막으로 나를 친 적 영웅 (lastBlow 와 같은 것). 포탑·병사·괴수면 없다 */
+export const lastFoe = (a: ArenaState, h: HeroSt): HeroSt | null => { const w = h.woes[h.woes.length - 1], o = w && w.who !== null ? a.heroes[w.who] : undefined; return o && o.side !== h.side ? o : null; };
+
 /** 다음에 살 만한 물건. 살 돈과 자리가 있을 때만 */
 export const buyable = (a: ArenaState, h: HeroSt): Item | null => { const next = buyNext(a, h); if (!next) return null; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS ? next : null; };
 

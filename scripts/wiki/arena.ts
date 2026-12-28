@@ -3,6 +3,7 @@ import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
+import { FOE_TIPS } from '../../src/arena/foetips';
 import { passiveIcon, passiveOf } from '../../src/arena/passive';
 import { paintedName } from '../../src/ui/SkillIcon';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
@@ -130,6 +131,7 @@ const hero = (h: ArenaHero, i: number, all: ArenaHero[]) => {
 <div class="nums"><div><h3>능력치</h3>${flat(['', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]])}</div>
 <div><h3>움직임과 평타</h3>${flat([], [['이동 속도', h.speed], ['평타 거리', h.range], ['평타 간격', `${n(h.atkCd)}초`], ...(h.lifesteal ? [['흡혈', `준 피해의 ${pc(h.lifesteal)}`]] : []), ...(h.splash ? [['평타 번짐', `둘레 ${h.splash}`]] : [])])}</div></div>
 <h3>스킬</h3><ul class="skills">${h.skills.map(skill).join('')}</ul>
+<h3>상대할 때</h3><p class="foe"><b>${e(FOE_TIPS[h.key].watch)}</b> ${e(FOE_TIPS[h.key].counter)}</p>
 ${own ? `<h3>${own[0]}</h3><ul class="dots">${own[1].map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
 <h3>추천 아이템 순서</h3><ol class="build">${BUILD[h.key].map((k) => `<li><a href="#item-${k}">${icon(itemById.get(k)!.icon)}<span>${e(itemById.get(k)!.name)}</span></a></li>`).join('')}</ol></article>`;
 };

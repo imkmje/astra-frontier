@@ -12,9 +12,11 @@ import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { prefetchBattle } from '../render3d/prefetch';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ClassKey, type HeroKey } from './heroes';
+import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from './heroes';
 import { useHint } from './hint';
-import { LOW, buyable, lastBlow, lowGlow } from './mystate';
+import { LOW, buyable, lastBlow, lastFoe, lowGlow } from './mystate';
+import { FOE_TIPS } from './foetips';
+import { AIM_WORD, FoeBook, HeroCard, HeroPowers, Mark } from './HeroCard';
 import { passiveOf } from './passive';
 import { PassiveIcon, PassiveSlot } from './PassiveBits';
 import { readFavs, recentHeroes, shownHeroes, toggleFav, writeFavs, type RosterView } from './roster';
@@ -47,7 +49,6 @@ import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECAL
 import { BEYOND, LAYER, MARCH, REFUGE, SIEGE, sieged } from './phase';
 import { coachOn, homeWise } from './coach';
 import { GRADE_NOTE, GradeMarks, BuySetting, CoachSetting, GradeSetting, GrowTable, Pips, buyAuto, gradeAuto } from './GradeBits';
-import { rankOf } from './grade';
 import { growWords } from './gradeinfo';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { ANY, Setup, WAYS, drawMap, type MapPick, type Way } from './Setup';
@@ -90,7 +91,6 @@ const OLD_MODELS = /\/(mechs|ships)\//;
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-const AIM_WORD = { self: '제자리', point: '자리 고르기', dir: '방향 고르기' } as const;
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
 
 /** 컴퓨터 조작: 스킬 글쇠가 어떻게 나가는지 (설정 「마우스로 겨누기」에 따라 다르다) */
@@ -259,9 +259,6 @@ export function ArenaApp() {
     ? <Match key={round} {...game} onGate={toRoom} onAgain={() => { setGame({ ...game, run: undefined, map: game.practice || game.gate ? game.map : spend(game.any ? draw : game.map) }); setRound((n) => n + 1); }} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
     : <Pick way={way} setWay={setWay} onGate={goOn} hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} any={pickedMap === 'any'} setMap={setMap} rule={rule} setRule={setRule} onBack={back} onStart={(m) => { sfx.ui('confirm'); if (m === 'real' && way !== 'one') climb(hero, level, way === 'today' ? today() : undefined); else setGame({ hero, level, map: m === 'drill' ? map : spend(map), rule, practice: m === 'drill', any: m !== 'drill' && pickedMap === 'any' }); }} />;
 }
-
-/** 병과 문양 */
-const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg className="ar-mark" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ color: CLASSES[k].color }}><path d={CLASSES[k].glyph} /></svg>;
 
 /* ───────────── 영웅 고르기 ───────────── */
 
@@ -445,12 +442,13 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
 
   const again = () => { if (keep.current) keep.current.drop(); else if (!practice) dropRun(); onAgain(); }, leave = () => { keep.current?.save(); onLeave(); }; // 나가면 남기고, 처음부터 다시 하면 버린다
   const giveUp = () => { const f = view?.a; if (!f || f.winner) return; f.winner = 'enemy'; f.b.outcome = 'defeat'; keep.current?.settle(); onGate(); }; // 포기한 관문은 진 것으로 친다
-  const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false);
-  const flipBoard = () => { sfx.ui(board ? 'back' : 'open'); setBoard(!board); };
-  const pause = useCallback((on: boolean) => { if (view) view.paused = on; if (on) keep.current?.save(); setMenu(on); setBoard(false); sfx.ui(on ? 'open' : 'back'); }, [view]);
+  const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false), [card, setCard] = useState<HeroSt | null>(null);
+  const flipBoard = () => { sfx.ui(board ? 'back' : 'open'); setBoard(!board); setCard(null); };
+  const pause = useCallback((on: boolean) => { if (view) view.paused = on; if (on) keep.current?.save(); setMenu(on); setBoard(false); setCard(null); sfx.ui(on ? 'open' : 'back'); }, [view]);
   const a = view?.a, pc = usePc();
-  const flip = useCallback(() => setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }), []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
-  usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard });
+  const flip = useCallback(() => { setCard(null); setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }); }, []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
+  const open = useCallback((h: HeroSt) => { sfx.ui('open'); setBoard(false); setCard(h); }, []), shut = useCallback(() => { sfx.ui('back'); setCard(null); }, []);
+  usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });
 
   return (
     <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
@@ -467,19 +465,20 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Stick key={`s${grip}`} view={view} />
           <TopBar a={a} onMenu={() => pause(true)} board={board} onBoard={flipBoard} />
           {a.gate && !a.winner && <GateBar a={a} tap={<BoardTap on={board} flip={flipBoard} mark />} />}
-          <Show>{board && !shop && !menu && !a.winner && <ScoreBoard a={a} onClose={flipBoard} />}</Show>
+          <Show>{board && !shop && !menu && !a.winner && <ScoreBoard a={a} onHero={open} onClose={flipBoard} />}</Show>
+          <Show>{card && !shop && !menu && !board && !a.winner && <HeroCard a={a} h={card} pick={setCard} onClose={shut} />}</Show>
           <Mini a={a} view={view} />
           <Allies a={a} view={view} />
           {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} view={view} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
-          {guide && !shop && !menu && !board && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
+          {guide && !shop && !menu && !board && !card && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
           <Pad key={`p${grip}`} view={view} pc={pc} />
           {!pc && !shop && !menu && !a.winner && <Errand a={a} onShop={flip} onHome={home} />}
           {!shop && !menu && <Siege a={a} view={view} />}
           <Notes a={a} view={view} />
-          <Dead h={a.heroes[0]} a={a} pc={pc} />
+          {!card && <Dead h={a.heroes[0]} a={a} pc={pc} onFoe={open} />}
           <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
           <Show>{menu && !a.winner && <Menu pc={pc} view={view} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
           {a.gate && a.winner && view.endedFor >= 0 && <GateEnd a={a} late={view.endedFor > 2.2} onDone={onGate} />}
@@ -504,6 +503,7 @@ function Cover({ gate, map, rule, hero, team, practice, pc }: { gate?: GateRun; 
       <section>
         <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : gate ? <>{gate.n}관문. {GATES[planNow(gate).kind].goal}<small>{GATES[planNow(gate).kind].note}</small></> : <>{goalOf(map, rule)}{rule !== 'std' && !RULES[rule].kills && <small>{RULES[rule].name}. {RULES[rule].note}.</small>}</>}</p>
         {team.length > 0 && <ul className="ar-sides">{side(false)}{side(true)}</ul>}
+        {team.some((t) => t.foe) && <dl className="ar-beware">{team.filter((t) => t.foe).map((t) => <div key={t.k}><dt>{HEROES[t.k].name}</dt><dd>{FOE_TIPS[t.k].watch}</dd></div>)}</dl>}
         <ol>{tips.map((t) => <li key={t}>{t}</li>)}</ol>
       </section>
       <div><h1>{HEROES[hero].name}</h1><p>{MAPS[map].mission.name} 불러오는 중</p><i /></div>
@@ -848,11 +848,12 @@ function Notes({ a, view }: { a: ArenaState; view: ArenaView }) {
 /** 영웅이 아닌 것에 쓰러졌을 때의 그림: 포탑은 작은 지도처럼 세모, 본진은 네모, 나머지는 마름모 */
 const Foe = ({ name }: { name: string }) => <i><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ff6a4d" d={/본진|나이트폴/.test(name) ? 'M8 8h16v16H8z' : /포탑/.test(name) ? 'M16 6l10 19H6z' : 'M16 6l9 10-9 10-9-10z'} /></svg></i>;
 
-function Dead({ h, a, pc }: { h: HeroSt; a: ArenaState; pc: boolean }) {
+function Dead({ h, a, pc, onFoe }: { h: HeroSt; a: ArenaState; pc: boolean; /** 나를 쓰러뜨린 영웅의 카드를 연다 */ onFoe: (h: HeroSt) => void }) {
   if (h.uid !== null || a.winner) return null;
-  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, blow = lastBlow(a, h);
+  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, blow = lastBlow(a, h), foe = lastFoe(a, h);
   return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
-    {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <Foe name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
+    {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <Foe name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
+    {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{FOE_TIPS[foe.def.key].watch}</span><u>상대하는 법</u></button>}</div>;
 }
 
 /** 효과음과 음악 크기, 모두 끄기 */
@@ -868,16 +869,16 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['포탑부터 치기', '포탑 곁에서 포탑 단추 누르기'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['귀환과 상점', '스킬 왼쪽 단추 누르기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['동료에게 신호', '스킬 위쪽 신호 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['포탑부터 치기', '포탑 곁에서 포탑 단추 누르기'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '스킬 위쪽 취소로 끌기'], ['귀환과 상점', '스킬 왼쪽 단추 누르기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 + 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['동료에게 신호', '스킬 위쪽 신호 누르기'], ['지도 보기', '작은 지도 누르기'], ['점수판', '위쪽 점수 칸 누르기'], ['적 영웅 알아보기', '점수판에서 영웅 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
-const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;
+const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['foe', '적 알기'], ['words', '낱말 풀이']] as const;
 
 function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: boolean; /** 전적 창을 연다 */ onBook: () => void; view: ArenaView; /** 되살린 판을 막 열었다 */ back: boolean; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
   const [sight, setSight] = useState<Sight>(savedSight);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('set');
   const [aim, setAim] = useState(mouseAim);
-  const h = view.a.heroes[0], d = h.def, c = CLASSES[d.cls], own = passiveOf(d);
+  const h = view.a.heroes[0], d = h.def;
   return (
     <div className="ar-modal"><div className="ar-pause" role="dialog" aria-label="잠시 멈춤" style={vars({ '--hero': d.color })}>
       <h2>{back ? `하던 판을 ${clock(view.a.b.time)}부터 이어 합니다` : '잠시 멈춤'}</h2>
@@ -899,12 +900,9 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
         </div>}
         {tab === 'hero' && <>
           {view.a.gate && view.a.gate.boons.length > 0 && <><h3>지닌 축복</h3><Boons list={view.a.gate.boons} /></>}
-          <div className="ar-own">
-            <div className="ar-class"><Mark k={d.cls} size={30} /><span><b>{c.trait}</b><small>{c.name}의 고유한 힘. {c.note}</small><span>{c.desc}</span></span></div>
-            <div className="ar-class"><PassiveIcon k={d.key} size={44} /><span><b>{own.name}</b><small>{d.name}의 고유 패시브</small><span>{own.text}</span></span></div>
-          </div>
-          <ul className="ar-kit">{d.skills.map((s, i) => <li key={s.id}><SkillIcon id={s.icon} size={ICON} /><span className="ar-sk"><b>{s.name}<kbd>{SKILL_KEYS[i]}</kbd></b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초{rankOf(h, i) ? `, 지금 ${rankOf(h, i)}단계` : ''}</small><span>{s.desc}</span></span></li>)}</ul>
+          <HeroPowers d={d} mine={h} />
         </>}
+        {tab === 'foe' && <FoeBook a={view.a} first={h.uid === null ? lastFoe(view.a, h) : null} />}
         {tab === 'words' && <>
           <h3>전장의 이름 옆에 뜨는 글자</h3>
           <dl className="ar-words">{sortWords(WORDS, Object.values(HEROES).map((x) => x.name), view.a.heroes.map((x) => x.def.name)).map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{t}</dd></div>)}</dl>
