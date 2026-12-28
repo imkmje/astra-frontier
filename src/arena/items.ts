@@ -141,6 +141,7 @@ export const BUILD: Record<HeroKey, string[]> = {
   hagen: ['titanheart', 'marchgear', 'insignia', 'redoath', 'bulwark', 'hourglass'],
   ivar: ['amplifier', 'gale', 'piercer', 'hourglass', 'capacitor', 'bulwark'],
   meridia: ['gale', 'amplifier', 'piercer', 'hourglass', 'redoath', 'capacitor'],
+  tamar: ['insignia', 'gale', 'lifecross', 'capacitor', 'titanheart', 'starblade'],
   doha: ['starblade', 'gale', 'piercer', 'titanheart', 'redoath', 'capacitor'],
   nubi: ['hourglass', 'insignia', 'lifecross', 'amplifier', 'frostcore', 'etherveil'],
   rael: ['amplifier', 'gale', 'hourglass', 'piercer', 'capacitor', 'bulwark'],

@@ -35,6 +35,7 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { Spoils } from './Spoils';
 import { ORIGINAL_MARK, originalOf } from './originals';
@@ -162,6 +163,8 @@ const WORDS: Array<[string, string]> = [
   ['꽃가루', `누비의 홀씨 떼가 적에게서 모읍니다. 영웅에게서는 ${pct(FLOCK.hero)}, 다른 적에게서는 ${pct(FLOCK.mob)}씩 차고, 누비 곁에서 쉴 때도 조금씩 찹니다. 우리 영웅에게 닿으면 모두 풀려 최대 체력의 ${pct(MAIL.full)}까지 낫게 합니다.`],
   ['전리품 1~4', '도하가 얻은 전리품의 수입니다. 하나가 스킬 하나를 판이 끝날 때까지 바꾸고, 쓰러져도 잃지 않습니다. 내 정보 칸 위의 그림이 밝으면 얻은 것입니다.'],
   ['쇳조각', `도하가 적 영웅을 쓰러뜨리거나 도우면 ${SPOIL.hero}개, 공성 병사가 곁에서 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 아직 없는 전리품 하나를 만듭니다.`],
+  ['정전기', `타마르 편의 영웅이 걸으면 쌓입니다. 「정전기 가득」이 뜨면 다음 평타에서 번개가 곁의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 내 영웅은 얼마나 찼는지도 보입니다.`],
+  ['순풍', `타마르의 바람길에서 바람을 등지고 걷고 있습니다. 걸음이 ${pct(WIND.speed)} 빨라집니다.`],
   ['금 간 갑옷', `도하의 껍질 창날에 맞았습니다. ${THRUST.sec}초 동안 방어력이 ${pct(THRUST.armor)} 줄어듭니다.`],
   ['받는 이', `누비의 홀씨에 닿은 적입니다. ${NOTE.sec}초 동안 누구에게 맞아도 ${pct(NOTE.more)} 더 다칩니다.`],
   ['상병, 하사, 상사', `하겐에게 훈장을 받아 오른 계급입니다. ${AWARD.sec}초 동안 한 계급마다 영웅은 공격력이 ${pct(RANK.atk)} 오르고 받는 피해가 ${pct(RANK.taken)} 줄며, 병사는 피해가 ${pct(RANK.hit)} 오르고 받는 피해가 ${pct(RANK.cut)} 줄어듭니다. 계급을 단 이가 쓰러지면 하겐이 이름을 불러 ${NAME.sec}초 동안 곁의 우리 영웅 공격력이 ${pct(NAME.atk)} 오릅니다.`],

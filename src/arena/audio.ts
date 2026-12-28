@@ -6,7 +6,7 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'signal' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'trap' | 'bell' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'signal' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'trap' | 'bell' | 'uppercut' | 'spark' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
 export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean; /** 이만큼(초) 늦게 낸다 */ wait?: number }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
@@ -302,6 +302,11 @@ export const SKILL_SOUND: Record<string, Def> = {
   highnoon: S((k, t, v, f) => { k.tone('sine', 520, 1560, t, 0.48, 0.09 * v); k.hiss('highpass', 2400, 6200, t + 0.1, 0.4, 0.07 * v); f('boomSmall', t + 0.5, 0.6 * v, 1.1); for (const n of [784, 1175, 1568]) k.tone('triangle', n, n * 0.99, t + 0.5, 0.5, 0.06 * v); k.tone('sine', 130, 48, t + 0.5, 0.3, 0.32 * v); }, 0.55),
   windup: S((k, t, v, f) => { for (let i = 0; i < 9; i++) { const s = t + i * 0.055; k.tone('square', 900 + i * 70, 760 + i * 70, s, 0.022, 0.05 * v); k.hiss('bandpass', 3200, 2600, s, 0.02, 0.08 * v, 3); } f('hitMetal', t + 0.52, 0.35 * v, 1.4); k.tone('triangle', 660, 1320, t + 0.52, 0.4, 0.1 * v); }, 0.6),
   twelvenoons: S((k, t, v, f) => { k.tone('sine', 98, 98, t, 0.8, 0.3 * v, undefined, 0.15); f('hitStone', t + 0.1, 0.5 * v, 0.5); for (let i = 0; i < 12; i++) { const s = t + 0.6 + i * 0.3, n = 440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i] / 12); k.tone('triangle', n, n * 0.995, s, 0.3, 0.1 * v); k.tone('sine', 150, 55, s, 0.18, 0.28 * v); k.hiss('bandpass', 2600, 900, s, 0.14, 0.09 * v, 1.2); } for (const [n, g, d] of [[110, 0.4, 2.2], [221, 0.22, 1.8], [277, 0.13, 1.4], [330, 0.11, 1.2]] as const) k.tone('sine', n, n * 0.985, t + 4.5, d, g * v); f('boomBig', t + 4.5, 0.75 * v, 0.8); }, 0.75),
+  // 타마르: 고동처럼 시작해 길게 부는 바람, 차례로 꽂히는 구리 작살, 활짝 펴지는 돛, 천천히 다가오는 폭풍과 먼 천둥
+  callwind: S((k, t, v) => { k.tone('triangle', 196, 262, t, 0.5, 0.1 * v, undefined, 0.1); k.hiss('bandpass', 380, 1500, t + 0.1, 0.8, 0.26 * v, 0.9); k.hiss('bandpass', 1500, 620, t + 0.6, 0.9, 0.14 * v, 1.1); }, 0.6),
+  harpoonrain: S((k, t, v, f) => { for (let i = 0; i < 5; i++) { const s = t + 0.45 + i * 0.2; k.hiss('bandpass', 3000, 900, s - 0.14, 0.14, 0.12 * v, 1.6); f('hitMetal', s, (i === 4 ? 0.55 : 0.34) * v, i === 4 ? 0.6 : 0.9 + (i % 3) * 0.08); k.tone('sine', i === 4 ? 120 : 170, 48, s, 0.16, 0.2 * v); } k.tone('square', 1900, 700, t + 1.27, 0.09, 0.05 * v); }, 0.6),
+  opensail: S((k, t, v, f) => { k.hiss('lowpass', 500, 1800, t, 0.12, 0.3 * v); f('drum', t + 0.1, 0.4 * v, 1.3); k.hiss('bandpass', 700, 1900, t + 0.14, 0.45, 0.13 * v, 0.9); for (const [i, n] of [392, 494, 587].entries()) k.tone('triangle', n, n * 1.005, t + 0.12 + i * 0.07, 0.6, 0.08 * v, undefined, 0.03); for (let i = 0; i < 4; i++) k.tone('square', 2100 + i * 240, 1500, t + 0.3 + i * 0.05, 0.02, 0.03 * v); }, 0.5),
+  stormfront: S((k, t, v, f) => { k.tone('sawtooth', 73, 98, t, 0.9, 0.12 * v, undefined, 0.2); k.hiss('bandpass', 220, 1100, t, 1.2, 0.3 * v, 0.8); k.hiss('bandpass', 700, 420, t + 0.9, 3.6, 0.2 * v, 0.7); f('boomBig', t + 0.8, 0.6 * v, 0.6); for (let i = 0; i < 3; i++) k.tone('sine', 62, 34, t + 1.3 + i * 1.05, 0.7, 0.2 * v, undefined, 0.05); }, 0.7),
   // 도하: 공기를 가르는 창과 쇳소리, 풀려 나가 걸리는 사슬, 휘었다 튀는 창대, 작살이 박히고 줄이 당겨진 끝의 육중한 내리찍기
   spearthrust: S((k, t, v, f) => { k.hiss('bandpass', 1100, 4200, t + 0.04, 0.13, 0.26 * v, 1.4); f('hitMetal', t + 0.16, 0.42 * v, 1.35); k.tone('triangle', 880, 640, t + 0.16, 0.16, 0.06 * v); }, 0.45),
   cliffhook: S((k, t, v, f) => { k.hiss('bandpass', 2400, 1300, t, 0.16, 0.2 * v, 1.2); for (let i = 0; i < 6; i++) k.tone('square', 1500 - i * 60, 1250 - i * 60, t + 0.03 + i * 0.035, 0.018, 0.035 * v); f('hitMetal', t + 0.28, 0.45 * v, 0.95); k.hiss('bandpass', 500, 1500, t + 0.32, 0.26, 0.14 * v, 1.1); }, 0.5),
@@ -367,6 +372,7 @@ export const CUE_SOUND: Record<CueId, Def> = {
   cutIn: S((k, t, v) => { k.hiss('bandpass', 500, 4200, t, 0.2, 0.1 * v, 1.2); k.hiss('highpass', 5200, 2600, t + 0.12, 0.16, 0.04 * v); k.tone('sine', 74, 46, t + 0.08, 0.7, 0.26 * v); k.tone('triangle', 148, 147, t + 0.1, 0.45, 0.04 * v); }, 0.35, 0.3),
   cutMate: S((k, t, v) => { k.hiss('bandpass', 700, 3200, t, 0.16, 0.05 * v, 1.4); k.tone('sine', 196, 294, t + 0.04, 0.22, 0.05 * v); }, 0.2, 0.3),
   cutFoe: S((k, t, v) => { k.hiss('bandpass', 900, 2600, t, 0.16, 0.06 * v, 1.4); k.tone('sine', 233, 220, t + 0.04, 0.3, 0.07 * v); k.tone('sine', 82, 62, t + 0.04, 0.4, 0.14 * v); }, 0.2, 0.3),
+  spark: S((k, t, v, f) => { k.hiss('highpass', 5200, 1800, t, 0.09, 0.2 * v); k.tone('square', 1900, 240, t, 0.07, 0.07 * v); k.hiss('bandpass', 2600, 900, t + 0.06, 0.12, 0.1 * v, 1.4); f('hitCrystal', t, 0.14 * v, 1.3); }, 0.25, 0.09),
   uppercut: S((k, t, v, f) => { f('layBlunt', t, 0.7 * v, 0.8); k.tone('sine', 120, 260, t, 0.16, 0.25 * v); }, 0.2, 0.2),
 };
 

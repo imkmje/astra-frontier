@@ -12,6 +12,7 @@ import { FLOCK, HOURS } from './errand';
 import { HUNT, THRUST, lasting as hunting } from './hunt';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import { FALLING, coming as fated, lasting as hung } from './fate';
+import { TWIST, blowing, frontAt } from './gust';
 import type { ArenaState } from './rules';
 
 export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
@@ -81,6 +82,13 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     const line = p.kind === 'thrust' || p.kind === 'spear', k = Math.min(1, (now - p.born) / DANGER.in, ((p.kind === 'drop' ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
     if (!line) { if (inView(a, { side: p.side, pos: p.pos, r: p.r } as never)) out.push({ pos: p.pos, r: p.r, k }); continue; }
     const to = { x: p.pos.x + Math.cos(p.dir) * p.r, y: p.pos.y + Math.sin(p.dir) * p.r }, wide = p.kind === 'spear' ? HUNT.wide : THRUST.wide; if (inView(a, { side: p.side, pos: p.pos, to, r: wide } as never)) out.push({ pos: p.pos, r: wide, k, to, wide });
+  }
+  // 타마르의 것: 열리는 바람길, 작살이 쏟아질 자리, 나아가는 회오리, 폭풍 벽이 아직 지나지 않은 길
+  for (const p of a.gusts) {
+    if (p.side !== 'enemy' || !blowing(a, p) || p.kind === 'sail' || p.kind === 'arc' || p.kind === 'bolt') continue;
+    const k = Math.min(1, (now - p.born) / DANGER.in, ((p.kind === 'wind' ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
+    if (p.kind === 'rain' || p.kind === 'twister') { if (inView(a, { side: p.side, pos: p.pos, r: p.kind === 'twister' ? TWIST.r : p.r } as never)) out.push({ pos: p.pos, r: p.r, k }); continue; }
+    const x = p.kind === 'front' ? frontAt(a, p) : 0, from = { x: p.pos.x + Math.cos(p.dir) * x, y: p.pos.y + Math.sin(p.dir) * x }; if (inView(a, { side: p.side, pos: from, to: p.to, r: p.r } as never)) out.push({ pos: from, r: p.r, k, to: p.to, wide: p.r });
   }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;

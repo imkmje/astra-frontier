@@ -5,6 +5,7 @@
  * 에코·에반·그리트의 넋과 망령·잠식·고철과 거인 규칙은 relic.ts 에 있다.
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
+ * 타마르의 바람길·정전기·작살·폭풍 벽 규칙은 gust.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
  * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
@@ -13,7 +14,7 @@
  * 도하는 원작에 없는 아레나 오리지널이다. 신상과 이야기는 originals/doha.ts, 전리품과 사냥 규칙은 hunt.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'tamar';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -782,6 +783,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'cliffhook', use: 'dash', icon: 'mech_doha', name: '갈고리 걸기', desc: '갈고리를 던져 처음 걸린 적이나 고른 땅으로 몸을 끌어갑니다. 걸린 적은 다치고 1.2초 동안 35% 느려집니다. 산 묻은 갈고리: 닿은 자리에 3초 동안 산이 고여, 적이 0.5초마다 20%씩 다치고 20% 느려집니다.', aim: 'point', range: 330, size: 32, cd: 12, dmg: 98 },
       { id: 'polevault', use: 'dash', icon: 'dh_vault', name: '창대 짚고 넘기', desc: '창대를 짚고 0.35초 동안 뛰어넘습니다. 그동안은 맞지 않고, 3초 안의 다음 평타가 40% 더 아픕니다. 용수철 창대: 80 더 멀리 넘고, 내려선 자리 둘레 95 안의 적이 다치고 1.2초 동안 30% 느려집니다.', aim: 'point', range: 170, size: 40, cd: 12, dmg: 92 },
       { id: 'beasthunt', use: 'mass', icon: 'ult_doha', name: '거수 사냥', desc: '작살 창을 던져 처음 맞은 적 영웅이나 괴수에게 줄을 겁니다. 1.8초 동안 서로 끌려가고 적은 35% 느려지며, 끝에 뛰어올라 둘레 115 안을 2.2배로 내리찍습니다. 괴수에게는 50% 더 아픕니다. 빗나가면 대기가 절반입니다. 거수의 턱: 커다란 턱이 솟아 둘레 160 안을 25% 더 아프게 물고 0.8초 동안 묶습니다.', aim: 'dir', range: 380, size: 40, cd: 92, dmg: 141, hits: 3 },
+    ],
+  },
+  tamar: {
+    key: 'tamar', unitId: 'atam_hero', born: { style: 'tracer', speed: 860, trail: 16 }, name: '타마르', role: '폭풍 항해사', cls: 'support', color: '#7fd4ff',
+    blurb: '구름 위를 떠도는 배 「열아홉 번째 돛」의 선장. 바람길을 열어 우리 편을 실어 나르고, 걸으며 쌓은 정전기를 번개로 돌려줍니다. 「바람 냄새」: 타마르와 우리 영웅은 걸을 때마다 저마다 정전기가 쌓이고, 700만큼 걸으면 가득 찹니다. 가득 차면 다음 평타에서 번개가 맞은 적 둘레 190 안의 다른 적 둘에게 옮겨붙어, 타마르 공격력의 50%만큼 다치게 합니다. 곁에 다른 적이 없으면 쓰지 않고 남겨 둡니다. 하나에 옮겨붙을 때마다 바람 부르기의 대기가 0.4초, 1초에 1.2초까지 줄어듭니다. 타마르가 쓰러져 있는 동안에는 쌓이지 않습니다.',
+    melee: false, hp: 960, hpUp: 102, atk: 60, atkUp: 5.6, armor: 26, armorUp: 3.3, speed: 124, range: 180, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'callwind', icon: 'mech_tamar', name: '바람 부르기', desc: '0.3초 뒤 고른 쪽으로 폭 150의 긴 바람길이 6초 동안 열립니다. 열릴 때 안의 적이 한 번 다치고, 바람길 안의 적은 25% 느려집니다. 바람을 등지고 걷는 우리 영웅은 걸음이 30% 빨라집니다. 안에서 걸으면 정전기가 두 배로 쌓입니다. 새로 부르면 앞의 바람길은 걷힙니다.', aim: 'dir', range: 520, size: 150, cd: 13, dmg: 55 },
+      { id: 'harpoonrain', icon: 'tm_harpoons', name: '작살 세례', desc: '0.45초 뒤부터 0.2초마다 고른 자리에 커다란 작살 다섯이 차례로 꽂힙니다. 꽂힐 때마다 안의 적이 모두 다치고 가운데로 28만큼 끌려갑니다. 마지막 작살은 적을 0.5초 동안 묶습니다. 괴수는 끌려오지 않습니다. 바람길 위에 꽂으면 마지막 작살 자리에서 반경 80의 회오리가 일어 2.5초 동안 바람을 타고 나아가며, 닿은 적을 0.5초마다 작살 하나의 60%만큼 다치게 하고 30% 느리게 합니다.', aim: 'point', range: 340, size: 115, cd: 11, dmg: 24, hits: 5 },
+      { id: 'opensail', use: 'buff', icon: 'tm_sail', name: '돛 펴기', desc: '돛을 펴 반경 260 안의 우리 영웅에게 5초 동안 보호막을 두르고 공격 속도를 18% 올립니다. 정전기도 바로 가득 찹니다. 보호막은 레벨과 스킬 단계, 아이템에 따라 두꺼워집니다.', aim: 'self', range: 260, size: 260, cd: 16, dmg: 0 },
+      { id: 'stormfront', use: 'mass', icon: 'ult_tamar', name: '폭풍 전선', desc: '0.8초 뒤 폭 420의 폭풍 벽이 등 뒤에서 일어나 고른 쪽으로 4초 동안 천천히 나아갑니다. 벽에 닿은 적은 한 번 크게 다치고 70만큼 밀려나며 0.7초 동안 묶입니다. 벽 둘레에서는 0.5초마다 체력이 가장 많이 남은 적에게, 영웅부터, 벼락이 쳐 35%만큼 더 다칩니다. 벽이 지나간 우리 영웅은 정전기가 가득 차고 6초 동안 걸음이 20%, 공격 속도가 15% 빨라집니다. 벽은 바위에 막히지 않습니다.', aim: 'dir', range: 800, size: 420, cd: 95, dmg: 190, hits: 9 },
     ],
   },
 };
