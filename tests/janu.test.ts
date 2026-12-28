@@ -46,9 +46,9 @@ describe('야누 (5.34)', () => {
     expect(c.units.map((u) => u.id)).toEqual(['jn_spear', 'jn_shield', 'jn_titan']);
     expect(c.units.map((u) => u.phasePair?.twin)).toEqual(['jn_archer', 'jn_gunner', 'jn_umbra']);
     for (const u of c.units) expect(unitById.get(u.phasePair!.twin)?.phasePair?.twin).toBe(u.id);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[355, 16], [760, 14], [1520, 46]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[400, 18], [850, 16], [1700, 52]]);
     expect(['jn_archer', 'jn_gunner', 'jn_umbra'].map((id) => [unitById.get(id)!.stats.maxHp, unitById.get(id)!.stats.attackDamage, unitById.get(id)!.stats.attackRange]))
-      .toEqual([[230, 15, 220], [485, 34, 260], [1035, 23, 200]]);
+      .toEqual([[260, 17, 220], [545, 38, 260], [1160, 26, 200]]);
     const m = c.mechanic!;
     if (m.type !== 'phaseShift') throw new Error('mech');
     expect([m.recharge, m.firstUse, m.hiddenRegen, m.burstRadius, m.burstDamage, m.burstMax]).toEqual([20, 10, 0.03, 80, 20, 3]);
