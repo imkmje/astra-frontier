@@ -35,7 +35,7 @@ function plantMat(root: THREE.Color, grass: boolean): THREE.MeshLambertMaterial 
       .replace('#include <common>', '#include <common>\nattribute float bladeH; varying float vBh; varying vec2 vWxz; uniform float fieldTime;' + PLANT_PARS)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz;
-        vWxz = (modelMatrix * vec4(ip, 1.0)).xz; vWx = plantWeather(vWxz);
+        vWxz = (modelMatrix * vec4(ip, 1.0)).xz; vWx = plantWeather(vWxz); transformed *= plantGone(vWxz);
 ${grass ? 'transformed.y *= 1.0 - 0.62 * vWx.y; transformed.xz *= 1.0 + 0.25 * vWx.y;' : ''}
         float gust = sin(ip.x * 0.11 + ip.z * 0.07 + fieldTime * 1.3) * 0.5 + 0.5;
         float sway = (sin(fieldTime * 2.1 + ip.x * 0.7 + ip.z * 0.5 + position.y * 1.5) * 0.35 + gust) * bladeH * bladeH * ${grass ? '0.17' : '0.05'} * (1.0 - 0.92 * vWx.x);

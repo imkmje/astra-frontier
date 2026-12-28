@@ -37,6 +37,12 @@ export class InstanceCull {
     this.batches.push(b);
   }
 
+  /** 5.187 땅이 꺼진 자리(반지름 r) 안의 작은 것들을 치운다. 다시 메워져도 돌아오지 않는다 */
+  swallow(x: number, z: number, r: number): void {
+    for (const { balls: B } of this.batches) for (let k = 0; k < B.length; k += 4) if (B[k + 3] < r * 0.45 && Math.hypot(B[k] - x, B[k + 2] - z) < r * 0.94) B[k + 1] = -1e6;
+    this.at.x = Infinity;
+  }
+
   /** 시점이 바뀌었으면 다시 추린다. 추렸으면 true */
   update(cam: THREE.PerspectiveCamera): boolean {
     cam.getWorldDirection(this.dir);

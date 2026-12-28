@@ -283,6 +283,8 @@ export class FieldDress {
 
   /** 화면에 드는 바위·나무만 남긴다 */
   see(cam: THREE.PerspectiveCamera): void { this.cull.update(cam); }
+  /** 땅이 꺼진 자리의 잔돌·덤불을 치운다 */
+  swallow(x: number, z: number, r: number): void { this.cull.swallow(x, z, r); }
 
   update(time: number, focus: THREE.Vector3, pxPerUnit: number, day = 0): void {
     fieldTime.value = time;
