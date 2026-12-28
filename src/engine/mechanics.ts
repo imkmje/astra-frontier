@@ -111,6 +111,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { callWind, EYE, tmDocOf, updateStorm, windValid } from './storm';
 import { axeValid, trimAxeFx, updateAxes, updateLooseTrees, useAxe } from './axes';
 import { changeMask, maskRecharge, trimMaskFx, updateMasks } from './masks';
 import { deadeyeReach, deadeyeRecharge, deadeyeValid, trimBountyFx, updateDeadeye, updateSmokes, useDeadeye } from './bounty';
@@ -231,6 +232,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'garden') return m.healRadius;
   if (m?.type === 'stars') return 60;
   if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
+  if (m?.type === 'windCall') return tmDocOf(s, who) === 'eye' ? EYE.radius : m.width / 2;
   if (m?.type === 'sundial') return m.reach;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
@@ -325,6 +327,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'deadeye') return deadeyeValid(s, pos, who);
   if (m?.type === 'axeThrow') return axeValid(s, pos, who);
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
+  if (m?.type === 'windCall') return windValid(s, ctx, pos, who);
   if (m?.type === 'aurora') return auroraValid(s, ctx, pos, who);
   if (m?.type === 'pilgrimage') return wayValid(s, ctx, pos, who);
   if (m?.type === 'medals') return medalValid(s, pos, who);
@@ -419,6 +422,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     const r = useDeadeye(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true, pending: true };
   }
   if (m.type === 'sporeFlock') { const r = sendFlock(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'pilgrimage') { const r = startPilgrimage(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'medals') { const r = useMedal(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1220,6 +1224,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'maskDance') updateMasks(s, ctx, m, dt, who);
     if (m.type === 'deadeye') updateDeadeye(s, ctx, m, dt, who);
     if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
+    if (m.type === 'windCall') recharge(m.recharge);
     if (m.type === 'aurora') { if ((st.auroraCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAuroraCharge(s, m, dt, who); }
     if (m.type === 'pilgrimage') { if ((st.wayCharges ?? 0) < m.maxCharges) recharge(m.recharge); updatePilgrimage(s, ctx, m, dt, who); }
     if (m.type === 'medals') { if ((st.medals ?? 0) < m.maxCharges) recharge(m.recharge); updateMedals(s, m, who); }
@@ -1294,6 +1299,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateRanks(s, dt);
   updateWays(s, dt);
   updateSky(s, ctx, dt);
+  updateStorm(s, ctx, dt);
   updateSpores(s, ctx, dt);
   updateSmokes(s);
   trimBountyFx(s);
@@ -1708,7 +1714,7 @@ function updateBlizzard(s: BattleState, m: BlizzardMech, who: MechanicOwner, dt:
     if (inside && u.stats.moveSpeed > 0) {
       const cur = s.time < u.slowUntil ? u.slowFactor : 1;
       if (cur > m.slow) u.slowFactor = m.slow;
-      u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+      if (cur > 0) u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
       u.chilledUntil = s.time + 0.35;
     }
     // 끝나는 순간 아직 안에 있던 적은 얼어붙는다
@@ -1759,7 +1765,7 @@ function updateHunt(s: BattleState, m: HuntMech, who: MechanicOwner, dt: number)
       if (inside && u.stats.moveSpeed > 0) {
         const cur = s.time < u.slowUntil ? u.slowFactor : 1;
         if (cur > m.slow) u.slowFactor = m.slow;
-        u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+        if (cur > 0) u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
         u.chilledUntil = s.time + 0.35;
       }
       continue;
@@ -1981,7 +1987,7 @@ function updateSanctum(s: BattleState, m: SanctumMech, who: MechanicOwner, dt: n
       if (inside && u.stats.moveSpeed > 0) {
         const cur = s.time < u.slowUntil ? u.slowFactor : 1;
         if (cur > m.slow) u.slowFactor = m.slow;
-        u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+        if (cur > 0) u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
         u.chilledUntil = s.time + 0.35;
       }
       if (ended && near && m.freeze > 0) {
@@ -2036,7 +2042,7 @@ function updateSpring(s: BattleState, ctx: BattleCtx, m: SpringMech, who: Mechan
       if (u.stats.moveSpeed > 0) {
         const cur = s.time < u.slowUntil ? u.slowFactor : 1;
         if (cur > m.slow) u.slowFactor = m.slow;
-        u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+        if (cur > 0) u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
       }
       if (!pulse || mode === 'none') continue;
       const boss = unitById.get(u.defId)?.tags.includes('boss');

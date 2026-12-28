@@ -50,7 +50,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   hit: { max: 4, window: 0.08 },
   swing: { max: 3, window: 0.1 }, toss: { max: 2, window: 0.12 }, flame: { max: 1, window: 0.28 }, drum: { max: 1, window: 0.15 },
   shotSniper: { max: 2, window: 0.15 }, shotCannon: { max: 2, window: 0.18 }, shotBow: { max: 3, window: 0.1 }, shotShard: { max: 3, window: 0.1 }, shotSpit: { max: 3, window: 0.12 },
-  shotGlow: { max: 2, window: 0.12 }, shotWave: { max: 2, window: 0.15 }, shotJet: { max: 2, window: 0.12 }, shotHurl: { max: 2, window: 0.14 },
+  shotGlow: { max: 2, window: 0.12 }, shotWave: { max: 2, window: 0.15 }, shotJet: { max: 2, window: 0.12 }, shotHurl: { max: 2, window: 0.14 }, zap: { max: 2, window: 0.13 },
 };
 
 
@@ -144,6 +144,7 @@ const RECIPES: Record<SoundKind, Recipe> = {
   shotGlow: (a, t, v) => { a.hiss('bandpass', 500, 1500, t, 0.22, 0.14 * v, 0.9); a.tone('sine', 150, 95, t, 0.2, 0.2 * v); },
   shotWave: (a, t, v) => { a.tone('sine', 130, 98, t, 0.4, 0.25 * v, a.out, 0.02); a.hiss('bandpass', 420, 260, t, 0.3, 0.1 * v, 0.9); },
   shotJet: (a, t, v) => { a.hiss('bandpass', 1500, 800, t, 0.3, 0.18 * v, 0.7); a.tone('sine', 150, 80, t, 0.1, 0.2 * v); },
+  zap: (a, t, v) => { a.hiss('highpass', 3200, 900, t, 0.09, 0.3 * v, 0.7); a.hiss('bandpass', 1800, 700, t + 0.05, 0.16, 0.16 * v, 0.7); },
   shotHurl: (a, t, v) => { a.hiss('lowpass', 900, 240, t, 0.22, 0.25 * v); a.tone('sine', 150, 60, t, 0.16, 0.35 * v); },
   // 4.48 궁극기: 낮게 깔리는 쿵 + 빨려 드는 바람 + 위로 솟는 금속 울림
   ult: (a, t, v) => {
@@ -175,6 +176,8 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   shotSniper: { n: 3, gain: 0.34 }, shotCannon: { n: 3, gain: 0.5 }, shotBow: { n: 2, gain: 0.2 }, shotShard: { n: 3, gain: 0.13 }, shotSpit: { n: 3, gain: 0.24 },
   // 5.152 빛 덩이 · 소리 물결 · 물줄기 · 무거운 것 던지기
   shotGlow: { n: 3, gain: 0.26 }, shotWave: { n: 3, gain: 0.26 }, shotJet: { n: 3, gain: 0.24 }, shotHurl: { n: 3, gain: 0.34 },
+  // 5.190 폭풍족의 번개 (scripts/audio/build_zap.py)
+  zap: { n: 3, gain: 0.26 },
 };
 
 /* ───────────── 맞는 소리 (5.57) ───────────── */
@@ -263,7 +266,7 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   shotCannon: { send: 0.42, body: (a, t, v) => { a.tone('sine', 88, 32, t, 0.45, 0.45 * v); } },
   shotBow: { send: 0.1, body: (a, t, v) => { a.tone('triangle', 240, 170, t, 0.07, 0.16 * v); } },   // 시위가 튕기는 소리
   shotShard: { send: 0.28 }, shotSpit: { send: 0.1, body: (a, t, v) => { a.hiss('bandpass', 620, 240, t, 0.1, 0.12 * v, 1.2); } },
-  shotGlow: { send: 0.3 }, shotWave: { send: 0.35 }, shotJet: { send: 0.18 }, shotHurl: { send: 0.22 },
+  shotGlow: { send: 0.3 }, shotWave: { send: 0.35 }, shotJet: { send: 0.18 }, shotHurl: { send: 0.22 }, zap: { send: 0.35 },
   toss: { send: 0.08 }, flame: { send: 0.18 }, drum: { send: 0.45, body: (a, t, v) => { a.tone('sine', 92, 44, t, 0.5, 0.4 * v); } },
   slam: { send: 0.35 }, leap: { send: 0.15 }, slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
 };

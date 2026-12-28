@@ -72,12 +72,18 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     ],
     withHero: true,
   },
+  폭풍: {
+    id: '폭풍', blurb: '천 년 동안 구름 위를 떠돈 뱃사람들. 움직일수록 몸에 전기가 쌓입니다.',
+    trait: { name: '정전기', description: '병력이 움직이면 전기가 쌓이고, 싸우는 동안에도 조금씩 찹니다. 가득 차면 다음 공격이 번개가 되어 곁(140)의 적 둘에게 피해의 40%로 옮겨붙습니다.' },
+    modifiers: (unitIds) => [{ stat: 'static', op: 'add', value: 0.4, filter: { unitIds } }],
+    withHero: true,
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족', 천인: '천인',
+  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족', 천인: '천인', 폭풍: '폭풍족',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {
@@ -136,6 +142,7 @@ export const SYNERGY_BONUS: Partial<Record<Origin, SynergyBonus>> = {
   서리: { name: '혹한 전선', description: '병력 공격 속도 +8%', modifiers: (unitIds) => [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds } }] },
   천인: { name: '천상 합창', description: '병력 재생 +0.5%(초당 최대 체력의 0.5%)', modifiers: (unitIds) => [{ stat: 'regen', op: 'add', value: 0.005, filter: { unitIds } }] },
   심층: { name: '두꺼운 갑각', description: '병력 장갑 +1', modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }] },
+  폭풍: { name: '한 바람', description: '병력 이동 속도 +10%', modifiers: (unitIds) => [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { unitIds } }] },
 };
 
 export interface SynergyInfo { origin: Origin; count: 1 | 2 | 3; ally: boolean; deputy: boolean }

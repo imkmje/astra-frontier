@@ -60,7 +60,7 @@ const tickNow = (t: number, every: number, dt: number): boolean => Math.floor(t 
 /** 고치고, 실제로 찬 만큼을 돌려준다 */
 const heal = (u: UnitState, n: number): number => { const h = u.hp; u.hp = Math.min(u.stats.maxHp, u.hp + n); return u.hp - h; };
 const slow = (s: BattleState, e: UnitState, factor: number, sec: number): void => {
-  if (e.stats.moveSpeed <= 0) return;
+  if (e.stats.moveSpeed <= 0 || (e.slowFactor === 0 && e.slowUntil > s.time)) return; // 기절한 적의 기절을 늘리지 않는다
   e.slowFactor = Math.min(e.slowUntil > s.time ? e.slowFactor : 1, factor); e.slowUntil = Math.max(e.slowUntil, s.time + sec);
 };
 function pushFx(s: BattleState, f: NonNullable<BattleState['sporeFx']>[number]): void {

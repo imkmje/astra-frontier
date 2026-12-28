@@ -29,6 +29,7 @@ const pc = (v: number) => (Math.abs(v) < 0.1 ? +(v * 100).toFixed(1) : Math.roun
 /** 수정자 하나 → "사거리 +12%" */
 export function modText(m: StatModifier): string {
   if (m.stat === 'drone') return `기계 병력마다 드론 +${m.value}`; // 볼코바
+  if (m.stat === 'static') return `${whoText(m)}번개 피해 +${pc(m.value)}%p`;
   if (m.stat === 'nerveLink') return `곁의 병력과 이어질 때마다 받는 피해 -${pc(m.value)}%`; // 실라
   const name = whoText(m) + (STAT[m.stat] ?? m.stat);
   // 공격 대기(attackCooldown)가 줄면 공격 속도가 빨라진다: 대기 -20% 는 같은 시간에 1/0.8 = 1.25 번, 곧 공격 속도 +25%
@@ -74,6 +75,9 @@ function effectText(e: Effect): string {
     case 'podDrop': return `피해 ${e.damage} · 싹 초당 ${e.dps} · ${e.duration}초`;
     case 'tailwind': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
     case 'sneeze': return `재채기 ${e.times}번 · 한 번에 ${e.stun}초 멈춤 · 피해 ${e.damage}`;
+    case 'harpoonRain': return `피해 ${e.damage} × ${e.count}개 · 가운데로 끌어당김`;
+    case 'sailUp': return `전기 가득 · 보호막 ${e.shield} · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
+    case 'twister': return `초당 피해 ${e.dps} · 이동 -${Math.round(e.slow * 100)}% · ${e.duration}초`;
     case 'icicleFall': return `피해 ${e.damage} × ${e.count}개 · ${e.freeze}초 얼림`;
     case 'whiteNight': return `적 사거리 -${Math.round(e.range * 100)}% · 공격 -${Math.round(e.slow * 100)}% · ${e.duration}초`;
     case 'hotKettle': return `체력 ${Math.round(e.heal * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · 얼음 풀림`;

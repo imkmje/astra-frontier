@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { limb, lit, mesh } from './frontierModels';
 import { gateRing, phaseColumn, phaseMats, phasePlate } from './originModels';
 import { velPrism } from './batteryModels';
+import { boltPillar, mastTower } from './stormWorks';
 
 type Build = (ph: number) => THREE.Group;
 const TAU = Math.PI * 2;
@@ -543,4 +544,6 @@ export const DEFENSE_MODELS: Record<string, Build> = {
   df_acidGeyser: acidGeyser,
   df_judgmentSpire: judgmentSpire,
   df_haloSanctum: haloSanctum,
+  df_boltPillar: boltPillar,
+  df_mastTower: mastTower,
 };

@@ -173,6 +173,24 @@ export const defenses: UnitDef[] = [
     aura: { id: 'aura_haloSanctum', radius: 240, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.12 }, { stat: 'regen', op: 'add', value: 0.006 }] },
     visual: { hull: 'circle', size: 16 }, role: 'back',
   },
+  // 5.190 폭풍족: 구리 기둥과 돛대. 번개가 옮겨붙고, 곁의 아군이 바람을 탄다
+  {
+    id: 'df_boltPillar', name: '번개 기둥',
+    description: '구리 줄을 감은 기둥이 번개를 쏩니다. 싸우는 동안 3초마다 전기가 가득 차고, 그때 쏜 번개는 곁(140)의 적 둘에게 피해의 60%로 옮겨붙습니다. 몰려오는 작은 적에게 강합니다. 짓는 데 7초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 160, ether: 0 }, buildTime: 7, unlockLevel: 1,
+    stats: { maxHp: 780, armor: 3, moveSpeed: 0, attackDamage: 34, attackCooldown: 1, attackRange: 290, targets: ['ground', 'structure'], sightRange: 330, static: 0.6 },
+    projectile: { style: 'beam', speed: 0, color: '#9fdcff' },
+    visual: { hull: 'diamond', size: 15 }, role: 'front',
+  },
+  {
+    id: 'df_mastTower', name: '돛대 망루',
+    description: '돛을 높이 단 망루입니다. 곁(240)의 아군이 바람을 타 이동 속도가 15%, 공격 속도가 9% 빨라집니다. 스스로는 작살을 쏘아 맞은 적을 1.5초 동안 25% 느리게 합니다. 짓는 데 8초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 175, ether: 35 }, buildTime: 8, unlockLevel: 1,
+    stats: { maxHp: 820, armor: 3, moveSpeed: 0, attackDamage: 18, attackCooldown: 1.2, attackRange: 260, targets: ['ground', 'structure'], sightRange: 320 },
+    projectile: { style: 'tracer', speed: 760, color: '#e0a060', slow: { factor: 0.75, duration: 1.5 } },
+    aura: { id: 'aura_mastTower', radius: 240, modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15 }, { stat: 'attackCooldown', op: 'mul', value: -0.08 }] },
+    visual: { hull: 'circle', size: 16 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -186,5 +204,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   서리: ['df_frostSpire', 'df_hailMortar'],
   심층: ['df_burrowMaw', 'df_acidGeyser'],
   천인: ['df_judgmentSpire', 'df_haloSanctum'],
+  폭풍: ['df_boltPillar', 'df_mastTower'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

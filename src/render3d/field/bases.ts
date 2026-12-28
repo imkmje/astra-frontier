@@ -8,6 +8,7 @@ import type { Origin } from '../../engine/types';
 import { ORIGIN_MATS } from '../defenseModels';
 import { lit, mesh } from '../frontierModels';
 import { gateRing, phaseColumn } from '../originModels';
+import { coil, jar, sailCloth, stormMats } from '../stormKit';
 import { fieldRng } from './shared';
 
 export interface BaseKit { root: THREE.Group; live?: THREE.Group; pose?(t: number): void }
@@ -285,7 +286,57 @@ function solarBase(root: THREE.Group): BaseKit {
   return { root, live, pose: (t) => { orb.scale.setScalar(1 + Math.sin(t * 1.6) * 0.05); a.rotation.set(t * 0.5, 0, 0.4); b.rotation.set(0.9, 0, t * 0.35); } };
 }
 
-const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase };
+/* ═════════ 폭풍족: 언덕에 올려 둔 하늘배 ═════════ */
+function stormBase(root: THREE.Group): BaseKit {
+  const m = stormMats(), r = fieldRng(9), deck = std(0x7d6248, 0.88), deck2 = std(0x5e4833, 0.9), sand = std(0x8d8270, 0.95);
+  root.add(mesh(plate(blob(45.5, 37.5, r, 0.012), 0.05, 0.45, 0.4), sand));
+  // 널판을 깐 마당: 결이 어긋나게 짠 판 여섯 줄, 구리 못머리
+  root.add(mesh(plate(oct(42.5, 34.5, 4), 0.4, 0.35), deck2));
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 4; i++) { const w = 9.6, x = -15.6 + i * 10.4 + (j % 2 ? 1.1 : -1.1), z = -14.4 + j * 3.6; root.add(mesh(box(w, 0.12, 3.3), (i + j) % 3 ? deck : deck2, x, 0.44 + ((i * 3 + j) % 4) * 0.012, z)); }
+  // 본부: 뭍에 올린 배. 뱃머리는 +x, 버팀목 위에 앉았다
+  const hq = add(root, -7, 0.5, -5, 0.12);
+  const ship: Array<[number, number]> = [[11.2, 0], [8, 2.5], [3, 4.1], [-4, 4.3], [-8.4, 3.2], [-8.4, -3.2], [-4, -4.3], [3, -4.1], [8, -2.5]];
+  const ring = (k: number, y: number, dx = 0) => ({ y, pts: ship.map(([x, z]) => [x * (0.78 + 0.22 * k) + dx, z * k] as [number, number]) });
+  const loft = (rs: Array<ReturnType<typeof ring>>) => { const pos: number[] = [], n = ship.length; for (let q = 0; q < rs.length - 1; q++) for (let i = 0; i < n; i++) { const a = rs[q].pts[i], b = rs[q].pts[(i + 1) % n], c = rs[q + 1].pts[(i + 1) % n], d = rs[q + 1].pts[i], y0 = rs[q].y, y1 = rs[q + 1].y; pos.push(a[0], y0, a[1], d[0], y1, d[1], c[0], y1, c[1], a[0], y0, a[1], c[0], y1, c[1], b[0], y0, b[1]); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => (i % 3 ? [] : [pos[i] * 0.2, pos[i + 1] * 0.2])), 2)); g.computeVertexNormals(); return g; };
+  hq.add(mesh(loft([ring(0.3, 0.6), ring(0.72, 1.5), ring(0.94, 3), ring(1, 4.6)]), m.wood), mesh(loft([ring(1.03, 4.4), ring(1.05, 5)]), m.copper), mesh(loft([ring(0.9, 2.55), ring(0.96, 3)]), m.copper2), mesh(plate(ring(0.97, 0).pts, 4.7, 0.2, 0.05), deck));
+  for (const x of [-6, -2, 2, 6]) for (const s of [-1, 1]) limb(hq, V(x, 0, s * 5.4), V(x * 0.95, 3, s * (3.6 - Math.max(0, x - 2) * 0.36)), 0.28, 0.22, m.wood2, 5);
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const o = mesh(cyl(0.62, 0.62, 0.16, 8).rotateX(Math.PI / 2), m.copper, -5 + i * 2, 4.7, s * (4.42 - Math.max(0, i - 3) * 0.2)); hq.add(o, lit(new THREE.SphereGeometry(0.2, 5, 4), m.volt, -5 + i * 2, 4.7, s * (4.54 - Math.max(0, i - 3) * 0.2))); }
+  // 고물 선실: 지붕 얹은 방, 불 켠 창
+  hq.add(mesh(box(5, 2.6, 5.4), m.wood2, -5.4, 6, 0), mesh(prism([[-3.3, 7.2], [3.3, 7.2], [2.4, 8.3], [-2.4, 8.3]], 5.6).translate(-5.4, 0, 0), m.copper2), mesh(box(5.7, 0.2, 6.7), m.copper, -5.4, 7.25, 0));
+  for (const z of [-1.5, 0, 1.5]) hq.add(lit(box(0.1, 1, 0.85), ember(0xffc27a, 0.9), -2.88, 6.2, z)); for (const s of [-1, 1]) for (const x of [-6.6, -5, -3.9]) hq.add(lit(box(0.8, 0.9, 0.1), ember(0xffc27a, 0.9), x, 6.2, s * 2.72));
+  // 뱃머리 장대와 구리 뿔
+  limb(hq, V(9.6, 4.9, 0), V(15, 7, 0), 0.36, 0.14, m.wood2, 7); hq.add(mesh(new THREE.ConeGeometry(0.34, 1.6, 7).rotateZ(-1.2), m.copper, 15.5, 7.2, 0));
+  // 돛대 둘: 활대 두 줄에 배부른 돛, 붉은 띠. 비스듬히 틀어 위에서도 폭이 보인다
+  const mast = (x: number, h: number, w: number) => {
+    const g = add(hq, x, 4.7, 0, 0.5); g.add(mesh(cyl(0.2, 0.36, h, 8), m.wood, 0, h / 2, 0)); for (const y of [0.4, h * 0.45, h * 0.94]) g.add(mesh(cyl(0.42, 0.42, 0.3, 8), m.copper, 0, y, 0));
+    for (const [y0, y1, k] of [[h * 0.24, h * 0.58, 1], [h * 0.62, h * 0.92, 0.78]] as const) {
+      const a = w * k, b = w * k * 0.88; limb(g, V(0.1, y1, -b - 0.4), V(0.1, y1, b + 0.4), 0.14, 0.14, m.wood2, 5); limb(g, V(0.1, y0, -a - 0.4), V(0.1, y0, a + 0.4), 0.14, 0.14, m.wood2, 5);
+      sailCloth(g, m.sail, V(0.2, y1, -b), V(0.2, y1, b), V(0.2, y0, a), V(0.2, y0, -a), V(1.5 * k, 0, 0), 7, 6);
+      const e = (t: number, s: number) => V(0.24, y1 + (y0 - y1) * t, s * (b + (a - b) * t)); sailCloth(g, m.sail2, e(0.3, -1), e(0.3, 1), e(0.5, 1), e(0.5, -1), V(1.53 * k, 0, 0), 7, 1, [0.3, 0.5]);
+    }
+    coil(g, m, 0, h + 0.1, 0, 0.3, 4, 0.2, 0.08); g.add(lit(new THREE.SphereGeometry(0.4, 9, 7), m.spark, 0, h + 1.3, 0));
+  };
+  mast(1.6, 12, 4.2); mast(6, 8.6, 2.7);
+  for (const [x, z] of [[-2.6, 3.9], [-2.6, -3.9], [4.6, 3.4], [4.6, -3.4], [9.8, 0]] as const) limb(hq, V(x, 5, z), V(1.6, 16.2, 0), 0.05, 0.05, m.rope, 3);
+  /** 벼락 기둥: 구리 줄을 감은 기둥 */
+  const pillar = (x: number, z: number, h: number) => { const g = add(root, x, 0.4, z); g.add(mesh(cyl(1.3, 1.7, 0.9, 8), m.iron, 0, 0.45, 0), mesh(cyl(0.3, 0.55, h, 8), m.copper2, 0, h / 2 + 0.6, 0)); for (let k = 0; k < 3; k++) coil(g, m, 0, 1.4 + k * h * 0.3, 0, 0.78 - k * 0.12, 3, 0.3, 0.13); g.add(mesh(cyl(0.85, 0.3, 0.5, 9), m.copper, 0, h + 0.7, 0), lit(new THREE.IcosahedronGeometry(0.55, 1), m.spark, 0, h + 1.5, 0)); };
+  pillar(17, -12.4, 6); pillar(17, 12.6, 5); pillar(-17.4, 12.2, 5.4);
+  // 엎어 놓은 작은 배 두 채 (숙소)와 돛천 그늘막
+  for (const [x, z, a] of [[12.4, -8.6, 0.1], [-11.4, 9.6, -0.35]] as const) { const g = add(root, x, 0.5, z, a); const o = mesh(new THREE.SphereGeometry(1, 11, 5, 0, TAU, 0, Math.PI / 2).scale(4.4, 2.5, 2.3), m.wood, 0, 0, 0); g.add(o, mesh(hoop(1, 0.05, 16, 4).scale(4.5, 3, 2.4), m.copper, 0, 0.16, 0), mesh(box(8.4, 0.24, 0.3), m.copper2, 0, 2.42, 0).rotateY(0), lit(box(1.1, 1.3, 0.1), ember(0xffc27a, 0.9), 0.4, 0.8, 2.14)); for (const q of [-2.4, 2.4]) g.add(mesh(new THREE.TorusGeometry(1, 0.06, 3, 9, Math.PI).rotateY(Math.PI / 2).scale(1, 2.15, 2), m.copper, q, 0, 0)); }
+  { const g = add(root, 13, 0.5, 9.6); for (const [x, z] of [[-3, -2.4], [3, -2.4], [3, 2.4], [-3, 2.4]] as const) limb(g, V(x, 0, z), V(x, z < 0 ? 4 : 3, z), 0.16, 0.12, m.wood2, 5); sailCloth(g, m.sail2, V(-3.2, 4, -2.6), V(3.2, 4, -2.6), V(3.2, 3, 2.6), V(-3.2, 3, 2.6), V(0, -0.7, 0), 6, 6); for (const [x, z] of [[-1.4, 0], [0, -0.9], [1.3, 0.4]] as const) jar(g, m, x, 0, z, 0.55, 1.7); }
+  // 마당: 방위를 새긴 구리 원반
+  const pad = add(root, 2.6, 0.5, 9.2); pad.add(mesh(cyl(5, 5.3, 0.34, 28), m.copper2, 0, 0.12, 0), mesh(cyl(4.4, 4.4, 0.1, 28), deck2, 0, 0.3, 0), mesh(hoop(4.5, 0.14, 28, 4), m.copper, 0, 0.36, 0));
+  for (let i = 0; i < 8; i++) { const p = mesh(new THREE.ConeGeometry(0.6, i % 2 ? 2 : 3.7, 4).rotateX(Math.PI / 2).scale(1, 0.08, 1).translate(0, 0, i % 2 ? 1.5 : 2.2), i % 2 ? m.copper2 : m.copper, 0, 0.38, 0); p.rotation.y = (i / 8) * TAU; pad.add(p); }
+  // 담: 말뚝과 굵은 밧줄 두 줄, 걸어 둔 구리 방패
+  around(4.2, (x, z, a, i) => { const g = add(root, x, 0.3, z, a); g.add(mesh(cyl(0.3, 0.38, 3, 6), m.wood2, 2.1, 1.5, 0), mesh(cyl(0.38, 0.38, 0.24, 6), m.copper, 2.1, 2.7, 0), mesh(box(4.2, 0.9, 0.5), m.wood, 0, 0.5, 0)); for (const y of [1.45, 2.2]) { const o = mesh(cyl(0.11, 0.11, 4.2, 4).rotateZ(Math.PI / 2), m.rope, 0, y - 0.08, 0); g.add(o); } if (i % 2) g.add(mesh(cyl(0.85, 0.85, 0.16, 8).rotateX(Math.PI / 2), m.copper, 0, 1.7, -0.3), mesh(cyl(0.85, 0.85, 0.16, 8).rotateX(Math.PI / 2), m.copper, 0, 1.7, 0.3)); });
+  // 움직이는 것: 돛대 끝에서 나부끼는 긴 깃발 둘, 벼락 고리
+  const live = add(new THREE.Group(), -7, 0.5, -5, 0.12);
+  const flag = (x: number, y: number, l: number) => { const g = add(live, x, y, 0), parts: THREE.Group[] = []; let p: THREE.Object3D = g; for (let i = 0; i < 5; i++) { const q = add(p, i ? -l / 5 : 0, 0, 0), w = 0.62 * (1 - i * 0.15); const c = new THREE.PlaneGeometry(l / 5, w * 2).translate(-l / 10, 0, 0); q.add(mesh(c, m.sail2)); parts.push(q); p = q; } return parts; };
+  const f1 = flag(1.6, 18.6, 5), f2 = flag(6, 15.2, 3.6), halo = lit(hoop(1.05, 0.06, 20, 4), m.volt, 1.6, 18, 0); live.add(halo);
+  return { root, live, pose: (t) => { for (const [f, o] of [[f1, 0], [f2, 1.7]] as const) f.forEach((q, i) => { q.rotation.y = (i ? 0.32 : 0.2) * Math.sin(t * 3.2 - i * 0.9 + o); }); halo.rotation.set(Math.sin(t * 1.3) * 0.5, t, Math.cos(t * 1.1) * 0.5); halo.scale.setScalar(1 + Math.sin(t * 5) * 0.08); } };
+}
+
+const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase, 폭풍: stormBase };
 export const BASE_ORIGINS = Object.keys(BUILD) as Origin[];
 
 /** 그 기원의 본기지. 강철이나 모르는 기원이면 null (전부터 쓰던 군사 기지를 세운다) */

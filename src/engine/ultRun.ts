@@ -23,6 +23,7 @@ import { startHours, stepHours } from './sundial';
 import { startFalls, stepFalls } from './weight';
 import { startRollCall, stepRollCall } from './medal';
 import { startParade, stepParade } from './pilgrim';
+import { startStormFront, stepStormFront } from './storm';
 import { startLowSky, stepLowSky } from './aurora';
 import { startGreatTree, stepGreatTree } from './axes';
 import { startMaskStage, stepMaskStage } from './masks';
@@ -82,6 +83,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
   if (sp.kind === 'maskStage') { startMaskStage(s, sp, who); return true; }
   if (sp.kind === 'highNoon') { startHighNoon(s, sp, who); return true; }
   if (sp.kind === 'replySky') { startReplySky(s, sp, pos, who); return true; }
+  if (sp.kind === 'stormFront') { startStormFront(s, sp, pos, who); return true; }
   if (sp.kind === 'lowSky') { startLowSky(s, sp, pos, who); return true; }
   if (sp.kind === 'endlessParade') { startParade(s, sp, pos, who); return true; }
   if (sp.kind === 'rollCall') { startRollCall(s, sp, pos, who); return true; }
@@ -529,6 +531,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'maskStage') return stepMaskStage(s, ctx, r);
   if (r.kind === 'highNoon') return stepHighNoon(s, ctx, r);
   if (r.kind === 'replySky') return stepReplySky(s, ctx, r);
+  if (r.kind === 'stormFront') return stepStormFront(s, ctx, r);
   if (r.kind === 'lowSky') return stepLowSky(s, ctx, r);
   if (r.kind === 'endlessParade') return stepParade(s, ctx, r);
   if (r.kind === 'rollCall') return stepRollCall(s, r);
@@ -780,7 +783,7 @@ function stepMaelstrom(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
     if (u.stats.moveSpeed > 0) {
       const cur = s.time < u.slowUntil ? u.slowFactor : 1;
       if (cur > r.slow) u.slowFactor = r.slow;
-      u.slowUntil = Math.max(u.slowUntil, s.time + dt + 0.15);
+      if (cur > 0) u.slowUntil = Math.max(u.slowUntil, s.time + dt + 0.15);
     }
     if (isBossOrFixed(u)) continue;
     const d = Math.sqrt(d2);

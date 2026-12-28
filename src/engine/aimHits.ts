@@ -6,11 +6,11 @@
 import type { BattleState, Effect, SkillTargeting, UltSpecial, UnitState, Vec2 } from './types';
 
 const FOE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'beam', 'zone', 'freeze', 'shove', 'mark', 'fear', 'tremor', 'cone', 'evidence', 'crescendo', 'hush', 'chop', 'treeFall',
-  'maskToss', 'lasso', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'skyFall', 'diceThrow', 'wager',
+  'maskToss', 'lasso', 'podDrop', 'sneeze', 'icicleFall', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'skyFall', 'diceThrow', 'wager',
   'starHammer', 'snowDrift', 'sendBack', 'daze', 'banish', 'web', 'strip', 'glare', 'ruSnare']);
 const ALLY = new Set<Effect['kind']>(['heal', 'buff', 'ward', 'equalize', 'quench', 'tailwind', 'hotKettle', 'spring', 'leadLight', 'drillOrder', 'fieldKit', 'gravLight', 'awning', 'sweetRest',
   'warmSteam', 'layerSwap', 'refuge', 'shedArea']);
-const FOE_ULT = new Set<UltSpecial['kind']>(['stasis', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'replySky', 'meteorDive', 'maelstrom', 'rift']);
+const FOE_ULT = new Set<UltSpecial['kind']>(['stasis', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'stormFront', 'replySky', 'meteorDive', 'maelstrom', 'rift']);
 
 export type AimSide = 'foe' | 'ally';
 
