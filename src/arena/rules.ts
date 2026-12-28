@@ -1106,7 +1106,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     const near = (p: Vec2) => d2(p, u.pos) <= (s.range + s.size * 0.6) ** 2;
     const hurtOne = a.heroes.map((o) => (o.side === h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && near(v.pos) && v.hp < v.stats.maxHp * 0.9).sort((p, q) => p.hp / p.stats.maxHp - q.hp / q.stats.maxHp)[0];
     const bed = plantsOf(a, h).filter((v) => near(v.pos)).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
-    return { ...(hurtOne ?? bed ?? u).pos };
+    if (hurtOne || bed || !(s.dmg > 0 && s.id === 'thawbreath')) return { ...(hurtOne ?? bed ?? u).pos }; // 린네아의 숨결은 적도 다치게 하니, 고칠 이가 없으면 적을 노린다
   }
   // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
   const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
@@ -1128,9 +1128,12 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     for (const f of foes) {
       const dx = f.x - u.pos.x, dy = f.y - u.pos.y, d = Math.hypot(dx, dy);
       const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - dir), Math.cos(Math.atan2(dy, dx) - dir));
-      const hit = s.aim === 'point' ? Math.hypot(f.x - c.x, f.y - c.y) <= s.size
-        : d <= s.range && (s.cone ? Math.abs(off) <= s.size * Math.PI / 180 : Math.abs(off) < Math.PI / 2 && Math.abs(Math.sin(off) * d) <= s.size / 2 + f.r * 0.5);
-      if (hit) v += f.w;
+      // 가운데에서 얼마나 벗어났나 (0 이면 한가운데, 1 이면 끝)
+      const edge = s.aim === 'point' ? Math.hypot(f.x - c.x, f.y - c.y) / s.size : d > s.range ? 9
+        : s.cone ? Math.abs(off) / (s.size * Math.PI / 180) : Math.abs(off) < Math.PI / 2 ? Math.abs(Math.sin(off) * d) / (s.size / 2 + f.r * 0.5) : 9;
+      if (edge > 1) continue;
+      // 영웅은 되도록 한가운데에: 곁의 병사나 포탑까지 담으려다 영웅이 끝에 걸치면, 한 걸음만 걸어도 빗나간다. 영웅 둘을 함께 담는 것은 그대로 낫다
+      v += f.w - (f.w >= 1000 ? 20 * Math.max(0, edge - 0.3) : 0);
     }
     v -= l * 0.0005; // 같은 값이면 가까운 쪽
     if (v > top) { top = v; best = c; }
