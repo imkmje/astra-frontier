@@ -1,5 +1,6 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
+import { LINE, PUSH, RING, STONE } from '../../src/arena/bound';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
@@ -80,6 +81,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
   ivar: ['장막과 물듦', [`장막은 겨눈 쪽을 가로질러 섭니다. 적은 지나갈 수 있지만 닿는 순간 다치고 느려지고 물듭니다. 우리 편에게는 아무 일도 없습니다.`, `같은 적은 ${VEIL.again}초가 지나야 같은 장막에 다시 다칩니다. 불길은 ${VEIL.every}초마다 ${VEIL.burns}번 이어집니다.`, `물든 적은 ${DYE.sec}초 동안 수풀에 숨거나 멀어져도 보입니다. 건물은 물들지 않습니다.`, `등대 불빛은 이바르가 걸으면 함께 움직입니다. 물든 적은 피해를 ${pc(BEAM.more)} 더 받고 ${BEAM.stun}초 묶입니다.`, `고드름은 고른 자리에서 ${ICE.seek} 안의 물든 적 영웅을 돌아가며 노리고, 영웅이 없으면 물든 병사를 노립니다. 떨어지기 ${ICE.late}초 앞서 자리가 보입니다.`, `평타 사거리는 장막에서 ${POLAR.r} 안에 있을 때만 늘어납니다. 총알이 장막을 지나가야 더 아픕니다.`, `밤이 닫히면 테를 넘는 적은 ${DOME.freeze}초 동안 업니다. 한 번 언 적은 ${DOME.again}초 동안 다시 얼지 않습니다.`]],
   rael: ['별과 별자리', [`별은 ${STAR.max}개까지 ${STAR.sec}초 동안 떠 있습니다. 하나를 더 띄우면 가장 먼저 띄운 별이 떨어집니다.`, `별 셋의 사이가 모두 ${SIGN.far} 안이면 이어집니다. 평균 거리가 ${SIGN.near} 이하면 힘이 ${SIGN.best}배이고, 멀어질수록 줄어 ${SIGN.wide}에서 ${SIGN.low}배가 됩니다. 안의 우리 영웅은 공격력이 ${pc(SIGN.atk)} 오르고 받는 피해가 ${pc(SIGN.taken)} 줄며, 적은 ${SIGN.every}초마다 공격력의 ${pc(SIGN.burn)}로 타고 ${pc(SIGN.slow)} 느려집니다. 모두 이 배수를 곱합니다.`, `별을 옮기는 동안에도 별자리는 이어져 있습니다. 옮길 때마다 별의 시간이 ${SLIDE.more}초 늘어납니다.`, `별똥별은 떨어지는 순간 그 자리가 별자리 안이면 ${pc(COMET.more)} 더 아프고 ${COMET.stun}초 묶습니다. 북극성 안도 별자리로 칩니다.`, `지는 별은 ${FALLING.late}초 앞서 자리가 보입니다. 라엘이 쓰러지면 띄운 별은 떨어지지 않고 꺼집니다.`, `북극성은 ${NORTH.sec}초 동안 ${NORTH.every}초마다 별을 하나씩 떨어뜨립니다. 안의 적 영웅을 돌아가며 노리고, 영웅이 없으면 다른 적을 노립니다. 건물은 노리지 않습니다.`]],
   riko: ['패와 주사위', [`패는 싸우는 동안 ${HAND.every}초마다 한 장, ${HAND.max}장까지 들어옵니다. ${HAND.calm}초 동안 싸우지 않으면 ${HAND.rest}장까지만, 겹치지 않게 모입니다. 쓰러지면 손이 빕니다.`, `서로 다른 패가 하나면 ${PLAY.mul[1]}배, 둘 ${PLAY.mul[2]}배, 셋 ${PLAY.mul[3]}배, 넷 ${PLAY.mul[4]}배입니다. 겹치면 그 절반입니다. 겹친 패는 하나로 칩니다.`, `칼은 부채꼴 피해를 ${FACE.blade}배로, 장화는 ${FACE.run}초 동안 걸음을 ${pc(FACE.speed)} 빠르게, 심장은 최대 체력의 ${Math.round(FACE.heal * 1000) / 10}%를 되찾고, 폭탄은 ${FACE.fuse}초 뒤 둘레 ${FACE.r}를 터뜨립니다. 어떤 패든 뿌리면 부채꼴은 다칩니다.`, `밑장 빼기로 뽑는 패는 손에 있는 패와 절대 겹치지 않습니다.`, `판돈은 영웅에게만 걸립니다. 쓰러뜨리면 ${STAKE.r} 안의 우리 영웅이 ${STAKE.gold}골드씩 나눕니다.`, `올인의 주사위 여섯은 눈이 1부터 6까지 하나씩입니다. 나오는 순서만 운이라 모두 더한 피해는 늘 같습니다. 눈 1은 피해의 ${pc(DICE.base + DICE.pip)}, 눈 6은 ${pc(DICE.base + DICE.pip * 6)}입니다. 자리는 ${DICE.warn}초 앞서 보입니다.`]],
+  arae: ['경계선과 결투장', [
+    `선은 겨눈 쪽을 가로막아 놓이고 길이는 ${LINE.half * 2}, 그을 때 다치는 너비는 ${LINE.wide * 2}입니다. ${LINE.stay}초 동안 남고 하나만 둘 수 있습니다.`,
+    `어느 쪽에서 넘든 넘은 것입니다. 걷기, 뛰기, 밀리기, 끌리기를 가리지 않습니다. 넘은 적은 ${LINE.mark}초 동안 ${pc(LINE.slow)} 느려지고 아레에게 ${pc(LINE.more)} 더 다칩니다. 다시 넘으면 시간이 처음부터 돌아갑니다.`,
+    `넘은 우리 영웅은 ${LINE.quick}초 동안 ${pc(LINE.haste)} 빨라집니다.`,
+    `가름돌은 넘은 자만 ${STONE.stun}초 묶습니다. 넘지 않은 적은 다치기만 합니다.`,
+    `물러서라의 돌벽은 ${PUSH.sec}초 동안 ${PUSH.far}을 나아갑니다. 막힌 땅으로는 밀지 못합니다.`,
+    `결투장의 기둥은 ${RING.posts}개이고 하나를 ${RING.hits}번 치면 벽 전체가 무너집니다. 한 사람은 ${RING.beat}초에 한 번만 셈에 듭니다. 아레 편은 평타로만 깰 수 있어서, 우리 편 스킬에 실수로 깨지지 않습니다.`,
+    `뛰기, 귀환, 끌려 나가기로 벽을 벗어나거나 둘 가운데 하나가 쓰러지면 벽이 걷힙니다. 적이 벗어나면 「넘은 자」가 됩니다. 건물과 괴수에게는 벽이 없습니다.`,
+  ]],
   doha: ['전리품과 쇳조각', [
     `괴수를 마지막으로 때리고 ${SPOIL.sec}초 안에 그 자리가 모두 비면 거든 것으로 칩니다. 막타가 아니어도 됩니다.`,
     ...TROPHIES.map((k) => `${TROPHY[k].name}(${TROPHY[k].from}): ${TROPHY[k].gives}`),

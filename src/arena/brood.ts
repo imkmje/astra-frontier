@@ -175,7 +175,7 @@ export function lureFor(a: ArenaState, u: UnitState, skip?: Set<number>): UnitSt
   if (!a.husks) return null;
   let best: UnitState | null = null, near = Infinity; const beast = kindOf(a, u) === 'beast';
   for (const e of a.b.units) {
-    if (e.hp <= 0 || (!beast && e.side === u.side) || a.info.get(e.uid)?.kind !== 'husk' || skip?.has(e.uid)) continue;
+    if (e.hp <= 0 || (!beast && e.side === u.side) || a.info.get(e.uid)?.kind !== 'husk' || a.info.get(e.uid)!.wall !== undefined || skip?.has(e.uid)) continue;
     const d = d2(e.pos, u.pos); if (d < near && d <= (HUSK.lure + u.radius) ** 2) { near = d; best = e; }
   }
   return best;

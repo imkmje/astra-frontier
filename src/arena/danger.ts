@@ -10,6 +10,7 @@ import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
 import { FLOCK, HOURS } from './errand';
 import { HUNT, THRUST, lasting as hunting } from './hunt';
+import { LINE, PUSH, STONE, endsOf, frontOf, pending, standing as bounded } from './bound';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import { FALLING, coming as fated, lasting as hung } from './fate';
 import type { ArenaState } from './rules';
@@ -73,6 +74,13 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     if (p.kind === 'pole' || p.kind === 'allin') for (const f of p.falls) { const k = Math.min(1, (f.at - now) / DANGER.out); if (!f.hit && k > 0 && inView(a, { ...p, to: undefined, pos: f, r: f.r })) out.push({ pos: { x: f.x, y: f.y }, r: f.r, k }); }
     const bomb = p.kind === 'play' && p.cards.includes('bomb') && p.n < 2, soon = (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p); if (!soon && !bomb && p.kind !== 'pole') continue;
     const c = bomb ? p.to : p.pos, r = bomb ? 85 : p.kind === 'fall' ? FALLING.r : p.r, k = Math.min(1, (now - p.born) / DANGER.in, ((soon ? p.at : p.until) - now) / DANGER.out); if (k > 0 && inView(a, { ...p, to: undefined, pos: c, r })) out.push({ pos: c, r, k });
+  }
+  // 아레의 것: 그어질 선(그은 뒤에는 넘지 말라고 옅게), 떨어질 돌기둥, 미끄러져 올 돌벽의 길, 솟을 둥근 벽
+  for (const p of a.bounds) {
+    if (p.side !== 'enemy' || !bounded(a, p)) continue; const wait = pending(a, p), k = Math.min(1, (now - p.born) / 0.12);
+    if (p.kind === 'line') { const [A, B] = endsOf(p); if (inView(a, { side: p.side, pos: A, to: B, r: LINE.wide } as never)) out.push({ pos: A, r: wait ? LINE.wide : 9, k: wait ? k : 0.45 * Math.min(1, (p.until - now) / DANGER.out), to: B, wide: wait ? LINE.wide : 9 }); }
+    else if (p.kind === 'push') { const l = frontOf(p, now), q = (d: number): Vec2 => ({ x: p.pos.x + Math.cos(p.dir) * d, y: p.pos.y + Math.sin(p.dir) * d }), to = q(24 + PUSH.far), from = q(wait ? 24 : l); if (inView(a, { side: p.side, pos: from, to, r: PUSH.half } as never)) out.push({ pos: from, r: PUSH.half, k, to, wide: PUSH.half }); }
+    else if (wait && inView(a, { side: p.side, pos: p.pos, r: p.r } as never)) out.push({ pos: p.pos, r: p.r, k: p.kind === 'stone' ? 0.4 + 0.6 * Math.min(1, (now - p.born) / STONE.late) : k });
   }
   // 도하의 것: 찌를 길, 날아오는 거수 창의 길, 내리찍을 자리, 고인 산
   for (const p of a.hunts) {

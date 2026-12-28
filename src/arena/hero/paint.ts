@@ -18,7 +18,8 @@ export interface Look {
   /** 스스로 내는 빛 */
   glow?: number; pulse?: number;
   /** 별빛이 흐르는 천(sky)의 별 · 성운 · 번개의 세기 */
-  sky?: [number, number, number];
+  /** 넷째는 가장자리에 도는 빛의 세기 (안 적으면 1) */
+  sky?: [number, number, number, number?];
   /** 유약 광택 (0~1) */
   coat?: number; two?: boolean; opacity?: number;
   /** 팔을 들면 크게 일그러지는 천: 뼈를 따라 옮긴 결이 실제 면과 어긋난 데서는 면의 방향을 쓴다. 안 그러면 테두리 빛이 천을 가득 덮는다. 거친 모직이라 번들거림도 거의 없앤다 */
@@ -62,7 +63,7 @@ const SKY = (o: Look): string => { const k = o.sky ?? [1, 1, 1]; return `{ vec3 
  for(int i=0;i<2;i++){ float s=i==0?20.:47.; vec3 g=b*s+vec3(0.,uTime*(i==0?.10:.16),0.),c=floor(g),r=hh3(c+float(i)*17.); float d=length(g-c-.22-.56*r),w=max(length(fwidth(g))*.55,i==0?.075:.12); st+=step(i==0?.80:.70,hh(c+9.))*smoothstep(w,w*.25,d)*min(1.,(i==0?.13:.2)/w)*(.65+.35*sin(uTime*2.2+r.x*40.))*(.35+1.1*band)*(i==0?1.5:.8); }
  vec3 sky=st*vec3(.72,1.,.96)*${(1.5 * k[0]).toFixed(4)}+mix(vec3(.004,.05,.058),vec3(.05,.27,.25),band)*band*band*${(0.55 * k[1]).toFixed(4)};
  float bolt=${k[2].toFixed(4)}; if(bolt>0.){ vec3 p=vec3(b.x*4.6,b.y*.8+uTime*.03,b.z*4.6)+(vn(b*vec3(13.,8.,13.))-.5)*.34+(vn(b*vec3(41.,27.,41.))-.5)*.09; float ln=vn(p)*.66+vn(p*2.1+4.)*.34-.5,lw=max(fwidth(ln)*.8,.0035),on=smoothstep(.5,.62,vn(b*vec3(2.6,.8,2.6)+3.3)); sky+=vec3(.20,.95,.86)*bolt*uHeat*on*(smoothstep(lw*1.8,lw*.4,abs(ln))*min(1.,.010/lw)*(.5+1.3*smoothstep(.3,1.,sin(b.y*5.+uTime*2.4+b.x*7.)))+exp(-abs(ln)*42.)*.10); }
- float ed=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6); totalEmissiveRadiance+=sky+mix(vec3(.05,.30,.30),uRim*.42,.6)*ed; }`; };
+ float ed=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6); totalEmissiveRadiance+=sky+mix(vec3(.05,.30,.30),uRim*.42,.6)*ed${k[3] === undefined ? '' : `*${k[3].toFixed(4)}`}; }`; };
 const NO_CRACK: NonNullable<Look['crack']> = { freq: 1, w: 1, color: 0, glow: 0 }, NO_CHIP: NonNullable<Look['chip']> = { color: 0, amt: 0, freq: 1 };
 
 /** 그림자 지도는 두 장면에 한 번만 그린다. 그사이 걸어간 몸은 지도를 그린 때의 제 자리에서 그늘을 읽어야, 망토의 그늘이 장면마다 밀렸다 돌아오며 깜빡이지 않는다.
