@@ -24,7 +24,7 @@ import { ARENA_MISSION, BUSHES, CAMPS, HAVEN_POS, MAP, MAPS, MAP_H, MAP_IDS, dri
 import { SLOTS, itemById } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { HUSK } from './brood';
+import { BROOD, HUSK } from './brood';
 import { FEAR, FLESH, FRENZY, GRIEF, MUTATE, RAY, VOW, skillNow } from './dread';
 import { BURN, CHILL, LEVELER, RIME } from './elements';
 import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
@@ -182,6 +182,8 @@ const WORDS: Array<[string, string]> = [
   ['저편', `미로가 다른 차원으로 보냈습니다. ${BEYOND.sec}초 동안 아무도 건드리지 못합니다. 돌아올 때 스킬 피해를 받고 잠깐 묶입니다.`],
   ['어둠', `녹스가 드리운 어둠 속에 있습니다. 사거리가 ${pct(DARK.range)} 줄어듭니다.`],
   ['집광', `헬리아가 ${RAY.sec}초 동안 긴 광선을 쏘고 있습니다. 그동안 걷거나 다른 스킬을 쓰지 못합니다.`],
+  ['포식 광란', `베스파가 자신과 곁의 우리 영웅에게 나눠 주었습니다. ${BROOD.feast}초 동안 준 피해의 ${pct(BROOD.steal)}를 더 되찾고 공격 속도가 ${pct(BROOD.aspd)} 빨라집니다.`],
+  ['크레셴도', '토니카가 자신과 곁의 우리 영웅에게 나눠 주었습니다. 5초 동안 걸음과 공격 속도가 15%, 공격력이 6% 오릅니다.'],
   ['배웅', `오연의 「마지막 배웅」을 받았습니다. ${VOW.sec}초 동안 쓰러지지 않고, 끝나면 잃은 체력의 ${pct(VOW.heal)}를 되찾습니다.`],
   ['저울', '아우레아가 하늘에 천칭을 펼쳤습니다. 둘레의 우리 영웅이 받는 피해를 담았다가, 끝나는 순간 둘레의 적에게 돌려줍니다.'],
   ['생체량', `셀린이 모은 양입니다. 곁에서 병사가 쓰러지면 ${FLESH.troop}, 영웅이 쓰러지면 ${FLESH.hero}를 얻고, ${FLESH.full}이 차면 변이합니다.`],

@@ -8,7 +8,7 @@ import { away } from './phase';
 import { locked, roveNo } from './rove';
 import { musterNo } from './muster';
 import { fateNo } from './fate';
-import { bodyOf, dist, guarded, inSky, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
+import { bodyOf, dist, guarded, inSky, kindOf, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
 
 /** 대기 시간이 이만큼(초) 남았을 때 누르면 흘려버리지 않고, 다 차는 순간 나간다 */
 export const SOON = 0.5;
@@ -38,7 +38,7 @@ const STANCE: ReadonlySet<string> = new Set(['layer']);
 export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h), s = skillNow(a, h, i); if (!u || s.dmg <= 0 || (s.use && FREE.has(s.use)) || STANCE.has(s.id)) return false;
   const reach = s.aim === 'self' ? Math.max(s.range, s.size) : s.aim === 'point' ? s.range + s.size : s.range;
-  for (const t of preyOf(a, h.side)) if (!guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= reach + t.radius) return false;
+  for (const t of preyOf(a, h.side)) if (!guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= reach + t.radius && (s.id !== 'beasthunt' || ['hero', 'beast'].includes(kindOf(a, t)))) return false; // 거수 사냥은 병사와 건물을 지나친다
   return true;
 }
 

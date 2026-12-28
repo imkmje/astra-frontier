@@ -58,6 +58,8 @@ import { SkywayFx } from './skywayfx';
 import { MirrorsFx } from './mirrorsfx';
 import { GangWatch, coachOn } from './coach';
 import { BRIEF, LOW, MUTE, PlightWatch, PurseWatch, clearOfThumb, crowded, plightOf, type PlightNow } from './mystate';
+import { cheerWord } from './brood';
+import { isLone, loneHit } from './lone';
 import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { mirrorWord } from './mirrorsui';
@@ -579,7 +581,7 @@ export class ArenaView {
     this.pillars(); this.binds(); this.bursts(); this.plight(mine, W, H); this.spread(list, W, H, this.held(mark?.uid ?? -1));
     this.notes.length = 0; for (const u of list) this.bar(u, W, H, u === mark && mark.side !== mine?.side); this.drawPlight();
     this.captions(W, H);
-    this.digits.take(a.popups, a.b.time, (id) => unitOf(a, id)?.stats.maxHp ?? 0);
+    this.digits.take(a.popups, a.b.time, (id) => unitOf(a, id)?.stats.maxHp ?? 0); if (!bodyOf(a, a.heroes[0])) this.digits.hush(); // 내가 쓰러지면 떠 있던 알림을 걷는다: 곧 그 자리에 부활 창이 뜬다
     this.digits.draw(g, this.letters, dpr, a.b.time, this.real, this.boxes, { W, H, reach: 130 }, (id) => { const u = unitOf(a, id); return u && seen(a, 'player', u) ? u.pos : null; }, (p) => this.at(p, 4));
     // 귀환: 발밑에 차오르는 고리
     if (mine && me.recallAt) { const s = this.at(mine.pos), k = 1 - (me.recallAt - a.b.time) / RECALL; if (s) { g.beginPath(); g.ellipse(s.x, s.y, 46, 26, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokeStyle = '#9adfff'; g.lineWidth = 5; g.stroke(); } }
@@ -689,13 +691,14 @@ export class ArenaView {
       const x = t.pos.x - u.pos.x, y = t.pos.y - u.pos.y, along = x * c + y * n, off = Math.abs(-x * n + y * c);
       return s.cone ? Math.hypot(x, y) <= r + t.radius && (Math.hypot(x, y) <= t.radius || Math.abs(Math.atan2(off, along)) <= half + Math.asin(Math.min(1, t.radius / Math.hypot(x, y)))) : along >= -t.radius && along <= r + t.radius && off <= k + t.radius;
     };
-    const hits = ok && s.use !== 'buff' && s.use !== 'call' && s.use !== 'aid' && s.use !== 'path' ? A.b.units.filter((t) => t.side !== u.side && t.hp > 0 && seen(A, 'player', t) && !inSky(A, t) && inside(t)) : [];
+    const one = isLone(s.id), only = one ? loneHit(A, h, u, s, to) : null; // 한 적만 맞히는 스킬은 그 하나에만 고리를 두른다
+    const hits = ok && s.use !== 'buff' && s.use !== 'call' && s.use !== 'aid' && s.use !== 'path' ? A.b.units.filter((t) => t.side !== u.side && t.hp > 0 && seen(A, 'player', t) && !inSky(A, t) && (one ? t === only : inside(t))) : [];
     const line = !ok ? 'rgba(205,205,205,0.75)' : hits.length ? '#ff7a4d' : '#ffe9a8', fill = !ok ? 'rgba(160,160,160,0.14)' : hits.length ? 'rgba(255,110,60,0.26)' : 'rgba(255,214,120,0.18)';
     const fan = Array.from({ length: 9 }, (_, i) => w - half + half * i / 4).map((q) => ({ x: u.pos.x + Math.cos(q) * r, y: u.pos.y + Math.sin(q) * r }));
     const shape = s.aim !== 'dir' ? this.circle(to, s.size) : s.cone ? this.poly([{ ...u.pos }, ...fan])
       : this.poly([{ x: u.pos.x - n * k, y: u.pos.y + c * k }, { x: u.pos.x - n * k + c * r, y: u.pos.y + c * k + n * r }, { x: u.pos.x + n * k + c * r, y: u.pos.y - c * k + n * r }, { x: u.pos.x + n * k, y: u.pos.y - c * k }]);
     if (shape) this.ink(line, 3, fill);
-    for (const t of hits) if (heroOf(A, t) && this.circle(t.pos, t.radius + 12)) this.ink('#ffffff', 2.5);
+    for (const t of hits) if ((one || heroOf(A, t)) && this.circle(t.pos, t.radius + 12)) this.ink('#ffffff', 2.5);
   }
 
   /* ───────────── 맞은 티 ───────────── */
@@ -831,7 +834,7 @@ export class ArenaView {
     const veil = h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? (smoked(a, u) ? '연막' : '어둠') : '';
     const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) && !asleep(a, u) ? '묶임' : rooted(a, u) ? '발 묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.boosts.some((x) => x.id === 'shed' && x.until > a.b.time) ? '허물 벗음' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? `${marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층'}${veil ? ` · ${veil}` : ''}` : veil ? veil : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
     const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
-    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u), errandWord(a, u), fateWord(a, u), huntWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
+    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u), errandWord(a, u), fateWord(a, u), huntWord(a, u), cheerWord(a, h)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
     const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name;
     t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(600, 13, told ? '#ffd15c' : '#f3eee0'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
   }

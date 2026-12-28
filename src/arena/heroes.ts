@@ -737,7 +737,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'sundial', use: 'hold', icon: 'mech_meridia', name: '해시계', desc: '고른 자리에 해시계를 9초 동안 세웁니다. 볕 한 줄기가 열두 시부터 4.5초에 한 바퀴를 돌며, 볕에 든 적은 0.4초마다 타고 우리 영웅은 걸음이 12%, 공격 속도가 15% 빨라집니다. 다시 누르면 바늘이 고른 쪽으로 빠르게 돌아가 2.5초 동안 멈추고, 그동안 50% 더 다치게 합니다.', aim: 'point', range: 340, size: 170, cd: 11, dmg: 16, hits: 6 },
       { id: 'highnoon', icon: 'md_flare', name: '한낮', desc: '0.5초 뒤 고른 자리에 정오의 볕이 내리꽂힙니다. 이미 볕에 든 적은 50% 더 다치고, 맞은 적은 2초 동안 볕에 든 것으로 칩니다.', aim: 'point', range: 380, size: 95, cd: 7, dmg: 71 },
       { id: 'windup', use: 'buff', icon: 'md_wind', name: '태엽 감기', desc: '5초 동안 해시계의 바늘이 2.5배 빠르게 돌고, 멈춘 바늘도 다시 돕니다. 메리디아는 그동안 걸음이 12%, 공격 속도가 25% 빨라집니다.', aim: 'self', range: 60, size: 60, cd: 14, dmg: 0 },
-      { id: 'twelvenoons', use: 'mass', icon: 'ult_meridia', name: '열두 번의 정오', desc: '0.6초 뒤 고른 자리에 커다란 해시계 판이 펼쳐집니다. 열두 시부터 시계 방향으로 0.3초마다 한 시각씩 볕이 내리쳐, 그 자리의 적이 다치고 1초 동안 25% 느려집니다. 열두 번을 모두 치고 0.6초 뒤에는 판 전체가 터져 2배로 다칩니다. 판 안의 우리 영웅은 공격 속도가 20% 빨라집니다.', aim: 'point', range: 420, size: 250, cd: 100, dmg: 78, hits: 4 },
+      { id: 'twelvenoons', use: 'mass', icon: 'ult_meridia', name: '열두 번의 정오', desc: '0.6초 뒤 고른 자리에 커다란 해시계 판이 펼쳐집니다. 열두 시부터 시계 방향으로 0.3초마다 한 시각씩 볕이 내리쳐, 그 자리의 적이 다치고 1초 동안 25% 느려집니다. 열두 번을 모두 치고 0.6초 뒤에는 판 전체가 터져 2배로 다칩니다. 볕은 가운데로 갈수록 자주 닿아, 한가운데에 선 적은 열두 번을 모두 맞습니다. 판 안의 우리 영웅은 공격 속도가 20% 빨라집니다.', aim: 'point', range: 420, size: 250, cd: 100, dmg: 78, hits: 12 },
     ],
   },
   nubi: {

@@ -19,6 +19,7 @@ import { cue, type Cue } from './audio';
 import { GIFT, gearOf, itemById, nextBuy, planFor, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
 import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
+import { isLone, loneAim } from './lone';
 import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
 import { MARCH, SIEGE, SLIP, away, marching, phaseArmor, phaseAtk, rangeOf, shooting, tickPhase, type Trap } from './phase';
@@ -1108,7 +1109,8 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
   }
   // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
   const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
-    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
+    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1, u: e }));
+  if (isLone(s.id)) { const m = loneAim(a, h, u, s, foes); if (m) return m; } // 한 적만 맞히는 스킬: 여럿이 드는 자리가 아니라 노린 적이 정말 맞는 자리
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));
   // 두 적의 가운데도 후보로 본다 (둘 다 자리 안에 들어올 때만)
@@ -1116,8 +1118,9 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     const f = foes[p], g = foes[q]; if (Math.hypot(f.x - g.x, f.y - g.y) < s.size * 2) spots.push({ x: (f.x + g.x) / 2, y: (f.y + g.y) / 2 });
   }
   let best: Vec2 | null = null, top = 0;
-  for (const p of spots) {
-    const l = far(p); if (l > s.range + (s.aim === 'point' ? s.size * 0.6 : 0)) continue;
+  for (const [n, p] of spots.entries()) {
+    // 가장자리에 걸치는 적: 영웅은 끝에 겨우 걸쳐도 노린다. 그러지 않으면 곁의 포탑이나 병사로 새어 나간다
+    const l = far(p); if (l > s.range + (s.aim === 'point' ? s.size * (n < foes.length && foes[n].w >= 1000 ? 0.95 : 0.6) : 0)) continue;
     // 사거리 끝을 조금 넘는 자리는 실제로 떨어질 곳으로 당겨 셈한다
     const k = Math.min(1, s.range / Math.max(1, l)), c = { x: u.pos.x + (p.x - u.pos.x) * k, y: u.pos.y + (p.y - u.pos.y) * k }, dir = Math.atan2(p.y - u.pos.y, p.x - u.pos.x);
     let v = 0;

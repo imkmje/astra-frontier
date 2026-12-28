@@ -58,6 +58,8 @@ function cloudTick(a: ArenaState): void {
 export function sporeCloud(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number): void {
   addCloud(a, { kind: 'spore', hero: h.id, side: h.side, pos: at, r, dmg: D * BROOD.spore });
 }
+/** 이름표에 적는 글: 우리 편에게 나눠 준 5초짜리 기세 (베스파의 포식 광란, 토니카의 크레셴도) */
+export const cheerWord = (a: ArenaState, h: HeroSt): string => (['feast', 'crescendo'] as const).filter((k) => h.boosts.some((x) => x.id === k && x.until > a.b.time)).map((k) => (k === 'feast' ? '포식 광란' : '크레셴도')).join(' · ');
 /** 포식 광란: 자신과 곁의 우리 영웅이 흡혈과 공격 속도를 얻는다. 받은 영웅 수 */
 export function feast(a: ArenaState, h: HeroSt, u: UnitState, r: number): number {
   let n = 0;

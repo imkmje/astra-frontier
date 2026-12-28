@@ -42,10 +42,14 @@ export class Numbers {
     if (n > DIGITS.cap) { this.list.sort((p, q) => rankOf(p) - rankOf(q) || q.at - p.at); this.list.length = DIGITS.cap; this.list.sort((p, q) => p.at - q.at); } // 넘치면 덜 중요한 것, 그중 오래된 것부터 버린다
   }
 
+  /** 떠 있는 알림 글을 걷는다. 숫자는 남긴다 */
+  hush(): void { for (const d of this.list) if (d.tone === 'note') d.gone = true; }
+
   /** at: 병력이 선 화면 자리 (사라졌으면 null) · onto: 싸움터 자리 → 화면 자리 */
   draw(g: CanvasRenderingContext2D, letters: Letterer, dpr: number, now: number, real: number, boxes: readonly Rect[], room: Room, at: (uid: number) => Vec2 | null, onto: (p: Vec2) => Vec2 | null): void {
     const taken = this.taken; taken.length = 0; for (const b of boxes) taken.push(b); this.spots.begin(real);
     for (const d of this.list) {
+      if (d.gone) continue;
       const here = d.to === undefined ? null : at(d.to); if (here) { d.pos.x = here.x; d.pos.y = here.y; }
       const s = onto(d.pos); if (!s || s.x < -40 || s.x > room.W + 40) continue;
       const age = now - d.at, up = DIGITS.rise * (1 - (1 - Math.min(1, age / DIGITS.live)) ** 2), take = d.tone === 'take', x = s.x + (d.sum ? (take ? -34 : 30) : d.tone === 'gold' ? 26 : 0), y = s.y - 16 + (take ? up * 0.7 : -up);
