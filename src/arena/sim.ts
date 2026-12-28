@@ -1,4 +1,5 @@
 /** 아레나 한 판: 만들기와 한 걸음(1/30초) */
+import { josa } from '../engine/josa';
 import { loadoutKey } from './originals';
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
@@ -18,7 +19,7 @@ import { cue } from './audio';
 import { CRAWL, crawlPos, crawling } from './gatecrawl';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
+import { towerName, HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
 import { pickTarget, think, shun } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
@@ -229,11 +230,22 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   if (!hitting) u.turretAngle = u.facing;
 }
 
+/** 내가 멀리 있거나 쓰러져 있을 때 공격받는 우리 포탑의 체력이 절반 아래로 내려가면 한 번 글로 알린다 */
+export const ALARM = { below: 0.5, far: 800 };
+function alarm(a: ArenaState): void {
+  const me = bodyOf(a, a.heroes[0]);
+  for (const u of a.b.units) {
+    if (u.side !== 'player' || u.hp <= 0 || u.hp >= u.stats.maxHp * ALARM.below || a.b.time - (u.hurtAt ?? -9) > 0.2) continue;
+    const i = a.info.get(u.uid); if (i?.kind !== 'tower' || i.told || (me && Math.hypot(me.pos.x - u.pos.x, me.pos.y - u.pos.y) <= ALARM.far)) continue;
+    i.told = true; say(a, `우리 ${josa(towerName(i.tier ?? 0, i.road), '이/가')} 위험합니다`, 'enemy', true);
+  }
+}
+
 /** 괴수가 나올 때가 되면 자리에 세운다 */
 function camps(a: ArenaState, dt: number): void {
   a.camps.forEach((c, n) => {
     const { kind, pos } = CAMPS[n], warn = c.at - CRAWL.warn;
-    if (kind === 'giant' && c.left <= 0 && a.b.time >= warn && a.b.time - dt < warn) { say(a, '옛 별문이 깨어납니다', null); sound(a.b, 'thrust', RUIN_GATE); }
+    if (kind === 'giant' && c.left <= 0 && a.b.time >= warn && a.b.time - dt < warn) { say(a, `옛 별문이 깨어납니다. 곧 ${josa(BEASTS.giant.name, '이/가')} 나옵니다`, null, true); sound(a.b, 'thrust', RUIN_GATE); }
     if (c.left > 0 || a.b.time < c.at) return;
     const B = BEASTS[kind], min = a.b.time / 60;
     c.left = B.n; const tough = a.gate && kind === 'giant' ? GIANT.hp : 1;
@@ -244,7 +256,7 @@ function camps(a: ArenaState, dt: number): void {
     }
     if (kind === 'giant') {
       const u = a.b.units[a.b.units.length - 1]; a.info.get(u.uid)!.crawl = a.b.time; u.pos = crawlPos(pos, 0);
-      say(a, `${B.name}가 별문에서 기어 나옵니다`, null); cue(a, 'giant'); emit(a.b, 'ring', RUIN_GATE, '#ff7ac0', { life: 1, size: 220 }); emit(a.b, 'ember', RUIN_GATE, '#ff7ac0', { count: 26, speed: 150, life: 1.2, size: 3.4 });
+      say(a, `${josa(B.name, '이/가')} 나왔습니다${a.gate ? '' : '. 잡으면 우리 편 모두 강해집니다'}`, null, true); cue(a, 'giant'); emit(a.b, 'ring', RUIN_GATE, '#ff7ac0', { life: 1, size: 220 }); emit(a.b, 'ember', RUIN_GATE, '#ff7ac0', { count: 26, speed: 150, life: 1.2, size: 3.4 });
     }
   });
 }
@@ -405,7 +417,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   enter();
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
-  skywayStep(a, dt); mirrorsStep(a, dt);
+  skywayStep(a, dt); mirrorsStep(a, dt); alarm(a);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }

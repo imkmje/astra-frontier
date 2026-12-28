@@ -51,6 +51,7 @@ import { cdMul, flat, levelMul, power, stepsOf, vigor } from './grade';
 import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem, noteSwing, unnoteItem, openArt, plain, type Diary } from './diary';
 import type { March, SkywaySt } from './skyway';
 import { litSees, shoneMul, type MirrorsSt } from './mirrors';
+import { josa } from '../engine/josa';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_POS, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
@@ -118,7 +119,7 @@ export interface UnitInfo {
   taunt?: { by: number; until: number }; scan?: { at: number; until: number; side: Side }; acidUntil?: number; nest?: Nest; pup?: { kind: 'brood' | 'matron'; nest: number };
   /** 에반의 잠식(쌓인 겹 · 마지막으로 맞은 때 · 쌓은 영웅 · 늘어난 때) · 에코의 망령과 그리트의 거인 (relic.ts) */
   blight?: { n: number; at: number; by: number; grew: number; spent?: true }; raised?: { kind: 'ghost' | 'giant'; at: number };
-  /** 별문에서 기어 나오는 거수: 나오기 시작한 때 (gatecrawl.ts) */ crawl?: number;
+  /** 별문에서 기어 나오는 거수: 나오기 시작한 때 (gatecrawl.ts) */ crawl?: number; /** 위험하다고 알린 우리 포탑 */ told?: boolean;
   /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
   thrall?: { until: number; hero: number };
   /** 괴수: 허물에 이미 한 번 속았다 */
@@ -234,7 +235,7 @@ interface Swing { at: number; uid: number; target: number; dmg: number; /** 야�
 export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal' | /** 스킬이 안 나간 까닭 */ 'note'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string; /** 누가 맞았나: 화면이 잇단 숫자를 모을 때 쓴다 */ to?: number }
 /** 화면 위에 크게 띄우는 알림: 궁극기와 처치 */
 export interface Call { kind: 'ult' | 'kill'; hero: number; at: number; key: number; other?: number; text: string }
-export interface Feed { at: number; text: string; side: Side | null; key: number }
+export interface Feed { at: number; text: string; side: Side | null; key: number; /** 판의 큰일: 크게 띄운다 */ big?: boolean }
 
 export interface ArenaState {
   b: BattleState;
@@ -568,8 +569,8 @@ export function deathReport(h: HeroSt): Array<{ who: number | null; name: string
   for (const w of h.woes) { const k = w.who === null ? w.what : `h${w.who}`, e = by.get(k) ?? { who: w.who, dmg: 0, what: new Map() }; e.dmg += w.dmg; e.what.set(w.what, (e.what.get(w.what) ?? 0) + w.dmg); by.set(k, e); }
   return [...by].map(([k, e]) => ({ who: e.who, name: k, dmg: Math.round(e.dmg), parts: e.who === null ? '' : [...e.what].sort((p, q) => q[1] - p[1]).map(([n, d]) => `${n} ${Math.round(d)}`).join(', ') })).sort((p, q) => q.dmg - p.dmg);
 }
-export function say(a: ArenaState, text: string, side: Side | null): void {
-  a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++ });
+export function say(a: ArenaState, text: string, side: Side | null, big = false): void {
+  a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++, ...(big && { big }) });
   if (a.feed.length > 6) a.feed.shift();
 }
 export function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string, to?: number): void {
@@ -889,7 +890,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   const team = a.heroes.filter((h) => h.side === src.side);
   if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
   if (kind === 'giant' && a.gate) gateGiant(a, src.side);
-  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${src.side === 'player' ? B.buff : B.buff.replace('우리 편', '적')}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${josa(B.name, '을/를')} 쓰러뜨렸습니다. ${B.lasts}초 동안 ${src.side === 'player' ? B.buff : B.buff.replace('우리 편', '적')}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold, WAY.beast);
     // 곁에서 거든 우리 편도 경험치를 조금 얻는다
@@ -897,7 +898,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   }
   if (src.me) pop(a, t.pos, `+${i.gold}`, 'gold', kind === 'giant');
   if (c.left > 0) return;
-  if (kind !== 'giant' && src.me) say(a, `${B.name}를 잡았습니다. ${B.lasts}초 동안 ${B.buff}`, src.side);
+  if (kind !== 'giant' && src.me) say(a, `${josa(B.name, '을/를')} 잡았습니다. ${B.lasts}초 동안 ${B.buff}`, src.side);
   for (const h of kind === 'giant' ? team : [src]) if (h.uid !== null) { h.buffs[kind] = a.b.time + B.lasts; refreshHero(a, h); }
 }
 export const tag = (h: HeroSt): string => (h.me ? `${h.def.name}(나)` : h.side === 'player' ? h.def.name : `적 ${h.def.name}`);
