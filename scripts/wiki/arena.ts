@@ -1,6 +1,6 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
-import { LINE, PUSH, RING, STONE } from '../../src/arena/bound';
+import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
@@ -87,7 +87,7 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `넘은 우리 영웅은 ${LINE.quick}초 동안 ${pc(LINE.haste)} 빨라집니다.`,
     `가름돌은 넘은 자만 ${STONE.stun}초 묶습니다. 넘지 않은 적은 다치기만 합니다.`,
     `물러서라의 돌벽은 ${PUSH.sec}초 동안 ${PUSH.far}을 나아갑니다. 막힌 땅으로는 밀지 못합니다.`,
-    `결투장의 기둥은 ${RING.posts}개이고 하나를 ${RING.hits}번 치면 벽 전체가 무너집니다. 한 사람은 ${RING.beat}초에 한 번만 셈에 듭니다. 아레 편은 평타로만 깰 수 있어서, 우리 편 스킬에 실수로 깨지지 않습니다.`,
+    `결투장의 기둥은 ${WALL.posts}개이고 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 한 사람은 ${WALL.beat}초에 한 번만 셈에 듭니다. 아레 편은 평타로만 깰 수 있어서, 우리 편 스킬에 실수로 깨지지 않습니다.`,
     `뛰기, 귀환, 끌려 나가기로 벽을 벗어나거나 둘 가운데 하나가 쓰러지면 벽이 걷힙니다. 적이 벗어나면 「넘은 자」가 됩니다. 건물과 괴수에게는 벽이 없습니다.`,
   ]],
   doha: ['전리품과 쇳조각', [
