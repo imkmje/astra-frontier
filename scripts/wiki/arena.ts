@@ -1,4 +1,5 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
+import { FRONT, SCENT, STATIC, WIND as GUST } from '../../src/arena/gust';
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
@@ -91,6 +92,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `물러서라의 돌벽은 ${PUSH.sec}초 동안 ${PUSH.far}을 나아갑니다. 막힌 땅으로는 밀지 못합니다.`,
     `결투장의 기둥은 ${WALL.posts}개이고 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 한 사람은 ${WALL.beat}초에 한 번만 셈에 듭니다. 아레 편은 평타로만 깰 수 있어서, 우리 편 스킬에 실수로 깨지지 않습니다.`,
     `뛰기, 귀환, 끌려 나가기로 벽을 벗어나거나 둘 가운데 하나가 쓰러지면 벽이 걷힙니다. 적이 벗어나면 「넘은 자」가 됩니다. 건물과 괴수에게는 벽이 없습니다.`,
+  ]],
+  tamar: ['바람과 정전기', [
+    `걸어서 움직인 거리만 정전기가 됩니다. 밀리거나 끌려가거나 뛰어넘은 거리는 세지 않습니다. ${STATIC.need}만큼이면 가득 차고, 바람길 안에서는 ${STATIC.wind}배로 쌓입니다.`,
+    `번개는 평타에 맞은 적에게서 ${STATIC.r} 안의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 영웅에게 먼저, 그다음 가까운 적에게 갑니다. 건물에는 옮겨붙지 않습니다. 번개의 피해는 누가 때렸든 타마르가 준 것으로 셉니다.`,
+    `번개 하나마다 바람 부르기의 대기가 ${SCENT.cut}초 줄고, 1초 동안 줄어드는 양은 ${SCENT.cap}초까지입니다.`,
+    `바람길은 타마르의 ${GUST.behind} 뒤에서 시작합니다. 순풍은 바람이 부는 쪽에서 양옆으로 70도 안쪽을 향해 걸을 때만 받습니다.`,
+    `돛의 보호막은 이미 더 두꺼운 보호막이 있으면 덮어쓰지 않습니다.`,
+    `폭풍 벽은 1초에 ${FRONT.speed}만큼 나아갑니다. 같은 적을 두 번 밀지 않습니다. 벼락은 벽에서 앞뒤로 ${FRONT.near} 안의 적에게만 칩니다.`,
+    '쓰러지면 쌓은 정전기를 잃습니다. 타마르가 쓰러지면 불러 둔 바람길과 회오리, 폭풍 벽도 함께 멎습니다.',
   ]],
   doha: ['전리품과 쇳조각', [
     `괴수를 마지막으로 때리고 ${SPOIL.sec}초 안에 그 자리가 모두 비면 거든 것으로 칩니다. 막타가 아니어도 됩니다.`,

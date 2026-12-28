@@ -52,6 +52,7 @@ import { raelHome } from './rael';
 import { rikoHome } from './riko';
 import { dohaHome } from './doha';
 import { vesperHome } from './vesper';
+import { tamarHome } from './tamar';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -736,6 +737,22 @@ export const HOMES: Record<string, Home> = {
       return (t, B) => { const end = S(4.9, 5.5, t), k = S(0.3, 0.9, t) * (1 - end), low = S(1.0, 4.4, t); size(sun, k, k * (1 - 0.985 * low)); size(glow, k * (0.7 + 0.3 * low));
         for (const q of lamps) { const on = S(q.at, q.at + 0.3, t) * (1 - end); size(q.o, S(0.25, 0.75, t) * (1 - end)); size(q.lit, on); size(q.pool, on); d.set(q.x, 0.74, q.z).sub(from); const l = d.length(), r = S(q.at - 0.18, q.at + 0.05, t) * (1 - S(q.at + 0.35, q.at + 0.65, t)); q.ray.position.copy(from); q.ray.quaternion.setFromUnitVectors(up, d.normalize()); size(q.ray, r, l * r, r); if (B.hit(q.at)) for (let i = 0; i < 5; i++) B.puff('spark', [q.x, 0.8, q.z], 0.3); }
         if (t > 3.9 && t < 5 && B.tick(10)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.4, 0.3 + rnd(t * 3) * 1.4, Math.sin(a) * 0.4], 0.24); } };
+    },
+  },
+  /* 타마르: 하늘에 손을 들면 구름을 헤치고 줄사다리가 내려온다. 가로대에 발을 걸고 잡자 배가 사다리째 끌어 올린다 */
+  atam_hero: {
+    turn: -1.57, act: tamarHome,
+    body: (t) => ({ up: 9 * Math.max(0, (t - 3.75) / 1.25) ** 2.1, melt: S(4.75, 5.0, t) }),
+    build: (g) => {
+      const rope = solid(0xb09464, 0.95), wood = solid(0x5a3b22, 0.9), iron = solid(0x9a5c38, 0.4, 0.8), sky = new THREE.Group(); g.add(sky); const N = 26, STEP = 0.21;
+      for (const s of [1, -1]) mesh(sky, sweep(Array.from({ length: 14 }, (_, i): P3 => [s * 0.13 + 0.006 * Math.sin(i * 1.7), i * 0.42, 0.006 * Math.sin(i * 2.3)]), [[0.011, 0.011]], { seg: 60 }), rope); for (let i = 0; i < N; i++) { mesh(sky, new THREE.CylinderGeometry(0.014, 0.014, 0.31, 8).rotateZ(PI / 2), wood, [0, 0.03 + i * STEP, 0]); for (const s of [1, -1]) mesh(sky, ball(0.02, 0.018, 0.02, 8), rope, [s * 0.13, 0.03 + i * STEP, 0]); }
+      for (const s of [1, -1]) { mesh(sky, sweep([[s * 0.13, 0.03, 0], [s * 0.13, -0.06, 0], [s * 0.16, -0.1, 0.02], [s * 0.2, -0.07, 0.03]], [[0.014, 0.014], [0.013, 0.013], [0.01, 0.01], [0.002, 0.002]], { seg: 14 }), iron); }
+      const pool = mesh(g, pond(1.3, 0.1), fading(light(0x7fc8ff, 0.55, 1.4))), ray = mesh(g, beam(0.55, 0.9, 3.2), beamMat(0x9fdcff, 0.34, 1.0)), rings = [0, 1, 2].map(() => mesh(g, ring(0.8, 0.012, 48).rotateX(PI / 2), light(0x9fdcff, 0.7, 1.6))), dropAt = [1.5, 2.6];
+      return (t, B) => {
+        const d = S(dropAt[0], dropAt[1], t), lift = 9 * Math.max(0, (t - 3.75) / 1.25) ** 2.1, end = S(4.8, 5.4, t), swing = 0.05 * Math.sin(t * 3.1) * (1 - S(2.6, 3.4, t)); sky.visible = d > 0.001 && end < 0.98; sky.position.set(0.02 + swing * 0.6, 0.12 + 5.6 * (1 - d) + lift, 0.3); sky.rotation.z = swing;
+        size(pool, S(0.5, 1.2, t) * (1 - end)); size(ray, S(1.0, 1.9, t) * (1 - end), S(1.0, 1.9, t) * (1 - end)); rings.forEach((o, i) => { const q = (t * 0.8 + i / 3) % 1, k = S(0.6, 1.2, t) * (1 - end); size(o, (0.5 + 0.9 * q) * k); o.position.y = 0.05 + 2.4 * q; o.rotation.y = t * 2 + i; (o.material as THREE.MeshBasicMaterial).opacity = 0.7 * Math.sin(PI * q) * k; });
+        if (B.hit(2.6)) for (let i = 0; i < 5; i++) B.puff('smoke', [Math.cos(i * 1.3) * 0.3, 0.06, 0.3 + Math.sin(i * 1.3) * 0.3], 0.3); if (t > 0.8 && t < 4.8 && B.tick(t > 3.6 ? 9 : 5)) { const a = rnd(t * 7) * 6.3, r = 0.7 + 0.3 * rnd(t * 3); B.puff('spark', [Math.cos(a) * r, 0.2 + 1.7 * rnd(t * 5), Math.sin(a) * r], 0.2); }
+      };
     },
   },
   /* 누비: 편지를 넘겨 보는 동안 발밑에 풀이 돋고, 홀씨 떼가 감아 올라 커다란 홀씨 하나가 되어 그를 태우고 떠오른다 */
