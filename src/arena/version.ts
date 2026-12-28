@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.15.0', date: '2026-12-29', title: '바람길을 여는 선장',
+    changes: [
+      { category: '신규', text: '새 영웅 타마르(지원). 바람길을 열어 우리 편을 빠르게 나르고, 걸으며 쌓은 정전기를 번개로 돌려줍니다.' },
+      { category: '신규', text: '타마르가 바람길 위에 작살을 꽂으면 회오리가 일고, 궁극기 「폭풍 전선」은 폭풍 벽으로 전장을 훑습니다.' },
+    ],
+  },
+  {
     version: '1.14.1', date: '2026-12-29', title: '처음 하는 눈으로',
     changes: [
       { category: '신규', text: '내가 멀리 있을 때 공격받는 우리 포탑의 체력이 절반 아래로 내려가면 「우리 바깥 포탑이 위험합니다」처럼 크게 알려 줍니다.' },
