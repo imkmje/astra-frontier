@@ -491,10 +491,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   morgan: {
     key: 'morgan', unitId: 'mrg_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '모르간', role: '야전 공병 사령관', cls: 'controller', color: '#7ee08a',
     blurb: '포탑과 지뢰로 싸움터에 진지를 짓는 공병 지휘관. 「야전 축성」: 반경 350 안의 우리 포탑과 본진이 3초 동안 공격받지 않으면 천천히 고쳐집니다. 직접 세운 자동 포탑은 받는 피해가 25% 줄어듭니다.',
-    melee: false, hp: 1160, hpUp: 121, atk: 69, atkUp: 6.1, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1205, hpUp: 126, atk: 69, atkUp: 6.1, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 적에게는 가까이에서만 보입니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다. 지뢰는 한 번 터지면 사라집니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 88, hits: 6 },
-      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다. 영웅에게는 덜 아픕니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 37 },
+      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다. 영웅에게는 덜 아픕니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 39 },
       { id: 'overclock', use: 'buff', icon: 'mrg_overclock', name: '진지 과부하', desc: '5초 동안 직접 세운 자동 포탑이 60% 빨리 쏩니다. 둘레에 있던 우리 영웅도 공격 속도가 20% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'fortress', use: 'mass', icon: 'ult_morgan', name: '요새화', desc: '고른 자리에 10초 동안 자동 포탑 세 개와 낮은 방벽, 지뢰 여섯 개가 한꺼번에 내려옵니다. 방벽을 넘는 적은 40% 느려집니다. 이 포탑은 두 개까지인 자동 포탑과 따로 셉니다.', aim: 'point', range: 360, size: 170, cd: 90, dmg: 80, hits: 6 },
     ],
@@ -560,8 +560,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: false, hp: 1390, hpUp: 148, atk: 91, atkUp: 8.6, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sporenade', icon: 'ev_sporeGrenade', name: '포자 수류탄', desc: '고른 자리에 포자 수류탄을 던집니다. 터지며 피해를 주고 잠식을 두 겹 쌓습니다. 포자가 4초 동안 남아 안의 적을 30% 느리게 하고 1초마다 잠식을 한 겹 쌓습니다.', aim: 'point', range: 300, size: 100, cd: 11, dmg: 95 },
-      { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 36, hits: 6 },
-      { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 곁 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 20, hits: 10 },
+      { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 40, hits: 6 },
+      { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 곁 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 22, hits: 10 },
       { id: 'sporestorm', use: 'mass', icon: 'ult_evan', name: '포자 폭풍의 기억', desc: '6초 동안 둘레에 그날의 포자 폭풍이 붑니다. 안의 적은 거듭 다치고 0.5초마다 잠식이 한 겹 쌓입니다. 잠식된 적이 폭풍 안에서 쓰러지면 그 겹이 곁 140 안의 적에게 모두 옮겨 갑니다.', aim: 'self', range: 260, size: 260, cd: 86, dmg: 30, hits: 12 },
     ],
   },
