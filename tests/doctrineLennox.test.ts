@@ -151,7 +151,7 @@ describe('레녹스 교리', () => {
     const { s, ctx, at } = setup();
     const to = { x: at.x + 250, y: at.y };
     const near = foe(s, to.x + 40, to.y, 5000);
-    heroLeap(s, ctx, to);
+    heroLeap(s, ctx, to); heroUnit(s)!.cooldown = 99; // 5.191.1 부터 내린 자리에 머물며 바로 쏘므로, 충격만 보려고 평소 공격은 막는다
     run(s, ctx, 0.6);
     expect(near.hp).toBe(near.stats.maxHp);
     expect(s.lxDrops).toBeUndefined();

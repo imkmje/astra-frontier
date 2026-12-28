@@ -17,6 +17,7 @@ import { mstate } from './mechanics';
 import { platesOf } from './mirror';
 import { matchesFilter } from './stats';
 import { dist2 } from './combat';
+import { rodsOf } from './rod';
 import type { BattleState, Effect, SkillDef, Vec2 } from './types';
 
 /** 이 효과가 지금 헛도는 까닭. 할 일이 있으면 null */
@@ -38,6 +39,8 @@ function idleWhy(s: BattleState, e: Effect): string | null {
       return plantsOf(s, 'player').length ? null : '심어 둔 식물이 없습니다';
     case 'forgeShare':
       return s.units.some((u) => u.controller === 'player' && u.hp > 0 && shareTier(s, 'player', u) >= 2) ? null : '2단계 이상 벼린 병력이 없습니다';
+    case 'rodBurst':
+      return rodsOf(s, 'player').length ? null : '세워 둔 피뢰침이 없습니다';
     case 'windDial':
       return dialOf(s) ? null : '세워 둔 해시계가 없습니다';
     case 'tearDreams':

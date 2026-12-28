@@ -13,6 +13,7 @@ import { type BattleCtx, damageUnit, dist2, hookPull, knockBack } from './combat
 import { keyedBuff } from './fear';
 import { addShake, sound } from './fx';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
+import { feedRods, updateRods } from './rod';
 import type { BattleState, CommanderMechanic, Effect, MechanicOwner, ProjectileState, StormFx, StormWind, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type WindMech = Extract<CommanderMechanic, { type: 'windCall' }>;
@@ -93,6 +94,7 @@ export function voltArc(s: BattleState, ctx: BattleCtx, by: UnitState | undefine
   }
   if (near.length) {
     sound(s, 'zap', at);
+    if (side === 'player' && s.rods) feedRods(s, at, near.length);
     if (by?.side === 'player' && by.controller) scent(s, by.controller as MechanicOwner);
   }
   return near.length;
@@ -164,6 +166,7 @@ export function callWind(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mechani
 /** 한 틱 (mechanics, 장치가 없어도): 정전기 · 바람길 · 떨어지는 작살 · 회오리 · 그림 정리 */
 export function updateStorm(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStatic(s, dt);
+  updateRods(s, ctx, dt);
   if (s.winds?.length) {
     s.winds = s.winds.filter((w) => w.until > s.time);
     const beat = tickNow(s.time, 0.25, dt);
