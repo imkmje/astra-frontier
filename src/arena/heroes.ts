@@ -545,10 +545,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   echo: {
     key: 'echo', unitId: 'aech_hero', born: { style: 'tracer', speed: 760, trail: 18 }, name: '에코', role: '망령 소환사', cls: 'controller', color: '#9fe0d0',
     blurb: '전장에 남은 마지막 메아리를 듣는 소환사. 「넋 거두기」: 반경 300 안에서 적이 쓰러지면 넋이 남아 에코에게 옵니다. 병사와 괴수는 하나, 영웅은 셋이며 열 개까지 모읍니다. 넋 하나마다 스킬 피해가 3% 늘어납니다. 쓰러지면 모은 넋을 모두 잃습니다.',
-    melee: false, hp: 1090, hpUp: 116, atk: 63, atkUp: 5.7, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1150, hpUp: 122, atk: 63, atkUp: 5.7, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 20, hits: 8 },
-      { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 61, hits: 2 },
+      { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 22, hits: 8 },
+      { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 67, hits: 2 },
       { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 23 },
       { id: 'procession', use: 'mass', icon: 'ult_echo', name: '망자의 행렬', desc: '이번 판에 쓰러진 적의 넋 열둘이 등 뒤에서 일어나 고른 방향으로 3초 동안 줄지어 나아갑니다. 스친 적은 여섯 번까지 거듭 다치고 30% 느려집니다.', aim: 'dir', range: 700, size: 150, cd: 88, dmg: 56, hits: 6 },
     ],
@@ -691,7 +691,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: false, hp: 1275, hpUp: 141, atk: 66, atkUp: 6.8, armor: 35, armorUp: 4, speed: 115, range: 160, atkCd: 1.15, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'crater', use: 'hold', icon: 'mech_velken', name: '화구 트기', desc: '고른 자리에 화구를 엽니다. 5초에 걸쳐 압력이 차고, 셋까지 열어 둡니다. 압력이 25%를 넘으면 그 화구를 다시 눌러 0.35초 뒤에 터뜨립니다. 압력이 낮으면 피해가 아래의 35%뿐이고 둘레도 65%로 좁지만, 가득 차면 제 피해를 모두 주고 0.9초 동안 묶습니다. 터뜨릴 화구가 있으면 빈 땅을 눌러 새로 여는 것은 대기가 찼을 때만 됩니다. 터뜨리지 않은 화구는 14초 뒤 그냥 꺼집니다.', aim: 'point', range: 340, size: 140, cd: 7, dmg: 225 },
-      { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 54, hits: 6 },
+      { id: 'cinderfall', icon: 'vn_bombs', name: '화산탄', desc: '고른 자리에 0.5초 뒤부터 0.15초마다 불붙은 돌이 하나씩 여섯 떨어집니다. 첫 돌은 한가운데에 떨어지고, 돌마다 둘레 60 안의 적이 다칩니다. 한가운데에 그대로 서 있으면 여섯을 모두 맞습니다.', aim: 'point', range: 340, size: 120, cd: 9, dmg: 58, hits: 6 },
       { id: 'stokeup', use: 'close', icon: 'vn_stoke', name: '압력 돋우기', desc: '0.25초 뒤 발을 굴러 둘레의 적을 다치게 하고 1.5초 동안 40% 느리게 합니다. 열어 둔 모든 화구의 압력이 35% 오릅니다.', aim: 'self', range: 160, size: 160, cd: 11, dmg: 86 },
       { id: 'wakemount', use: 'mass', icon: 'ult_velken', name: '깨어난 산', desc: '0.7초 뒤 고른 자리에 화산이 솟아 가운데 둘레 120 안의 적을 크게(용암 덩이의 4배) 다치게 하고, 열어 둔 모든 화구의 압력을 가득 채웁니다. 화산은 0.5초마다 용암 덩이를 하나씩 열두 번 던집니다. 덩이가 떨어질 자리는 0.7초 앞서 보이고, 저마다 둘레 70 안의 적을 다치게 합니다.', aim: 'point', range: 420, size: 300, cd: 98, dmg: 50, hits: 12 }
     ],
@@ -732,7 +732,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   meridia: {
     key: 'meridia', unitId: 'amer_hero', born: { style: 'tracer', speed: 860, trail: 18 }, name: '메리디아', role: '해시계지기', cls: 'marksman', color: '#ffd27a',
     blurb: '태양족의 시각을 재던 집안의 마지막 사람. 땅에 해시계를 세워 도는 볕으로 적을 태우고, 볕에 든 적을 골라 쏩니다. 「정각의 종」: 바늘이 한 바퀴를 돌 때마다 해시계 안의 우리 영웅은 최대 체력의 3%를 되찾고 적은 볕 피해의 3배를 받습니다. 볕에 든 적은 메리디아의 평타에 12% 더 다칩니다.',
-    melee: false, hp: 910, hpUp: 95, atk: 69, atkUp: 6.3, armor: 23, armorUp: 2.9, speed: 118, range: 210, atkCd: 1.02, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 955, hpUp: 100, atk: 69, atkUp: 6.3, armor: 23, armorUp: 2.9, speed: 118, range: 210, atkCd: 1.02, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sundial', use: 'hold', icon: 'mech_meridia', name: '해시계', desc: '고른 자리에 해시계를 9초 동안 세웁니다. 볕 한 줄기가 열두 시부터 4.5초에 한 바퀴를 돌며, 볕에 든 적은 0.4초마다 타고 우리 영웅은 걸음이 12%, 공격 속도가 15% 빨라집니다. 다시 누르면 바늘이 고른 쪽으로 빠르게 돌아가 2.5초 동안 멈추고, 그동안 50% 더 다치게 합니다.', aim: 'point', range: 340, size: 170, cd: 11, dmg: 16, hits: 6 },
       { id: 'highnoon', icon: 'md_flare', name: '한낮', desc: '0.5초 뒤 고른 자리에 정오의 볕이 내리꽂힙니다. 이미 볕에 든 적은 50% 더 다치고, 맞은 적은 2초 동안 볕에 든 것으로 칩니다.', aim: 'point', range: 380, size: 95, cd: 7, dmg: 71 },
