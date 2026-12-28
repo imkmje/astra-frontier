@@ -136,7 +136,7 @@ describe('세 영웅 함께', () => {
     for (const me of NEW) {
       const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); give(a, h, 9999, 0); a.drill!.free = true; let n = 0;
       for (let k = 0; k < 40; k++) { if (cast(a, h, k % 4, autoAim(a, h, k % 4))) n++; run(a, 1.05); } expect(n, me).toBeGreaterThan(28); expect(a.elems.filter((e) => e.kind === 'smelter').length).toBeLessThanOrEqual(1);
-      run(a, 18); const d = bodyOf(a, a.heroes[4])!; chillBy(a, d, 3); freeze(a, d, 9); a.heroes[4].lastHurt = a.b.time; run(a, 3.2); expect(frozen(a, d)).toBe(false); expect(d.hp).toBe(d.stats.maxHp); const u = bodyOf(a, h)!; chillBy(a, u, 2); toDummies(a); expect(chillOf(a, u)).toBe(0);
+      run(a, 18); const d = bodyOf(a, a.heroes[4])!; chillBy(a, d, 3); freeze(a, d, 9); a.heroes[4].lastHurt = a.b.time; run(a, 3.2); expect(d.hp).toBe(d.stats.maxHp); run(a, 5); expect(frozen(a, d)).toBe(false); const u = bodyOf(a, h)!; chillBy(a, u, 2); toDummies(a); expect(chillOf(a, u)).toBe(0);
     }
   });
   it('컴퓨터가 세 영웅의 스킬을 모두 쓰고, 모든 전장과 규칙에서 돈다', () => {

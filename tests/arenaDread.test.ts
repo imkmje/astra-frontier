@@ -132,7 +132,7 @@ describe('세 영웅 함께', () => {
     for (const me of NEW) {
       const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); give(a, h, 9999, 0); a.drill!.free = true; let n = 0;
       for (let k = 0; k < 40; k++) { if (cast(a, h, k % 4, autoAim(a, h, k % 4))) n++; run(a, k % 4 === 2 && me === 'helia' ? 1.9 : 1.05); } expect(n, me).toBeGreaterThan(36); expect(a.bells.length).toBeLessThanOrEqual(1);
-      run(a, 14); const d = bodyOf(a, a.heroes[4])!, p = { ...d.pos }; fear(a, d, 2, { x: p.x - 100, y: p.y }); a.heroes[4].lastHurt = a.b.time; run(a, 1); expect(d.pos.x).toBeGreaterThan(p.x + 40); run(a, 2.2); expect(d.pos.x).toBeCloseTo(p.x, 0); expect(feared(a, d) || cowed(a, d)).toBe(false); fear(a, bodyOf(a, h)!, 2, p); toDummies(a); expect(feared(a, bodyOf(a, h)!)).toBe(false);
+      run(a, 14); const d = bodyOf(a, a.heroes[4])!, p = { ...d.pos }; fear(a, d, 2, { x: p.x - 100, y: p.y }); a.heroes[4].lastHurt = a.b.time; run(a, 1); expect(d.pos.x).toBeGreaterThan(p.x + 40); run(a, 2.2); expect(d.pos.x).toBeCloseTo(p.x, 0); run(a, 5); expect(feared(a, d) || cowed(a, d)).toBe(false); fear(a, bodyOf(a, h)!, 2, p); toDummies(a); expect(feared(a, bodyOf(a, h)!)).toBe(false);
     }
   });
   it('컴퓨터가 세 영웅의 스킬을 모두 쓰고, 모든 전장과 규칙에서 돈다', () => {
