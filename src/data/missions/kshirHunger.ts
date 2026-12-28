@@ -69,7 +69,7 @@ const mission: MissionDef = {
   },
   objectives: [
     { id: 'hunt', type: 'intercept', waveIds: ['pack1', 'pack2', 'pack3'], maxLeaks: 8, label: '옛 사냥 무리 셋 막기 (수직굴 통과 8마리까지)' },
-    { id: 'out', type: 'escape', label: '굴이 무너지기 전에 남동쪽 굴로 빠져나가기', zone: { pos: { x: 2750, y: 1500 }, radius: 140 }, timeLimit: 300, need: 10, hero: true },
+    { id: 'out', type: 'escape', label: '굴이 무너지기 전에 남동쪽 굴로 빠져나가기', zone: { pos: { x: 2750, y: 1500 }, radius: 140 }, timeLimit: 300, need: 10, hero: true, tunnel: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 굴 어귀 진지를 지켜라' },

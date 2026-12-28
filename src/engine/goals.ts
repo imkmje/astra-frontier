@@ -10,6 +10,7 @@
  * 상태는 지금 목표의 id(obId)와 함께 저장한다. 목표가 바뀌면 새로 시작한다.
  * 판정은 매 틱 updateGoals → objectives.objectiveDone(goalDone) 순서로 한다.
  */
+import { evacShipSpot } from './evacShip';
 import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
@@ -52,7 +53,7 @@ export function updateGoals(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.outcome !== 'running') return;
   const ob = current(s, ctx);
   if (!ob) return;
-  if (ob.type === 'escape') updateEscape(s, ob, dt);
+  if (ob.type === 'escape') updateEscape(s, ctx, ob, dt);
   else if (ob.type === 'chase') updateChase(s, ctx, ob);
   else if (ob.type === 'bossRush') updateBossRush(s, ctx, ob);
 }
@@ -104,10 +105,11 @@ export const evacWaiting = (s: BattleState): number => s.units.reduce((n, u) => 
 export const escapeLeft = (s: BattleState, ob: EscapeDef): number =>
   ob.timeLimit + (s.escape?.obId === ob.id ? s.escape.extra ?? 0 : 0) - (s.time - s.objectiveStartedAt);
 
-function updateEscape(s: BattleState, ob: EscapeDef, dt: number): void {
+function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number): void {
   if (!s.escape || s.escape.obId !== ob.id) {
     s.escape = { obId: ob.id, count: 0, heroOut: false, dwell: {} };
     radio(s, '본부', `철수 지점이 열렸습니다. ${ob.timeLimit}초 안에 ${ob.need}기를 빼내십시오. 큰 병력은 2~4기로 셉니다.`, 'info');
+    { const ship = evacShipSpot(ctx.mission); if (ship) sound(s, 'thrust', ship.pos); }
   }
   const st = s.escape;
   const need = ob.dwell ?? ESCAPE_DWELL;
@@ -141,7 +143,7 @@ function updateEscape(s: BattleState, ob: EscapeDef, dt: number): void {
   if (left <= 15) radioOnce(s, `escape15:${ob.id}`, '본부', `철수 마감 15초 전! 지금 ${st.count}/${ob.need}기.`, 'warn');
   if (left <= 0 && !st.extra && st.count * 2 >= ob.need) {
     st.extra = ESCAPE_WAIT;
-    radio(s, '본부', `수송선이 ${ESCAPE_WAIT}초만 더 기다립니다! 지금 ${Math.min(st.count, ob.need)}/${ob.need}기. 이번이 마지막입니다.`, 'warn');
+    radio(s, '본부', `${ob.tunnel ? `굴이 아직 버팁니다. ${ESCAPE_WAIT}초만 더 기다리겠습니다!` : `수송선이 ${ESCAPE_WAIT}초만 더 기다립니다!`} 지금 ${Math.min(st.count, ob.need)}/${ob.need}기. 이번이 마지막입니다.`, 'warn');
     sound(s, 'warn');
     return;
   }

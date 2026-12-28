@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { evacShipSpot } from './evacShip';
 import { aimHits } from './aimHits';
 import { outerArcs, type Ring } from './auraRings';
 import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, warmSpots, shelterShapes, windDir, windFront } from './fieldWorks';
@@ -438,10 +439,23 @@ function drawGoalLabels(
 ): void {
   // 빛기둥: 땅에서 하늘로 곧게 솟았다가 가늘어지며 사라진다
   if (state.evacFx?.length) {
+    const ship = evacShipSpot(mission);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const f of state.evacFx) {
       const k = Math.max(0, Math.min(1, (state.time - f.at) / 1.2));
+      if (ship) {
+        // 5.177 수송선이 와 있으면 빛 한 덩이가 화물칸 문으로 빨려 들어간다
+        const e = k * k * (3 - 2 * k), at = (q: number) => project(f.pos.x + (ship.ramp.x - f.pos.x) * q, f.pos.y + (ship.ramp.y - f.pos.y) * q, 2 + Math.sin(q * Math.PI) * 4);
+        const h = at(e), l = at(Math.max(0, e - 0.22));
+        if (!h || !l) continue;
+        const g = ctx.createLinearGradient(l.x, l.y, h.x, h.y), o = 1 - Math.max(0, k - 0.85) / 0.15;
+        g.addColorStop(0, 'rgba(143,232,255,0)'); g.addColorStop(1, `rgba(223,246,255,${(0.9 * o).toFixed(3)})`);
+        ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.stroke();
+        continue;
+      }
       const a = project(f.pos.x, f.pos.y, 0), b = project(f.pos.x, f.pos.y, 22);
       if (!a || !b) continue;
       const w = 16 * (1 - k * 0.7);

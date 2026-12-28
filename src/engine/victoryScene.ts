@@ -2,6 +2,7 @@
  * 5.141 이긴 순간의 장면: 결정타가 난 자리를 비추고, 남은 적은 등을 돌려 달아난다.
  * 승패가 정해지고 전투 계산이 멈춘 뒤에만 쓴다. 성적은 그 전에 적어 두므로 보상과 기록에는 영향이 없다.
  */
+import { evacShipSpot } from './evacShip';
 import type { BattleCtx } from './combat';
 import { travel } from './simulation';
 import type { BattleState, Vec2 } from './types';
@@ -11,6 +12,7 @@ export function victorySpot(s: BattleState, ctx: BattleCtx): Vec2 | null {
   if (s.bossFell && s.time - s.bossFell.at < 2) return { x: s.bossFell.x, y: s.bossFell.y };
   const last = ctx.mission.objectives[ctx.mission.objectives.length - 1];
   const id = last && 'pointId' in last ? last.pointId : undefined;
+  if (last?.type === 'escape') return { ...(evacShipSpot(ctx.mission)?.pos ?? last.zone.pos) };
   if (id) return ctx.pointDefs.get(id)?.pos ?? null;
   return last?.type === 'holdOut' ? ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? null : null;
 }

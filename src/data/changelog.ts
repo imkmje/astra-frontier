@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.177.0',
+    date: '2026-12-27',
+    kind: 'minor',
+    title: '내려온 수송선',
+    changes: [
+      { category: '신규', text: '철수 작전에 실제 수송선이 내려옵니다. 철수가 시작되면 흙먼지를 일으키며 착륙해 화물칸 문을 열고 기다립니다. 철수 지점에 들어간 병력은 빛이 되어 화물칸으로 들어갑니다. (베낀 도면, 오텔의 선택, 마지막 피난)' },
+      { category: '신규', text: '수송선이 마지막으로 더 기다리는 45초 동안에는 엔진 불빛이 주황색으로 깜박입니다. 이기면 화면이 수송선을 비추고, 문을 닫은 배가 떠오릅니다.' },
+      { category: '수정', text: '굴로 빠져나가는 「크쉬르의 굶주림」에서 시간이 모자랄 때 있지도 않은 수송선이 기다린다고 말하던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.176.0',
     date: '2026-12-27',
     kind: 'minor',

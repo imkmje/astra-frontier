@@ -1446,7 +1446,8 @@ export type ObjectiveDef =
    * 절반 넘게 빼냈으면 마감 때 한 번 더 기다린다 (goals.ESCAPE_WAIT).
    * hero: 주력이 영웅형 사령관이면 그 영웅도 빠져나가야 달성 (영웅이 아닌 사령관이면 무시)
    */
-  | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number }
+  | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number;
+    /** (5.177) 수송선이 아니라 굴로 빠져나간다: 수송선이 내려오지 않고, 더 기다려 줄 때의 말도 다르다 */ tunnel?: boolean }
   /**
    * 추격: 이 목표가 시작되고 delay 초(기본 0) 뒤 경로(pathId) 처음에 도주 표적(unitId)이 나타나 speed(px/초)로 경로 끝(출구)을 향해 달아난다.
    * 부수면 달성, 출구에 닿으면 패배. escorts 는 표적 곁을 따라 붙는 호위.
