@@ -66,6 +66,7 @@ import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
 import { SOON, castBlock, overNix } from './castwhy';
 import { Shop } from './Shop';
+import { CRAWL } from './gatecrawl';
 import { sortWords } from './wordorder';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
@@ -159,7 +160,7 @@ const WORDS: Array<[string, string]> = [
   ['잠듦', `레테가 재웠습니다. 최대 체력의 ${pct(SLEEP.wake)}만큼 맞으면 깹니다. 함께 잠든 적끼리는 피해의 ${pct(DREAM.share)}(밤 안에서는 ${pct(DREAM.night)})를 나눠 입습니다. 밤 안에서는 맞아도 깨지 않습니다.`],
   ['잠 깸', `레테의 잠에서 막 깨어났습니다. ${SLEEP.rest}초 동안 다시 졸리지 않습니다.`],
   ['볕', `메리디아의 해시계나 한낮에 비친 적입니다. 메리디아의 평타에 ${pct(LIT.more)} 더 다치고, 「한낮」에도 더 다칩니다. 볕을 받은 우리 영웅은 걸음이 ${pct(LIT.speed)}, 공격 속도가 ${pct(LIT.aspd)} 빨라집니다.`],
-  ['바늘 세우기', `해시계가 서 있는 동안 스킬을 다시 누르면 도는 바늘이 고른 쪽으로 돌아가 ${POINT.hold}초 동안 멈춥니다. 돌아간 만큼도 한 바퀴에 셉니다.`],
+  ['바늘 세우기', `메리디아의 해시계가 서 있는 동안 스킬을 다시 누르면 도는 바늘이 고른 쪽으로 돌아가 ${POINT.hold}초 동안 멈춥니다. 돌아간 만큼도 한 바퀴에 셉니다.`],
   ['정각의 종', `메리디아의 바늘이 한 바퀴(${DIAL.turn}초)를 돌 때마다 울립니다. 해시계 안의 우리 영웅은 최대 체력의 ${pct(CHIME.heal)}를 되찾고 적은 다칩니다.`],
   ['꽃가루', `누비의 홀씨 떼가 적에게서 모읍니다. 영웅에게서는 ${pct(FLOCK.hero)}, 다른 적에게서는 ${pct(FLOCK.mob)}씩 차고, 누비 곁에서 쉴 때도 조금씩 찹니다. 우리 영웅에게 닿으면 모두 풀려 최대 체력의 ${pct(MAIL.full)}까지 낫게 합니다.`],
   ['전리품 1~4', '도하가 얻은 전리품의 수입니다. 하나가 스킬 하나를 판이 끝날 때까지 바꾸고, 쓰러져도 잃지 않습니다. 내 정보 칸 위의 그림이 밝으면 얻은 것입니다.'],
@@ -306,7 +307,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, s
   const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero);
   return (
     <main className="ar-pick">
-      <header>
+      <header className={all.n ? undefined : 'first'}>
         <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>설정</button></h1>
         <p>3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>
         <p className="ar-map"><b>{gated ? WAYS[way].name : any ? ANY.name : MAPS[map].mission.name}</b> {gated ? (way === 'today' ? '하루 동안 같은 관문이 나옵니다' : '시작할 때마다 관문을 새로 뽑습니다') : any ? ANY.note : MAPS[map].mission.briefing}</p>
@@ -694,6 +695,8 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     if (a.gate?.chief !== undefined) { const u = bodyOf(a, a.heroes[a.gate.chief]); if (u && seen(a, 'player', u)) { g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 8, 0, 7); g.lineWidth = 2; g.strokeStyle = '#ffe08a'; g.stroke(); } }
     // 신호를 보낸 자리
     if (a.order && a.b.time - a.order.at < (a.order.kind === 'here' && a.order.who.length ? SIGNALS.here.sec : 3) && a.order.until > a.order.at) { const w = (a.b.time * 1.4) % 1; g.beginPath(); g.arc(x(a.order.pos.x), y(a.order.pos.y), 4 + w * 12, 0, 7); g.lineWidth = 2; g.strokeStyle = `rgba(255,224,138,${1 - w})`; g.stroke(); }
+    // 대턱 거수가 나오기 직전과 막 나왔을 때 그 자리를 알린다
+    CAMPS.forEach((q, i) => { if (q.kind !== 'giant') return; const c = a.camps[i], left = c.at - a.b.time; if (!(c.left <= 0 && left <= CRAWL.warn && left > -1) && !a.b.units.some((u) => { const n = a.info.get(u.uid); return n?.camp === i && a.b.time - (n.crawl ?? -99) < 6; })) return; const w = (a.b.time * 1.6) % 1; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), 5 + w * 12, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,150,210,${1 - w})`; g.stroke(); });
     // 공격받는 우리 건물은 깜빡인다
     for (const u of [...a.b.units, a.cores.player]) { const k = kindOf(a, u); if (u.side !== 'player' || u.hp <= 0 || (k !== 'tower' && k !== 'core') || a.b.time - (u.hurtAt ?? -9) > 1.5) continue; const w = (a.b.time * 2.2) % 1; g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 6 + w * 7, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,96,70,${1 - w})`; g.stroke(); }
     for (const h of [...a.heroes].reverse()) {
@@ -772,7 +775,7 @@ function Siege({ a, view }: { a: ArenaState; view: ArenaView }) {
 }
 
 function Feed({ a }: { a: ArenaState }) {
-  return <ul className="ar-feed" aria-live="polite">{a.feed.slice(-3).map((f) => <li key={f.key} className={f.side ?? ''}>{f.text}</li>)}</ul>;
+  return <ul className="ar-feed" aria-live="polite">{a.feed.slice(-3).map((f) => <li key={f.key} className={`${f.side ?? ''}${f.big ? ' big' : ''}`}>{f.text}</li>)}</ul>;
 }
 
 const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, acid: { icon: 'urs_acidBog', word: '공격 강화' }, giant: { icon: 'ksh_rend', word: '거수의 힘' } } as const;

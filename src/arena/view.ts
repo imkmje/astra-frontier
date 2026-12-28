@@ -92,6 +92,8 @@ import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 /** 작은 글: 괴수와 포탑, 불려 나온 것들의 이름표 */
 const FILM = [['rgba(10,12,14,0.85)', 3]] as const, LIGHTS = new Map<string, Lettering>();
+/** 땅이 이보다 낮으면 허공이다. 고리와 겨눔 자리는 절벽을 따라 꺼지지 않고 바닥 높이로 잇는다 */
+const PIT = -1.5;
 const small = (weight: number, px: number, fill: string): Lettering => { const k = `${weight}${px}${fill}`; let L = LIGHTS.get(k); if (!L) LIGHTS.set(k, L = { weight, px, fill, rings: FILM }); return L; };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a', /** 내 체력이 적을 때 */ WEAK = '#ffa53a';
 /** 절약 화질에서 쓰는 값. pr: 화면 점 하나에 그리는 점의 수(원작 '낮음'은 0.8 이라 영웅 얼굴·무기가 뭉개진다) · fine: 영웅 모형의 촘촘함 */
@@ -540,9 +542,9 @@ export class ArenaView {
   private at(p: Vec2, h = 0): Vec2 | null { return this.b3d?.project(p.x, p.y, h) ?? null; }
 
   private poly(pts: Vec2[]): boolean {
-    const g = this.top; let ok = false;
+    const g = this.top, b = this.b3d, k = b?.unit ?? 0; let ok = false;
     g.beginPath();
-    for (const p of pts) { const s = this.at(p); if (!s) return false; if (ok) g.lineTo(s.x, s.y); else { g.moveTo(s.x, s.y); ok = true; } }
+    for (const p of pts) { const y = b?.heightAt(p.x * k, p.y * k) || 0, s = this.at(p, y < PIT ? -y : 0); if (!s) return false; if (ok) g.lineTo(s.x, s.y); else { g.moveTo(s.x, s.y); ok = true; } }
     g.closePath();
     return ok;
   }
@@ -878,7 +880,7 @@ export class ArenaView {
         g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 4;
         g.strokeText(BASE_NAME[u.side], foot.x, y - 16); g.fillText(BASE_NAME[u.side], foot.x, y - 16);
       }
-      if (lock) { this.letters.put(g, '앞 포탑부터 부수세요', small(600, 12, '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
+      if (lock) { if (core) { g.fillStyle = 'rgba(16,13,22,0.72)'; g.beginPath(); g.roundRect(foot.x - 66, y + 13, 132, 19, 3); g.fill(); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
       return;
     }
     const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
@@ -898,8 +900,11 @@ export class ArenaView {
     if (u.side === 'enemy') { const H0 = this.a.heroes[0], me = bodyOf(this.a, H0); if (me && me.hp > 0 && dist(me.pos, u.pos) < me.stats.attackRange + me.radius + u.radius + FINISH.near && finishing(this.a, H0, me, u)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.strokeRect(bx - w / 2 - 2.5, by - 8.5, w + 5, 9); } } // 막타감: 금빛 테
     if (named) {
       const base = g.globalAlpha; let seat: { name: number; gain: number } | undefined = this.fade.get(u.uid); if (!seat) this.fade.set(u.uid, seat = { name: 1, gain: 1 });
+      // 밝은 땅과 곁에 선 짝의 체력 띠 위에서도 읽히게 옅은 바탕을 깐다
+      const many = CAMPS[info!.camp!] && BEASTS[CAMPS[info!.camp!].kind].n > 1 ? 7 : 0, wide = Math.max(this.letters.width(named.name, A, dpr), this.letters.width(gain, B, dpr)) / 2 + 6;
+      g.globalAlpha = base * Math.min(seat.name, seat.gain); g.fillStyle = 'rgba(16,13,22,0.5)'; g.beginPath(); g.roundRect(tx - wide, by - 38 - many, wide * 2, 35, 6); g.fill(); g.globalAlpha = base;
       let clear = true; // 이름이 가리면 설명도 함께 물러난다 (누구 이야기인지 모르게 되지 않게)
-      for (const [key, t, L, y] of [['name', named.name, A, by - 28], ['gain', gain, B, by - 12]] as const) {
+      for (const [key, t, L, y] of [['name', named.name, A, by - 28 - many], ['gain', gain, B, by - 12 - many]] as const) {
         const q = this.letters.width(t, L, dpr) / 2, free = clear = clear && !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표, 위쪽 알림 줄 밑에 깔리는 줄은 옅어지며 물러난다
         seat[key] = Math.max(0, Math.min(1, seat[key] + (free ? 0.08 : -0.16))); if (seat[key] <= 0) continue;
         g.globalAlpha = base * seat[key]; this.letters.put(g, t, L, dpr, tx, y); if (free) this.notes.push({ x0: tx - q, x1: tx + q, y0: y - 9, y1: y + 9 });
