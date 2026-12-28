@@ -13,13 +13,13 @@
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { haulPlan, isLootTrain } from './haulAI';
-import { raceSpot } from './race';
+import { holdKeepers, raceSpot } from './race';
 import { pushSpot } from './push';
 import { torchNow } from './torch';
-import { interceptSpot, stillSpot } from './interceptAI';
+import { escapeSpot, interceptSpot, stillSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
-import { bossRushInfo, chaseInfo } from './goals';
+import { bossRushInfo, chaseInfo, escapeLeft } from './goals';
 import { skillById, unitById } from '../data/roster';
 import { scaleEffect } from './areaScale';
 import { planSkill } from './autoplay';
@@ -267,17 +267,19 @@ function sendParty(s: BattleState, ctx: BattleCtx, a: AllyState, mine: UnitState
  * - 막기: 길목이나 제자리 표적으로 (interceptAI.ts)
  * - 보급품 챙기기: 일부는 상자를 줍고 나머지는 열차를 친다 (haulAI.ts)
  */
-function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean {
+function goalOrders(s: BattleState, ctx: BattleCtx, all: UnitState[]): boolean {
   const ob = ctx.mission.objectives[s.objectiveIndex];
   if (!ob) return false;
+  // 5.180 붙든 자리마다 몇 기는 남기고 움직인다
+  const keep = holdKeepers(s, ctx, all), mine = keep.size ? all.filter((u) => !keep.has(u.uid)) : all;
   // 5.47 문의 힘이 빠지는 중이면 가장 가까운 빼앗긴 자리부터 되찾는다
-  if (s.fw?.hold !== undefined && (s.fw.held ?? 0) < (s.fw.need ?? 0) && mine.length) {
+  if (s.fw?.hold !== undefined && ((s.fw.held ?? 0) < (s.fw.need ?? 0) || ob.type === 'holdOut') && mine.length) {
     const c = centroid(mine), at = looseHolds(s, ctx.mission).sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0];
     if (at) { moveAll(s, mine, at.pos); return true; }
   }
   // 5.48 꺼진 거울탑이 있으면 가까운 것부터
   if (ob.type === 'giveBack' && mine.length) { const c = centroid(mine), at = darkMirrors(s, ctx.mission).sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0]; if (at) { moveAll(s, mine, at.pos); return true; } }
-  if (ob.type === 'escape') { moveAll(s, mine, ob.zone.pos); return true; }
+  if (ob.type === 'escape') { moveAll(s, mine, escapeSpot(s, ctx, ob.zone.pos, escapeLeft(s, ob), mine)); return true; }
   if (ob.type === 'chase') {
     const c = chaseInfo(s, ctx, ob);
     if (!c.unit) { if (c.exit && c.spawnIn > 0) { moveAll(s, mine, c.exit); return true; } return false; }
@@ -308,7 +310,7 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
   }
   if (ob.type === 'bossRush') {
     const b = bossRushInfo(s, ob);
-    if (b.boss && mine.length >= 3) { moveAll(s, mine, b.boss.pos); return true; }
+    if (b.boss && mine.length >= 3) { moveAll(s, mine, stillSpot(s, ctx, b.boss.pos, mine)); return true; }
   }
   return false;
 }

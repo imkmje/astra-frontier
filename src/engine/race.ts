@@ -89,6 +89,19 @@ export function raceSpot(s: BattleState, ctx: BattleCtx, from: Vec2): MapPointDe
   return [...flags].sort((a, b) => foes(b) - foes(a) || d2(a.pos, from) - d2(b.pos, from))[0];
 }
 
+/** 5.180 「붙드는 자리」마다 남길 병력. 전체의 1/5 을 넘지 않는다 */
+const HOLD_KEEP = 8;
+/** 붙든 자리를 지키느라 그 자리에 서 있어야 하는 병력 (19장 「우리는 문이다」) */
+export function holdKeepers(s: BattleState, ctx: BattleCtx, units: UnitState[]): Set<number> {
+  const out = new Set<number>(), n = Math.min(HOLD_KEEP, Math.floor(units.length / 5));
+  if (!ctx.mission.strain || n < 1) return out;
+  for (const p of ctx.mission.map.points) {
+    if (p.relic !== 'handhold' || s.points[p.id]?.owner !== 'player') continue;
+    units.filter((u) => !out.has(u.uid) && d2(u.pos, p.pos) <= (p.radius + 220) ** 2).sort((a, b) => d2(a.pos, p.pos) - d2(b.pos, p.pos)).slice(0, n).forEach((u) => out.add(u.uid));
+  }
+  return out;
+}
+
 /** 깃발을 지키느라 그 자리에 서 있어야 하는 병력 (깃발마다 KEEP 기까지) */
 export function flagKeepers(s: BattleState, ctx: BattleCtx, units: UnitState[]): Set<number> {
   const out = new Set<number>();

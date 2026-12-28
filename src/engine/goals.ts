@@ -115,12 +115,19 @@ function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number)
   const need = ob.dwell ?? ESCAPE_DWELL;
   const r2 = ob.zone.radius ** 2;
   const heroUid = s.heroes?.player?.uid ?? null;
+  const heroUids = new Set(Object.values(s.heroes ?? {}).map((h) => h?.uid));
   const dwell: Record<number, number> = {};
   const out = new Set<number>();
   for (const u of s.units) {
     if (!evacuable(u) || d2(u.pos, ob.zone.pos) > r2) continue;
     const t = (st.dwell[u.uid] ?? 0) + dt;
     if (t < need) { dwell[u.uid] = t; continue; }
+    // 5.180 직접 나선 사령관은 맨 마지막에 탄다: 먼저 떠나 버리면 남은 병력이 무너진다
+    if (heroUids.has(u.uid) && st.count + evacWeight(u) < ob.need) {
+      dwell[u.uid] = need;
+      if (u.uid === heroUid) radioOnce(s, `escapeHero:${ob.id}`, '본부', '사령관은 맨 마지막에 탑니다. 나머지 병력이 다 탈 때까지 철수 지점을 지켜 주십시오.', 'info');
+      continue;
+    }
     // 빠져나간다: 빛기둥 + 수 세기
     out.add(u.uid);
     st.count += evacWeight(u);

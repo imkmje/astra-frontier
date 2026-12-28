@@ -5,7 +5,7 @@
 import type { BattleCtx } from './combat';
 import { bossRushInfo, chaseInfo } from './goals';
 import { haulPlan } from './haulAI';
-import { flagKeepers, raceSpot } from './race';
+import { flagKeepers, holdKeepers, raceSpot } from './race';
 import { pushSpot } from './push';
 import { torchNow } from './torch';
 import { interceptSpot } from './interceptAI';
@@ -67,8 +67,8 @@ export interface GoalMarch { spot: GoalSpot; units: UnitState[] }
 /** 지금 [목표로 보내기]를 누르면 갈 곳과 갈 병력 */
 export function goalMarch(s: BattleState, ctx: BattleCtx): GoalMarch | null {
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
-  // 5.137 깃발 싸움: 내 깃발마다 몇 기는 지키게 두고 간다
-  const all = restingUnits(s), keep = ctx.mission.race ? flagKeepers(s, ctx, all) : null;
+  // 5.137 깃발 싸움: 내 깃발마다 몇 기는 지키게 두고 간다. 5.180 붙든 자리도 마찬가지
+  const all = restingUnits(s), keep = ctx.mission.race ? flagKeepers(s, ctx, all) : ctx.mission.strain ? holdKeepers(s, ctx, all) : null;
   const rest = keep ? all.filter((u) => !keep.has(u.uid)) : all;
   const from = rest.length
     ? { x: rest.reduce((t, u) => t + u.pos.x, 0) / rest.length, y: rest.reduce((t, u) => t + u.pos.y, 0) / rest.length }

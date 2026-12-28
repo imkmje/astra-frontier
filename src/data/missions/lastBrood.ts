@@ -61,7 +61,7 @@ const mission: MissionDef = {
   collapses: [
     { id: 'lbNE', pos: { x: 1350, y: 650 }, radius: 110, warn: 3, damage: 150, blockFor: 10, at: 45, every: 52, spread: 140, until: 'kill', spawnWave: 'lh1' },
     { id: 'lbSE', pos: { x: 1350, y: 1150 }, radius: 110, warn: 3, damage: 150, blockFor: 10, at: 72, every: 52, spread: 140, until: 'kill', spawnWave: 'lh2' },
-    { id: 'lbW', pos: { x: 520, y: 900 }, radius: 100, warn: 3, damage: 140, blockFor: 10, at: 120, every: 75, spread: 120, until: 'kill', spawnWave: 'lh3' },
+    { id: 'lbW', pos: { x: 520, y: 900 }, radius: 100, warn: 3, damage: 140, blockFor: 10, at: 120, every: 75, spread: 120, until: 'hold1', spawnWave: 'lh3' },
     { id: 'lbLast', pos: { x: 1400, y: 900 }, radius: 120, warn: 3, damage: 160, blockFor: 10, after: 'kill', at: 12, every: 32, spread: 420, spawnWave: 'lh4' },
   ],
   supplies: [
@@ -89,7 +89,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4, spawnInterval: 0.4 }, { unitId: 'cd_trapper', count: 1 }] },
     { id: 'b06', label: '입구를 지키는 무리', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 25 }, spawnPointId: 'spE', targetPointId: 'mouthE', warningLead: 14,
       groups: [{ unitId: 'cd_bog', count: 1 }, { unitId: 'cd_spitter', count: 4, spawnInterval: 0.8 }, { unitId: 'cd_worm', count: 6, spawnInterval: 0.3 }] },
-    { id: 'b07', label: '빈 둥지를 노리는 기습', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 55 }, tunnelId: 'teS', spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 16, tactic: 'weakest',
+    { id: 'b07', label: '빈 둥지를 노리는 기습', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 85 }, tunnelId: 'teS', spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 16, tactic: 'weakest',
       groups: [{ unitId: 'cd_jaw', count: 5, spawnInterval: 0.4 }, { unitId: 'cd_worm', count: 6, spawnInterval: 0.3 }] },
     { id: 'b08', label: '마지막 무리', trigger: { type: 'afterObjective', objectiveId: 'kill', delay: 30 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 16, tactic: 'muster',
       groups: [{ unitId: 'cd_eye', count: 1 }, { unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4, spawnInterval: 0.4 }, { unitId: 'cd_thrower', count: 3, spawnInterval: 0.8 }] },

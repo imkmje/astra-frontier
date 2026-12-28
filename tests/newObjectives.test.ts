@@ -129,6 +129,19 @@ describe('철수 (escape)', () => {
     expect(s.outcome).toBe('defeat');
   });
 
+  it('5.180 직접 나선 사령관은 맨 마지막에 탄다', () => {
+    const { s, ctx } = battle([escape({ need: 3, hero: true })], 'bran');
+    run(s, ctx, 0.2);
+    const hero = heroUnit(s)!;
+    park(hero, ZONE.pos);
+    run(s, ctx, 3);
+    expect(s.escape!.heroOut).toBe(false);
+    expect(s.units).toContain(hero);
+    s.escape!.count = 2;
+    run(s, ctx, 0.2);
+    expect(s.escape!.heroOut).toBe(true);
+    expect(s.outcome).toBe('victory');
+  });
   it('영웅 조건: 영웅형 사령관이면 영웅도 빠져나가야 달성, 빠진 영웅은 다시 나오지 않는다', () => {
     const { s, ctx } = battle([escape({ need: 1, hero: true })], 'bran');
     run(s, ctx, 0.2);
