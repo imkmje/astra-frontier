@@ -11,9 +11,10 @@
  * 메리디아·누비의 해시계와 홀씨 떼 규칙은 errand.ts 에 있다.
  * 라엘·리코의 별자리와 패·주사위 규칙은 fate.ts 에 있다.
  * 도하는 원작에 없는 아레나 오리지널이다. 신상과 이야기는 originals/doha.ts, 전리품과 사냥 규칙은 hunt.ts 에 있다.
+ * 메이든 아레도 오리지널이다. 신상은 originals/arae.ts, 선과 넘은 자·결투장 규칙은 bound.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -782,6 +783,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'cliffhook', use: 'dash', icon: 'mech_doha', name: '갈고리 걸기', desc: '갈고리를 던져 처음 걸린 적이나 고른 땅으로 몸을 끌어갑니다. 걸린 적은 다치고 1.2초 동안 35% 느려집니다. 산 묻은 갈고리: 닿은 자리에 3초 동안 산이 고여, 적이 0.5초마다 20%씩 다치고 20% 느려집니다.', aim: 'point', range: 330, size: 32, cd: 12, dmg: 98 },
       { id: 'polevault', use: 'dash', icon: 'dh_vault', name: '창대 짚고 넘기', desc: '창대를 짚고 0.35초 동안 뛰어넘습니다. 그동안은 맞지 않고, 3초 안의 다음 평타가 40% 더 아픕니다. 용수철 창대: 80 더 멀리 넘고, 내려선 자리 둘레 95 안의 적이 다치고 1.2초 동안 30% 느려집니다.', aim: 'point', range: 170, size: 40, cd: 12, dmg: 92 },
       { id: 'beasthunt', use: 'mass', icon: 'ult_doha', name: '거수 사냥', desc: '작살 창을 던져 처음 맞은 적 영웅이나 괴수에게 줄을 겁니다. 1.8초 동안 서로 끌려가고 적은 35% 느려지며, 끝에 뛰어올라 둘레 115 안을 2.2배로 내리찍습니다. 괴수에게는 50% 더 아픕니다. 빗나가면 대기가 절반입니다. 거수의 턱: 커다란 턱이 솟아 둘레 160 안을 25% 더 아프게 물고 0.8초 동안 묶습니다.', aim: 'dir', range: 380, size: 40, cd: 92, dmg: 141, hits: 3 },
+    ],
+  },
+  arae: {
+    key: 'arae', unitId: 'aare_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '메이든 아레', role: '갈림길의 심판상', cls: 'controller', color: '#5fd4f0',
+    blurb: '다투는 둘 사이에 선을 긋던 돌과 빛의 상. 「경계선」: 아레가 그은 선을 어떻게든 넘은 적은 3초 동안 「넘은 자」가 되어 25% 느려지고, 아레에게 20% 더 다칩니다. 선을 넘은 우리 영웅은 2초 동안 25% 빨라집니다.',
+    melee: false, hp: 1430, hpUp: 157, atk: 76, atkUp: 8, armor: 40, armorUp: 4.2, speed: 119, range: 170, atkCd: 1.08, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'drawline', icon: 'mech_arae', name: '선 긋기', desc: '0.3초 뒤 고른 자리에 겨눈 쪽을 가로막는 길이 300의 선을 긋습니다. 그을 때 선 위의 적이 다치고, 선은 6초 동안 남습니다. 어느 쪽에서 넘든, 걷든 뛰든 밀리든 넘은 적은 「넘은 자」가 됩니다. 새로 그으면 앞의 선은 지워집니다.', aim: 'point', range: 310, size: 150, cd: 10, dmg: 113 },
+      { id: 'partstone', icon: 'ar_stone', name: '가름돌', desc: '0.55초 뒤 고른 자리에 돌기둥이 떨어져 둘레 95 안의 적이 다칩니다. 「넘은 자」는 0.9초 동안 묶입니다.', aim: 'point', range: 330, size: 95, cd: 9, dmg: 159 },
+      { id: 'standback', use: 'hold', icon: 'ar_push', name: '물러서라', desc: '낮은 돌벽이 앞으로 230만큼 미끄러지며 닿은 적을 다치게 하고 끝까지 밀어냅니다. 괴수와 건물은 다치기만 합니다. 밀려서 선을 넘어도 「넘은 자」가 됩니다.', aim: 'dir', range: 230, size: 176, cd: 13, dmg: 102 },
+      { id: 'duelring', use: 'kill', icon: 'ult_arae', name: '결투장', desc: '0.45초 뒤 아레와 고른 자리 사이에 둘레 190의 벽이 솟아 적 영웅 하나와 아레만 3.5초 동안 남기고 모두 밀어냅니다. 갇힌 적은 다치며 「넘은 자」가 되고, 끝까지 남으면 1.4배로 한 번 더 다칩니다. 벽 너머로 오가는 피해는 절반입니다. 기둥 하나를 세 번 치거나, 뛰어서 나가면 벽이 걷힙니다. 아무도 없으면 대기가 절반입니다.', aim: 'point', range: 300, size: 190, cd: 95, dmg: 199, hits: 2 },
     ],
   },
 };

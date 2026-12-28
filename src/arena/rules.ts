@@ -36,6 +36,7 @@ import { VIGILS, clearVigil, craterAim, newVigil, stirred, tickVigil, useVigil, 
 import { MUSTERS, clearMuster, dyed, merited, musterNo, newMuster, pierced, rankCut, rankHit, rollCall, stands, tickMuster, useMuster, type Dye, type HeroMuster, type Muster, type Rank, type Salute } from './muster';
 import { ERRANDS, clearErrand, dialAim, flockAim, newErrand, noted, NOTE, sunlit, tickErrand, useErrand, type Errand, type HeroErrand } from './errand';
 import { FATES, clearFate, fateNo, fateReady, newFate, staked, stakeMul, starred, tickFate, useFate, wonStake, type Fate, type HeroFate, type Stake } from './fate';
+import { BOUNDS, LINE, clearBound, crossMul, tickBound, useBound, wallHit, wallMul, type Bound, type Crossed } from './bound';
 import { HUNTS, campFell, clearHunt, cracked, heroFell, huntMul, newHunt, poised, siegeFell, tickHunt, tracked, useHunt, type HeroHunt, type Hunt } from './hunt';
 import { TREKS, WEIGHT, clearTrek, newTrek, tickTrek, useTrek, weighed, type HeroTrek, type Trek } from './trek';
 import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove, type HeroRove, type Rove } from './rove';
@@ -66,6 +67,7 @@ export interface UnitInfo {
   /** 메리디아의 볕에 듦 · 누비의 받는 이 표시가 끝나는 때 (errand.ts) */ lit?: { until: number; side: Side }; noteUntil?: number;
   /** 리코: 걸린 판돈 (fate.ts) */ stake?: Stake;
   /** 도하의 껍질 창날에 금이 간 갑옷이 낫는 때 (hunt.ts) */ crackUntil?: number;
+  /** 아레의 선을 넘은 자 (bound.ts) */ crossed?: Crossed; /** 이 몸이 기둥으로 선 둥근 벽 (bound.ts) */ wall?: number;
   /** 리엔이 쌓은 메아리 (orbit.ts) */
   echo?: EchoMark;
   /** 병사: 나온 때에 따라 단단해진 배수 (영웅의 피해가 이만큼 따라간다) */
@@ -294,6 +296,8 @@ export interface ArenaState {
   fates: Fate[];
   /** 도하의 스킬이 남긴 것 (hunt.ts) */
   hunts: Hunt[];
+  /** 아레의 선·돌·벽 (bound.ts) */
+  bounds: Bound[];
   level: Level;
   /** 관문 돌파의 관문 (gate.ts). 다른 판에는 없다 */
   gate?: GateSt;
@@ -629,6 +633,7 @@ function slips(a: ArenaState, who: HeroSt, t: UnitState): boolean {
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
   if (t.hp <= 0 || !i || a.winner || guarded(a, t)) return 0;
+  if (i.wall !== undefined) return wallHit(a, t, i, from); // 결투장의 기둥은 대수로 센다
   const src = from.hero !== null ? a.heroes[from.hero] : null;
   const who = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
   if (who && src && !from.echo && !from.held && slips(a, who, t)) return 0;
@@ -662,7 +667,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && hummed(a, i)) dmg *= 1 - HIVE.taken; // 군체 의식
   if (!from.burn && scanned(a, t)) dmg *= 1 + ANALYSIS.taken; // 표적 분석
   if (!from.burn && i.noteUntil && noted(a, t)) dmg *= 1 + NOTE.more; // 받는 이 표시
-  if (src) dmg *= huntMul(src, i); // 사냥꾼의 눈
+  if (src) dmg *= huntMul(src, i) * crossMul(a, src, i); // 사냥꾼의 눈, 넘은 자
+  if (!from.burn && a.bounds.length) dmg *= wallMul(a, t, from); // 결투장의 벽 너머
   if (!from.burn && weighed(a, t)) dmg *= 1 + WEIGHT.taken; // 남은 무게
   if (!from.burn && ripe(a, t)) dmg *= 1 + BLIGHT.taken; // 가득 찬 잠식
   if (src?.def.cls === 'marksman' && from.basic && focused(a, src)) dmg *= 1 + CLASS_RULE.marksman.dmg;
@@ -793,7 +799,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v); clearOutpost(a, v); clearHatch(a, v); clearRelic(a, v);
   clearTide(a, v);
   clearOrbit(a, v);
-  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v);
+  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v); clearBound(a, v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -1096,7 +1102,7 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 /** 스킬을 쓴 뒤 기다리는 시간 (아이템과 판의 규칙까지) */
 export const cdOf = (a: ArenaState, h: HeroSt, i: number): number => h.def.skills[i].cd * cdMul(h, i) * (1 - h.gear.haste) * RULES[a.rule][i === 3 ? 'ult' : 'cd'];
 export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
-  const u = bodyOf(a, h)!, s0 = skillNow(a, h, i), s = s0.id === 'crater' || s0.id === 'sundial' ? h.def.skills[i] : s0, ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
+  const u = bodyOf(a, h)!, s0 = skillNow(a, h, i), s = s0.id === 'crater' || s0.id === 'sundial' ? h.def.skills[i] : s0.id === 'drawline' || s0.id === 'duelring' ? { ...s0, size: 36 } : s0 /* 아레의 선과 결투장은 한 사람을 겨눈다 */, ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
   if (s.aim === 'self') return ahead;
   if (s.id === 'tunnel') { const m = tunnelAim(a, h, u, s.range); if (m) return m; }
   if (s.id === 'crater') { const m = craterAim(a, h); if (m) return m; } // 벨켄: 적이 든 화구를 터뜨린다
@@ -1138,6 +1144,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     v -= l * 0.0005; // 같은 값이면 가까운 쪽
     if (v > top) { top = v; best = c; }
   }
+  if (best && s.id === 'drawline') { const l = far(best) || 1, k = Math.min(s.range, l + LINE.wide * 0.7) / l; return { x: u.pos.x + (best.x - u.pos.x) * k, y: u.pos.y + (best.y - u.pos.y) * k }; } // 선은 적의 바로 등 뒤에: 그을 때 맞고, 밀면 넘는다
   if (best) return best;
   // 뛰어드는 스킬은 달아날 때도 쓰므로 닿지 않는 적에게는 끌려가지 않는다
   if (s.use !== 'dash') { const n = foes.filter((f) => far(f) < s.range + 350).sort((p, q) => far(p) - far(q))[0]; if (n) return { x: n.x, y: n.y }; }
@@ -1180,6 +1187,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (ERRANDS.has(sk.id)) { useErrand(a, h, u, sk, p, D); return true; }
   if (FATES.has(sk.id)) { useFate(a, h, u, sk, p, dir, D); return true; }
   if (HUNTS.has(sk.id)) { useHunt(a, h, u, sk, p, dir, D); return true; }
+  if (BOUNDS.has(sk.id)) { useBound(a, h, u, sk, p, dir, D); return true; }
   switch (sk.id) {
     default: if (!useRelic(a, h, u, sk, p, dir, D, m) && !useHatch(a, h, u, sk, p, dir, D, m) && !useOutpost(a, h, u, sk, p, dir, D, m) && !useElements(a, h, u, sk, p, D) && !useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, gearMul(h))) useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
@@ -1245,7 +1253,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a); tickOutpost(a); tickHatch(a); tickRelic(a);
   tickTide(a);
   tickOrbit(a);
-  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a);
+  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a); if (a.bounds.length) tickBound(a);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;

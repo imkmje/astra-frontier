@@ -16,6 +16,7 @@ import { sillaHome } from './silla';
 import { seraphHome } from './seraph';
 import { odraHome } from './odra';
 import { oyeonHome } from './oyeon';
+import { araeHome } from './arae';
 import { heliaHome } from './helia';
 import { selinHome } from './selin';
 import { aureaHome } from './aurea';
@@ -697,6 +698,18 @@ export const HOMES: Record<string, Home> = {
       const pool = mesh(g, pond(1.15, 0.2), fading(light(0xffc04a, 0.5, 1.4)), [0, 0.055, 0]), ray = mesh(g, beam(0.5, 0.85, 3), beamMat(0xffd070, 0.62, 1.4));
       return (t, B) => { const end = S(4.85, 5.6, t), k = S(0.05, 0.6, t) * (1 - end), n = 12 * S(0.8, 3.7, t); dial.visible = k > 0.01; dial.scale.setScalar(Math.max(1e-3, k)); dial.rotation.y = -1.2 * (1 - S(0.05, 0.7, t)); size(hand, t > 0.7 ? k * (1 - S(3.7, 4.0, t)) : 0); hand.rotation.y = -n / 12 * PI * 2; size(pool, S(3.4, 4.1, t) * (1 - end)); size(ray, S(3.7, 4.4, t) * (1 - end), S(3.7, 4.4, t) * (1 - end));
         marks.forEach((q, i) => { const j = (12 - i) % 12, on = S(j, j + 0.6, n) * (1 - end); size(q.o, on * (1 + 0.8 * S(3.7, 3.9, t) * (1 - S(4, 4.4, t)))); if (B.hit(0.8 + j * 0.24)) B.puff('spark', [Math.sin(q.a) * 0.96, 0.12, Math.cos(q.a) * 0.96], 0.2); }); if (t > 3.8 && t < 4.9 && B.tick(8)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.45, 0.3 + rnd(t * 3) * 1.6, Math.sin(a) * 0.45], 0.26); } };
+    },
+  },
+  /* 아레: 발 앞에 선이 그어지고 양끝에 돌기둥이 선다. 곧은 빛줄기가 기둥 사이를 발끝에서 관 끝까지 훑어 올라가고, 다 지나간 자리는 비어 있다 */
+  aare_hero: {
+    turn: -1.57, act: araeHome,
+    body: (t) => ({ up: 0, melt: S(4.3, 4.85, t), flash: 0.45 * S(3.6, 4.5, t) }),
+    build: (g) => {
+      const rock = solid(0xaeb0ac, 0.92), dark = solid(0x474d57, 0.95), cy = light(0x8fe6ff, 1, 2.6), line = mesh(g, new THREE.BoxGeometry(1.9, 0.012, 0.03), cy, [0, 0.02, 0.52]);
+      const posts = [1, -1].map((s) => { const o = new THREE.Group(); g.add(o); o.position.set(s * 0.74, 0, 0.06); mesh(o, soft(0.17, 1.32, 0.2, 0.012), rock, [0, 0.66, 0]); mesh(o, soft(0.23, 0.09, 0.26, 0.012), dark, [0, 0.045, 0]); mesh(o, soft(0.21, 0.07, 0.24, 0.012), dark, [0, 1.33, 0]); for (const y of [0.28, 0.62, 0.96]) mesh(o, new THREE.BoxGeometry(0.012, 0.2, 0.004), cy, [0, y, 0.103]); return o; });
+      const scan = mesh(g, new THREE.BoxGeometry(1.32, 0.014, 0.014), light(0xc4f4ff, 1, 3.4)), veil0 = mesh(g, new THREE.PlaneGeometry(1.3, 1), beamMat(0x5fd4f0, 0.42, 1.2)), pool = mesh(g, pond(1.0, 0.1), fading(light(0x5fd4f0, 0.4, 1.2)), [0, Y, 0]);
+      return (t, B) => { const end = S(4.9, 5.5, t), k = S(0.5, 1.2, t) * (1 - end); line.visible = k > 0.01; line.scale.set(Math.max(1e-3, k), 1, 1); size(pool, S(1, 2, t) * (1 - end)); posts.forEach((o, i) => { const q = S(1.2 + i * 0.2, 1.9 + i * 0.2, t) * (1 - end); o.visible = q > 0.01; o.position.y = -1.4 * (1 - q); if (B.hit(1.75 + i * 0.2)) B.puff('smoke', [o.position.x, 0.08, 0.1], 0.3); });
+        const y = 0.04 + 1.3 * S(2.5, 4.4, t), on = S(2.3, 2.6, t) * (1 - S(4.6, 5, t)); scan.visible = veil0.visible = on > 0.01; scan.position.set(0, y, 0.06); scan.scale.set(1, Math.max(1e-3, on), 1); veil0.position.set(0, y / 2, 0.03); veil0.scale.set(1, Math.max(1e-3, y * on), 1); if (t > 2.5 && t < 4.9 && B.tick(7)) B.puff('spark', [(rnd(t * 7) - 0.5) * 1.1, y, 0.08], 0.2); };
     },
   },
   /* 도하: 작은 모닥불을 피우고 빈자리 셋을 비춘다. 불티가 솟는 사이 창을 메고 연기 속으로 걸어 들어간다 */

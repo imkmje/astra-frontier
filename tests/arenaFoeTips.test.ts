@@ -1,6 +1,7 @@
 import { PAIR } from '../src/arena/hatch';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { LINE, RING } from '../src/arena/bound';
 import { MUTATE } from '../src/arena/dread';
 import { CHILL, LASTSCALE } from '../src/arena/elements';
 import { FOE_TIPS } from '../src/arena/foetips';
@@ -57,7 +58,7 @@ describe('아레나: 상대할 때', () => {
     const h = createArena({ hero: 'cecilia', seed: 9 }), me = h.heroes[0]; while (h.b.time < 0.2) stepArena(h); give(h, me, 9999, 0); me.cds.fill(0); const t0 = h.b.time; cast(h, me, 2, { x: 0, y: 0 });
     const polish = me.boosts.find((b) => b.id === 'polish')!.until - t0, back = Number(/지난 (\d+)초/.exec(HEROES.orr.skills[2].desc)![1]);
     const want: Partial<Record<HeroKey, string[]>> = {
-      cecilia: [`${Math.round(polish)}초`], canon: [`${PROOF.share * 100}%`, `${PROOF.keep}초`], orr: [`${back}초`], seraph: [`${AIR.sec}초`], selin: [`${MUTATE.sec}초`], aurea: [`${LASTSCALE.sec}초`],
+      cecilia: [`${Math.round(polish)}초`], arae: [`${LINE.stay}초`], canon: [`${PROOF.share * 100}%`, `${PROOF.keep}초`], orr: [`${back}초`], seraph: [`${AIR.sec}초`], selin: [`${MUTATE.sec}초`], aurea: [`${LASTSCALE.sec}초`],
       borea: [`${CHILL.keep}초`], veil: [`${EVADE}초`], arche: [`${NEST.every}초`], evan: [`${BLIGHT.sec}초`], rien: [`${ECHO.sec}초`], viator: [`${STEPS.keep}초`],
     };
     for (const k of HERO_KEYS) expect(text(k).match(/\d+(\.\d+)?(초|%|)/g) ?? [], k).toEqual(want[k] ?? []);
@@ -85,3 +86,5 @@ describe('아레나: 상대할 때', () => {
 });
 
 it('볼코바의 드론이 주는 몫은 설명과 같다', () => { expect(HEROES.volkova.blurb).toContain(`평타의 ${Math.round(PAIR.dmg * 100)}%`); });
+
+it('아레의 결투장 기둥은 글대로 세 번 치면 깨진다', () => { expect(RING.hits).toBe(3); expect(FOE_TIPS.arae.counter).toContain('세 번'); });
