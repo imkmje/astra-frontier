@@ -1,6 +1,7 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
+import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
@@ -97,6 +98,14 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `전리품은 저마다 하나씩, 모두 넷뿐입니다. 쓰러져도 잃지 않습니다.`,
     `적 영웅을 쓰러뜨리거나 도우면 쇳조각 ${SPOIL.hero}개, ${SPOIL.near} 안에서 적 공성 병사가 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 ${SPOIL.order.map((k) => TROPHY[k].name).join(', ')} 차례로 아직 없는 것을 만듭니다. 넷을 다 얻으면 더 줍지 않습니다.`,
     '거수의 줄은 병사를 지나쳐 영웅과 괴수에게만 걸립니다. 괴수는 끌려오지 않고 도하만 끌려갑니다.',
+  ]],
+  vesper: ['노을', [
+    `노을은 적 영웅을 맞히면 ${GLOW.hit}, 다른 적을 맞히면 ${GLOW.tap}, 적 영웅에게 맞으면 ${GLOW.hurt}, 다른 적에게 맞으면 ${GLOW.nick}씩 찹니다. 여럿을 한꺼번에 맞혀도 1초에 ${GLOW.rate}쯤까지만 찹니다. 건물을 때려서는 차지 않습니다.`,
+    `맞히지도 맞지도 않은 지 ${GLOW.calm}초가 지나면 1초에 ${GLOW.fade}씩 집니다. 쓰러지면 모두 사라집니다.`,
+    `가득 차면 다음 보통 스킬 하나가 거칠어지고 노을은 비워집니다. 궁극기를 쓰면 노을이 바로 가득 찹니다.`,
+    `저녁빛 물결은 둘레 ${SWEEP.wave}까지 ${SWEEP.roll}초 동안 퍼집니다. 거울 돌진의 부채꼴은 ${DASH.flash}까지 닿습니다.`,
+    `마지막 빛의 보호막은 ${WRAP.sec}초 뒤나 깨지는 순간 터집니다. 깨지면 남은 빛이 없어 체력을 되찾지 못합니다.`,
+    `일몰의 해는 1초에 ${SUNSET.pull}씩 끌어당기고, 가운데에서 ${SUNSET.core} 안으로는 더 끌지 않습니다. 걷거나 뛰어드는 스킬로 빠져나올 수 있습니다.`,
   ]],
   loco: ['선로', [`${RAIL.sec}초 동안 남고, 위에 선 우리 편 영웅과 병사가 ${pc(RAIL.speed)} 빨리 걷습니다.`, '적과 괴수에게는 아무 일도 없습니다.', '하나만 둘 수 있어 새로 깔면 옛것은 걷힙니다.']],
   janu: ['두 층', [`빛의 층은 앞에서 싸우며 공격력 +${pc(LAYER.atk)}, 방어력 +${LAYER.armor}입니다. 그늘의 층은 사거리 ${LAYER.range}입니다.`, `두 세계의 행군 ${MARCH.sec}초 동안은 두 층의 이로움을 모두 얻고 공격력이 ${pc(MARCH.atk)} 더 오르며, 평타가 ${pc(MARCH.twin)} 피해로 한 번 더 때립니다.`, `피신은 ${REFUGE.sec}초입니다.`]],

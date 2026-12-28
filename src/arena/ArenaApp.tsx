@@ -39,6 +39,8 @@ import { SPOIL, THRUST } from './hunt';
 import { Spoils } from './Spoils';
 import { Crossing } from './Crossing';
 import { LINE, RING as WALL, STONE } from './bound';
+import { DuskBar } from './DuskBar';
+import { GLOW, WRAP } from './dusk';
 import { ORIGINAL_MARK, originalOf } from './originals';
 import { CHIME, DIAL, FLOCK, LIT, MAIL, NOTE, POINT, canPoint, dialOf } from './errand';
 import { ATTEN, AWARD, DYE, MERIT, NAME, RANK } from './muster';
@@ -166,6 +168,8 @@ const WORDS: Array<[string, string]> = [
   ['쇳조각', `도하가 적 영웅을 쓰러뜨리거나 도우면 ${SPOIL.hero}개, 공성 병사가 곁에서 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 아직 없는 전리품 하나를 만듭니다.`],
   ['넘은 자', `아레가 그은 선을 넘은 적입니다. ${LINE.mark}초 동안 ${pct(LINE.slow)} 느려지고, 아레에게 ${pct(LINE.more)} 더 다치며, 가름돌에 맞으면 ${STONE.stun}초 묶입니다. 몸을 가로지르는 곧은 빛줄기로 알아볼 수 있습니다.`],
   ['결투장의 벽', `아레가 세우는 둥근 벽입니다. ${WALL.sec}초 뒤 저절로 걷힙니다. 갇힌 쪽도 밖의 동료도 기둥을 칠 수 있고, 기둥 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 뛰어서 나가도 걷힙니다.`],
+  ['노을 가득', `베스페르의 노을이 가득 찼습니다. 다음 보통 스킬 하나가 더 크고 거친 모습으로 나갑니다. 싸움이 ${GLOW.calm}초 멎으면 노을은 천천히 집니다.`],
+  ['마지막 빛', `베스페르가 나눠 준 빛의 보호막을 둘렀습니다. 끝나거나 깨지면 곁의 적에게 터지고, 남은 보호막의 ${pct(WRAP.back)}는 체력이 됩니다.`],
   ['금 간 갑옷', `도하의 껍질 창날에 맞았습니다. ${THRUST.sec}초 동안 방어력이 ${pct(THRUST.armor)} 줄어듭니다.`],
   ['받는 이', `누비의 홀씨에 닿은 적입니다. ${NOTE.sec}초 동안 누구에게 맞아도 ${pct(NOTE.more)} 더 다칩니다.`],
   ['상병, 하사, 상사', `하겐에게 훈장을 받아 오른 계급입니다. ${AWARD.sec}초 동안 한 계급마다 영웅은 공격력이 ${pct(RANK.atk)} 오르고 받는 피해가 ${pct(RANK.taken)} 줄며, 병사는 피해가 ${pct(RANK.hit)} 오르고 받는 피해가 ${pct(RANK.cut)} 줄어듭니다. 계급을 단 이가 쓰러지면 하겐이 이름을 불러 ${NAME.sec}초 동안 곁의 우리 영웅 공격력이 ${pct(NAME.atk)} 오릅니다.`],
@@ -792,6 +796,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
       {buffs.length > 0 && <ul className="ar-buffs">{buffs.map((k) => <li key={k}><button aria-label={`${BUFF[k].word}, ${BEASTS[k].buff}`} {...hintOn(k)}><SkillIcon id={BUFF[k].icon} size={30} /><span>{BUFF[k].word} <b>{Math.ceil(h.buffs[k] - now)}초</b></span></button></li>)}</ul>}
       <Spoils a={a} />
       <Crossing a={a} />
+      <DuskBar a={a} />
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">

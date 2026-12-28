@@ -51,6 +51,7 @@ import { nubiHome } from './nubi';
 import { raelHome } from './rael';
 import { rikoHome } from './riko';
 import { dohaHome } from './doha';
+import { vesperHome } from './vesper';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -723,6 +724,18 @@ export const HOMES: Record<string, Home> = {
       const pool = mesh(g, pond(1.35, 0.1), fading(light(0xff9a3a, 0.6, 1.5)), [0, Y, 0.5]), spots = [0.75, 2.2, 3.9].map((a) => mesh(g, pond(0.2, 0.3), fading(light(0xffd08a, 0.8, 1.6)), [Math.cos(a) * 1.05, Y + 0.01, 0.72 + Math.sin(a) * 0.62])), ray = mesh(g, beam(0.5, 0.75, 2.7), beamMat(0xffc27a, 0.4, 1.1));
       return (t, B) => { const end = S(4.8, 5.5, t), k = S(0.5, 1.1, t) * (1 - end), lit = S(1.2, 1.9, t) * (1 - end); size(fire, k); for (const q of flames) { const w = 0.75 + 0.35 * Math.sin(t * 11 + q.i * 2.1); q.o.visible = lit > 0.01; q.o.scale.set(Math.max(1e-3, lit), Math.max(1e-3, lit * w), Math.max(1e-3, lit)); } size(pool, lit); spots.forEach((o, i) => size(o, S(1.7 + i * 0.35, 2.1 + i * 0.35, t) * (1 - end))); size(ray, S(3.9, 4.6, t) * (1 - end), S(3.9, 4.6, t) * (1 - end));
         if (t > 1.3 && t < 4.9 && B.tick(t > 3.8 ? 9 : 4)) { const a = rnd(t * 7) * 6.3, r = t > 3.8 ? 0.45 : 0.12; B.puff('spark', [Math.cos(a) * r, 0.3 + rnd(t * 3) * (t > 3.8 ? 1.6 : 0.6), Math.sin(a) * r + (t > 3.8 ? 0 : 0.72)], 0.22); } };
+    },
+  },
+  /* 베스페르: 방패로 받은 마지막 볕이 골목의 등 셋을 차례로 켜고, 등 뒤의 해가 다 지면 그 빛 속으로 스러진다 */
+  avsp_hero: {
+    turn: -1.57, act: vesperHome,
+    body: (t) => ({ up: 0, melt: S(4.3, 4.9, t) }),
+    build: (g) => {
+      const iron = solid(0x3a2c44, 0.5, 0.5), lamps = [[-0.95, 0.62], [0.98, 0.5], [0.02, 1.22]].map(([x, z], i) => { const o = kid(g, [x, 0, z]); mesh(o, new THREE.CylinderGeometry(0.016, 0.026, 0.62, 8), iron, [0, 0.31, 0]); mesh(o, new THREE.CylinderGeometry(0.075, 0.03, 0.05, 6), iron, [0, 0.64, 0]); mesh(o, new THREE.ConeGeometry(0.1, 0.09, 6), iron, [0, 0.86, 0]); return { o, at: 1.25 + i * 0.7, x, z, lit: mesh(o, ball(0.055, 0.075, 0.055, 14), light(0xffa04a, 0.95, 2.6), [0, 0.74, 0]), pool: mesh(g, pond(0.5, 0.15), fading(light(0xff8a3a, 0.6, 1.5)), [x, Y, z]), ray: mesh(g, new THREE.CylinderGeometry(0.012, 0.035, 1, 8, 1, true).translate(0, 0.5, 0), light(0xffb060, 0.7, 1.8)) }; });
+      const sun = mesh(g, new THREE.SphereGeometry(0.42, 32, 20, 0, PI * 2, 0, PI / 2), new THREE.MeshBasicMaterial({ color: 0xff7a34, fog: false }), [0, 0, -0.78]), glow = mesh(g, pond(1.7, 0.1), fading(light(0xd8486a, 0.7, 1.4)), [0, Y, -0.3]), from = new THREE.Vector3(0.36, 0.95, 0.5), d = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      return (t, B) => { const end = S(4.9, 5.5, t), k = S(0.3, 0.9, t) * (1 - end), low = S(1.0, 4.4, t); size(sun, k, k * (1 - 0.985 * low)); size(glow, k * (0.7 + 0.3 * low));
+        for (const q of lamps) { const on = S(q.at, q.at + 0.3, t) * (1 - end); size(q.o, S(0.25, 0.75, t) * (1 - end)); size(q.lit, on); size(q.pool, on); d.set(q.x, 0.74, q.z).sub(from); const l = d.length(), r = S(q.at - 0.18, q.at + 0.05, t) * (1 - S(q.at + 0.35, q.at + 0.65, t)); q.ray.position.copy(from); q.ray.quaternion.setFromUnitVectors(up, d.normalize()); size(q.ray, r, l * r, r); if (B.hit(q.at)) for (let i = 0; i < 5; i++) B.puff('spark', [q.x, 0.8, q.z], 0.3); }
+        if (t > 3.9 && t < 5 && B.tick(10)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.4, 0.3 + rnd(t * 3) * 1.4, Math.sin(a) * 0.4], 0.24); } };
     },
   },
   /* 누비: 편지를 넘겨 보는 동안 발밑에 풀이 돋고, 홀씨 떼가 감아 올라 커다란 홀씨 하나가 되어 그를 태우고 떠오른다 */

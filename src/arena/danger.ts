@@ -9,6 +9,7 @@ import { coming, isLine, type Rove } from './rove';
 import { coming as nearing } from './trek';
 import { blowR, lasting } from './vigil';
 import { FLOCK, HOURS } from './errand';
+import { duskZones } from './duskzone';
 import { HUNT, THRUST, lasting as hunting } from './hunt';
 import { LINE, PUSH, STONE, endsOf, frontOf, pending, standing as bounded } from './bound';
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
@@ -90,6 +91,7 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     if (!line) { if (inView(a, { side: p.side, pos: p.pos, r: p.r } as never)) out.push({ pos: p.pos, r: p.r, k }); continue; }
     const to = { x: p.pos.x + Math.cos(p.dir) * p.r, y: p.pos.y + Math.sin(p.dir) * p.r }, wide = p.kind === 'spear' ? HUNT.wide : THRUST.wide; if (inView(a, { side: p.side, pos: p.pos, to, r: wide } as never)) out.push({ pos: p.pos, r: wide, k, to, wide });
   }
+  duskZones(a, now, DANGER.in, DANGER.out, out); // 베스페르의 것
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;
 }
