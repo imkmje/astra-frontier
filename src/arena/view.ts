@@ -759,9 +759,11 @@ export class ArenaView {
   /** 영웅 머리 위 이름표가 놓일 본디 자리 */
   private headY(u: UnitState): { x: number; y: number } | null { const f = this.at(u.pos); if (!f) return null; const m = this.b3d!.anchorOf(u); return { x: f.x, y: Math.max(24, f.y - (f.y - m.y) * 2 - 20) }; }
   /** 포탑·본진 체력 칸의 높이와, 딸린 글자까지 싼 네모 */
+  /** 앞 포탑에 가려 아직 못 부수는 적 건물인가. 우리 건물에는 알릴 것이 없으므로 글도 잿빛도 쓰지 않는다 */
+  private shut(u: UnitState): boolean { return u.side === 'enemy' && guarded(this.a, u); }
   /** 본진의 띠는 꼭대기가 아니라 몸 가운데에 둔다: 뒤쪽 쉼터에 선 영웅을 가리지 않게 */
   private workBox(u: UnitState, foot: Vec2, topY: number): { y: number; box: Box } {
-    const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = guarded(this.a, u) && !(core && u.side === 'player');
+    const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = this.shut(u);
     const y = Math.max(40, (this.at(u.pos, kindOf(this.a, u) === 'core' ? 9 : this.works.find((q) => q.uid === u.uid)?.model.top ?? this.garden.get(u.uid)?.p.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
     return { y, box: { x0: foot.x - half, x1: foot.x + half, y0: y - (core ? 27 : lock ? 20 : 3), y1: y + (core && lock ? 30 : 11) } };
   }
@@ -863,7 +865,7 @@ export class ArenaView {
       return;
     }
     if (k === 'tower' || k === 'core') {
-      const core = k === 'core', w = core ? 190 : 96, lock = guarded(a, u), y = this.workBox(u, foot, topY).y;
+      const core = k === 'core', w = core ? 190 : 96, lock = this.shut(u), y = this.workBox(u, foot, topY).y;
       g.fillStyle = 'rgba(10,12,14,0.85)'; g.beginPath(); g.roundRect(foot.x - w / 2 - 3, y - 3, w + 6, 14, 3); g.fill();
       this.fill(u, foot.x - w / 2, y, w, 8, r, lock ? '#8a8577' : color);
       g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금
@@ -871,7 +873,7 @@ export class ArenaView {
         g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 4;
         g.strokeText(BASE_NAME[u.side], foot.x, y - 16); g.fillText(BASE_NAME[u.side], foot.x, y - 16);
       }
-      if (lock && !(core && u.side === 'player')) { this.letters.put(g, u.side === 'enemy' ? '앞 포탑부터 부수세요' : '앞 포탑이 지키는 중', small(600, 12, '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
+      if (lock) { this.letters.put(g, '앞 포탑부터 부수세요', small(600, 12, '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
       return;
     }
     const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
