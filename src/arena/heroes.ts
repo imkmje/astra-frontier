@@ -121,7 +121,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'throw', icon: 'hlv_throw', name: '빙창 투척', desc: '얼음 창을 던져 길 위의 적을 모두 꿰뚫고, 1.5초 동안 느리게 합니다.', aim: 'dir', range: 400, size: 60, cd: 8, dmg: 122 },
       { id: 'sweep', use: 'close', icon: 'hlv_sweep', name: '서리 휩쓸기', desc: '창대로 둘레를 크게 휩쓸어 맞은 적을 0.9초 동안 얼립니다.', aim: 'self', range: 120, size: 120, cd: 13, dmg: 90 },
       { id: 'charge', use: 'dash', icon: 'mech_halvar', name: '빙창 돌격', desc: '고른 자리까지 내달리며 길 위의 적을 0.7초 동안 얼립니다. 2초 동안 받는 피해가 30% 줄어듭니다.', aim: 'point', range: 270, size: 80, cd: 13, dmg: 95 },
-      { id: 'meteor', use: 'mass', icon: 'ult_halvar', name: '유성락', desc: '하늘로 뛰어올라 고른 자리에 내리꽂힙니다. 맞은 적은 1초 동안 얼고 밀려나며, 떠 있는 동안 공격받지 않습니다.', aim: 'point', range: 460, size: 165, cd: 75, dmg: 260 },
+      { id: 'meteor', use: 'mass', icon: 'ult_halvar', name: '유성락', desc: '하늘로 뛰어올라 고른 자리에 내리꽂힙니다. 맞은 적은 1초 동안 얼고 밀려나며, 떠 있는 동안 공격받지 않습니다. 내려앉은 뒤 3초 동안 받는 피해가 40% 줄어듭니다.', aim: 'point', range: 460, size: 165, cd: 75, dmg: 260 },
     ],
   },
   ion: {
@@ -198,7 +198,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 165 },
       { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 10, dmg: 110 },
       { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 맞은 피해의 35%를 그대로 되돌립니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
-      { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
+      { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다. 그동안 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
     ],
   },
   tonica: {
@@ -231,7 +231,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'grenade', icon: 'v07_pulseGrenadeField', name: '펄스 수류탄', desc: '고른 자리에 수류탄 셋을 던져 터뜨리고, 맞은 적을 1.2초 동안 느리게 합니다.', aim: 'point', range: 330, size: 60, cd: 9, dmg: 62, hits: 3 },
       { id: 'orbital', use: 'poke', icon: 'v07_orbitalLaser', name: '궤도 레이저 사격', desc: '0.9초 뒤 고른 자리에 궤도에서 굵은 빛줄기가 내리꽂힙니다. 늦지만 아픕니다.', aim: 'point', range: 420, size: 85, cd: 12, dmg: 180 },
       { id: 'podraid', use: 'dash', icon: 'v07_podRaid', name: '드랍포드 급습', desc: '강하 포드를 타고 고른 자리로 떨어집니다. 뜬 동안은 맞지 않고, 떨어진 자리의 적은 0.6초 동안 묶입니다.', aim: 'point', range: 330, size: 95, cd: 17, dmg: 100 },
-      { id: 'company', use: 'mass', icon: 'ult_valkyrie07', name: '전 중대 강하', desc: '넓은 자리에 빈 강하 포드 여덟이 연달아 떨어져 부딪힌 적을 다치게 합니다.', aim: 'point', range: 430, size: 150, cd: 76, dmg: 118, hits: 8 },
+      { id: 'company', use: 'mass', icon: 'ult_valkyrie07', name: '전 중대 강하', desc: '넓은 자리에 빈 강하 포드 여덟이 연달아 떨어져 부딪힌 적을 다치게 하고 0.8초 동안 25% 느리게 합니다.', aim: 'point', range: 430, size: 150, cd: 76, dmg: 118, hits: 8 },
     ],
   },
   fornax: {
@@ -242,7 +242,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 136 },
       { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
       { id: 'share', use: 'buff', icon: 'fx_share', name: '불씨 나누기', desc: '6초 동안 자신과 곁의 우리 영웅이 공격력 12%를 더 얻습니다. 벼림 한 단계마다 1%씩 더 나눕니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
-      { id: 'supernova', use: 'mass', icon: 'ult_fornax', name: '초신성 단조', desc: '6초 동안 몸을 여덟 단계까지 벼리고 걸음이 15% 빨라집니다. 끝나는 순간 둘레를 크게 터뜨립니다.', aim: 'self', range: 210, size: 220, cd: 74, dmg: 340 },
+      { id: 'supernova', use: 'mass', icon: 'ult_fornax', name: '초신성 단조', desc: '6초 동안 몸을 여덟 단계까지 벼리고 걸음이 15% 빨라집니다. 끝나는 순간 둘레를 크게 터뜨려 적을 조금 밀어냅니다.', aim: 'self', range: 210, size: 220, cd: 74, dmg: 340 },
     ],
   },
   grida: {
@@ -264,7 +264,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
       { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨어 25% 빨리 움직입니다. 포탑이나 바짝 붙은 적에게만 보이며, 나오는 첫 평타는 두 배, 스킬은 40% 더 아픕니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },
       { id: 'lure', use: 'hold', icon: 'ksh_lure', name: '미끼 울음', desc: '고른 자리에서 울음을 울려 둘레의 적을 가운데로 끌어모으고 0.4초 동안 묶습니다.', aim: 'point', range: 290, size: 130, cd: 13, dmg: 95 },
-      { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적에게 8초 동안 피의 표식을 남깁니다. 그동안 크쉬르는 25% 빨라지고 표식 붙은 적을 25% 더 아프게 물며, 표식 붙은 영웅이 쓰러지면 체력을 되찾고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 66, dmg: 225 },
+      { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적을 다치게 하고 1.5초 동안 30% 느리게 하며, 8초 동안 피의 표식을 남깁니다. 표식 붙은 적은 숨어도 보입니다. 그동안 크쉬르는 걸음이 25%, 공격이 15% 빨라지고 표식 붙은 적을 25% 더 아프게 물며, 표식 붙은 영웅이 쓰러지면 체력을 되찾고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 66, dmg: 225 },
     ],
   },
   canon: {
@@ -522,7 +522,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   volkova: {
     key: 'volkova', unitId: 'vlk_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '볼코바', role: '군집 의식 연구자', cls: 'marksman', color: '#5fe3ff',
-    blurb: '작업 드론 떼와 신경이 이어진 연구원. 싸움터에 선 몸은 드론을 움직이는 중계기입니다. 「흩어진 몸」: 평타를 쏠 때마다 드론 두 기가 같은 적을 함께 쏘아 저마다 평타의 13%만큼 피해를 줍니다.',
+    blurb: '작업 드론 떼와 신경이 이어진 연구원. 싸움터에 선 몸은 드론을 움직이는 중계기입니다. 「흩어진 몸」: 평타를 쏠 때마다 드론 두 기가 같은 적을 함께 쏘아 저마다 평타의 20%만큼 피해를 줍니다.',
     melee: false, hp: 1100, hpUp: 113, atk: 76, atkUp: 7.4, armor: 30, armorUp: 3.3, speed: 118, range: 205, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'overloadwave', icon: 'vk_overload', name: '과부하 파동', desc: '고른 자리에 드론의 전류를 한꺼번에 쏟아 피해를 주고, 맞은 적을 1.5초 동안 35% 느리게 합니다.', aim: 'point', range: 320, size: 95, cd: 9, dmg: 115 },

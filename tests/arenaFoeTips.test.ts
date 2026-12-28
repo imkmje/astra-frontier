@@ -1,3 +1,4 @@
+import { PAIR } from '../src/arena/hatch';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { MUTATE } from '../src/arena/dread';
@@ -82,3 +83,5 @@ describe('아레나: 상대할 때', () => {
   });
   it('위키와 게임 화면이 같은 글을 쓴다', () => { expect(readFileSync('scripts/wiki/arena.ts', 'utf8')).toContain("from '../../src/arena/foetips'"); });
 });
+
+it('볼코바의 드론이 주는 몫은 설명과 같다', () => { expect(HEROES.volkova.blurb).toContain(`평타의 ${Math.round(PAIR.dmg * 100)}%`); });
