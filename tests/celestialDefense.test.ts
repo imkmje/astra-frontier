@@ -20,7 +20,7 @@ function battle() {
   // 영웅은 멀리 치워 둔다 (후광·공격이 시험에 끼지 않게)
   if (h) { h.pos = { x: 40, y: 40 }; h.stats.attackDamage = 0; }
   for (const p of ctx.mission.map.points) if (p.turret && s.points[p.id]) s.points[p.id].cooldown = 1e9;
-  const c = { x: ctx.mission.map.width / 2, y: ctx.mission.map.height / 2 };
+  const c = { x: ctx.mission.map.width / 2 + 270, y: ctx.mission.map.height / 2 };
   return { s, ctx, c };
 }
 type Ctx = ReturnType<typeof battle>['ctx'];

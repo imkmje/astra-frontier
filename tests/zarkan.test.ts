@@ -24,8 +24,8 @@ function battle(level = ULT_UNLOCK) {
   // 영웅만 남긴다 (수련생이 같이 때리면 셈이 흐려진다)
   const h = heroUnit(s)!;
   s.units = s.units.filter((u) => u.side !== 'player' || u === h);
-  // 기지에서 떨어진 지도 가운데서 시험한다
-  h.pos = { x: ctx.mission.map.width / 2, y: ctx.mission.map.height / 2 };
+  // 기지에서 떨어진 빈터에서 시험한다 (지도 가운데는 기지 자리라, 5.188부터 담 밖으로 밀려난다)
+  h.pos = { x: ctx.mission.map.width / 2 + 270, y: ctx.mission.map.height / 2 };
   // 거점 방어포가 과녁을 쏘지 않게 멈춘다 (주먹 피해만 재려고)
   for (const p of ctx.mission.map.points) if (p.turret && s.points[p.id]) s.points[p.id].cooldown = 1e9;
   return { s, ctx, h };

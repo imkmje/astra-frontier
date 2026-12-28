@@ -122,7 +122,7 @@ describe('레녹스 교리', () => {
   it('낙하 충격: 추진 강하로 내려앉으면 둘레 적에게 피해·밀쳐내기, 다시 출격하면 싸우는 병력 곁으로 떨어진다', () => {
     const { s, ctx, hero, at } = setup('lnx_docTeam');
     expect(lxDoctrine(s)).toBe('drop');
-    const to = { x: at.x + 250, y: at.y };
+    const to = { x: at.x + 250, y: at.y + 160 }; // 합금 바위(950,700)에서 비켜선 빈터
     const near = foe(s, to.x + 40, to.y, 5000, true);
     const far = foe(s, to.x + DROP_R + 120, to.y, 5000);
     const x0 = near.pos.x;

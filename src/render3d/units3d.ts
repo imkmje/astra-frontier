@@ -125,7 +125,7 @@ export const LIVERIES: Record<string, Livery> = {
   sigur: { id: 'sigur', hull: 0x6d5a48, dark: 0x2c3a3c, accent: 0x9fe0ea },   // 얼음숲 나무꾼: 언 나무껍질, 짙은 침엽수, 얼음 날
   muyoung: { id: 'muyoung', hull: 0xe6dcc6, dark: 0x3b2f52, accent: 0xe8503f },   // 탈춤꾼: 흰 소매, 보랏빛 어둠, 붉은 띠
   kaya: { id: 'kaya', hull: 0x9a5a34, dark: 0x3a2c26, accent: 0xffc45c },      // 현상금 사냥꾼: 붉은 흙빛 줄무늬 망토, 금빛 조준경
-  nubi: { id: 'nubi', hull: 0x2f6f66, dark: 0x173c3a, accent: 0xffb59a },      // 홀씨 배달부: 짙은 청록 우편복, 살굿빛 홀씨
+  nubi: { id: 'nubi', hull: 0x47786a, dark: 0x1f3a38, accent: 0xffb59a },      // 홀씨 배달부: 검푸른 갑각, 살굿빛 홀씨
   ivar: { id: 'ivar', hull: 0xe9f0f5, dark: 0x24405a, accent: 0x7ff0c4 },      // 극야의 등대수: 눈빛 판금 · 남색 외투, 초록 등불
   viator: { id: 'viator', hull: 0xf2efe8, dark: 0x74392a, accent: 0xffd08a },      // 순례 인도자: 흰 도자기 · 황토빛 망토, 등불
   hagen: { id: 'hagen', hull: 0x5d6349, dark: 0x22262a, accent: 0xffc25a },      // 이름을 외우는 교관: 빛바랜 국방색 · 황동

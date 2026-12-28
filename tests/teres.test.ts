@@ -22,7 +22,8 @@ function battle(level = ULT_UNLOCK) {
   step(s, ctx);
   s.units = s.units.filter((u) => u.side !== 'enemy' && u.defId === 'tr_hero');
   s.auto.produceSet = []; s.auto.skillSet = [];
-  return { s, ctx, h: heroUnit(s)! };
+  const h = heroUnit(s)!; h.pos = { x: 1400, y: 700 }; // 기지 담에서 떨어진 빈터 (5.188부터 담 안에는 서지 못한다)
+  return { s, ctx, h };
 }
 /** 움직이지도 때리지도 않는 적 (mobile 이면 걷기만 한다). 버프로 걸어 스탯을 다시 계산해도 남는다 */
 const foe = (s: BattleState, x: number, y: number, id = 'en_infantry', mobile = false) => {
