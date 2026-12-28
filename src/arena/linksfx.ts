@@ -191,7 +191,7 @@ export class LinksFx {
     for (const s of this.shells.values()) s.live = false;
     const now = a.b.time, U = this.st.unit;
     for (const h of a.heroes) {
-      const u = bodyOf(a, h), c = u && cocoonOf(a, u); if (!u || !c || c.halo || c.gilt || c.rally || !seen(a, 'player', u)) continue;
+      const u = bodyOf(a, h), c = u && cocoonOf(a, u); if (!u || !c || c.halo || c.gilt || c.rally || c.sail || !seen(a, 'player', u)) continue;
       if (c.plate) continue; // 그리트가 덧댄 판은 relicfx 가 그린다
       let s = this.shells.get(h.id); if (!s) { const mat = light(PEARL, 0, 1.5), m = new THREE.Mesh(this.G.shell, mat); m.renderOrder = 7; m.frustumCulled = false; this.root.add(m); this.shells.set(h.id, s = { m, mat, live: true }); } s.live = true;
       const k = S(0, 0.25, now - c.at), out = C01((c.until - now) / 0.3), r = Math.max(3, u.radius * U * 1.9), flash = u.hitFlash > 0 ? 0.35 : 0;

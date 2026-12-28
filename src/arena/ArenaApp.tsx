@@ -35,6 +35,7 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { BOUNTY, FACES, FIST, MASK, RINGS, VERVE, canRecall, nextFace, planted } from './rove';
+import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { Spoils } from './Spoils';
 import { Crossing } from './Crossing';
@@ -166,6 +167,8 @@ const WORDS: Array<[string, string]> = [
   ['쇳조각', `도하가 적 영웅을 쓰러뜨리거나 도우면 ${SPOIL.hero}개, 공성 병사가 곁에서 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 아직 없는 전리품 하나를 만듭니다.`],
   ['넘은 자', `아레가 그은 선을 넘은 적입니다. ${LINE.mark}초 동안 ${pct(LINE.slow)} 느려지고, 아레에게 ${pct(LINE.more)} 더 다치며, 가름돌에 맞으면 ${STONE.stun}초 묶입니다. 몸을 가로지르는 곧은 빛줄기로 알아볼 수 있습니다.`],
   ['결투장의 벽', `아레가 세우는 둥근 벽입니다. ${WALL.sec}초 뒤 저절로 걷힙니다. 갇힌 쪽도 밖의 동료도 기둥을 칠 수 있고, 기둥 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 뛰어서 나가도 걷힙니다.`],
+  ['정전기', `타마르 편의 영웅이 걸으면 쌓입니다. 「정전기 가득」이 뜨면 다음 평타에서 번개가 곁의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 내 영웅은 얼마나 찼는지도 보입니다.`],
+  ['순풍', `타마르의 바람길에서 바람을 등지고 걷고 있습니다. 걸음이 ${pct(WIND.speed)} 빨라집니다.`],
   ['금 간 갑옷', `도하의 껍질 창날에 맞았습니다. ${THRUST.sec}초 동안 방어력이 ${pct(THRUST.armor)} 줄어듭니다.`],
   ['받는 이', `누비의 홀씨에 닿은 적입니다. ${NOTE.sec}초 동안 누구에게 맞아도 ${pct(NOTE.more)} 더 다칩니다.`],
   ['상병, 하사, 상사', `하겐에게 훈장을 받아 오른 계급입니다. ${AWARD.sec}초 동안 한 계급마다 영웅은 공격력이 ${pct(RANK.atk)} 오르고 받는 피해가 ${pct(RANK.taken)} 줄며, 병사는 피해가 ${pct(RANK.hit)} 오르고 받는 피해가 ${pct(RANK.cut)} 줄어듭니다. 계급을 단 이가 쓰러지면 하겐이 이름을 불러 ${NAME.sec}초 동안 곁의 우리 영웅 공격력이 ${pct(NAME.atk)} 오릅니다.`],

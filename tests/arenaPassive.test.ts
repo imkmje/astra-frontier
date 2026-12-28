@@ -11,7 +11,7 @@ describe('고유 패시브의 이름·설명·그림', () => {
     const all = HERO_KEYS.map((k) => ({ k, h: HEROES[k], p: passiveOf(HEROES[k]) }));
     expect(all.length).toBe(65);
     expect(all.filter((x) => !x.p.named).map((x) => x.k)).toEqual([]);
-    expect(new Set(all.map((x) => x.p.name)).size).toBe(65);
+    expect(new Set(all.map((x) => x.p.name)).size).toBe(66);
     for (const { k, h, p } of all) {
       expect(p.intro, k).not.toBe(''); expect(p.intro, k).not.toContain(`「${p.name}」`); expect(p.intro, k).not.toContain(p.text);
       expect(`${p.intro} 「${p.name}」: ${p.text}`, k).toBe(h.blurb);

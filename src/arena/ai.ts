@@ -37,6 +37,7 @@ import {
 } from './rules';
 import { dmgOf } from './grade';
 import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pending, postAhead, standing as bounded, type Bound } from './bound';
+import { FRONT, WIND, blowing, charged, frontAt, windAt, type Gust } from './gust';
 import { HUNT, THRUST, coming as aimed, has, type Hunt } from './hunt';
 
 const skillOf = (a: ArenaState, h: HeroSt) => (h.side === 'enemy' ? foeSkill(a) : PAL);
@@ -349,6 +350,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || !running(a, p) || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeErrand(a, h, u, p, hp); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 타마르의 작살이 쏟아질 자리와 회오리, 다가오는 폭풍 벽
+  for (const p of a.gusts) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeGust(a, h, u, p); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   // 도하의 창과 내리찍을 자리, 고인 산
   for (const p of a.hunts) {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeHunt(a, h, u, p, hp); if (ang === null) continue;
@@ -503,6 +509,14 @@ function dodgeFate(a: ArenaState, h: HeroSt, u: UnitState, p: Fate, hp: number):
   if (p.kind === 'star') { if (brave || hp > 0.6) return null; const o = a.heroes[p.hero], l = starsOf(a, o); if (l[0] !== p) return null; const s = signs(a, o); return s && inTri(u.pos, s.p, u.radius) ? out({ x: (s.p[0].x + s.p[1].x + s.p[2].x) / 3, y: (s.p[0].y + s.p[1].y + s.p[2].y) / 3 }) : null; }
   return (p.kind === 'fall' || p.kind === 'comet' || p.kind === 'stake') && fated(a, p) && inside(p.pos, p.r) ? out(p.pos) : null;
 }
+function dodgeGust(a: ArenaState, h: HeroSt, u: UnitState, p: Gust): number | null {
+  if (!blowing(a, p)) return null;
+  if (p.kind === 'rain' || p.kind === 'twister') { const l = dist(p.pos, u.pos); if (l > p.r + u.radius + 8) return null; return l < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x); }
+  if (p.kind !== 'front' || p.met.includes(u.uid)) return null;
+  // 벽은 천천히 온다: 가까운 쪽 끝으로 비켜선다. 한가운데라 늦었으면 싸움을 이어 간다
+  const rx = u.pos.x - p.pos.x, ry = u.pos.y - p.pos.y, al = rx * Math.cos(p.dir) + ry * Math.sin(p.dir), off = ry * Math.cos(p.dir) - rx * Math.sin(p.dir), left = al - frontAt(a, p), out = p.r + u.radius + 12 - Math.abs(off), sec = left / FRONT.speed + Math.max(0, p.at - a.b.time);
+  return left < -FRONT.thick || al > dist(p.pos, p.to) + FRONT.thick || out <= 0 || out > (sec + 0.4) * u.stats.moveSpeed ? null : p.dir + (off >= 0 ? 1 : -1) * Math.PI / 2;
+}
 function dodgeHunt(a: ArenaState, h: HeroSt, u: UnitState, p: Hunt, hp: number): number | null {
   const now = a.b.time; if (p.gone || now >= p.until) return null;
   if (p.kind === 'drop' || p.kind === 'acid') { const l = dist(p.pos, u.pos); if (l > p.r + u.radius + 8 || p.kind === 'drop' && !aimed(a, p) || p.kind === 'acid' && h.def.melee && hp > 0.55) return null; return l < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x); }
@@ -594,6 +608,7 @@ const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05,
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
 Object.assign(LATE, { spearthrust: 0.16 });
 Object.assign(LATE, { drawline: 0.15, partstone: 0.35, duelring: 0.4 });
+Object.assign(LATE, { harpoonrain: 0.2, stormfront: 0.4 });
 Object.assign(LATE, { highnoon: 0.2, twelvenoons: 0.3, seedparcel: 0.25, skyreply: 0.25 });
 Object.assign(LATE, { comet: 0.35, raisestake: 0.15, polestar: 0.3, allin: 0.4, playhand: 0.1 });
 Object.assign(LATE, { cinderfall: 0.25, wakemount: 0.3, lullaby: 0.1, hushword: 0.2, longnight: 0.3 });
@@ -843,6 +858,11 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
       const pick = over ?? (fleeing || u.hp / u.stats.maxHp < 0.45 || thin < 0.2 ? v[0] : v.find((f) => f.d < 80 && f.h.def.melee)); if (!pick) continue; at = { ...pick.u.pos };
     }
     else if (s.id === 'duelring') { const mine = u.hp / u.stats.maxHp; if (fleeing || t.d > s.range || mine < 0.4 || enemyTowerAt(a, h, t.u.pos, 60) || enemyTowerAt(a, h, u.pos, 20) || !(thin < 0.55 || mine > thin + 0.1 && (near.length > 1 || thin < 0.75))) continue; at = lead(a, t.u, RING.late, K.miss * 0.4); }
+    // 타마르: 바람길은 쫓을 때 적 쪽으로, 달아날 때 등 뒤에 바람을 받게. 작살은 바람길 위의 적을 먼저. 돛은 맞붙었을 때, 폭풍은 여럿이 맞설 때
+    else if (s.id === 'callwind') { if (windAt(a, h.side, u.pos) && !fleeing) continue; if (fleeing) { if (t.d > 340 || Math.hypot(h.move.x, h.move.y) < 0.1) continue; at = { x: u.pos.x + h.move.x * 300, y: u.pos.y + h.move.y * 300 }; } else { if (t.d > s.range * 0.85) continue; at = lead(a, t.u, WIND.late, K.miss * 0.7); } }
+    else if (s.id === 'harpoonrain') { const v = near.find((f) => f.d < s.range + s.size * 0.4 && windAt(a, h.side, f.u.pos)) ?? t; if (v.d > s.range + s.size * 0.4) continue; at = lead(a, v.u, 0.55, K.miss); }
+    else if (s.id === 'opensail') { const m = pals(a, h, u, s.range); if (!m.some((v) => near.some((f) => dist(f.u.pos, v.pos) < 330)) || !(fleeing || m.some((v) => b.time - (v.hurtAt ?? -99) < 1.2) || m.length > 1 && t.d < 260) || !fleeing && m.length < 2 && charged(h) && u.hp / u.stats.maxHp > 0.85) continue; }
+    else if (s.id === 'stormfront') { const n = near.filter((f) => f.d < 560).length, m = pals(a, h, u, 480).length; if (t.d > 520 || n < (thin < 0.55 || m > 1 || fleeing ? 1 : 2)) continue; at = lead(a, t.u, 0.7, K.miss * 0.5); }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
