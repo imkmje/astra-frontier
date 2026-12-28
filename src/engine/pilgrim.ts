@@ -167,7 +167,7 @@ export function updatePilgrimage(s: BattleState, ctx: BattleCtx, m: PilgrimMech,
   }
   if (doc === 'song' && half && walkers.length) for (const e of foesOf(s)) if (walkers.some((u) => dist2(u.pos, e.pos) <= (SONG.radius + e.radius) ** 2)) {
     damageUnit(s, ctx, e, SONG.dps * 0.5, null, 5);
-    e.slowFactor = Math.min(e.slowUntil > s.time ? e.slowFactor : 1, isBoss(e) ? 0.85 : SONG.slow); e.slowUntil = Math.max(e.slowUntil, s.time + 0.8);
+    if (!(e.slowFactor === 0 && e.slowUntil > s.time)) { e.slowFactor = Math.min(e.slowUntil > s.time ? e.slowFactor : 1, isBoss(e) ? 0.85 : SONG.slow); e.slowUntil = Math.max(e.slowUntil, s.time + 0.8); }
   }
   if (doc === 'back' && half) for (const w of st.waystones ?? []) {
     if (!w.came || w.back >= RETURN.max) continue;
@@ -243,7 +243,7 @@ export function stepParade(s: BattleState, ctx: BattleCtx, r: ParadeRun): boolea
     const m = pilgrimMech(s, r.who);
     for (const e of foesOf(s)) if (onRoad(r, s.time, e.pos, e.radius)) {
       damageUnit(s, ctx, e, r.dps * PARADE.tick * (isBoss(e) ? PARADE.boss : 1), null, 8); r.hits++;
-      e.slowFactor = Math.min(e.slowUntil > s.time ? e.slowFactor : 1, isBoss(e) ? 0.8 : 0.45); e.slowUntil = Math.max(e.slowUntil, s.time + 0.8);
+      if (!(e.slowFactor === 0 && e.slowUntil > s.time)) { e.slowFactor = Math.min(e.slowUntil > s.time ? e.slowFactor : 1, isBoss(e) ? 0.8 : 0.45); e.slowUntil = Math.max(e.slowUntil, s.time + 0.8); }
     }
     for (const u of alliesOf(s)) if (onRoad(r, s.time, u.pos, u.radius)) {
       heal(u, u.stats.maxHp * r.heal * PARADE.tick);

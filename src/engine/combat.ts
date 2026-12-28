@@ -12,6 +12,7 @@ import { twinShare } from './januDoc';
 import { loopCatch, orrShatter } from './orrDoc';
 import { ionCutKill } from './ionDoc';
 import { auroraMul } from './aurora';
+import { takeVolt, voltArc, voltImpact } from './storm';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { fieldKill, nameCalled, standFast } from './medal';
 import { bountyOnKill } from './bounty';
@@ -744,6 +745,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     damage: wall ? 0 : u.stats.attackDamage * hitMul * focus,
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
+    volt: wall ? undefined : takeVolt(u),
     shatter: u.stats.shatter || undefined,
     burn: u.stats.burn || undefined,
     lifesteal: u.stats.lifesteal || undefined,
@@ -762,7 +764,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     const ang = randRange(s, 0, Math.PI * 2);
     const r = randRange(s, 14, 34);
     s.projectiles.push({
-      ...proj, id: s.nextId++, pos: { ...from }, trail: [], targetUid: null, targetPointId: null,
+      ...proj, id: s.nextId++, volt: undefined, pos: { ...from }, trail: [], targetUid: null, targetPointId: null,
       target: { x: aimAt.x + Math.cos(ang) * r, y: aimAt.y + Math.sin(ang) * r },
     });
   }
@@ -827,6 +829,8 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   if (felt) { hitSound(s, unitById.get(u.defId), pj.style, unitById.get(felt.defId), felt.pos, punch); heavyMark(s, u, felt, u.pos, punch); }
   if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
   if (pupil > 1) pupilUppercut(s, u, hit);
+  // 5.190 정전기 (폭풍족): 가득 찬 전기가 맞은 적 곁으로 옮겨붙는다
+  if (felt && u.stats.static) { const share = takeVolt(u); if (share) voltArc(s, ctx, u, u.side, felt.pos, new Set(hit.map((e) => e.uid)), punch * share); }
   // 5.37 만화경 (세실리아): 내 편 근접 공격도 곁의 다른 적에게 한 번 튄다
   if (s.kaleido && u.side === 'player' && hit.length) kaleidoBounce(s, ctx, punch, hit[0], u.uid, new Set(hit.map((e) => e.uid)));
   // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
@@ -930,11 +934,11 @@ export function knockBack(s: BattleState, ctx: BattleCtx, e: UnitState, from: Ve
 }
 
 /** 5.24 갈고리: to 쪽으로 dist 만큼 끌어온다 (to 의 70 앞까지만. 보스·시설·열차·붙박이 제외, 막힌 곳으로는 끌지 않음) */
-export function hookPull(s: BattleState, ctx: BattleCtx, e: UnitState, to: Vec2, dist: number): void {
+export function hookPull(s: BattleState, ctx: BattleCtx, e: UnitState, to: Vec2, dist: number, /** 이만큼 앞에서 멈춘다 */ keep = 70): void {
   const t = unitById.get(e.defId)?.tags ?? [];
   if (t.includes('boss') || t.includes('structure') || t.includes('train') || e.stats.moveSpeed <= 0) return;
   const dx = to.x - e.pos.x, dy = to.y - e.pos.y, d = Math.hypot(dx, dy) || 1;
-  const pull = Math.min(dist, d - 70 - e.radius);
+  const pull = Math.min(dist, d - keep - e.radius);
   if (pull <= 4) return;
   const nav = navOf(ctx.mission);
   for (const k of [1, 0.6, 0.3]) {
@@ -1115,6 +1119,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
       const bo = s.loadout.mainCommanderId === 'borea' && p.side === 'player' ? units.get(p.ownerUid) : undefined; // 보레아 「얼려 부수기」 교리
       for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); if (p.burn) applyBurn(s, u, p.burn); if (bo) borAfterHit(s, u, bo); }
     }
+    if (p.volt) voltImpact(s, ctx, units.get(p.ownerUid), p);
     if (p.side === 'player') ursPullHit(s, ctx, units, p); // 우르샤 「끌어당기는 손」 교리: 맞은 뒤에 끌려온다 (먼저 끌면 탄이 빗나간다)
     return;
   }
@@ -1151,6 +1156,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);
     // 5.31 봉인 서기 (카논): 맞은 적에게 증거
     if (t.hp > 0 && p.def.evidence && p.side !== t.side) addEvidence(s, t, p.def.evidence);
+    if (p.volt) voltImpact(s, ctx, owner, p);
     if (p.side === 'player') ursPullHit(s, ctx, units, p);
     if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, owner, p.target); // 레일건도 포연을 남긴다
   } else {

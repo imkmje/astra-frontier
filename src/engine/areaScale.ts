@@ -43,7 +43,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
     case 'diceThrow': return { ...e, radius: e.radius * k, spread: e.spread * k };
-    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
+    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'harpoonRain': case 'sailUp': case 'twister': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'layerSwap': case 'overlap': case 'refuge': return { ...e, radius: e.radius * k };
     case 'snowDrift': case 'snowBurst': case 'snowLaunch': return { ...e, radius: e.radius * k };
     case 'shedArea': return { ...e, radius: e.radius * k };
@@ -68,12 +68,13 @@ export function scaleEffect(e: Effect, k: number): Effect {
  * 5.160 땅에 원을 놓는 궁극기 규칙. 조준 원은 자란 만큼 넓게 보이는데 규칙은 기본 크기로 돌던 것을 맞춘다.
  * (불기둥·격류·대맥동은 ultRun.ts 가 시작할 때 스스로 키운다. 영웅 둘레·지도 전체·선 궁극기는 조준 원이 없어 그대로)
  */
-const AIMED_SPECIAL = new Set<UltSpecial['kind']>(['stasis', 'meteorDive', 'rift', 'takeover', 'tentacles', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'replySky']);
+const AIMED_SPECIAL = new Set<UltSpecial['kind']>(['stasis', 'meteorDive', 'rift', 'takeover', 'tentacles', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'stormFront', 'replySky']);
 export function scaleSpecialArea(sp: UltSpecial, k: number): UltSpecial {
   if (!(k > 1.0001) || !AIMED_SPECIAL.has(sp.kind)) return sp;
   const o = { ...sp } as unknown as Record<string, unknown>;
   // 깨어난 산: reach 가 원이고 radius 는 떨어지는 용암덩이 하나의 크기
-  const f = typeof o.reach === 'number' ? 'reach' : 'radius';
+  // 폭풍 전선: 조준 원은 벽의 폭이다
+  const f = sp.kind === 'stormFront' ? 'width' : typeof o.reach === 'number' ? 'reach' : 'radius';
   o[f] = (o[f] as number) * k;
   return o as unknown as UltSpecial;
 }

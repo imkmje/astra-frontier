@@ -10,6 +10,8 @@ import { unitById } from '../src/data/registry';
 
 const MODS = import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('../src/render3d/models/*.ts', { eager: true });
 const MODELS: Record<string, (ph: number) => THREE.Group> = Object.assign({}, CM, ...Object.values(MODS).map((m) => m.MODELS ?? {}));
+/** 바퀴로 구르는 모델: 발이 없으므로, 한 바퀴에 나아가는 거리가 바퀴 둘레와 맞는지 본다 (값은 바퀴 반지름) */
+const WHEELS: Record<string, number> = { tm_sailcar: 0.36 };
 /** 땅을 딛지 않고 떠서 움직이는 모델 (보폭을 눈으로 맞춤) */
 const FLOATING = new Set(['mar_serpent', 'rl_orrery', 'md_needle', 'nd_spire']);
 
@@ -46,6 +48,7 @@ describe('걸음 보폭 (4.80.2)', () => {
       const def = unitById.get(id); if (!def || FLOATING.has(id)) continue;
       let { kind } = classify(def); if (SOLO_UNITS.has(id) && kind === 'soldier') kind = 'walker';
       const stride = strideOf(kind, def); if (!stride) continue;
+      if (WHEELS[id]) { if (Math.abs(stride / (Math.PI * 2 * WHEELS[id]) - 1) > 0.05) bad.push(`${id}: 바퀴 둘레와 다름 ${stride}`); continue; }
       const D = stepsOf((t) => contactX(fn(t)));
       if (D < 0.3) continue;   // 떠다니거나 다리가 땅을 밀지 않는 모델
       const r = stride / D;

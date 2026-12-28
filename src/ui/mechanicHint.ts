@@ -43,7 +43,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
 function baseHint(s: BattleState): MechanicHint | null {
   const m = mechanicOf(s);
   // 라엘은 별 하나로는 아직 써 본 것이 아니다: 별자리를 한 번 이을 때까지 알려 준다
-  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
+  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'windCall' ? s.mechanic.windsCalled : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   switch (m.type) {
     case 'biomass':
@@ -138,6 +138,9 @@ function baseHint(s: BattleState): MechanicHint | null {
       return n >= 0.999 ? { key: 'flk-full', now: true, title: '꽃가루가 가득 찼습니다', text: '[홀씨 떼]를 누른 뒤 다친 아군이 모인 곳을 누르세요. 모은 것이 한꺼번에 쏟아집니다' }
         : { key: 'flk-send', now: n < 0.02, title: '누비의 고유 장치: 홀씨 떼', text: '[홀씨 떼]를 누른 뒤 적이 모인 곳을 누르세요. 적 위에서 꽃가루를 모읍니다' };
     }
+    case 'windCall':
+      return s.mechanic.charge < 1 ? { key: 'tm-charge', now: false, title: '타마르의 고유 장치: 바람 부르기', text: '타마르의 병력은 움직이며 전기를 모읍니다. 가득 차면 다음 공격이 곁의 적에게 번개로 옮겨붙습니다' }
+        : { key: 'tm-ready', now: true, title: '바람을 불러 보세요', text: '[바람 부르기]를 누른 뒤 적이 있는 쪽을 누르세요. 바람을 탄 병력은 빠르게 달리고 적은 느려집니다' };
     case 'aurora':
       return (s.mechanic.auroraCharges ?? 0) < 1 ? { key: 'aur-charge', now: false, title: '이바르의 고유 장치: 오로라 드리우기', text: '오로라는 13초마다 1개씩 충전됩니다(최대 2개). 장막 너머로 쏘는 내 공격은 강해집니다' }
         : { key: 'aur-ready', now: true, title: '오로라를 드리워 보세요', text: '[오로라 드리우기]를 누른 뒤 내 병력과 적 사이를 누르세요. 건너오는 적은 얼어붙습니다' };

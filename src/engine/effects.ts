@@ -24,6 +24,7 @@ import { awning, noonFlare, windDial } from './sundial';
 import { gravPress, gravPull, lighten } from './weight';
 import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
+import { harpoonRain, sailUp, twister } from './storm';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
 import { podDrop, sneezeDust, tailwind } from './flock';
 import { axeRoar, chop, treeFall } from './axes';
@@ -414,6 +415,14 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'podDrop') podDrop(s, fx.pos, e, fx.scale);
       else if (e.kind === 'tailwind') tailwind(s, fx.pos, e);
       else sneezeDust(s, fx.pos, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'harpoonRain': case 'sailUp': case 'twister': {
+      // 5.190 작살 세례 · 돛 펴기 · 회오리 (타마르)
+      if (e.kind === 'harpoonRain') harpoonRain(s, fx.pos, e, fx.scale);
+      else if (e.kind === 'sailUp') sailUp(s, fx.pos, e, fx.scale);
+      else twister(s, fx.pos, e, fx.scale);
       fx.done = true;
       return;
     }

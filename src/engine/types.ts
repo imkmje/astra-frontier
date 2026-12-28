@@ -60,6 +60,7 @@ export type StatKey =
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
   | 'nerveLink'            // 5.23 신경 실 (실라): 곁의 내 병력과 실 하나로 이어질 때마다 받는 피해가 이 비율만큼 준다 (실 4가닥까지)
+  | 'static'               // 5.190 정전기 (폭풍족): 전기가 가득 찬 공격이 곁의 적 둘에게 이 비율의 피해로 옮겨붙는다
   | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
   | 'steamRepair'          // 5.24 증기 정비 (로코): 깔린 선로 곁의 병력이 초당 최대 체력의 이 비율만큼 고쳐진다
   | 'steamReach'           // 5.24 증기 정비 (로코): 선로에서 고쳐지는 거리에 이만큼 더 (기본 150)
@@ -282,6 +283,8 @@ export interface UnitStats {
   chain?: number;
   /** 5.5 잠복 첫 공격 보너스 (심층족). 0 이 아니면 가만히 있을 때 땅속에 숨는다 */
   burrow?: number;
+  /** 5.190 정전기 (폭풍족): 번개가 옮겨붙는 피해 비율 */
+  static?: number;
   /** 5.13 공포·겁먹음에 걸린 적에게 더 주는 피해 비율 (오연) */
   dread?: number;
   /** 5.14 울림 말뚝 곁(말뚝 둘레)의 적을 노릴 때 더 닿는 사거리 (테레스) */
@@ -560,6 +563,10 @@ export type Effect =
   /** 5.110 재채기 가루 (누비): every 초마다 times 번, 그때마다 stun 초 멈춤과 damage */
   | { kind: 'sneeze'; radius: number; times: number; every: number; stun: number; damage: number }
   /** 5.109 고드름 (이바르): count 개가 차례로 떨어진다. 하나의 둘레는 radius 의 절반 */
+  /** 5.190 타마르: 작살 count 개를 떨어뜨리고 맞은 적을 가운데로 pull 만큼 끈다 · 전기를 채우고 보호막 · 나아가는 회오리 */
+  | { kind: 'harpoonRain'; radius: number; damage: number; count: number; pull: number }
+  | { kind: 'sailUp'; radius: number; shield: number; duration: number; haste: number }
+  | { kind: 'twister'; radius: number; duration: number; dps: number; speed: number; slow: number; lift: number }
   | { kind: 'icicleFall'; radius: number; damage: number; count: number; freeze: number }
   /** 5.109 하얀 밤 (이바르): 안의 적은 사거리 -range, 공격 간격 +slow */
   | { kind: 'whiteNight'; radius: number; duration: number; range: number; slow: number }
@@ -781,6 +788,8 @@ export type UltRun =
   | { kind: 'highNoon'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; fire: number; until: number; next: number; n: number; shots: number; gap: number; reach: number; damage: number; missing: number; bossMul: number; slow: number; picks: number[] }
   /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
   | { kind: 'replySky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; heal: number; burst: number }
+  /** 5.190 폭풍 전선 (타마르): (x,y) 에서 ang 쪽으로 gone 만큼 나아간 폭풍 벽 */
+  | { kind: 'stormFront'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; speed: number; damage: number; push: number; stun: number; bolt: number; next: number; hit: number[]; n: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 장막 여섯은 state.curtains 에 따로 있다 */
   | { kind: 'lowSky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; burst: number; freeze: number }
   /** 5.108 끝없는 행렬 (비아토르): (x,y) 에서 ang 쪽으로 length 만큼의 길 */
@@ -905,6 +914,7 @@ export type UltSpecial =
   /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
+  | { kind: 'stormFront'; reach: number; width: number; speed: number; damage: number; push: number; stun: number; bolt: number }
   | { kind: 'lowSky'; radius: number; duration: number; dps: number; burst: number; freeze: number; boost: number; guard: number }
   /** 5.108 끝없는 행렬 (비아토르) */
   | { kind: 'endlessParade'; length: number; duration: number; dps: number; heal: number }
@@ -1156,6 +1166,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.110 홀씨 떼 (누비): 늘 떠 있는 떼 하나. 적 위에서 초당 dps 를 주며 capacity 까지 모으고, 아군 곁에서 초당 heal 을 푼다. 가득 찬 채로 불려 오면 최대 체력의 burstHeal 회복과 burstSec 초 공격력 +burstAttack */
   | { type: 'sporeFlock'; maxDistance: number; speed: number; radius: number; dps: number; slow: number; capacity: number; heal: number; burstHeal: number; burstAttack: number; burstSec: number; name: string; description: string }
   /** 5.109 오로라 드리우기 (이바르): 누른 곳에 길이 length 의 장막이 duration 초 선다. 지나는 내 편 공격 피해 +boost, 적 공격 피해 -guard. 건너는 적은 damage 피해를 받고 freeze 초 언다 */
+  /** 5.190 바람 부르기 (타마르): 누른 쪽으로 폭 width, 길이 length 의 바람길 */
+  | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
   /** 5.108 순례길 (비아토르): 누른 곳(내 병력에게서 maxDistance 안)에 이정표가 서고 가장 가까운 병력 둘레 gather 의 무리가 걸어간다. 걷는 동안 이동 +speed, 받는 피해 -guard. 닿으면(arrive) heal. 걸음은 step 만큼 걸을 때마다 하나, maxSteps 까지, 하나마다 stepAttack·stepGuard. stay 는 무리가 닿은 뒤 이정표가 남는 시간 */
   | { type: 'pilgrimage'; recharge: number; maxCharges: number; maxDistance: number; gather: number; speed: number; guard: number; arrive: number; heal: number; stay: number; step: number; maxSteps: number; stepAttack: number; stepGuard: number }
@@ -1285,7 +1297,7 @@ export type CommanderMechanic = { name: string; description: string } & (
 export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인' | '폭풍';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -1819,6 +1831,10 @@ export interface MechanicState {
   /** 5.110 홀씨 떼 (누비): 떼를 보낸 수 · 가득 배달한 수 */
   flocksSent?: number;
   deliveries?: number;
+  /** 5.190 바람 부르기 (타마르): 부른 수 · 바람 냄새로 이번 1초에 앞당긴 양 */
+  windsCalled?: number;
+  scentSec?: number;
+  scentGot?: number;
   /** 5.109 오로라 드리우기 (이바르): 모아 둔 오로라 · 드리운 수 */
   auroraCharges?: number;
   aurorasHung?: number;
@@ -2231,6 +2247,10 @@ export interface UnitState {
   /** 5.133 싣고 달아나는 조각 값 (starfall.ts) */
   carry?: number;
   /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
+  /** 5.190 정전기 (폭풍족): 쌓인 전기 0~1 · 지난 틱의 자리 · 바람길 안에 있는 때 */
+  volt?: number;
+  voltPos?: Vec2;
+  windUntil?: number;
   leapFrom?: Vec2;
   leapAt?: number;
   /** 4.77 어퍼컷에 맞아 떠오른 시각 (화면에서 잠깐 띄운다) */
@@ -2590,6 +2610,8 @@ export interface ProjectileState {
   siegeMultiplier: number;
   /** (4.8) 서리 기원 냉기: 맞은 적을 이만큼 느리게 */
   chill?: number;
+  /** 5.190 정전기: 맞은 자리에서 곁의 적에게 옮겨붙는 피해 비율 */
+  volt?: number;
   /** (4.9) 파쇄: 느려진 적에게 피해 × (1 + shatter) */
   shatter?: number;
   /** 4.75 화상 겹 */
@@ -2702,6 +2724,11 @@ export interface SporeFlock {
   /** 빠른 등기: 이번에 스친 적 · 남기고 가는 씨앗: 직전에 안에 있던 적 */
   passed?: number[]; near?: Array<{ uid: number; x: number; y: number }>;
 }
+
+/** 5.190 바람길 (타마르): (x,y) 에서 ang 쪽으로 len, 양옆 half. eye 면 (x,y) 를 가운데로 한 반경 half 의 원 */
+export interface StormWind { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; len: number; half: number; at: number; until: number; speed: number; slow: number; push?: number; attack?: number; eye?: true }
+/** 5.190 폭풍족 그림: 옮겨붙는 번개 · 떨어지는 작살 · 전기가 차는 병력 · 돛 · 뜨는 적 · 벼락 */
+export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
 /** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
 export interface AuroraCurtain {
@@ -2820,6 +2847,12 @@ export interface BattleState {
   sneezes?: Array<{ uid: number; next: number; left: number; every: number; stun: number; damage: number }>;
   /** 5.110 누비 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
   sporeFx?: Array<{ x: number; y: number; at: number; kind: 'gift' | 'deliver' | 'pass' | 'pod' | 'seed' | 'sneeze' | 'dust' | 'wind' | 'breeze' | 'bloom'; r: number; k: number; uid?: number }>;
+  /** 5.190 타마르의 바람길 · 떨어질 작살 · 회오리 */
+  winds?: StormWind[];
+  harpoons?: Array<{ x: number; y: number; r: number; at: number; damage: number; pull: number; to: Vec2 }>;
+  twisters?: Array<{ id: number; x: number; y: number; ang: number; speed: number; r: number; at: number; until: number; dps: number; slow: number; lift: number; held: number[] }>;
+  /** 5.190 폭풍족 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
+  stormFx?: StormFx[];
   /** 5.109 이바르의 장막 · 떨어질 고드름 · 하얀 밤 */
   curtains?: AuroraCurtain[];
   icicles?: Array<{ x: number; y: number; r: number; at: number; damage: number; freeze: number }>;
@@ -3171,7 +3204,9 @@ export type SoundKind =
   /** 5.60 저격 · 대포 · 활 · 결정(유령) 탄 · 생물이 뱉는 탄 */
   | 'shotSniper' | 'shotCannon' | 'shotBow' | 'shotShard' | 'shotSpit'
   /** 5.152 빛 덩이 · 소리 물결 · 물줄기 · 무거운 것 던지기 */
-  | 'shotGlow' | 'shotWave' | 'shotJet' | 'shotHurl';
+  | 'shotGlow' | 'shotWave' | 'shotJet' | 'shotHurl'
+  /** 5.190 번개 (폭풍족) */
+  | 'zap';
 /** 5.60 쓰러질 때 나는 소리의 몸 종류. 기계는 본래의 쓰러지는 소리를 쓴다 */
 export type DeathBody = 'human' | 'beast' | 'wood' | 'crystal' | 'stone' | 'ghost';
 

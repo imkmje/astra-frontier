@@ -24,6 +24,7 @@ import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { lineToEdge, rayInside } from '../engine/ultRun';
 import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
+import { callWind, tmDocOf, WIND_BACK, windFrom } from '../engine/storm';
 import { launchFrom, useAvalanche } from '../engine/avalanche';
 import { bulkAim } from '../engine/bulkhead';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicAimSide, mechanicAimTally, mechanicAimTargets, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
@@ -237,6 +238,17 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
             return;
           }
         }
+        if (mm?.type === 'windCall' && tmDocOf(loop.state, 'player') !== 'eye') {
+          // 5.190 바람 부르기: 가장 가까운 내 병력 → 손가락 쪽으로 열릴 바람길
+          const lane = windFrom(loop.state, w);
+          if (lane) {
+            loop.overlay.aim = {
+              pos: { x: lane.x, y: lane.y }, dir: lane.ang, targeting: { type: 'line', length: mm.length, width: mm.width },
+              color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+            };
+            return;
+          }
+        }
         if (mm?.type === 'railway') {
           // 5.24 선로 깔기: 시작점을 골랐거나 끄는 중이면 시작점 → 손가락까지 선로 미리보기 (길이는 최대 길이에서 잘림)
           const st = loop.state.mechanic;
@@ -432,6 +444,14 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
           // 5.35 눈사태: 보인 길 그대로 (시작점 → 그 방향)
           const to = { x: aim.pos.x + Math.cos(aim.dir) * aim.targeting.length, y: aim.pos.y + Math.sin(aim.dir) * aim.targeting.length };
           const r = useAvalanche(loop.state, loop.ctx, to, 'player', aim.pos);
+          if (r.ok) loop.state.sounds.push({ kind: 'ready' });
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
+        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'windCall' && aim.targeting.type === 'line') {
+          // 5.190 바람 부르기: 보인 길 그대로
+          const at = { x: aim.pos.x + Math.cos(aim.dir) * (WIND_BACK + 60), y: aim.pos.y + Math.sin(aim.dir) * (WIND_BACK + 60) };
+          const r = callWind(loop.state, loop.ctx, at, 'player', { x: aim.pos.x, y: aim.pos.y, ang: aim.dir });
           if (r.ok) loop.state.sounds.push({ kind: 'ready' });
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;

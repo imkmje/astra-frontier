@@ -105,7 +105,7 @@ export function updateHlvDoc(s: BattleState, ctx: BattleCtx, dt: number): void {
       if ((e.pos.x - b.pos.x) ** 2 + (e.pos.y - b.pos.y) ** 2 > r * r) continue;
       const cur = s.time < e.slowUntil ? e.slowFactor : 1;
       if (cur > BRACE_SLOW) e.slowFactor = BRACE_SLOW;
-      e.slowUntil = Math.max(e.slowUntil, s.time + 0.35);
+      if (cur > 0) e.slowUntil = Math.max(e.slowUntil, s.time + 0.35);
       e.chilledUntil = Math.max(e.chilledUntil ?? 0, s.time + 0.35);
       break;
     }
