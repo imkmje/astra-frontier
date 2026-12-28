@@ -907,15 +907,18 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.92,
-        ...(s.auto.mechanic || layerTag || (pips && !art) ? { paddingTop: 12 } : {}),
+        ...((s.auto.mechanic && !art) || layerTag || (pips && !art) ? { paddingTop: 12 } : {}),
       }} state={aiming ? 'aim' : ready && (fill !== null || pans) ? 'ready' : undefined}>
-      {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
+      {s.auto.mechanic && !art && <span aria-hidden style={S.autoTag}>자동</span>}
       {art ? (
         // 5.0.1: 그림이 있으면 왼쪽에 그림, 오른쪽에 이름과 상태
         <span style={S.row}>
           <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.6) brightness(0.7)' }} />
           <span style={S.col}>
-            <span style={{ fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}
+              {/* 5.185 이름 끝을 덮지 않게 이름 옆에 나란히 둔다 */}
+              {s.auto.mechanic && <span aria-hidden style={{ ...S.autoTag, position: 'static' }}>자동</span>}
+            </span>
             <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
             {handRow}
             {pipRow}

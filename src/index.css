@@ -113,7 +113,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* 4.48 궁극기: 가득 차면 금빛으로 숨쉬듯 빛난다 */
 @keyframes ult-glow { 0%, 100% { box-shadow: inset 0 0 0 2px #ffd36b, 0 0 8px 1px rgba(255,211,107,0.45); } 50% { box-shadow: inset 0 0 0 2px #fff4d0, 0 0 22px 6px rgba(255,211,107,0.75); } }
-.ult-ready { animation: ult-glow 1.4s ease-in-out infinite; background: linear-gradient(180deg, rgba(255,211,107,0.18), rgba(255,211,107,0.04)) !important; }
+.ult-ready { animation: ult-glow 1.4s ease-in-out infinite; background: radial-gradient(circle, rgba(58,42,14,0.95), rgba(20,16,12,0.93)) !important; } /* 5.185 밝은 땅에서도 글자가 읽히게 어두운 바탕을 남긴다 */
 /* 4.48 궁극기 초상 띠: 화면이 잠깐 어두워지고, 띠가 왼쪽에서 밀려 들어와 오른쪽으로 빠진다 */
 @keyframes ult-dim { 0% { background: rgba(0,0,0,0); } 15%, 70% { background: rgba(4,6,10,0.18); } 100% { background: rgba(0,0,0,0); } }
 /* 4.76.2 궁극기 조준 중 기 모으기: 가장자리에서 안쪽으로 차오르는 빛 (조작을 막지 않는다) */

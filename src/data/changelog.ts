@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.185.0',
+    date: '2026-12-28',
+    kind: 'minor',
+    title: '또렷한 단추',
+    changes: [
+      { category: '변경', text: '궁극기가 준비되면 단추의 어두운 바탕이 사라져 눈밭 같은 밝은 땅에서 글자가 잘 보이지 않던 것을 고쳤습니다. 단추 속 그림도 키웠습니다.' },
+      { category: '수정', text: '고유 장치 단추의 「자동」 표시가 이름 끝을 가리지 않게 이름 옆으로 옮겼습니다.' },
+      { category: '수정', text: '왼쪽 위 목표 칸을 접었을 때 긴 목표 이름이 잘리지 않고 두 줄로 나옵니다.' },
+      { category: '밸런스', text: '어려움 난이도에서 유난히 약하던 나디르의 병력을 강하게 했습니다. 추 파수꾼, 낙하 사수, 거꾸로 선 탑의 체력과 공격력이 약 15% 늘었습니다.' },
+    ],
+  },
+  {
     version: '5.184.0',
     date: '2026-12-28',
     kind: 'minor',
