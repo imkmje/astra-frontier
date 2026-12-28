@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.191.2',
+    date: '2026-12-28',
+    kind: 'patch',
+    title: '뒤처진 네 사령관',
+    changes: [
+      { category: '밸런스', text: '아우레아·카논·시구르의 병력 체력과 공격력을 12%, 메리디아는 8% 올렸습니다. 시구르는 본인도 함께 강해집니다.' },
+      { category: '밸런스', text: '사령관을 어려움 난이도의 같은 작전 세 곳에서 여섯 판 넘게 붙여 비교하고, 올렸을 때 실제로 더 이긴 넷만 골랐습니다.' },
+    ],
+  },
+  {
     version: '5.191.1',
     date: '2026-12-28',
     kind: 'patch',
