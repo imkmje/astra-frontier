@@ -16,7 +16,7 @@ import { haulPlan, isLootTrain } from '../src/engine/haulAI';
 import { raceSpot } from '../src/engine/race';
 import { pushSpot } from '../src/engine/push';
 import { torchNow } from '../src/engine/torch';
-import { interceptSpot } from '../src/engine/interceptAI';
+import { interceptSpot, stillSpot } from '../src/engine/interceptAI';
 import { bossRushInfo, chaseInfo } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
@@ -58,7 +58,7 @@ function holdSpot(s: BattleState, ctx: BattleCtx) {
   if (!mine.length) return null;
   const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
   const at = interceptSpot(s, ctx, c);
-  return at && (at.kind !== 'still' || mine.length >= 6) ? at.pos : null;
+  return at && (at.kind !== 'still' || mine.length >= 6) ? (at.kind === 'still' ? stillSpot(s, ctx, at.pos, mine) : at.pos) : null;
 }
 
 function orderTarget(s: BattleState, ctx: BattleCtx) {

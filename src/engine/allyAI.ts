@@ -16,7 +16,7 @@ import { haulPlan, isLootTrain } from './haulAI';
 import { raceSpot } from './race';
 import { pushSpot } from './push';
 import { torchNow } from './torch';
-import { interceptSpot } from './interceptAI';
+import { interceptSpot, stillSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
 import { bossRushInfo, chaseInfo } from './goals';
@@ -290,7 +290,7 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
   // 5.126 막기: 지나가는 적은 길목에서, 제자리 표적은 찾아가서 (기지로 오는 적은 기지 앞에서)
   if (ob.type === 'intercept') {
     const at = interceptSpot(s, ctx, centroid(mine));
-    if (at && (at.kind !== 'still' || mine.length >= 6)) { moveAll(s, mine, at.pos); return true; }
+    if (at && (at.kind !== 'still' || mine.length >= 6)) { moveAll(s, mine, at.kind === 'still' ? stillSpot(s, ctx, at.pos, mine) : at.pos); return true; }
   }
   // 5.137 깃발 싸움: 가까운 깃발부터
   if (ob.type === 'race' && mine.length) { const at = raceSpot(s, ctx, centroid(mine)); if (at) { moveAll(s, mine, at.pos); return true; } }

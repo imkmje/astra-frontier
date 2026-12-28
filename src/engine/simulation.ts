@@ -790,7 +790,7 @@ function updateSupplies(s: BattleState, ctx: BattleCtx): void {
 }
 
 /** (1.3) 보스 장치: 졸개 낳기 + 체력 단계별 강화 */
-function updateBosses(s: BattleState, ctx: BattleCtx): void {
+function updateBosses(s: BattleState, ctx: BattleCtx, dt: number): void {
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const def = unitById.get(u.defId);
@@ -804,6 +804,10 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
       if (ph.radio) radio(s, '관제', ph.radio, 'warn');
       emit(s, 'flash', u.pos, '#ff6a4a', { life: 0.5, size: u.radius * 5 });
       s.shake = Math.max(s.shake, 0.6);
+    }
+    if (def.wither && s.time - u.spawnedAt >= def.wither.after) {
+      if (!u.withered) { u.withered = true; radio(s, '관제', def.wither.radio, 'good'); }
+      u.hp = Math.min(u.hp, Math.max(1, u.hp - u.stats.maxHp * def.wither.perSec * dt));
     }
     // 5.174 넘긴 고비는 남는다: 보스는 마지막으로 넘긴 단계가 시작된 체력보다 높게 회복하지 못한다
     if (def.phases && u.phase && u.side === 'enemy') u.hp = Math.min(u.hp, u.stats.maxHp * def.phases[u.phase - 1].belowHp);
@@ -823,6 +827,7 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
         const c = spawnUnit(s, sp.unitId, u.side, u.controller,
           { x: u.pos.x + Math.cos(a) * (u.radius + 14), y: u.pos.y + Math.sin(a) * (u.radius + 14) }, structuredClone(u.order), u.waveId);
         if (c) c.parentUid = u.uid;
+        if (c && sp.guard && c.order.type === 'advance') c.order.stay = true;
       }
     }
   }
@@ -1257,6 +1262,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       // 목표 지점을 이미 자기 편이 갖고 있고 그 위에 도착했으면, 다음은 상대 기지로 진격
       const owner = s.points[pt.id]?.owner;
       if (pt.kind !== 'playerBase' && owner === u.side && dist2(u.pos, pt.pos) <= pt.radius * pt.radius) {
+        if (o.stay || unitById.get(u.defId)?.stays) { u.vel.x = 0; u.vel.y = 0; break; }
         const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
         if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
       }
@@ -1515,7 +1521,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateSupplies(s, ctx);
   updateSortieFx(s, ctx, dt);
   updateReinforcements(s, ctx);
-  updateBosses(s, ctx);
+  updateBosses(s, ctx, dt);
 
   const units = new Map<number, UnitState>();
   for (const u of s.units) units.set(u.uid, u);

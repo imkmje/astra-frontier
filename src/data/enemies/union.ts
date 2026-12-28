@@ -98,6 +98,7 @@ const units: UnitDef[] = [
     projectile: { style: 'shell', speed: 700, color: '#ffb08a', splashRadius: 70 },
     visual: { hull: 'hexagon', size: 48, color: '#8a3a30', turret: { length: 26, width: 10, barrels: 2 }, locomotion: 'tracks' },
     bounty: { ether: 110, alloy: 340 },
+    stays: true,
     spawner: { unitId: 'un_rifle', count: 3, interval: 15, maxAlive: 9 },
     phases: [
       { belowHp: 0.6, spawnerMul: 1.5, radio: '교두보가 격납고를 엽니다! 돌격 보행기가 함께 내려옵니다. 앞줄을 두껍게 세우십시오.',

@@ -390,7 +390,11 @@ export interface UnitDef {
   /** 소환물: 나온 뒤 이 시간(초)이 지나면 사라진다 */
   lifetime?: number;
   /** (1.3) 보스: 주기적으로 곁에 유닛을 낳는다. 낳은 유닛은 어미와 같은 명령을 받는다 */
-  spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
+  spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number; /** (5.178) 낳은 유닛이 어미 곁을 지킨다: 맡은 자리를 떠나 기지로 가지 않는다 */ guard?: true };
+  /** (5.178) 거의 움직이지 않는 보스: 맡은 자리에 닿으면 거기 머물고 우리 기지까지 오지 않는다. 병력을 보내 쓰러뜨려야 한다 */
+  stays?: true;
+  /** (5.178) 나온 지 after 초가 지나면 초당 최대 체력의 perSec 만큼 스러진다 (1 아래로는 내려가지 않는다: 마지막은 쳐서 끝낸다) */
+  wither?: { after: number; perSec: number; radio: string };
   /** (3.32) 쓰러지면 이 유닛을 count 마리 내놓는다 (아군 병력만) */
   deathSpawn?: { unitId: Id; count: number };
   /** 합체 (3.36): 같은 병종 count 기가 radius 안에 모이면 into 한 기로 합쳐진다 */
@@ -2216,7 +2220,7 @@ export type UnitOrder =
   | { type: 'move'; pos: Vec2 }                     // 이동만 (도중 교전 안 함)
   | { type: 'attackMove'; pos: Vec2 }               // 이동하며 마주친 적과 교전
   | { type: 'attack'; targetUid: number }           // 특정 대상 집중 공격
-  | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
+  | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number; /** (5.178) 닿은 자리에 머문다 */ stay?: true } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
   | { type: 'followPath'; pathId: Id; index: number; /** 경로 이동 속도(px/초). 지정하면 웨이브 속도 대신 (추격 표적) */ speed?: number };
 
 export interface UnitState {
@@ -2451,6 +2455,7 @@ export interface UnitState {
   ultPct?: { since: number; sum: number };
   buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef; /** 5.99 어느 스킬이 걸었나 (그림에만 쓴다) */ from?: Id }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
+  /** (5.178) 스러지기 시작했다 */ withered?: true;
   phase?: number;
   /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
   path?: { gx: number; gy: number; pts: Vec2[]; /** (5.12) 길을 찾을 때 길판의 구멍 표지 */ k?: string };
