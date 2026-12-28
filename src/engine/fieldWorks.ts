@@ -383,6 +383,7 @@ export function fieldNotes(m: MissionDef): Array<{ name: string; desc: string }>
   if (m.strain) out.push({ name: '문 붙들기', desc: `문 둘레의 빛나는 자리를 ${m.strain.need}곳 이상 차지하고 있으면 문의 힘이 차오르고, 모자라면 빠집니다. 0이 되면 집니다.${m.strain.bossNeed ? ` 보스가 나와 있는 동안에는 ${m.strain.bossNeed}곳이 필요합니다.` : ''} 네 곳을 다 지키면 더 빨리 찹니다.` });
   if (m.cold) out.push({ name: '추위와 온기', desc: `해가 꺼진 땅은 몹시 춥습니다. 온기(${m.convoy ? '불씨를 든 기사 · ' : ''}기지${m.map.points.some((p) => p.relic === 'hearth') ? ' · 지핀 화톳불' : ''}${m.cold.mirror ? ' · 켠 거울탑' : ''} 둘레) 안에서는 내 병력이 초당 1% 회복하고 적의 장갑이 3 낮아집니다. 온기 밖에서는 내 병력의 이동과 공격이 15% 느려집니다. 서리족 병력은 추위를 타지 않습니다.` });
   if (m.giveBack) out.push({ name: '빛 돌려주기', desc: `거울탑을 이어 문의 빛을 해에게 돌려보냅니다. 켜 둔 탑이 많을수록 빨리 차고, 모두 빼앗기면 멈춥니다. 적을 다 쓰러뜨리지 않아도 빛을 다 돌려주면 이깁니다.` });
+  if (m.torch) out.push({ name: '봉화 이어달리기', desc: `금빛 테두리가 뜬 봉화가 지금 차례입니다. 그 자리에 병력을 세우면 켜지고, 남은 시간이 늘어납니다(최대 ${m.torch.cap}초까지). 다음 봉화가 멀수록, 병력의 걸음이 느릴수록 더 많이 늘어납니다. 차례가 아닌 봉화는 켤 수 없고, 한 번 켠 봉화는 꺼지지 않습니다. 차례는 판마다 다르며 그다음 자리도 미리 나옵니다. 시간이 다 되기 전에 ${m.torch.need}곳을 켜면 이깁니다.` });
   if (m.push) out.push({ name: '수레 밀기', desc: `수레는 둘레의 원 안에 선 병력이 많은 쪽으로 구릅니다. 한쪽에서 ${PUSH_CAP}까지만 세고, 영웅은 ${HERO_WEIGHT}로 셉니다. 차이가 클수록 빨리 구르며, ${PUSH_LATE / 60}분이 지나면 두 배로 빨라집니다. 상대 쪽 끝까지 밀면 이기고, 우리 쪽 끝까지 밀리면 집니다. 수레 곁에서 쉬는 병력은 수레를 따라갑니다.` });
   if (m.race) out.push({ name: '깃발 점수', desc: `깃발을 차지한 쪽은 깃발 하나마다 초당 1점을 얻습니다. 먼저 ${m.race.goal}점을 채우는 쪽이 이깁니다. 어느 쪽이든 ${Math.round(m.race.goal * 0.8)}점을 넘기면 막판이 되어, 그 뒤로는 양쪽 점수가 두 배로 오릅니다. 상대는 기지가 아니라 깃발을 노립니다.` });
   if (g.some((q) => q.kind === 'wall')) out.push(FIELD_TEXT.wall);

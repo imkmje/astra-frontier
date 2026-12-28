@@ -10,7 +10,7 @@ import { armyCap, armyCount } from './simulation';
 import { josa } from './josa';
 import type { BattleState } from './types';
 
-export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart' | 'ether'; fact: string; tip: string }
+export interface BattleNote { id: 'away' | 'crates' | 'alloy' | 'ult' | 'skills' | 'nodes' | 'outnumbered' | 'flags' | 'cart' | 'torch' | 'ether'; fact: string; tip: string }
 
 /** 기지에서 이보다 멀면 바로 도우러 올 수 없다고 본다 */
 const FAR = 900;
@@ -39,6 +39,10 @@ export function battleNotes(s: BattleState, ctx: BattleCtx): BattleNote[] {
   if (ctx.mission.race && s.race && s.race.theirs >= ctx.mission.race.goal) out.push({
     id: 'flags', fact: `끝났을 때 깃발 ${raceFlags(ctx).length}개 가운데 ${heldBy(s, ctx, 'player')}개를 가지고 있었습니다.`,
     tip: '두 곳만 꾸준히 지켜도 점수에서 앞섭니다. 지킬 병력과 빼앗을 병력을 나눠 보세요.',
+  });
+  if (ctx.mission.torch && s.torch && s.torch.until <= s.time) out.push({
+    id: 'torch', fact: `봉화 ${ctx.mission.torch.need}곳 가운데 ${s.torch.lit}곳을 켜고 시간이 다 됐습니다.`,
+    tip: '목표 창에 그다음 봉화가 미리 나옵니다. 병력 몇 기를 먼저 보내 두면 걷는 시간이 줄어듭니다.',
   });
   if (ctx.mission.push && s.push && s.push.t <= 0) out.push({
     id: 'cart', fact: `끝났을 때 수레 곁의 힘은 우리 ${s.push.mine}, 상대 ${s.push.theirs}였습니다.`,

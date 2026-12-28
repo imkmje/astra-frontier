@@ -770,7 +770,7 @@ export class Battle3D {
 
   /** 5.48 돌려준 빛만큼 동이 튼다: 푸른 밤 → 붉은 새벽 → 금빛 아침 */
   private updateDawn(state: BattleState, dt: number): void {
-    const goal = this.mission.giveBack ? (state.fw?.given ?? 0) / 100 : state.convoy?.arrived ? 0.14 : 0;
+    const goal = this.mission.giveBack ? (state.fw?.given ?? 0) / 100 : this.mission.torch ? 0.95 * (state.torch?.lit ?? 0) / this.mission.torch.need : state.convoy?.arrived ? 0.14 : 0;
     this.day += Math.max(-dt * 0.3, Math.min(dt * 0.3, goal - this.day));
     const k = this.day, a = Math.min(1, k * 1.8), b = Math.max(0, (k - 0.5) * 2);
     this.sun.intensity = this.sunK * (0.62 + 1.5 * k); this.sun.color.setHex(this.bio.sun.color).lerp(DAY_GOLD.setHex(0xff9a5a), a).lerp(DAY_GOLD.setHex(0xffe0a8), b);

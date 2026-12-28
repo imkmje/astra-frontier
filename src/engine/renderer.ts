@@ -19,7 +19,7 @@ import { TRAIL_LIFE, TRAIL_R } from './skadiDoc';
 import { mailFrac } from './linneaDoc';
 import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
-  PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
+  Id, PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
 } from './types';
 import { commanderById, skillById, unitById } from '../data/roster';
 import { lookOf } from '../data/skillLooks';
@@ -172,6 +172,14 @@ export function pointStatus(kind: string, st: PointState | undefined): { text: s
   return { text: '미확보', tone: 'neutral' };
 }
 
+/** 5.176 봉화 이어달리기: 켜짐 / 켜는 중 n% / 지금 차례 / 다음 차례 */
+export function torchStatus(s: BattleState, id: Id, st: PointState | undefined): { text: string; tone: 'player' | 'enemy' | 'neutral' } {
+  if (st?.owner === 'player') return { text: '켜짐', tone: 'player' };
+  const k = s.torch?.order.indexOf(id) ?? -1, lit = s.torch?.lit ?? 0;
+  if (k === lit) return { text: (st?.captureProgress ?? 0) > 0.01 ? `켜는 중 ${Math.round(st!.captureProgress * 100)}%` : '지금 차례', tone: 'player' };
+  return k === lit + 1 ? { text: '다음 차례', tone: 'player' } : { text: '', tone: 'neutral' };
+}
+
 /** 선택한 유닛이 바위를 돌아가는 길 (3.3.0): 얇은 점선 */
 function drawPathHint(ctx: CanvasRenderingContext2D, u: UnitState): void {
   if (!u.path || !u.path.pts.length) return;
@@ -275,8 +283,9 @@ function drawCaptureArc(ctx: CanvasRenderingContext2D, r: number, st: PointState
 function drawObjectiveMarker(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
   if (state.outcome !== 'running') return;
   const ob = mission.objectives[state.objectiveIndex];
-  if (!ob || (ob.type !== 'capture' && ob.type !== 'destroy')) return;
-  const p = mission.map.points.find((q) => q.id === ob.pointId);
+  if (!ob || (ob.type !== 'capture' && ob.type !== 'destroy' && ob.type !== 'torch')) return;
+  const id = ob.type === 'torch' ? state.torch?.order[state.torch.lit] : ob.pointId;
+  const p = mission.map.points.find((q) => q.id === id);
   if (!p) return;
   const r = p.radius + 26 + Math.sin(t * 3) * 6;
   const k = Math.max(14, r * 0.35);
@@ -2270,14 +2279,14 @@ export function renderScreenOverlay(
     const sz = Math.max(16, Math.min(46, p.radius * 0.45));
     const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
     // 5.68 이름과 상태를 한 줄로: 아무도 차지하지 않은 곳은 이름 앞에 빈 고리만, 확보·점령 중일 때만 글로 알린다
-    const ps = wall ? null : pointStatus(p.kind, st), told = ps && ps.tone !== 'neutral' ? ps.text : '';
+    const ps = wall ? null : (state.torch && p.relic === 'hearth' ? torchStatus(state, p.id, st) : pointStatus(p.kind, st)), told = ps && ps.tone !== 'neutral' ? ps.text : '';
     ctx.font = LABEL_FONT;
     const nameW = ctx.measureText(p.label).width, toldW = told ? ctx.measureText(told).width + 8 : 0, dotW = ps ? 13 : 0;
     const w = (nameW + toldW + dotW) / 2 + 7;
     if (underHud(overlay.hud, sc.x - w, y - 2, sc.x + w, y + 16)) continue; // 화면 정보 창 밑으로 파고들지 않게
     const tc = ps?.tone === 'player' ? theme.player : ps?.tone === 'enemy' ? theme.enemy : '#a39d8c';
     // 병력이 이름표 자리에 서 있으면 흐리게 (싸움을 가리지 않게). 점령이 오가는 중이면 그대로
-    const calm = !told || told === '확보';
+    const calm = !told || told === '확보' || told === '켜짐';
     const hidden = calm && state.units.some((u) => { if (u.hp <= 0 || Math.abs(u.pos.x - p.pos.x) > 260 || Math.abs(u.pos.y - p.pos.y) > 260) return false; const q = project(u.pos.x, u.pos.y, 0); return !!q && q.x > sc.x - w - 8 && q.x < sc.x + w + 8 && q.y > y - 6 && q.y < y + 34; });
     ctx.globalAlpha = hidden ? 0.3 : 0.86;
     ctx.fillStyle = 'rgba(12,14,17,0.78)'; ctx.beginPath(); ctx.roundRect(sc.x - w, y - 3, w * 2, 20, 4); ctx.fill();

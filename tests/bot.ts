@@ -15,6 +15,7 @@ import { darkMirrors, looseHolds } from '../src/engine/fieldWorks';
 import { haulPlan, isLootTrain } from '../src/engine/haulAI';
 import { raceSpot } from '../src/engine/race';
 import { pushSpot } from '../src/engine/push';
+import { torchNow } from '../src/engine/torch';
 import { interceptSpot } from '../src/engine/interceptAI';
 import { bossRushInfo, chaseInfo } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
@@ -83,6 +84,7 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
   }
   if (obj?.type === 'haul') { const at = haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot; if (at) return at; }
   if (obj?.type === 'race') { const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), b = ctx.mission.map.points[0].pos; const at = raceSpot(s, ctx, mine.length ? { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length } : b); if (at) return at.pos; }
+  if (obj?.type === 'torch') { const at = torchNow(s, ctx); if (at) return at.pos; }
   if (obj?.type === 'push') { const at = pushSpot(s, ctx); if (at) return at; }
   if (obj?.type === 'intercept') { const at = holdSpot(s, ctx); if (at) return at; }
   if (obj?.type === 'bossRush') {
@@ -162,7 +164,7 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
 /** 지금 목표가 움직이는 표적을 쫓는 것인가 */
 function movingGoal(s: BattleState, ctx: BattleCtx): boolean {
   const t = ctx.mission.objectives[s.objectiveIndex]?.type;
-  return t === 'chase' || t === 'bossRush' || t === 'escape' || t === 'haul' || t === 'push';
+  return t === 'chase' || t === 'bossRush' || t === 'escape' || t === 'haul' || t === 'push' || t === 'torch';
 }
 
 const enemyNear = (s: BattleState, u: { pos: { x: number; y: number } }, r: number) =>

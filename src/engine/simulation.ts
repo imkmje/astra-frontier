@@ -18,6 +18,7 @@ import { enemyCapped, updateSideOps } from './sideOps';
 import { updateStarfall, updateThieves } from './starfall';
 import { updateRace } from './race';
 import { updatePush } from './push';
+import { updateTorch } from './torch';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
@@ -1545,6 +1546,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateRelics(s, ctx);
   updateRace(s, ctx, dt);
   updatePush(s, ctx, dt);
+  updateTorch(s, ctx);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
   updateStarfall(s, ctx);

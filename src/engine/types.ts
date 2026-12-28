@@ -1438,6 +1438,8 @@ export type ObjectiveDef =
   | { id: Id; type: 'race'; label: string }
   /** 5.147 외전 수레 밀기: 수레를 상대 쪽 끝(mission.push.to)까지 밀면 달성 */
   | { id: Id; type: 'push'; label: string }
+  /** 5.176 외전 봉화 이어달리기: 봉화를 차례대로 mission.torch.need 곳 켜면 달성 */
+  | { id: Id; type: 'torch'; label: string }
   /**
    * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
    * need 기 이상 빼내면 달성(큰 병력은 값에 따라 2~4기로 센다), 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
@@ -1614,6 +1616,8 @@ export interface MissionDef {
   race?: { goal: number };
   /** 5.147 수레 밀기: from(우리 쪽 끝)과 to(상대 쪽 끝) 사이 한가운데에 수레가 놓인다. 둘레 radius 안에 힘이 센 쪽으로 초당 speed 까지 구른다 (engine/push.ts) */
   push?: { from: Id; to: Id; radius: number; speed: number };
+  /** 5.176 봉화 이어달리기: start 초에서 시작해 켤 때마다 add 초 + 다음 봉화까지 걷는 시간만큼(cap 까지) 늘어난다. foes = 차례마다 달려오는 훼방꾼, reward = 켤 때 받는 자재 (engine/torch.ts) */
+  torch?: { need: number; start: number; add: number; cap: number; reward: number; foes: WaveGroupDef[][] };
   /** 5.133 떨어진 것을 싣고 달아나는 적 병종 */
   thieves?: Id[];
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
@@ -1664,6 +1668,8 @@ export type BonusObjectiveDef = {
   | { type: 'rivalUnder'; points: number }
   /** 5.147 수레 밀기: 수레가 우리 쪽으로 이 자리(0~1)보다 더 밀려온 적이 없어야 한다 */
   | { type: 'cartAbove'; at: number }
+  /** 5.176 봉화 이어달리기: 남은 시간이 seconds 아래로 떨어진 적이 없어야 한다 */
+  | { type: 'torchSpare'; seconds: number }
   /** 5.4 외전: 연속 처치 최고 기록이 count 이상 */
   | { type: 'combo'; count: number }
 );
@@ -3045,6 +3051,8 @@ export interface BattleState {
   /** 철수 목표 상태: 빼낸 수(큰 병력은 여러 기로 센다), 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
   escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number>;
     /** (5.175) 수송선이 한 번 더 기다려 준 초 */ extra?: number };
+  /** 5.176 봉화 이어달리기: 켜는 차례, 켠 수, 연료가 떨어지는 시각, 가장 적게 남았던 초 */
+  torch?: { order: Id[]; lit: number; until: number; low: number };
   /** 철수 빛기둥 연출 (화면용, 잠깐 남는다) */
   evacFx?: Array<{ pos: Vec2; at: number }>;
   /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */

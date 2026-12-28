@@ -15,6 +15,7 @@
 import { haulPlan, isLootTrain } from './haulAI';
 import { raceSpot } from './race';
 import { pushSpot } from './push';
+import { torchNow } from './torch';
 import { interceptSpot } from './interceptAI';
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { darkMirrors, looseHolds } from './fieldWorks';
@@ -217,7 +218,7 @@ export const PARTY_SIZE = 2, PARTY_MIN_ARMY = 5;
 /** 이만큼 지나도 차지하지 못하면 그 거점은 한동안 미뤄 둔다 */
 const PARTY_GIVE_UP = 75, PARTY_RETRY = 120;
 /** 병력을 떼어 놓기 어려운 목표 */
-const NO_PARTY = new Set(['escape', 'chase', 'haul', 'race', 'push']);
+const NO_PARTY = new Set(['escape', 'chase', 'haul', 'race', 'push', 'torch']);
 
 /** 지금 차지할 만한 자원 거점: 아무도 지키지 않는 곳 가운데 기지에서 가까운 순서 (플레이어에게 에테르 거점이 없으면 에테르부터) */
 export function openNode(s: BattleState, ctx: BattleCtx): MapPointDef | null {
@@ -295,6 +296,8 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
   if (ob.type === 'race' && mine.length) { const at = raceSpot(s, ctx, centroid(mine)); if (at) { moveAll(s, mine, at.pos); return true; } }
   // 5.147 수레 밀기: 수레 곁으로
   if (ob.type === 'push' && mine.length) { const at = pushSpot(s, ctx); if (at) { moveAll(s, mine, at); return true; } }
+  // 5.176 봉화 이어달리기: 지금 차례인 봉화로
+  if (ob.type === 'torch' && mine.length) { const at = torchNow(s, ctx); if (at) { moveAll(s, mine, at.pos); return true; } }
   if (ob.type === 'haul') {
     const plan = haulPlan(s, ctx, mine);
     if (!plan) return false;

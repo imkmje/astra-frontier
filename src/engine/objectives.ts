@@ -16,6 +16,7 @@ import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { bossRushInfo, chaseInfo, escapeLeft, evacWaiting, goalDone, heroRequired } from './goals';
 import { relicEtherPerSecond } from './relics';
+import { torchLeft, torchLocked, torchNow } from './torch';
 import { waveStartTime } from './waveTime';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import { darkMirrors } from './fieldWorks';
@@ -41,7 +42,7 @@ export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void 
   for (const p of ctx.mission.map.points) {
     if (!CAPTURABLE.has(p.kind)) continue;
     const st = s.points[p.id];
-    if (!st) continue;
+    if (!st || torchLocked(s, ctx, p.id)) continue;
     const { ally, enemy } = crowdAt(s, p);
     const rate = dt / (p.captureTime ?? 8);
     const before = st.captureProgress;
@@ -49,7 +50,8 @@ export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void 
       // 많이 모일수록 빠르게, 단 최대 2배
       st.captureProgress = Math.min(1, before + rate * Math.min(2, 1 + (ally - 1) * 0.25));
     } else if (enemy > 0 && ally === 0) {
-      st.captureProgress = Math.max(-1, before - rate * Math.min(2, 1 + (enemy - 1) * 0.25));
+      // 봉화 이어달리기의 적은 봉화를 차지하지 않고 불만 못 붙이게 막는다
+      st.captureProgress = Math.max(ctx.mission.torch && p.relic === 'hearth' ? 0 : -1, before - rate * Math.min(2, 1 + (enemy - 1) * 0.25));
     } else if (ally === 0 && enemy === 0) {
       const rest = st.owner === 'player' ? 1 : st.owner === 'enemy' ? -1 : 0;
       st.captureProgress += Math.sign(rest - before) * Math.min(Math.abs(rest - before), DRIFT * dt);
@@ -97,6 +99,7 @@ function objectiveDone(s: BattleState, ctx: BattleCtx, ob: ObjectiveDef): boolea
     case 'haul': return (s.haul ?? 0) >= ob.amount;
     case 'race': return (s.race?.mine ?? 0) >= (ctx.mission.race?.goal ?? Infinity);
     case 'push': return (s.push?.t ?? 0) >= 1;
+    case 'torch': return (s.torch?.lit ?? 0) >= (ctx.mission.torch?.need ?? Infinity);
     case 'escape': case 'chase': case 'bossRush': return goalDone(s, ob);
   }
 }
@@ -246,6 +249,11 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const goal = ctx.mission.race?.goal ?? 1, r = s.race, mine = Math.floor(r?.mine ?? 0), theirs = Math.floor(r?.theirs ?? 0);
       return { ...base, progress: null, detail: `깃발 우리 ${heldBy(s, ctx, 'player')} · 상대 ${heldBy(s, ctx, 'enemy')} (모두 ${raceFlags(ctx).length}개)${r?.late ? ' · 점수 두 배' : ''}`, pointId: null, pin: true, warn: theirs > mine + 10, versus: { mine, theirs, goal, late: !!r?.late } };
     }
+    case 'torch': {
+      const need = ctx.mission.torch?.need ?? 1, lit = s.torch?.lit ?? 0, now = torchNow(s, ctx), next = torchNow(s, ctx, 1), left = torchLeft(s, ctx);
+      return { ...base, label: now ? `${now.label} 켜기` : ob.label, progress: lit / need, pointId: now?.id ?? null, pin: true, warn: left <= 15,
+        detail: `남은 ${Math.ceil(left)}초 · 켠 봉화 ${lit}/${need}${next ? ` · 그다음 ${(next.label ?? '').replace(/ 봉화$/, '')}` : ' · 마지막 봉화'}` };
+    }
     case 'push': {
       const p = s.push, t = p?.t ?? 0.5, mine = p?.mine ?? 0, theirs = p?.theirs ?? 0;
       const how = mine > theirs ? '밀고 있습니다' : mine < theirs ? '밀리고 있습니다' : mine ? '팽팽합니다' : '아무도 밀지 않습니다';
@@ -344,6 +352,9 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
       case 'cartAbove':
         if ((s.push?.low ?? 0.5) < b.at) finish(s, b, 'failed');
         break;
+      case 'torchSpare':
+        if ((s.torch?.low ?? Infinity) < b.seconds) finish(s, b, 'failed');
+        break;
       case 'combo':
         if ((s.combo?.best ?? 0) >= b.count) finish(s, b, 'done');
         break;
@@ -353,7 +364,7 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
   // 전투 종료: 승리면 "끝까지 지키기"류는 달성, 나머지는 실패
   for (const b of list) {
     if (s.bonus[b.id] !== 'active') continue;
-    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove' || b.type === 'rivalUnder' || b.type === 'cartAbove';
+    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove' || b.type === 'rivalUnder' || b.type === 'cartAbove' || b.type === 'torchSpare';
     finish(s, b, s.outcome === 'victory' && keepUntilEnd ? 'done' : 'failed');
   }
 }
@@ -388,6 +399,7 @@ export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | nu
     case 'haul': return `${Math.min(s.haul ?? 0, b.amount)}/${b.amount}`;
     case 'rivalUnder': return `상대 ${Math.floor(s.race?.theirs ?? 0)}점`;
     case 'cartAbove': return `지금까지 ${Math.round((s.push?.low ?? 0.5) * 100)}%`;
+    case 'torchSpare': return s.torch ? `지금까지 ${Math.floor(s.torch.low)}초` : null;
     case 'combo': return `최고 ${Math.min(s.combo?.best ?? 0, b.count)}/${b.count}`;
   }
 }
