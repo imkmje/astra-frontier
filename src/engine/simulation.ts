@@ -266,7 +266,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     const list = (p.garrison ?? []).flatMap((g) => Array.from({ length: g.count }, () => g.unitId));
     list.forEach((unitId, i) => {
       const a = (i / list.length) * Math.PI * 2;
-      const r = p.radius * 0.7;
+      const r = p.radius * (p.kind === 'core' && !p.bare ? 1.1 : 0.7); // 5.187 부술 표적의 수비대는 표적 속이 아니라 둘레에 선다
       spawnUnit(state, unitId, 'enemy', 'enemyAI', { x: p.pos.x + Math.cos(a) * r, y: p.pos.y + Math.sin(a) * r });
     });
   }
@@ -1472,6 +1472,33 @@ function centroid(poly: Vec2[]): Vec2 {
   return { x: x / poly.length, y: y / poly.length };
 }
 
+/** 5.187 부술 표적(알집·둥지·발전기 등)이 서 있는 동안 땅의 병력은 그 몸통 속에 서지 않는다: 가장자리로 부드럽게 밀려난다 */
+const CORE_BODY = 0.82, CORE_PUSH = 150;
+export function keepOffCores(s: BattleState, ctx: BattleCtx, dt: number): void {
+  for (const p of ctx.mission.map.points) {
+    if (p.kind !== 'core' || p.bare) continue;
+    const st = s.points[p.id];
+    if (!st || st.hp === null || st.hp <= 0) continue;
+    for (const u of s.units) {
+      if (u.hp <= 0 || u.order.type === 'followPath' || u.stats.moveSpeed <= 0 || u.controller === 'defense' || isAir(u) || digs(u)) continue;
+      const min = p.radius * CORE_BODY + u.radius * 0.5, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y, d2 = dx * dx + dy * dy;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2), nx = d > 0.01 ? dx / d : Math.cos(u.uid), ny = d > 0.01 ? dy / d : Math.sin(u.uid);
+      const sp = Math.hypot(u.vel.x, u.vel.y), out = Math.min(min - d, (CORE_PUSH + sp) * dt);
+      u.pos.x += nx * out; u.pos.y += ny * out;
+      // 표적 너머로 가던 병력은 둘레를 따라 돌아간다
+      if (sp > 0) {
+        let tx = -ny, ty = nx;
+        const along = tx * u.vel.x + ty * u.vel.y;
+        if (along < 0 || (along === 0 && u.uid % 2)) { tx = -tx; ty = -ty; }
+        u.pos.x += tx * sp * dt * 0.7; u.pos.y += ty * sp * dt * 0.7;
+      }
+      // 초소가 몸통 속이면 초소도 가장자리로 옮긴다 (제자리걸음을 하지 않게)
+      if (u.post && dist2(u.post, p.pos) < min * min) u.post = { x: p.pos.x + nx * (min + 2), y: p.pos.y + ny * (min + 2) };
+    }
+  }
+}
+
 /** 통행 불가 지형 밖으로 밀어내기 + 맵 경계 (경로 유닛은 선로를 따르므로 제외) */
 function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
   const { width, height, terrain } = ctx.mission.map;
@@ -1570,6 +1597,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
 
   for (const u of s.units) if (u.hp > 0) updateUnitAI(s, ctx, u, units, dt);
   separate(s);
+  keepOffCores(s, ctx, dt);
   resolveTerrain(s, ctx);
   updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);

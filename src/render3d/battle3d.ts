@@ -32,6 +32,7 @@ import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
 import { MechVfx, PileVfx } from './mechVfx';
 import { EGG_HATCH } from '../engine/archeDoc';
 import { GenesisVfx } from './genesisVfx';
+import { Sinkholes } from './sinkholes';
 import { makeUltVfx } from './ultfx';
 import type { UltVfx } from './ultfx/types';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
@@ -86,6 +87,8 @@ import { DroneFlock } from './droneFlock';
 import type { BattleState, Camera, MapPointDef, MissionDef, WaveDef, Origin, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport } from '../engine/types';
 
 leanSetup(); // 재질이 하나라도 만들어지기 전에. 예전에는 생성자 안에서 불러, 첫 판에서만 궁극기 연출의 재질이 두 번씩 그려지고 셰이더도 두 벌씩 만들어졌다
+/** 땅이 무너지는 작전인가: 정해진 붕괴가 있거나, 땅속으로 잠기는 적이 나온다 */
+const phase3Bits = (m: MissionDef): boolean => !!m.collapses?.length || !!m.tunnels?.length || (m.chapter ?? 0) >= 13 || m.id === 'endlessFront';
 /** 이 묶음에 지금 그릴 것이 하나라도 있나 */
 const drawn = (o: THREE.Object3D): boolean => {
   if (!o.visible) return false;
@@ -349,6 +352,8 @@ export class Battle3D {
     this.scene.add(this.pile.group);
     this.scene.add(this.fire.group);
     this.scene.add(this.genesis.group);
+    groundRingStyle.pits = quality !== 'low' && phase3Bits(mission);
+    if (groundRingStyle.pits) { this.sinks = new Sinkholes(bio.tint, this.ground, (x, z, r) => this.dress?.swallow(x, z, r)); if (mission.tunnels) this.sinks.addMouths(mission.tunnels); this.scene.add(this.sinks.group); }
     for (const v of this.ultVfx) this.scene.add(v.group);
     this.scene.add(this.ship.group);
     // 5.27.1 연출 묶음은 그림자를 드리우지 않는다 (아래 placePoints 의 일괄 그림자 켜기에서 뺀다).
@@ -1405,6 +1410,8 @@ export class Battle3D {
   private fire = new FireVfx();
   /** 5.8.2 엑스마키나 제네시스: 하늘 후광 · 룬 원 예고 · 빛기둥 · 마무리 반구 */
   private genesis = new GenesisVfx();
+  /** 5.187 무너진 구덩이 (땅이 무너지는 작전에만) */
+  private sinks: Sinkholes | null = null;
   /** 5.26 사령관별 궁극기·고유 장치 입체 연출 */
   private ultVfx: UltVfx[] = makeUltVfx();
   private ship = new ShipVfx();
@@ -1498,6 +1505,7 @@ export class Battle3D {
     if (!NO_VFX && (state.ultRuns?.length || this.water.busy() || state.mechanic.spring || state.ally?.mechanic?.spring)) this.water.update(state, this.ground);
     if (!NO_VFX && (this.mech.busy() || MechVfx.wants(state))) this.mech.update(state, this.ground);
     this.pile.update(state, this.ground);
+    this.sinks?.update(state);
     if (!NO_VFX && (state.ultRuns?.length || this.fire.busy() || state.mechanic.furnace || state.ally?.mechanic?.furnace)) this.fire.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.genesis.busy())) {
       this.genesis.update(state, this.ground, 0, this.L.heavyFx);
@@ -1764,6 +1772,15 @@ export class Battle3D {
           break;
         case 'smoke':
           if (q.blow) break;
+          if (this.L.towers && q.size > 24) {
+            // 5.187 넓게 번지는 먼지: 한 조각이 너무 크면 땅에 박혀 밑동이 자로 자른 듯 끊긴다. 작은 조각 셋으로 나누고, 커지는 만큼 떠오르게 한다
+            const s1 = Math.min(8.5, q.size * S * 2.2), s0 = s1 * 0.4, spread = q.size * S * 0.8, L2 = life * 1.4;
+            for (let i = 0; i < 3; i++) {
+              const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * spread, px = X + Math.cos(a) * d, pz = Z + Math.sin(a) * d;
+              this.fx.smoke.add({ x: px, y: this.hf.at(px, pz) + s0 * 0.45 + Math.random(), z: pz, vx: q.vel.x * S + Math.cos(a) * 1.6, vy: (s1 - s0) * 0.62, vz: q.vel.y * S + Math.sin(a) * 1.6, drag: 0.9, rise: 0.5, life: L2 * (0.75 + Math.random() * 0.4), s0, s1, r: 0.42, g: 0.4, b: 0.38, a: 0.4 });
+            }
+            break;
+          }
           this.fx.smoke.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 1.2, vz: q.vel.y * S, drag: 1.2, rise: 0.5, life: life * 1.4, s0: Math.max(1, q.size * S * 2), s1: Math.max(3, q.size * S * 5), r: 0.42, g: 0.4, b: 0.38, a: 0.55 });
           break;
         case 'debris':
@@ -1998,7 +2015,7 @@ export class Battle3D {
     this.scars?.dispose(); this.plantCold?.dispose();
     this.units.dispose();
     this.heroAura.dispose();
-    this.genesis.dispose();
+    this.genesis.dispose(); this.sinks?.dispose();
     for (const v of this.ultVfx) v.dispose();
     this.unshelve(); // 빼 둔 것도 함께 버린다
     this.scene.traverse((o) => {

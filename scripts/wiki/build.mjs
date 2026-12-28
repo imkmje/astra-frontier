@@ -17,6 +17,9 @@ try {
   // 아레나 오리지널(src/arena/originals)의 초상은 본편 위키에 싣지 않는다
   const mine = new Set(readdirSync(`${root}/src/arena/originals`).map((f) => f.replace('.ts', '')));
   for (const f of readdirSync(`${root}/public/portraits`).filter((f) => f.includes('.') && !mine.has(f.replace(/\.\w+$/, '')))) copyFileSync(`${root}/public/portraits/${f}`, `${out}/portraits/${f}`);
+  // 병력 그림
+  mkdirSync(`${out}/units`, { recursive: true });
+  for (const f of readdirSync(`${root}/public/units`)) copyFileSync(`${root}/public/units/${f}`, `${out}/units/${f}`);
   mkdirSync(`${out}/history`, { recursive: true });
   for (const f of readdirSync(`${root}/scripts/wiki/history`).filter((f) => f.endsWith('.webp'))) copyFileSync(`${root}/scripts/wiki/history/${f}`, `${out}/history/${f}`);
   console.log(`wiki ${data.version}: 사령관 ${data.commanders.length}, 작전 ${data.chapters.reduce((n, c) => n + c.missions.length, 0) + data.others.length}, 기록 ${data.changelog.length} → ${out}`);

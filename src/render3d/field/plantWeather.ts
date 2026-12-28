@@ -10,6 +10,7 @@ import { lookOf } from '../../data/skillLooks';
 
 /** 한꺼번에 다루는 추운 자리 수 */
 export const COLD_MAX = 6;
+export const PIT_MAX = 12;
 /** 어는 데 · 녹는 데 걸리는 초 */
 const FREEZE = 0.9, THAW = 5;
 
@@ -18,6 +19,9 @@ const black = new THREE.DataTexture(new Uint8Array(4), 1, 1); black.needsUpdate 
 export const plantU = {
   coldN: { value: 0 },
   coldAt: { value: Array.from({ length: COLD_MAX }, () => new THREE.Vector4()) },
+  /** 5.187 무너진 구덩이 (x, z, 지금 반지름): 그 안의 풀은 그리지 않는다 */
+  pitN: { value: 0 },
+  pitAt: { value: Array.from({ length: PIT_MAX }, () => new THREE.Vector3()) },
   plantScar: { value: black as THREE.Texture },
   plantRect: { value: new THREE.Vector4(0, 0, 1, 1) },
 };
@@ -76,7 +80,8 @@ export class PlantCold {
 
 /** 꼭짓점 셰이더: 선언 */
 export const PLANT_PARS = /* glsl */ `
-  uniform int coldN; uniform vec4 coldAt[${COLD_MAX}]; uniform sampler2D plantScar; uniform vec4 plantRect; varying vec2 vWx;
+  uniform int coldN; uniform vec4 coldAt[${COLD_MAX}]; uniform int pitN; uniform vec3 pitAt[${PIT_MAX}]; uniform sampler2D plantScar; uniform vec4 plantRect; varying vec2 vWx;
+  float plantGone(vec2 p) { for (int i = 0; i < ${PIT_MAX}; i++) { if (i >= pitN) break; if (distance(p, pitAt[i].xy) < pitAt[i].z) return 0.0; } return 1.0; }
   vec2 plantWeather(vec2 p) {
     float j = sin(p.x * 2.3 + p.y * 1.1) * 0.5 + sin(p.y * 3.7 - p.x * 0.9) * 0.5, ice = 0.0;
     for (int i = 0; i < ${COLD_MAX}; i++) {
