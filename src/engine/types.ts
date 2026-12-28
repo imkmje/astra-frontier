@@ -390,7 +390,11 @@ export interface UnitDef {
   /** 소환물: 나온 뒤 이 시간(초)이 지나면 사라진다 */
   lifetime?: number;
   /** (1.3) 보스: 주기적으로 곁에 유닛을 낳는다. 낳은 유닛은 어미와 같은 명령을 받는다 */
-  spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
+  spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number; /** (5.178) 낳은 유닛이 어미 곁을 지킨다: 맡은 자리를 떠나 기지로 가지 않는다 */ guard?: true };
+  /** (5.178) 거의 움직이지 않는 보스: 맡은 자리에 닿으면 거기 머물고 우리 기지까지 오지 않는다. 병력을 보내 쓰러뜨려야 한다 */
+  stays?: true;
+  /** (5.178) 나온 지 after 초가 지나면 초당 최대 체력의 perSec 만큼 스러진다 (1 아래로는 내려가지 않는다: 마지막은 쳐서 끝낸다) */
+  wither?: { after: number; perSec: number; radio: string };
   /** (3.32) 쓰러지면 이 유닛을 count 마리 내놓는다 (아군 병력만) */
   deathSpawn?: { unitId: Id; count: number };
   /** 합체 (3.36): 같은 병종 count 기가 radius 안에 모이면 into 한 기로 합쳐진다 */
@@ -1438,12 +1442,16 @@ export type ObjectiveDef =
   | { id: Id; type: 'race'; label: string }
   /** 5.147 외전 수레 밀기: 수레를 상대 쪽 끝(mission.push.to)까지 밀면 달성 */
   | { id: Id; type: 'push'; label: string }
+  /** 5.176 외전 봉화 이어달리기: 봉화를 차례대로 mission.torch.need 곳 켜면 달성 */
+  | { id: Id; type: 'torch'; label: string }
   /**
    * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
-   * need 기 이상 빼내면 달성, 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
+   * need 기 이상 빼내면 달성(큰 병력은 값에 따라 2~4기로 센다), 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
+   * 절반 넘게 빼냈으면 마감 때 한 번 더 기다린다 (goals.ESCAPE_WAIT).
    * hero: 주력이 영웅형 사령관이면 그 영웅도 빠져나가야 달성 (영웅이 아닌 사령관이면 무시)
    */
-  | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number }
+  | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number;
+    /** (5.177) 수송선이 아니라 굴로 빠져나간다: 수송선이 내려오지 않고, 더 기다려 줄 때의 말도 다르다 */ tunnel?: boolean }
   /**
    * 추격: 이 목표가 시작되고 delay 초(기본 0) 뒤 경로(pathId) 처음에 도주 표적(unitId)이 나타나 speed(px/초)로 경로 끝(출구)을 향해 달아난다.
    * 부수면 달성, 출구에 닿으면 패배. escorts 는 표적 곁을 따라 붙는 호위.
@@ -1553,6 +1561,8 @@ export interface MissionDef {
   /** 기지의 초당 에테르 자동 수급 (기본 0) */
   baseEtherPerSecond?: number;
   briefing: string;
+  /** (5.183) 알아 둘 것: 이 작전에서만 통하는 규칙과 주의. 한 줄에 하나씩 */
+  notes?: string[];
   order: number;                 // 선택 화면 정렬
   /** (4.83) 표적 지휘관일 때 공세끼리 떨어뜨리는 간격(초). 생략하면 MARKED_WAVE_GAP */
   markedWaveGap?: number;
@@ -1613,6 +1623,8 @@ export interface MissionDef {
   race?: { goal: number };
   /** 5.147 수레 밀기: from(우리 쪽 끝)과 to(상대 쪽 끝) 사이 한가운데에 수레가 놓인다. 둘레 radius 안에 힘이 센 쪽으로 초당 speed 까지 구른다 (engine/push.ts) */
   push?: { from: Id; to: Id; radius: number; speed: number };
+  /** 5.176 봉화 이어달리기: start 초에서 시작해 켤 때마다 add 초 + 다음 봉화까지 걷는 시간만큼(cap 까지) 늘어난다. foes = 차례마다 달려오는 훼방꾼, reward = 켤 때 받는 자재 (engine/torch.ts) */
+  torch?: { need: number; start: number; add: number; cap: number; reward: number; foes: WaveGroupDef[][] };
   /** 5.133 떨어진 것을 싣고 달아나는 적 병종 */
   thieves?: Id[];
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
@@ -1663,6 +1675,8 @@ export type BonusObjectiveDef = {
   | { type: 'rivalUnder'; points: number }
   /** 5.147 수레 밀기: 수레가 우리 쪽으로 이 자리(0~1)보다 더 밀려온 적이 없어야 한다 */
   | { type: 'cartAbove'; at: number }
+  /** 5.176 봉화 이어달리기: 남은 시간이 seconds 아래로 떨어진 적이 없어야 한다 */
+  | { type: 'torchSpare'; seconds: number }
   /** 5.4 외전: 연속 처치 최고 기록이 count 이상 */
   | { type: 'combo'; count: number }
 );
@@ -2208,7 +2222,7 @@ export type UnitOrder =
   | { type: 'move'; pos: Vec2 }                     // 이동만 (도중 교전 안 함)
   | { type: 'attackMove'; pos: Vec2 }               // 이동하며 마주친 적과 교전
   | { type: 'attack'; targetUid: number }           // 특정 대상 집중 공격
-  | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
+  | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number; /** (5.178) 닿은 자리에 머문다 */ stay?: true } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
   | { type: 'followPath'; pathId: Id; index: number; /** 경로 이동 속도(px/초). 지정하면 웨이브 속도 대신 (추격 표적) */ speed?: number };
 
 export interface UnitState {
@@ -2443,6 +2457,7 @@ export interface UnitState {
   ultPct?: { since: number; sum: number };
   buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef; /** 5.99 어느 스킬이 걸었나 (그림에만 쓴다) */ from?: Id }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
+  /** (5.178) 스러지기 시작했다 */ withered?: true;
   phase?: number;
   /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
   path?: { gx: number; gy: number; pts: Vec2[]; /** (5.12) 길을 찾을 때 길판의 구멍 표지 */ k?: string };
@@ -2726,6 +2741,8 @@ export interface BattleState {
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number; paid: ResourceCost } | null;
   /** 예약된 업그레이드 (비용은 예약할 때 미리 냄, 취소하면 전액 환불) */
   upgradeQueue: Array<{ upgradeId: Id; paid: ResourceCost }>;
+  /** 5.181 살 만한 업그레이드가 있는데 연구가 놀기 시작한 시각 */
+  upgradeIdleAt?: number;
   /** 바닥에 떨어진 자재 잔해 (아군이 지나가면 회수) */
   salvage: Array<{ pos: Vec2; amount: number; until: number }>;
   /** 이번 전투에서 번 자재 (출처별, 설명 창·결과용) */
@@ -3041,8 +3058,11 @@ export interface BattleState {
   haulLost?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
   combo?: { n: number; best: number; lastAt: number };
-  /** 철수 목표 상태: 빼낸 수, 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
-  escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number> };
+  /** 철수 목표 상태: 빼낸 수(큰 병력은 여러 기로 센다), 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
+  escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number>;
+    /** (5.175) 수송선이 한 번 더 기다려 준 초 */ extra?: number };
+  /** 5.176 봉화 이어달리기: 켜는 차례, 켠 수, 연료가 떨어지는 시각, 가장 적게 남았던 초 */
+  torch?: { order: Id[]; lit: number; until: number; low: number };
   /** 철수 빛기둥 연출 (화면용, 잠깐 남는다) */
   evacFx?: Array<{ pos: Vec2; at: number }>;
   /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */

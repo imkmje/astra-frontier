@@ -503,6 +503,53 @@ function waveShow(e: ActiveEffectState, ground: Ground): Show {
   };
 }
 
+/** 5.172 부채꼴 (마르타 문짝 후려치기 · 테레스 뼈 산탄): 한순간에 끝나는 효과라 전에는 먼지 몇 알뿐이었다.
+ *  실제 범위만큼의 부채꼴 바닥 빛 + 휩쓰는 쇠 초승달(마르타) 또는 뼛조각들(테레스) */
+function coneShow(e: ActiveEffectState, ground: Ground): Show {
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'cone' }>;
+  const L = fx.range * K, half = (fx.arc * Math.PI) / 180, col = colorOf(e), shards = e.sourceSkillId === 'tr_scatter';
+  const X0 = e.pos.x * K, Z0 = e.pos.y * K, base = ground(X0, Z0), root = new THREE.Group();
+  root.position.set(X0, base, Z0); root.rotation.y = -e.dir;
+  const fan = (r0: number, a: number): THREE.BufferGeometry => new THREE.RingGeometry(r0, 1, 32, 1, -a, a * 2).rotateX(-Math.PI / 2);
+  const own = <T extends THREE.Object3D>(o: T): T => { o.userData.ownGeo = true; root.add(o); return o; };
+  const floor = own(new THREE.Mesh(fan(0.12, half), glowMat(col.clone().multiplyScalar(0.7)))); floor.position.y = 0.14;
+  const front = own(new THREE.Mesh(fan(0.9, half), glowMat(col))); front.position.y = 0.5;
+  const TAIL = 0.6;
+  if (!shards) {
+    // 문짝이 지나간 자리: 두툼한 쇠 초승달이 한쪽에서 다른 쪽으로 휩쓴다
+    const steel = new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.75), emissive: col, emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.4, transparent: true, side: THREE.DoubleSide });
+    const blade = new THREE.Mesh(bladeGeo(), steel); blade.castShadow = true; root.add(blade);
+    const streak = own(new THREE.Mesh(fan(0.55, 0.62), glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.4))));
+    return { root, tail: TAIL, tick(_live, after) {
+      const k = easeOut(clamp01(after / 0.24)), out = clamp01(1 - (after - 0.14) / 0.22), yaw = (half - 0.3) * (1 - 2 * k);
+      blade.rotation.y = yaw; blade.position.y = 1.5; blade.scale.set(L * 0.92, 2 * (0.4 + 0.6 * out), L * 0.92); steel.opacity = out;
+      streak.rotation.y = yaw + 0.42; streak.position.y = 1.4; streak.scale.setScalar(L * 0.96); (streak.material as THREE.MeshBasicMaterial).opacity = 0.4 * out * (1 - k * 0.5);
+      floor.scale.setScalar(L); (floor.material as THREE.MeshBasicMaterial).opacity = 0.13 * clamp01(1 - after / 0.4);
+      const f = clamp01((after - 0.08) / 0.34); front.scale.setScalar(Math.max(0.01, L * (0.5 + 0.6 * easeOut(f)))); (front.material as THREE.MeshBasicMaterial).opacity = after < 0.08 ? 0 : 0.55 * (1 - f);
+    } };
+  }
+  // 뼛조각: 저마다 다른 각도·빠르기로 날아가 끝에서 땅에 박힌다
+  const N = 26, bone = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.75, flatShading: true, transparent: true });
+  const bits = own(new THREE.InstancedMesh(new THREE.ConeGeometry(0.2, 1.7, 5).rotateZ(-Math.PI / 2), bone, N)); bits.frustumCulled = false; bits.castShadow = true;
+  const tails = own(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.22).rotateX(-Math.PI / 2).translate(-0.5, 0, 0), glowMat(col), N)); tails.frustumCulled = false;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ'), s = new THREE.Vector3();
+  const rnd = (i: number): number => { const v = Math.sin(i * 91.7 + 2.3) * 43758.5453; return v - Math.floor(v); };
+  return { root, tail: TAIL + 0.3, tick(_live, after) {
+    const gone = clamp01((after - 0.55) / 0.35);
+    for (let i = 0; i < N; i++) {
+      const a = half * ((i + 0.5) / N * 2 - 1) * 0.97, reach = L * (0.55 + 0.45 * rnd(i)), k = clamp01(after / (0.16 + 0.12 * rnd(i + 40))), d = 1 + (reach - 1) * k;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d, wx = X0 + Math.cos(e.dir) * x - Math.sin(e.dir) * z, wz = Z0 + Math.sin(e.dir) * x + Math.cos(e.dir) * z, y = ground(wx, wz) - base;
+      const big = 0.9 + 0.8 * rnd(i + 80);
+      bits.setMatrixAt(i, m.compose(p.set(x, y + 1.3 * (1 - k * k) + 0.45 - gone * 1.4, z), q.setFromEuler(eu.set(0, -a, -0.1 - 0.75 * clamp01((k - 0.8) * 5))), s.setScalar(big)));
+      tails.setMatrixAt(i, m.compose(p.set(x, y + 1.3 * (1 - k * k) + 0.45, z), q.setFromEuler(eu.set(0, -a, 0)), s.set(Math.max(0.01, d * 0.4 * (1 - k)), 1, big)));
+    }
+    bits.instanceMatrix.needsUpdate = tails.instanceMatrix.needsUpdate = true; bone.opacity = 1 - gone;
+    (tails.material as THREE.MeshBasicMaterial).opacity = 0.6;
+    floor.scale.setScalar(L); (floor.material as THREE.MeshBasicMaterial).opacity = 0.13 * clamp01(1 - after / 0.4);
+    const f = clamp01(after / 0.26); front.scale.setScalar(Math.max(0.01, L * easeOut(f))); (front.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - f);
+  } };
+}
+
 /** 회전 베기: 기사를 따라다니며 칼날 고리 두 개가 빠르게 돈다 */
 function spinShow(e: ActiveEffectState, ground: Ground): Show {
   const sh = S();
@@ -865,6 +912,7 @@ export class SkillVfx {
       // 4.75.1 사령관 개념에 맞춘 계열 연출이 있으면 그것을, 없으면 공용 연출
       case 'damageArea': return (e.ult || e.plain ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground, e.plain);
       case 'foldPath': return foldShow(e, ground);
+      case 'cone': return coneShow(e, ground);
       case 'beam': return e.sourceSkillId === 'ksh_rend' ? rendShow(e, ground) : e.effect.wave ? (e.sourceSkillId?.startsWith('hlv_') ? spearShow(e, ground) : waveShow(e, ground)) : e.fromUid !== undefined && !e.sourceSkillId?.startsWith('brn_') ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
       case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.sourceSkillId === 'lc_coal' || e.sourceSkillId === 'lc_deputyCoal' ? coalZone(e, ground) : SPORE_CLOUD.has(e.sourceSkillId ?? '') ? sporeCloudZone(e, ground) : e.effect.burn ? firePoolShow(e, ground)
         : (e.ult ? null : lookZone(e, ground, lookOf(e.sourceSkillId))) ?? zoneShow(e, ground);

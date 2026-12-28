@@ -30,11 +30,15 @@ function colorFor(id: string): THREE.Color | null {
   return c;
 }
 
+/** 5.172 강화 묶음이 아니라 제 규칙으로 걸리는 스킬: 붙는 이름 → 스킬 (전에는 써도 병력에 아무 표시가 없었다) */
+const KEYED: Record<string, string> = { slSpur: 'sl_spur', slCocoon: 'sl_cocoonWrap' };
+const KEYED_KIND: Record<string, Kind> = { sl_spur: 'fast', sl_cocoonWrap: 'hard' };
+
 /** 어떤 강화인가: 스킬의 첫 강화 수치로 가른다 */
 type Kind = 'atk' | 'fast' | 'hard';
 const kinds = new Map<string, Kind>();
 export function buffKind(id: string): Kind {
-  let k = kinds.get(id);
+  let k = kinds.get(id) ?? KEYED_KIND[id];
   if (!k) {
     const st = (skillById.get(id)?.effects ?? []).flatMap((e) => (e.kind === 'buff' || e.kind === 'zone' ? (e as { modifiers?: Array<{ stat: string }> }).modifiers ?? [] : [])).map((m) => m.stat);
     k = st.length === 0 || st[0] === 'attackDamage' ? 'atk' : /[cC]ooldown|[sS]peed|range/i.test(st[0]) ? 'fast' : 'hard';
@@ -71,7 +75,7 @@ class Marks {
 /** 지금 걸려 있는 강화 스킬 가운데 가장 나중에 걸린 것 */
 export function shownBuff(u: Pick<UnitState, 'buffs' | 'hp'>, now: number): { from: string; until: number } | null {
   if (u.hp <= 0) return null;
-  for (let i = u.buffs.length - 1; i >= 0; i--) { const b = u.buffs[i]; if (b.from && b.until > now) return { from: b.from, until: b.until }; }
+  for (let i = u.buffs.length - 1; i >= 0; i--) { const b = u.buffs[i], from = b.from ?? (b.key ? KEYED[b.key] : undefined); if (from && b.until > now) return { from, until: b.until }; }
   return null;
 }
 
@@ -84,11 +88,14 @@ export function makeBuffVfx(): UltVfx {
   /** 언제부터 걸려 있었나 (uid → 스킬·끝·처음 본 때) */
   const seen = new Map<number, { from: string; until: number; at: number }>();
   let last = -1;
+  /** 5.172 지금 막 걸린 병력 수 (앞 그림 기준). 많을수록 모여드는 고리를 작고 옅게 → 부대 전체에 걸어도 고리끼리 뒤엉키지 않는다 */
+  let fresh = 0;
   return {
     group, kick: 0,
     update(state: BattleState, ctx: VfxCtx): void {
       const t = state.time; if (t < last) seen.clear(); last = t;
-      let n = 0;
+      let n = 0, now = 0;
+      const crowd = Math.max(0, Math.min(1, (fresh - 3) / 7));
       rings.begin(ctx.camera); glows.begin(ctx.camera); for (const m of marks) m.begin();
       const face = Math.atan2(ctx.camera.matrixWorld.elements[8], ctx.camera.matrixWorld.elements[10]); // 카메라 쪽으로 돌린 각
       for (const u of state.units) {
@@ -102,8 +109,9 @@ export function makeBuffVfx(): UltVfx {
         const x = u.pos.x * S, z = u.pos.y * S, g = ctx.ground(x, z), D = Math.max(2.2, u.radius * S * 4), H = Math.max(1.6, u.radius * S * 2.4);
         rings.add(x, g + 0.2, z, D, col, 0.6 * inn * hold, t * 0.7);
         if (inn < 1) {
+          now++;
           const e = 1 - (1 - inn) ** 2;
-          rings.add(x, g + 0.24, z, D * (2.3 - 1.3 * e), col, 1.1 * (1 - inn * 0.5));
+          rings.add(x, g + 0.24, z, D * (1 + (1.3 - 0.95 * crowd) * (1 - e)), col, 1.1 * (1 - inn * 0.5) * (1 - 0.45 * crowd));
           glows.add(x, g + H * (0.4 + 0.8 * e), z, D * 0.7, col, 0.5 * (1 - inn), 0, 2.6);
         }
         const foe = u.side === 'enemy', kind = foe ? 'fast' : buffKind(b.from), pop = age / 1.15, top = Math.max(H, ctx.topOf(u)), ms = Math.min(2.6, 1.05 + u.radius * S * 0.45);
@@ -128,6 +136,7 @@ export function makeBuffVfx(): UltVfx {
           glows.add(x + Math.cos(an) * D * 0.42, g + 0.3 + q * H, z + Math.sin(an) * D * 0.42, 0.5, col, Math.sin(q * Math.PI) * 0.9 * hold * inn);
         }
       }
+      fresh = now;
       if (seen.size > MAX * 2) { const live = new Set(state.units.map((u) => u.uid)); for (const id of seen.keys()) if (!live.has(id)) seen.delete(id); }
       rings.end(); glows.end(); for (const m of marks) m.end();
       group.visible = n > 0;

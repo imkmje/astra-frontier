@@ -6,6 +6,8 @@ import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
 import { ballsOf } from './avalanche';
 import { liveMouths } from './deep';
+import { shareTier } from './forge';
+import { plantsOf } from './garden';
 import { canSlip } from './cards';
 import { ventsOf } from './vents';
 import { sleepers } from './dreams';
@@ -32,6 +34,10 @@ function idleWhy(s: BattleState, e: Effect): string | null {
       return s.units.some((u) => u.controller === 'player' && u.hp > 0 && u.nerveLinks) ? null : '신경 실로 이어진 병력이 없습니다';
     case 'cocoonWrap':
       return s.units.some((u) => u.controller === 'player' && u.hp > 0 && !unitById.get(u.defId)?.tags.includes('structure')) ? null : '감쌀 병력이 없습니다';
+    case 'ruFertilize': case 'ruTransplant':
+      return plantsOf(s, 'player').length ? null : '심어 둔 식물이 없습니다';
+    case 'forgeShare':
+      return s.units.some((u) => u.controller === 'player' && u.hp > 0 && shareTier(s, 'player', u) >= 2) ? null : '2단계 이상 벼린 병력이 없습니다';
     case 'windDial':
       return dialOf(s) ? null : '세워 둔 해시계가 없습니다';
     case 'tearDreams':

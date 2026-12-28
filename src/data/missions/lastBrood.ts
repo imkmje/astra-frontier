@@ -12,7 +12,10 @@ const mission: MissionDef = {
   markedWaveGap: 45,
   enemyBoost: { hp: 0.15, damage: 0.08 },
   briefing:
-    '굴 맨 아래, 아직 뿌리에 먹히지 않은 오드라의 마지막 둥지에 닿았다. 둥지에는 알이 가득하다. 둥지를 우리 진지 삼아 지켜라. 미친 무리는 둥지 둘레 땅을 무너뜨려 구멍에서 솟고, 먹힌 굴을 타고 북쪽·남쪽에서 기습한다. 먼저 버텨라. 그다음 동쪽의 먹힌 굴 입구를 무너뜨려 기습 길을 끊고, 마지막 무리를 막아라.',
+    '굴 맨 아래, 아직 뿌리에 먹히지 않은 오드라의 마지막 둥지에 닿았다. 둥지에는 알이 가득하다. 둥지를 우리 진지 삼아 지켜라. 먼저 버티고, 그다음 동쪽의 먹힌 굴 입구를 무너뜨려 기습 길을 끊고, 마지막 무리를 막아라.',
+  notes: [
+    '미친 무리는 둥지 둘레 땅을 무너뜨려 구멍에서 솟고, 먹힌 굴을 타고 북쪽과 남쪽에서 기습한다.',
+  ],
   order: 46,
   recommendedLevel: 18,
   startResources: { alloy: 520, ether: 200 },
@@ -61,7 +64,7 @@ const mission: MissionDef = {
   collapses: [
     { id: 'lbNE', pos: { x: 1350, y: 650 }, radius: 110, warn: 3, damage: 150, blockFor: 10, at: 45, every: 52, spread: 140, until: 'kill', spawnWave: 'lh1' },
     { id: 'lbSE', pos: { x: 1350, y: 1150 }, radius: 110, warn: 3, damage: 150, blockFor: 10, at: 72, every: 52, spread: 140, until: 'kill', spawnWave: 'lh2' },
-    { id: 'lbW', pos: { x: 520, y: 900 }, radius: 100, warn: 3, damage: 140, blockFor: 10, at: 120, every: 75, spread: 120, until: 'kill', spawnWave: 'lh3' },
+    { id: 'lbW', pos: { x: 520, y: 900 }, radius: 100, warn: 3, damage: 140, blockFor: 10, at: 120, every: 75, spread: 120, until: 'hold1', spawnWave: 'lh3' },
     { id: 'lbLast', pos: { x: 1400, y: 900 }, radius: 120, warn: 3, damage: 160, blockFor: 10, after: 'kill', at: 12, every: 32, spread: 420, spawnWave: 'lh4' },
   ],
   supplies: [
@@ -89,7 +92,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4, spawnInterval: 0.4 }, { unitId: 'cd_trapper', count: 1 }] },
     { id: 'b06', label: '입구를 지키는 무리', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 25 }, spawnPointId: 'spE', targetPointId: 'mouthE', warningLead: 14,
       groups: [{ unitId: 'cd_bog', count: 1 }, { unitId: 'cd_spitter', count: 4, spawnInterval: 0.8 }, { unitId: 'cd_worm', count: 6, spawnInterval: 0.3 }] },
-    { id: 'b07', label: '빈 둥지를 노리는 기습', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 55 }, tunnelId: 'teS', spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 16, tactic: 'weakest',
+    { id: 'b07', label: '빈 둥지를 노리는 기습', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 85 }, tunnelId: 'teS', spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 16, tactic: 'weakest',
       groups: [{ unitId: 'cd_jaw', count: 5, spawnInterval: 0.4 }, { unitId: 'cd_worm', count: 6, spawnInterval: 0.3 }] },
     { id: 'b08', label: '마지막 무리', trigger: { type: 'afterObjective', objectiveId: 'kill', delay: 30 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 16, tactic: 'muster',
       groups: [{ unitId: 'cd_eye', count: 1 }, { unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 4, spawnInterval: 0.4 }, { unitId: 'cd_thrower', count: 3, spawnInterval: 0.8 }] },

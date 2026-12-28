@@ -54,7 +54,7 @@ describe('사령관 대사 (4.60)', () => {
     // 진실은 7장 첫 작전이 끝날 때 밝혀진다: ch7_end 만 그 이름을 써도 된다
     for (const v of Object.values(COMMANDER_LINES)) for (const [k, t] of Object.entries(v)) if (k !== 'ch7_end') expect(t, k).not.toMatch(/아귀/);
     for (const m of missions) if ((m.chapter ?? 1) < 7) {
-      const all = [...(m.dialogue?.intro ?? []), ...(m.dialogue?.outro ?? []), ...(m.radioScript ?? [])].map((l) => l.text).join(' ') + m.briefing;
+      const all = [...(m.dialogue?.intro ?? []), ...(m.dialogue?.outro ?? []), ...(m.radioScript ?? [])].map((l) => l.text).join(' ') + [m.briefing, ...(m.notes ?? [])].join(' ');
       expect(all, m.id).not.toMatch(/아귀/);
     }
   });

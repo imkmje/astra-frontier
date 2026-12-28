@@ -4,8 +4,10 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { waveFrom } from './waveFrom';
+import { musterSpot } from './muster';
 import { updateBaseGuard } from './baseGuard';
 import { castIdle, castMiss } from './castReady';
+import { waveStartTime } from './waveTime';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
 import { updateBranDoc } from './branDoc';
@@ -16,6 +18,7 @@ import { enemyCapped, updateSideOps } from './sideOps';
 import { updateStarfall, updateThieves } from './starfall';
 import { updateRace } from './race';
 import { updatePush } from './push';
+import { updateTorch } from './torch';
 import { updateRelics } from './relics';
 import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
@@ -27,7 +30,7 @@ import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
 import { initSortieFx, priciestBuildable, sortieOnSkill, sortieOnWave, updateSortieFx } from './sortieFx';
 export { priciestBuildable } from './sortieFx';
-import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT, MARKED_WAVE_GAP } from '../data/marked';
+import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT } from '../data/marked';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/roster';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
@@ -40,8 +43,8 @@ import {
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { roundOnCast } from './tempo';
-import { gardenSkillOk } from './garden';
-import { shareSource } from './forge';
+import { gardenSkillOk, gardenWhy } from './garden';
+import { shareSource, shareTier } from './forge';
 import { lightIdOf } from './janu';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
@@ -53,6 +56,7 @@ import { rescueTargets } from './bulkhead';
 import { heroAim, heroCastCheck, heroDefOf, heroLeap, heroUnit, updateHeroes } from './hero';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
+import { updateUpgradeHint } from './upgradeHint';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, missionBoostMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
@@ -555,12 +559,12 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
   // 5.33 불씨 나누기 (포르낙스): 누른 곳 곁에 2단계 이상 벼린 내 병력이 있어야 쓴다 (헛쓰지 않게)
   const share = skill.effects.find((e) => e.kind === 'forgeShare');
-  if (share?.kind === 'forgeShare' && (shareSource(s, 'player', at, share.pick)?.forgeTier ?? 0) < 2) return { ok: false, reason: 'range' };
+  if (share?.kind === 'forgeShare' && shareTier(s, 'player', shareSource(s, 'player', at, share.pick)) < 2) return { ok: false, reason: 'range', why: castIdle(s, skill) ?? '2단계 이상 벼린 내 병력을 바로 눌러야 합니다' };
   // 5.84 업어 나르기 (마르타): 다친 아군이 없으면 쓰지 않는다 (헛쓰지 않게)
   const carry = skill.effects.find((e) => e.kind === 'rescue');
-  if (carry?.kind === 'rescue') { const h = heroUnit(s); if (h && !rescueTargets(s, h, carry.radius, carry.count).length) return { ok: false, reason: 'range' }; }
+  if (carry?.kind === 'rescue') { const h = heroUnit(s); if (h && !rescueTargets(s, h, carry.radius, carry.count).length) return { ok: false, reason: 'range', why: '데려올 다친 아군이 없습니다 (체력 70% 아래만)' }; }
   // 5.36 거름 주기·옮겨 심기·씨앗 한 줌 (루엔): 줄 식물·옮길 식물·심을 땅이 있어야 쓴다 (헛쓰지 않게)
-  if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range' };
+  if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range', why: castIdle(s, skill) ?? gardenWhy(skill.effects) };
   // 5.100 거울판·눈덩이처럼 있어야 할 것이 없어 아무 일도 없을 스킬은 쓰지 않는다
   const idle = castIdle(s, skill) ?? castMiss(s, skill, at);
   if (idle) return { ok: false, reason: 'idle', why: idle };
@@ -589,25 +593,7 @@ const basePos = (ctx: BattleCtx): Vec2 =>
 
 /* ───────────── 웨이브 ───────────── */
 
-/** 웨이브의 시작 시각을 계산 (아직 알 수 없으면 null) */
-export function waveStartTime(s: BattleState, w: WaveDef): number | null {
-  // 5.11 무너지는 굴에서 솟는 웨이브는 스스로 시작하지 않는다
-  if (w.fromCollapse) return s.waveStartedAt[w.id] ?? null;
-  const k = s.waveMods?.time ?? 1; // 작전 변수: 공세가 더 일찍(1 미만) 온다
-  let at: number | null;
-  if (w.trigger.type === 'time') at = w.trigger.at * k;
-  else {
-    const done = s.objectiveCompletedAt[w.trigger.objectiveId];
-    at = done === undefined ? null : done + w.trigger.delay * k;
-  }
-  // (4.82) 표적 지휘관: 앞 공세와 MARKED_WAVE_GAP 초 이상 떨어뜨린다 (간격이 줄어 공세 2~3개가 한꺼번에 기지에 붙던 문제)
-  if (at !== null && s.marked && !w.allied && !s.dynamicWaves.length && s.waveStartedAt[w.id] === undefined) {
-    let last = -Infinity;
-    for (const t of Object.values(s.waveStartedAt)) if (t > last) last = t;
-    if (last > -Infinity) at = Math.max(at, last + (s.markedWaveGap ?? MARKED_WAVE_GAP));
-  }
-  return at;
-}
+export { waveStartTime };
 
 /** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id. elite 면 (4.77 표적 지휘관) 맨 뒤에 정예가 붙는다 */
 export function waveSchedule(w: WaveDef, countMul = 1, elite = false): Array<{ unitId: Id; at: number; elite?: boolean }> {
@@ -805,7 +791,7 @@ function updateSupplies(s: BattleState, ctx: BattleCtx): void {
 }
 
 /** (1.3) 보스 장치: 졸개 낳기 + 체력 단계별 강화 */
-function updateBosses(s: BattleState, ctx: BattleCtx): void {
+function updateBosses(s: BattleState, ctx: BattleCtx, dt: number): void {
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const def = unitById.get(u.defId);
@@ -820,6 +806,12 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
       emit(s, 'flash', u.pos, '#ff6a4a', { life: 0.5, size: u.radius * 5 });
       s.shake = Math.max(s.shake, 0.6);
     }
+    if (def.wither && s.time - u.spawnedAt >= def.wither.after) {
+      if (!u.withered) { u.withered = true; radio(s, '관제', def.wither.radio, 'good'); }
+      u.hp = Math.min(u.hp, Math.max(1, u.hp - u.stats.maxHp * def.wither.perSec * dt));
+    }
+    // 5.174 넘긴 고비는 남는다: 보스는 마지막으로 넘긴 단계가 시작된 체력보다 높게 회복하지 못한다
+    if (def.phases && u.phase && u.side === 'enemy') u.hp = Math.min(u.hp, u.stats.maxHp * def.phases[u.phase - 1].belowHp);
     if (def.spawner) {
       const sp = def.spawner;
       if (u.nextSpawnAt === undefined) u.nextSpawnAt = s.time + sp.interval * 0.5;
@@ -836,6 +828,7 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
         const c = spawnUnit(s, sp.unitId, u.side, u.controller,
           { x: u.pos.x + Math.cos(a) * (u.radius + 14), y: u.pos.y + Math.sin(a) * (u.radius + 14) }, structuredClone(u.order), u.waveId);
         if (c) c.parentUid = u.uid;
+        if (c && sp.guard && c.order.type === 'advance') c.order.stay = true;
       }
     }
   }
@@ -1040,8 +1033,11 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   if (u) {
     emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 });
     sound(s, 'ready');
-    // 집결지가 있으면 그리로 합류 (가는 길에 만난 적과는 싸운다)
-    if (s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } };
+    // 집결지(없으면 기지 앞)의 빈자리로 나가 선다. 가는 길에 만난 적과는 싸운다 (5.169 전에는 한곳에 포개져 기지 위까지 밀려 올라갔다)
+    const at = rallyPoint(s, ctx), center = Math.hypot(at.x - base.pos.x, at.y - base.pos.y) < base.radius && !s.rally ? u.pos : at;
+    const spot = u.stats.moveSpeed > 0 ? musterSpot(s, ctx, u, center) : null;
+    if (spot) u.order = { type: 'attackMove', pos: spot };
+    else if (s.rally) u.order = { type: 'attackMove', pos: { ...s.rally } };
   }
 }
 
@@ -1267,6 +1263,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       // 목표 지점을 이미 자기 편이 갖고 있고 그 위에 도착했으면, 다음은 상대 기지로 진격
       const owner = s.points[pt.id]?.owner;
       if (pt.kind !== 'playerBase' && owner === u.side && dist2(u.pos, pt.pos) <= pt.radius * pt.radius) {
+        if (o.stay || unitById.get(u.defId)?.stays) { u.vel.x = 0; u.vel.y = 0; break; }
         const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
         if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
       }
@@ -1345,12 +1342,14 @@ function separate(s: BattleState): void {
   const us = s.units;
   const n = us.length;
   if (n < 2) return;
-  const air = new Uint8Array(n), br = new Float64Array(n);
+  const air = new Uint8Array(n), br = new Float64Array(n), fixed = new Uint8Array(n);
   let maxR = 0;
   for (let i = 0; i < n; i++) {
     const u = us[i];
     const a = isAir(u);
     air[i] = a ? 1 : 0;
+    // 방어 시설은 밀리지 않는다. 5.174 본래 움직이지 않는 것(굴착탑·뿌리·촉수·둥지)도 병력에 떠밀리지 않는다
+    fixed[i] = u.controller === 'defense' || unitById.get(u.defId)?.stats.moveSpeed === 0 ? 1 : 0;
     br[i] = a || u.side === 'enemy' ? u.radius : bodyRadius(u.radius);
     if (u.hp > 0 && br[i] > maxR) maxR = br[i];
   }
@@ -1390,9 +1389,8 @@ function separate(s: BattleState): void {
       const d = Math.sqrt(d2);
       const push = (min - d) / 2;
       // 정지한 쪽은 덜 밀린다 → 이동 중인 유닛이 비집고 지나감
-      // 방어 시설은 밀리지 않는다
-      const wa = a.controller === 'defense' ? 0 : a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
-      const wb = b.controller === 'defense' ? 0 : b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
+      const wa = fixed[i] ? 0 : a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
+      const wb = fixed[j] ? 0 : b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
       if (wa + wb === 0) continue;
       const k = push / (wa + wb) * 2;
       a.pos.x -= (dx / d) * k * wa; a.pos.y -= (dy / d) * k * wa;
@@ -1512,6 +1510,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateProduction(s, ctx);
   updateBuilds(s, ctx);
   updateUpgrades(s, ctx, dt);
+  updateUpgradeHint(s);
   updateAutoplay(s, ctx, dt);
   updateAlly(s, ctx, dt);
   updateHeroes(s, ctx);
@@ -1524,7 +1523,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateSupplies(s, ctx);
   updateSortieFx(s, ctx, dt);
   updateReinforcements(s, ctx);
-  updateBosses(s, ctx);
+  updateBosses(s, ctx, dt);
 
   const units = new Map<number, UnitState>();
   for (const u of s.units) units.set(u.uid, u);
@@ -1555,6 +1554,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateRelics(s, ctx);
   updateRace(s, ctx, dt);
   updatePush(s, ctx, dt);
+  updateTorch(s, ctx);
   updateOrbital(s, ctx);
   updateHungerSeep(s, ctx);
   updateStarfall(s, ctx);

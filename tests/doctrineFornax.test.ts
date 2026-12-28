@@ -1,6 +1,6 @@
 /* 포르낙스 교리 — 대물림 · 마지막 불꽃 · 두루 벼리기. 교리가 없으면 유산(벼린 병력이 쓰러지면 조각 절반을 돌려받음)과 평범한 벼리기 그대로 */
 import { describe, it, expect } from 'vitest';
-import { createBattle, step } from '../src/engine/simulation';
+import { castSkill, createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
 import { mstate } from '../src/engine/mechanics';
@@ -85,6 +85,19 @@ describe('포르낙스 교리', () => {
     damageUnit(s, ctx, a, 1e6, null, 99);
     expect(hp0 - e.hp).toBeCloseTo(3 * LAST_PER, 0);
     expect(out.hp).toBe(out.stats.maxHp);
+  });
+
+  it('5.172 두루 벼리기에서도 불씨 나누기를 쓸 수 있다: 군 단계의 절반을 곁에 나눠 준다', () => {
+    const { s, ctx, at } = setup('fx_docFurnace');
+    const a = mine(s, at.x, at.y), b = mine(s, at.x + 120, at.y);
+    const slot = s.skills.findIndex((k) => k.skillId === 'fx_share');
+    const cast = () => { s.resources.ether = 500; s.skills[slot].cooldownLeft = 0; return castSkill(s, ctx, slot, a.pos, 0); };
+    const no = cast(); expect(no.ok ? '' : no.why).toContain('벼린 병력');
+    mstate(s).forgeShards = 1e4;
+    forgeUnit(s, a); forgeUnit(s, a);
+    expect(cast().ok).toBe(true);
+    run(s, ctx, 0.1);
+    expect(b.forgeShare?.tiers).toBe(1);
   });
 
   it('두루 벼리기: 벼리면 군 단계가 올라 모든 병력(나중에 나온 병력도)이 강해진다. 값은 3배, 한 병력의 단계는 오르지 않는다', () => {

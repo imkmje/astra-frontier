@@ -76,6 +76,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
     if ((seen[p.id] ?? null) !== owner) {
       const was = seen[p.id] ?? null;
       seen[p.id] = owner;
+      if (ctx.mission.torch && p.relic === 'hearth') continue; // 봉화 이어달리기는 torch.ts 가 알린다
       const R = RELICS[p.relic];
       if (p.relic === 'flag') { // 짧게: 어느 깃발인지만
         const n = p.label ?? R.name;

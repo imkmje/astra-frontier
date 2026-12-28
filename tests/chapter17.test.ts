@@ -112,6 +112,7 @@ describe('봇이 보통 난이도·권장 레벨로 끝까지 깬다', () => {
     s.auto.produceSet = [...s.buildable]; s.auto.skillSet = s.skills.map((k) => k.skillId);
     runBot(s, ctx, 1500);
     expect(s.outcome, `${id}: ${s.endReason ?? ''} t=${Math.round(s.time)}`).toBe('victory');
-    expect(s.time).toBeGreaterThan(300); expect(s.time).toBeLessThan(1000);
+    // 5.169 아래쪽 기준 300 → 240: 여섯 판을 재 보니 5.168 에서도 280~331초로 흔들렸고, 병력이 앞쪽에 늘어서면서 평균 4%쯤 빨라졌다
+    expect(s.time).toBeGreaterThan(240); expect(s.time).toBeLessThan(1000);
   });
 });

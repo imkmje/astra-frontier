@@ -14,6 +14,7 @@ const lost = () => {
   for (const p of mission.map.points) if (p.kind === 'alloyNode') s.points[p.id].owner = 'player';
   s.units = s.units.filter((u) => u.side === 'player');
   for (const u of s.units) u.pos = { ...base.pos };
+  s.battleUpgrades = { bu_any: 1 }; // 업그레이드는 따로 본다
   return b;
 };
 const ids = (b: ReturnType<typeof lost>) => battleNotes(b.state, b.ctx).map((n) => n.id);
@@ -42,6 +43,13 @@ describe('전투 되짚기', () => {
     expect(tips()).toContain('[자동]을 켜 두면'); expect(tips()).toContain('자동 단추를 켜면');
     b.state.auto.produceSet = [...b.state.buildable]; b.state.auto.skillSet = b.state.skills.map((k) => k.skillId);
     expect(tips()).not.toMatch(/켜 두면|켜면/);
+  });
+  it('5.181 업그레이드를 한 번도 하지 않고 자재를 남겼으면 그것부터 짚는다', () => {
+    const b = lost();
+    b.state.resources.alloy = 1240; b.state.time = 300; b.state.battleUpgrades = {};
+    expect(ids(b)).toContain('upgrade'); expect(ids(b)).not.toContain('alloy');
+    b.state.auto.upgrade = true;
+    expect(ids(b)).not.toContain('upgrade');
   });
   it('많아도 셋까지만 말한다', () => {
     const b = lost();

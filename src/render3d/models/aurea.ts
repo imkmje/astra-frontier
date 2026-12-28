@@ -41,7 +41,7 @@ function weight(ph0: number): THREE.Group {
     swordPlate(g, 0.55, 0.16, m);
   }
   // 밑의 떠 있는 빛 원판 + 천천히 도는 톱니
-  put(root, new THREE.CircleGeometry(0.34, 14).rotateX(-Math.PI / 2), lb, 0, 0.12, 0);
+  put(root, new THREE.RingGeometry(0.24, 0.34, 20).rotateX(-Math.PI / 2), glow(0x9cc4ee, 0.9), 0, 0.12, 0);   // 5.171 꽉 찬 흰 원판은 하얗게 타서 몸보다 먼저 눈에 띄었다 → 옅은 고리
   const G = sub(root, 0, 0.2, 0, -Math.PI / 2, 0, 0);
   gear(G, 0.42, 0.02, 12, u * (TAU / 12), m.gold, m.gold);
   return flatten(root);

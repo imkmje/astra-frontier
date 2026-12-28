@@ -10,6 +10,7 @@
  * 상태는 지금 목표의 id(obId)와 함께 저장한다. 목표가 바뀌면 새로 시작한다.
  * 판정은 매 틱 updateGoals → objectives.objectiveDone(goalDone) 순서로 한다.
  */
+import { evacShipSpot } from './evacShip';
 import { unitById } from '../data/roster';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
@@ -24,6 +25,8 @@ type BossRushDef = Extract<ObjectiveDef, { type: 'bossRush' }>;
 
 /** 철수 지점에 머물러야 하는 기본 시간(초) */
 export const ESCAPE_DWELL = 1;
+/** 5.175 마감이 됐는데 절반 넘게 태웠으면 수송선이 한 번 더 기다리는 시간(초) */
+export const ESCAPE_WAIT = 45;
 /** 빛기둥 연출이 남는 시간(초) */
 export const EVAC_FX_LIFE = 1.2;
 /** 추격: 출구까지 이 초 안쪽이면 경고 (기본값) */
@@ -50,7 +53,7 @@ export function updateGoals(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.outcome !== 'running') return;
   const ob = current(s, ctx);
   if (!ob) return;
-  if (ob.type === 'escape') updateEscape(s, ob, dt);
+  if (ob.type === 'escape') updateEscape(s, ctx, ob, dt);
   else if (ob.type === 'chase') updateChase(s, ctx, ob);
   else if (ob.type === 'bossRush') updateBossRush(s, ctx, ob);
 }
@@ -89,24 +92,45 @@ function evacuable(u: UnitState): boolean {
   return !unitById.get(u.defId)?.tags.includes('structure');
 }
 
-function updateEscape(s: BattleState, ob: EscapeDef, dt: number): void {
+/** 5.175 철수에서 이 병력을 몇 기로 세는가: 싼 병력은 1, 값이 비쌀수록 2~4 (큰 병력을 적게 거느리는 사령관도 수를 채울 수 있게) */
+export function evacWeight(u: UnitState): number {
+  const c = unitById.get(u.defId)?.cost.alloy ?? 0;
+  return c < 110 ? 1 : c < 200 ? 2 : c < 300 ? 3 : 4;
+}
+
+/** 지금 전장에 있는 철수시킬 수 있는 병력 (기 수로 센 값) */
+export const evacWaiting = (s: BattleState): number => s.units.reduce((n, u) => n + (evacuable(u) ? evacWeight(u) : 0), 0);
+
+/** 철수 마감까지 남은 초 (수송선이 더 기다리는 시간 포함) */
+export const escapeLeft = (s: BattleState, ob: EscapeDef): number =>
+  ob.timeLimit + (s.escape?.obId === ob.id ? s.escape.extra ?? 0 : 0) - (s.time - s.objectiveStartedAt);
+
+function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number): void {
   if (!s.escape || s.escape.obId !== ob.id) {
     s.escape = { obId: ob.id, count: 0, heroOut: false, dwell: {} };
-    radio(s, '본부', `철수 지점이 열렸습니다. ${ob.timeLimit}초 안에 ${ob.need}기를 빼내십시오.`, 'info');
+    radio(s, '본부', `철수 지점이 열렸습니다. ${ob.timeLimit}초 안에 ${ob.need}기를 빼내십시오. 큰 병력은 2~4기로 셉니다.`, 'info');
+    { const ship = evacShipSpot(ctx.mission); if (ship) sound(s, 'thrust', ship.pos); }
   }
   const st = s.escape;
   const need = ob.dwell ?? ESCAPE_DWELL;
   const r2 = ob.zone.radius ** 2;
   const heroUid = s.heroes?.player?.uid ?? null;
+  const heroUids = new Set(Object.values(s.heroes ?? {}).map((h) => h?.uid));
   const dwell: Record<number, number> = {};
   const out = new Set<number>();
   for (const u of s.units) {
     if (!evacuable(u) || d2(u.pos, ob.zone.pos) > r2) continue;
     const t = (st.dwell[u.uid] ?? 0) + dt;
     if (t < need) { dwell[u.uid] = t; continue; }
+    // 5.180 직접 나선 사령관은 맨 마지막에 탄다: 먼저 떠나 버리면 남은 병력이 무너진다
+    if (heroUids.has(u.uid) && st.count + evacWeight(u) < ob.need) {
+      dwell[u.uid] = need;
+      if (u.uid === heroUid) radioOnce(s, `escapeHero:${ob.id}`, '본부', '사령관은 맨 마지막에 탑니다. 나머지 병력이 다 탈 때까지 철수 지점을 지켜 주십시오.', 'info');
+      continue;
+    }
     // 빠져나간다: 빛기둥 + 수 세기
     out.add(u.uid);
-    st.count++;
+    st.count += evacWeight(u);
     (s.evacFx ??= []).push({ pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
     emit(s, 'flash', u.pos, '#cfefff', { life: 0.25, size: u.radius * 4 });
     emit(s, 'ring', u.pos, '#8fe8ff', { life: 0.6, size: u.radius * 3 + 20 });
@@ -122,8 +146,14 @@ function updateEscape(s: BattleState, ob: EscapeDef, dt: number): void {
   st.dwell = dwell;
   if (out.size) s.units = s.units.filter((u) => !out.has(u.uid));
   if (goalDone(s, ob)) return;
-  const left = ob.timeLimit - (s.time - s.objectiveStartedAt);
+  const left = escapeLeft(s, ob);
   if (left <= 15) radioOnce(s, `escape15:${ob.id}`, '본부', `철수 마감 15초 전! 지금 ${st.count}/${ob.need}기.`, 'warn');
+  if (left <= 0 && !st.extra && st.count * 2 >= ob.need) {
+    st.extra = ESCAPE_WAIT;
+    radio(s, '본부', `${ob.tunnel ? `굴이 아직 버팁니다. ${ESCAPE_WAIT}초만 더 기다리겠습니다!` : `수송선이 ${ESCAPE_WAIT}초만 더 기다립니다!`} 지금 ${Math.min(st.count, ob.need)}/${ob.need}기. 이번이 마지막입니다.`, 'warn');
+    sound(s, 'warn');
+    return;
+  }
   if (left <= 0) {
     s.outcome = 'defeat';
     s.endReason = `철수 시간이 다 됐습니다 (${st.count}/${ob.need}기)`;

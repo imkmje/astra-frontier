@@ -98,6 +98,7 @@ const units: UnitDef[] = [
     projectile: { style: 'shell', speed: 700, color: '#ffb08a', splashRadius: 70 },
     visual: { hull: 'hexagon', size: 48, color: '#8a3a30', turret: { length: 26, width: 10, barrels: 2 }, locomotion: 'tracks' },
     bounty: { ether: 110, alloy: 340 },
+    stays: true,
     spawner: { unitId: 'un_rifle', count: 3, interval: 15, maxAlive: 9 },
     phases: [
       { belowHp: 0.6, spawnerMul: 1.5, radio: '교두보가 격납고를 엽니다! 돌격 보행기가 함께 내려옵니다. 앞줄을 두껍게 세우십시오.',
@@ -154,7 +155,7 @@ const units: UnitDef[] = [
   {
     id: 'un_thirst',
     name: '흡입 굴착탑 「목마름」',
-    description: '조사 기지 한가운데 박힌 거대한 굴착탑. 땅속 흡입관으로 행성의 에테르를 빨아올립니다. 움직이지 않지만 먼 곳까지 포를 쏘고, 싸우는 내내 흡입 드론을 뿜어냅니다. 체력 65% 아래에서 광맥을 더 세게 빨아 스스로 회복하기 시작하고, 30% 아래에서는 드론을 쏟아내며 포격이 빨라집니다.',
+    description: '조사 기지 한가운데 박힌 거대한 굴착탑. 땅속 흡입관으로 행성의 에테르를 빨아올립니다. 움직이지 않지만 먼 곳까지 포를 쏘고, 싸우는 내내 흡입 드론을 뿜어냅니다. 체력 65% 아래에서 광맥을 더 세게 빨아 스스로 회복하기 시작하고, 30% 아래에서는 드론을 쏟아내며 포격이 빨라집니다. 솟아오른 지 4분이 지나면 광맥이 말라 더는 회복하지 못합니다.',
     side: 'enemy',
     tags: ['boss', 'mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -162,15 +163,17 @@ const units: UnitDef[] = [
     unlockLevel: 1,
     stats: {
       maxHp: 12500, armor: 5, maxShield: 1500, shieldRegen: 18, moveSpeed: 0,
-      attackDamage: 62, attackCooldown: 2, attackRange: 340, sightRange: 380, targets: ['ground', 'structure'], lifesteal: 0.25,
+      attackDamage: 62, attackCooldown: 2, attackRange: 340, sightRange: 380, targets: ['ground', 'structure'], lifesteal: 0.12,
     },
     projectile: { style: 'rail', speed: 2200, color: '#7fe8ff', splashRadius: 60 },
     visual: { hull: 'hexagon', size: 56, color: '#4a3a34', turret: { length: 30, width: 10, barrels: 2 } },
     bounty: { ether: 120, alloy: 360 },
     spawner: { unitId: 'un_siphon', count: 2, interval: 14, maxAlive: 10 },
+    // 5.179 회복(초당 0.2%)을 지우고 아주 조금 더 줄어든다
+    wither: { after: 240, perSec: 0.0025, radio: '굴착탑이 빨아먹던 광맥이 말랐습니다! 이제 회복하지 못합니다. 병력을 모아 무너뜨리십시오.' },
     phases: [
       { belowHp: 0.65, spawnerMul: 1.5, radio: '굴착탑이 흡입관을 끝까지 엽니다! 광맥을 빨아 스스로 회복합니다. 몰아쳐서 끊으십시오.',
-        modifiers: [{ stat: 'regen', op: 'add', value: 0.003 }] },
+        modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }] },
       { belowHp: 0.3, spawnerMul: 1.5, radio: '굴착탑 과부하! 드론이 쏟아지고 포격이 빨라집니다. 지금 무너뜨리십시오!',
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.35 }, { stat: 'shieldRegen', op: 'mul', value: -1 }] },
     ],

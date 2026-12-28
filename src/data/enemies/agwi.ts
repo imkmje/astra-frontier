@@ -40,7 +40,7 @@ const units: UnitDef[] = [
   {
     id: 'en_agwi',
     name: '문 너머의 「아귀」',
-    description: '하늘문에서 반쯤 빠져나온 거대한 입과 팔. 거의 움직이지 않지만 아주 단단하고, 멀리까지 내려치며, 싸우는 내내 아귀의 손을 내밉니다. 체력 66% 아래에서 손을 더 내밀고 흡혈이 강해지며, 33% 아래에서는 문이 닫히려 해 몸부림치며 공격이 빨라집니다.',
+    description: '하늘문에서 반쯤 빠져나온 거대한 입과 팔. 거의 움직이지 않지만 아주 단단하고, 멀리까지 내려치며, 싸우는 내내 아귀의 손을 내밉니다. 체력 66% 아래에서 손을 더 내밀고 흡혈이 강해지며, 33% 아래에서는 문이 닫히려 해 몸부림치며 공격이 빨라집니다. 나온 지 3분이 지나면 봉인석에 끌려 체력이 저절로 조금씩 줄어듭니다.',
     side: 'enemy',
     tags: ['boss', 'bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -53,7 +53,9 @@ const units: UnitDef[] = [
     projectile: { style: 'shell', speed: 480, color: '#ff6a5a', splashRadius: 70, arc: true, trailLength: 14 },
     visual: { hull: 'hexagon', size: 52, color: '#200c10', turret: { length: 24, width: 12 }, locomotion: 'legs' },
     bounty: { ether: 120, alloy: 400 },
-    spawner: { unitId: 'en_grasp', count: 1, interval: 26, maxAlive: 3 },
+    stays: true,
+    wither: { after: 180, perSec: 0.002, radio: '봉인석이 아귀를 문 안으로 끌어당깁니다! 이제 아귀의 체력이 저절로 조금씩 줄어듭니다. 기지를 지키면서 병력을 모아 끝을 내십시오.' },
+    spawner: { unitId: 'en_grasp', count: 1, interval: 26, maxAlive: 3, guard: true },
     phases: [
       { belowHp: 0.66, spawnerMul: 1.6, radio: '아귀가 문틈을 더 벌립니다! 손이 더 많이 나오고 흡혈이 세졌습니다. 손부터 끊어 먹이를 막으십시오.',
         modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.2 }] },

@@ -13,10 +13,11 @@ import { commandDodge, pendingStrikes } from '../src/engine/dodge';
 import { aiHeroRecall } from '../src/engine/hero';
 import { darkMirrors, looseHolds } from '../src/engine/fieldWorks';
 import { haulPlan, isLootTrain } from '../src/engine/haulAI';
-import { raceSpot } from '../src/engine/race';
+import { holdKeepers, raceSpot } from '../src/engine/race';
 import { pushSpot } from '../src/engine/push';
-import { interceptSpot } from '../src/engine/interceptAI';
-import { bossRushInfo, chaseInfo } from '../src/engine/goals';
+import { torchNow } from '../src/engine/torch';
+import { escapeSpot, interceptSpot, stillSpot } from '../src/engine/interceptAI';
+import { bossRushInfo, chaseInfo, escapeLeft } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -37,6 +38,8 @@ export interface BotRun {
   allyLevel?: number;
   /** 출격 보급품 id (등급이 붙을 수 있다) */
   supplies?: string[];
+  /** 5.181 전투 업그레이드를 자동으로 산다. 난이도를 잴 때는 꼭 켠다 (끄고 재면 실제보다 훨씬 어렵게 나온다) */
+  upgrade?: boolean;
 }
 
 export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
@@ -48,6 +51,7 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);
+  if (r.upgrade) s.auto.upgrade = true;
   return { s, ctx };
 }
 
@@ -57,13 +61,13 @@ function holdSpot(s: BattleState, ctx: BattleCtx) {
   if (!mine.length) return null;
   const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
   const at = interceptSpot(s, ctx, c);
-  return at && (at.kind !== 'still' || mine.length >= 6) ? at.pos : null;
+  return at && (at.kind !== 'still' || mine.length >= 6) ? (at.kind === 'still' ? stillSpot(s, ctx, at.pos, mine) : at.pos) : null;
 }
 
 function orderTarget(s: BattleState, ctx: BattleCtx) {
   const obj = ctx.mission.objectives[s.objectiveIndex];
-  // 5.47 문의 힘이 반 아래로 빠지면 빼앗긴 자리부터 되찾는다
-  if (s.fw?.hold !== undefined && s.fw.hold < 55 && (s.fw.held ?? 0) < (s.fw.need ?? 0)) {
+  // 5.47 문의 힘이 빠지는 중이면 빼앗긴 자리부터 되찾는다 (5.180 게임의 단추와 같은 규칙)
+  if (s.fw?.hold !== undefined && (s.fw.held ?? 0) < (s.fw.need ?? 0)) {
     const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), at = looseHolds(s, ctx.mission);
     if (mine.length && at.length) {
       const cx = mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, cy = mine.reduce((a, u) => a + u.pos.y, 0) / mine.length;
@@ -75,7 +79,7 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
     if (mine.length && at.length) { const cx = mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, cy = mine.reduce((a, u) => a + u.pos.y, 0) / mine.length; return at.sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy))[0].pos; }
   }
   // 철수: 철수 지점으로 / 추격: 표적(아직 안 나왔으면 출구) / 보스 연전: 나와 있는 보스
-  if (obj?.type === 'escape') return obj.zone.pos;
+  if (obj?.type === 'escape') return escapeSpot(s, ctx, obj.zone.pos, escapeLeft(s, obj), s.units.filter((u) => u.controller === 'player' && u.hp > 0));
   if (obj?.type === 'chase') {
     const c = chaseInfo(s, ctx, obj);
     if (c.unit) return c.unit.pos;
@@ -83,11 +87,12 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
   }
   if (obj?.type === 'haul') { const at = haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot; if (at) return at; }
   if (obj?.type === 'race') { const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), b = ctx.mission.map.points[0].pos; const at = raceSpot(s, ctx, mine.length ? { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length } : b); if (at) return at.pos; }
+  if (obj?.type === 'torch') { const at = torchNow(s, ctx); if (at) return at.pos; }
   if (obj?.type === 'push') { const at = pushSpot(s, ctx); if (at) return at; }
   if (obj?.type === 'intercept') { const at = holdSpot(s, ctx); if (at) return at; }
   if (obj?.type === 'bossRush') {
     const b = bossRushInfo(s, obj).boss;
-    if (b) return b.pos;
+    if (b) return stillSpot(s, ctx, b.pos, s.units.filter((u) => u.controller === 'player' && u.hp > 0));
   }
   // (4.14) 호송: 수송대가 다음에 갈 길목으로 앞서 간다
   if (obj?.type === 'escort' && ctx.mission.convoy) {
@@ -146,7 +151,8 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
     if (!dodging && (i % 300 === 0 || (i % 60 === 0 && movingGoal(s, ctx))) && !defending) {
       // 공성 전개 중이고 적이 가까우면 그대로 둔다 (이동 명령은 전개를 풀어 버린다)
       const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
-      commandMove(s, uids, orderTarget(s, ctx), true);
+      const keep = holdKeepers(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0));
+      commandMove(s, uids.filter((id) => !keep.has(id)), orderTarget(s, ctx), true);
       // 5.128 보급품 챙기기: 일부는 상자를 주우러 간다
       for (const p of haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.pickers ?? []) commandMove(s, [p.unit.uid], p.pos, true);
     }
@@ -162,7 +168,7 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
 /** 지금 목표가 움직이는 표적을 쫓는 것인가 */
 function movingGoal(s: BattleState, ctx: BattleCtx): boolean {
   const t = ctx.mission.objectives[s.objectiveIndex]?.type;
-  return t === 'chase' || t === 'bossRush' || t === 'escape' || t === 'haul' || t === 'push';
+  return t === 'chase' || t === 'bossRush' || t === 'escape' || t === 'haul' || t === 'push' || t === 'torch';
 }
 
 const enemyNear = (s: BattleState, u: { pos: { x: number; y: number } }, r: number) =>

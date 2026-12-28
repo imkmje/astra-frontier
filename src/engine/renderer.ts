@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { evacShipSpot } from './evacShip';
 import { aimHits } from './aimHits';
 import { outerArcs, type Ring } from './auraRings';
 import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, warmSpots, shelterShapes, windDir, windFront } from './fieldWorks';
@@ -19,7 +20,7 @@ import { TRAIL_LIFE, TRAIL_R } from './skadiDoc';
 import { mailFrac } from './linneaDoc';
 import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
-  PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
+  Id, PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
 } from './types';
 import { commanderById, skillById, unitById } from '../data/roster';
 import { lookOf } from '../data/skillLooks';
@@ -172,6 +173,14 @@ export function pointStatus(kind: string, st: PointState | undefined): { text: s
   return { text: '미확보', tone: 'neutral' };
 }
 
+/** 5.176 봉화 이어달리기: 켜짐 / 켜는 중 n% / 지금 차례 / 다음 차례 */
+export function torchStatus(s: BattleState, id: Id, st: PointState | undefined): { text: string; tone: 'player' | 'enemy' | 'neutral' } {
+  if (st?.owner === 'player') return { text: '켜짐', tone: 'player' };
+  const k = s.torch?.order.indexOf(id) ?? -1, lit = s.torch?.lit ?? 0;
+  if (k === lit) return { text: (st?.captureProgress ?? 0) > 0.01 ? `켜는 중 ${Math.round(st!.captureProgress * 100)}%` : '지금 차례', tone: 'player' };
+  return k === lit + 1 ? { text: '다음 차례', tone: 'player' } : { text: '', tone: 'neutral' };
+}
+
 /** 선택한 유닛이 바위를 돌아가는 길 (3.3.0): 얇은 점선 */
 function drawPathHint(ctx: CanvasRenderingContext2D, u: UnitState): void {
   if (!u.path || !u.path.pts.length) return;
@@ -275,8 +284,9 @@ function drawCaptureArc(ctx: CanvasRenderingContext2D, r: number, st: PointState
 function drawObjectiveMarker(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
   if (state.outcome !== 'running') return;
   const ob = mission.objectives[state.objectiveIndex];
-  if (!ob || (ob.type !== 'capture' && ob.type !== 'destroy')) return;
-  const p = mission.map.points.find((q) => q.id === ob.pointId);
+  if (!ob || (ob.type !== 'capture' && ob.type !== 'destroy' && ob.type !== 'torch')) return;
+  const id = ob.type === 'torch' ? state.torch?.order[state.torch.lit] : ob.pointId;
+  const p = mission.map.points.find((q) => q.id === id);
   if (!p) return;
   const r = p.radius + 26 + Math.sin(t * 3) * 6;
   const k = Math.max(14, r * 0.35);
@@ -429,10 +439,23 @@ function drawGoalLabels(
 ): void {
   // 빛기둥: 땅에서 하늘로 곧게 솟았다가 가늘어지며 사라진다
   if (state.evacFx?.length) {
+    const ship = evacShipSpot(mission);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const f of state.evacFx) {
       const k = Math.max(0, Math.min(1, (state.time - f.at) / 1.2));
+      if (ship) {
+        // 5.177 수송선이 와 있으면 빛 한 덩이가 화물칸 문으로 빨려 들어간다
+        const e = k * k * (3 - 2 * k), at = (q: number) => project(f.pos.x + (ship.ramp.x - f.pos.x) * q, f.pos.y + (ship.ramp.y - f.pos.y) * q, 2 + Math.sin(q * Math.PI) * 4);
+        const h = at(e), l = at(Math.max(0, e - 0.22));
+        if (!h || !l) continue;
+        const g = ctx.createLinearGradient(l.x, l.y, h.x, h.y), o = 1 - Math.max(0, k - 0.85) / 0.15;
+        g.addColorStop(0, 'rgba(143,232,255,0)'); g.addColorStop(1, `rgba(223,246,255,${(0.9 * o).toFixed(3)})`);
+        ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.stroke();
+        continue;
+      }
       const a = project(f.pos.x, f.pos.y, 0), b = project(f.pos.x, f.pos.y, 22);
       if (!a || !b) continue;
       const w = 16 * (1 - k * 0.7);
@@ -2270,14 +2293,14 @@ export function renderScreenOverlay(
     const sz = Math.max(16, Math.min(46, p.radius * 0.45));
     const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
     // 5.68 이름과 상태를 한 줄로: 아무도 차지하지 않은 곳은 이름 앞에 빈 고리만, 확보·점령 중일 때만 글로 알린다
-    const ps = wall ? null : pointStatus(p.kind, st), told = ps && ps.tone !== 'neutral' ? ps.text : '';
+    const ps = wall ? null : (state.torch && p.relic === 'hearth' ? torchStatus(state, p.id, st) : pointStatus(p.kind, st)), told = ps && ps.tone !== 'neutral' ? ps.text : '';
     ctx.font = LABEL_FONT;
     const nameW = ctx.measureText(p.label).width, toldW = told ? ctx.measureText(told).width + 8 : 0, dotW = ps ? 13 : 0;
     const w = (nameW + toldW + dotW) / 2 + 7;
     if (underHud(overlay.hud, sc.x - w, y - 2, sc.x + w, y + 16)) continue; // 화면 정보 창 밑으로 파고들지 않게
     const tc = ps?.tone === 'player' ? theme.player : ps?.tone === 'enemy' ? theme.enemy : '#a39d8c';
     // 병력이 이름표 자리에 서 있으면 흐리게 (싸움을 가리지 않게). 점령이 오가는 중이면 그대로
-    const calm = !told || told === '확보';
+    const calm = !told || told === '확보' || told === '켜짐';
     const hidden = calm && state.units.some((u) => { if (u.hp <= 0 || Math.abs(u.pos.x - p.pos.x) > 260 || Math.abs(u.pos.y - p.pos.y) > 260) return false; const q = project(u.pos.x, u.pos.y, 0); return !!q && q.x > sc.x - w - 8 && q.x < sc.x + w + 8 && q.y > y - 6 && q.y < y + 34; });
     ctx.globalAlpha = hidden ? 0.3 : 0.86;
     ctx.fillStyle = 'rgba(12,14,17,0.78)'; ctx.beginPath(); ctx.roundRect(sc.x - w, y - 3, w * 2, 20, 4); ctx.fill();
@@ -2325,9 +2348,12 @@ export function renderScreenOverlay(
     if (!showsHpBar(u, sel.has(u.uid)) && !(tw && tw.hp < tw.maxHp - 0.5)) continue;
     const s = project(u.pos.x, u.pos.y, topOf(u));
     if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
-    const w = Math.max(18, Math.min(60, u.radius * 1.6));
+    // 5.174 단계가 있는 보스: 막대를 더 크게, 고비마다 눈금 (넘긴 고비보다 높게는 회복하지 못한다)
+    const phases = u.side === 'enemy' ? unitById.get(u.defId)?.phases : undefined;
+    const w = phases ? 84 : Math.max(18, Math.min(60, u.radius * 1.6)), h = phases ? 5.5 : 3.5;
     const ratio = u.hp / u.stats.maxHp;
-    bar(ctx, s.x, s.y, w, 3.5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    bar(ctx, s.x, s.y, w, h, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    phases?.forEach((p, i) => { ctx.fillStyle = i < (u.phase ?? 0) ? '#ffffff' : '#14120c'; ctx.fillRect(s.x - w / 2 + w * p.belowHp - 1, s.y - 1, 2, h + 2); });
     if (hasShield) bar(ctx, s.x, s.y - 6, w, 2.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
     // 5.34 숨은 몸 체력: 체력 막대 바로 아래 얇은 막대 (빛의 층 청록 · 그늘의 층 자홍)
     if (tw) bar(ctx, s.x, s.y + 5, w, 2, tw.hp / Math.max(1, tw.maxHp), layerOfDef(tw.defId) === 'shade' ? '#ff6ad5' : '#7fe9ff');

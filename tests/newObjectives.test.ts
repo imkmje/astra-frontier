@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { missionById } from '../src/data/registry';
 import { killUnit } from '../src/engine/combat';
-import { bossRushInfo, chaseInfo } from '../src/engine/goals';
+import { ESCAPE_WAIT, bossRushInfo, chaseInfo, evacWaiting, evacWeight } from '../src/engine/goals';
 import { heroUnit } from '../src/engine/hero';
+import { spawnUnit } from '../src/engine/spawn';
 import { objectiveStatus } from '../src/engine/objectives';
 import { createBattle, step } from '../src/engine/simulation';
 import type { BattleState, MissionDef, ObjectiveDef, UnitState } from '../src/engine/types';
@@ -76,7 +77,7 @@ describe('철수 (escape)', () => {
     expect(s.escape!.count).toBe(2);
     expect(mine(s).length).toBe(before - 2); // 전장에서 사라졌다
     expect(s.evacFx!.length).toBe(2); // 빛기둥
-    expect(objectiveStatus(s, ctx)!.detail).toMatch(/^철수 2\/3 · 남은 \d+초$/);
+    expect(objectiveStatus(s, ctx)!.detail).toMatch(/^철수 2\/3 · 전장에 \d+기 · 남은 \d+초$/);
     expect(s.outcome).toBe('running');
     park(mine(s)[0], ZONE.pos);
     run(s, ctx, 1.2);
@@ -105,6 +106,42 @@ describe('철수 (escape)', () => {
     expect(s.endReason).toContain('철수 시간이 다 됐습니다');
   });
 
+  it('5.175 큰 병력은 여러 기로 센다', () => {
+    const { s, ctx } = battle([escape({ need: 9 })]);
+    run(s, ctx, 0.1);
+    s.units = s.units.filter((u) => u.controller !== 'player');
+    const big = spawnUnit(s, 'lgn_rockCitadel', 'player', 'player', ZONE.pos)!;
+    expect(evacWeight(big)).toBe(4);
+    expect(evacWaiting(s)).toBe(4);
+    park(big, ZONE.pos);
+    run(s, ctx, 1.2);
+    expect(s.escape!.count).toBe(4);
+  });
+
+  it('5.175 절반 넘게 태웠으면 마감 때 한 번만 더 기다린다', () => {
+    const { s, ctx } = battle([escape({ timeLimit: 5 })]);
+    mine(s).slice(0, 2).forEach((u) => park(u, ZONE.pos));
+    run(s, ctx, 6);
+    expect(s.escape!.count).toBe(2);
+    expect(s.outcome).toBe('running');
+    expect(s.escape!.extra).toBe(ESCAPE_WAIT);
+    run(s, ctx, ESCAPE_WAIT + 1);
+    expect(s.outcome).toBe('defeat');
+  });
+
+  it('5.180 직접 나선 사령관은 맨 마지막에 탄다', () => {
+    const { s, ctx } = battle([escape({ need: 3, hero: true })], 'bran');
+    run(s, ctx, 0.2);
+    const hero = heroUnit(s)!;
+    park(hero, ZONE.pos);
+    run(s, ctx, 3);
+    expect(s.escape!.heroOut).toBe(false);
+    expect(s.units).toContain(hero);
+    s.escape!.count = 2;
+    run(s, ctx, 0.2);
+    expect(s.escape!.heroOut).toBe(true);
+    expect(s.outcome).toBe('victory');
+  });
   it('영웅 조건: 영웅형 사령관이면 영웅도 빠져나가야 달성, 빠진 영웅은 다시 나오지 않는다', () => {
     const { s, ctx } = battle([escape({ need: 1, hero: true })], 'bran');
     run(s, ctx, 0.2);
@@ -199,7 +236,7 @@ describe('보스 연전 (bossRush)', () => {
     b().hp += b().stats.maxHp * 0.1;
     run(s, ctx, 5.2);
     expect(objectiveStatus(s, ctx)).toMatchObject({ warn: true });
-    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+% · 회복 중$/);
+    expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+% · 회복 중 \(\d+%까지\)$/);
     b().hp -= b().stats.maxHp * 0.2;
     run(s, ctx, 5.2);
     expect(objectiveStatus(s, ctx)!.detail).toMatch(/체력 \d+%$/);

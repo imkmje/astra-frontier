@@ -19,7 +19,7 @@ for (const [path, mod] of Object.entries(enemyFiles)) {
 
 const TYPE_LABEL: Partial<Record<ObjectiveDef['type'], string>> = {
   holdOut: '버티기', giveBack: '빛 돌려주기', protect: '방어', intercept: '요격', escort: '호송', escape: '철수', chase: '추격',
-  bossRush: '보스 연전', haul: '수거', race: '점수 겨루기', push: '수레 밀기', destroy: '파괴', capture: '점령',
+  bossRush: '보스 연전', haul: '수거', race: '점수 겨루기', push: '수레 밀기', torch: '봉화 켜기', destroy: '파괴', capture: '점령',
 };
 
 /** 이 작전에 나오는 적 유닛 id (공세 + 보스 연전 + 추격 표적) */
@@ -37,7 +37,7 @@ function enemyIds(m: MissionDef): string[] {
 export function missionTypeLabel(m: MissionDef): string | undefined {
   if (m.mode === 'endless') return '무한';
   // 버티기·요격은 거의 모든 작전 중간에 끼어 있어 구분이 안 된다 → 생김새가 확 다른 종류만 붙인다
-  const order: ObjectiveDef['type'][] = ['bossRush', 'chase', 'escape', 'escort', 'haul', 'race', 'push'];
+  const order: ObjectiveDef['type'][] = ['bossRush', 'chase', 'escape', 'escort', 'haul', 'race', 'push', 'torch'];
   const types = new Set(m.objectives.map((o) => o.type));
   const t = order.find((x) => types.has(x));
   return t ? TYPE_LABEL[t] : undefined;

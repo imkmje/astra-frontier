@@ -6,13 +6,29 @@ import { SkillVfx } from '../src/render3d/skillVfx';
 import { missions, skillById } from '../src/data/registry';
 
 const mission = missions.find((m) => m.id === 'relayCapture') ?? missions[0];
-const battle = (cmd: string) => createBattle({
+const battle = (cmd: string, commanderLevel = 1) => createBattle({
   mission, loadout: { mainCommanderId: cmd, deputyId: undefined } as never,
-  theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 1,
+  theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel,
 });
 const flat = () => 0;
 
 describe('스킬 입체 연출 (4.42)', () => {
+  it('5.172 부채꼴 스킬(마르타 문짝 후려치기·테레스 뼈 산탄)도 연출이 붙고, 곧 정리된다', () => {
+    for (const [cmd, id] of [['marta', 'mta_bash'], ['teres', 'tr_scatter']]) {
+      const { state: s, ctx } = battle(cmd, 20);
+      for (let i = 0; i < 30; i++) step(s, ctx);
+      const slot = s.skills.findIndex((k) => k.skillId === id);
+      s.resources.ether = 9999; s.skills[slot].cooldownLeft = 0;
+      const vfx = new SkillVfx();
+      const base = mission.map.points.find((p) => p.kind === 'playerBase')!.pos;
+      expect(castSkill(s, ctx, slot, base, 0).ok).toBe(true);
+      step(s, ctx); vfx.update(s, flat, () => null);
+      const n = vfx.group.children.length;
+      expect(n).toBeGreaterThan(0);
+      for (let i = 0; i < 90; i++) { step(s, ctx); vfx.update(s, flat, () => null); }
+      expect(vfx.group.children.length).toBeLessThan(n);
+    }
+  });
   it('스킬마다 연출이 붙었다가 효과가 끝나면 사라진다', () => {
     for (const cmd of ['helia', 'borea', 'logan']) {
       const { state: s, ctx } = battle(cmd);

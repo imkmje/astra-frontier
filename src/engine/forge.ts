@@ -394,11 +394,15 @@ export function shareSource(s: BattleState, who: MechanicOwner, pos: Vec2, pick:
   return best;
 }
 
+/** 이 병력이 근원이면 나눠 줄 단계: 「두루 벼리기」면 군 단계, 아니면 그 병력의 단계 */
+export const shareTier = (s: BattleState, who: MechanicOwner, u: UnitState | null): number =>
+  !u ? 0 : fxDocOf(s, who) === 'army' ? armyTier(mstate(s, who)) : u.forgeTier ?? 0;
+
 /** 불씨 나누기: 근원 곁(radius)의 내 병력 모두 duration 초 동안 근원 단계의 절반(내림)만큼 더 */
 export function shareFire(s: BattleState, who: MechanicOwner, pos: Vec2, e: Extract<Effect, { kind: 'forgeShare' }>, scale = 1): number {
   const src = shareSource(s, who, pos, e.pick);
   if (!src) return 0;
-  const tiers = Math.floor((fxDocOf(s, who) === 'army' ? armyTier(mstate(s, who)) : src.forgeTier ?? 0) / 2);
+  const tiers = Math.floor(shareTier(s, who, src) / 2);
   if (tiers < 1) return 0;
   const until = s.time + e.duration * scale;
   let n = 0;

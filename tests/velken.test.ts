@@ -50,18 +50,18 @@ describe('벨켄 (5.103)', () => {
     expect(pairOf('velken', 'fornax')?.kind).toBe('숙적');
   });
 
-  it('화구는 14초마다 하나씩 틀 수 있고, 내 병력 곁에만 트인다. 압력은 16초에 가득 찬다', () => {
+  it('화구는 11초마다 하나씩 틀 수 있고, 내 병력 곁에만 트인다. 압력은 12초에 가득 찬다', () => {
     const { s, ctx, at } = setup();
     mine(s, at.x, at.y);
     expect(useVent(s, ctx, at)).toEqual({ ok: false, reason: 'charge' });
-    run(s, ctx, 14.2);
+    run(s, ctx, 11.2);
     expect(ventCharges(s)).toBe(1);
     expect(useVent(s, ctx, { x: at.x + 900, y: at.y })).toEqual({ ok: false, reason: 'noTarget' });
     expect(useVent(s, ctx, at)).toEqual({ ok: true, burst: false });
     expect(ventsOf(s)[0].p).toBe(0);
-    run(s, ctx, 8);
+    run(s, ctx, 6);
     expect(ventsOf(s)[0].p).toBeCloseTo(0.5, 1);
-    run(s, ctx, 9);
+    run(s, ctx, 7);
     expect(ventsOf(s)[0].p).toBe(1);
   });
 

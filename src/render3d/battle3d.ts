@@ -47,6 +47,8 @@ import { spawnFoe } from '../data/foeKind';
 import { arrivalOf, breachMood } from './arrive';
 import { buildBreach, type BreachKit } from './field/breach';
 import { buildCart, buildMessGate, type CartKit } from './field/cart';
+import { evacShipSpot } from '../engine/evacShip';
+import { buildEvacShip, type EvacShipKit } from './field/evacShip';
 import { cartPos, pushEnds } from '../engine/push';
 import type { BattleCtx } from '../engine/combat';
 import { buildPost, postFacing } from './field/posts';
@@ -113,6 +115,8 @@ const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shad
 
 const colorCache = new Map<string, THREE.Color>();
 /** 5.147 수레 모형의 크기 (모형 길이 2.6 → 전장에서 120쯤. 병력 무리에 묻히지 않게 넉넉히) */
+/** 철수 수송선 크기 (길이 약 10 × 이 값) */
+const SHIP_SCALE = 1.7;
 const CART_SCALE = 4.6;
 
 function col(c: string): THREE.Color {
@@ -238,6 +242,7 @@ export class Battle3D {
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
   /** 5.147 수레 밀기의 수레: at 은 그려진 자리(부드럽게 따라간다), roll 은 굴러간 거리 */
+  private lander: { kit: EvacShipKit; index: number; x: number; z: number; ground: number; air: number; door: number } | null = null;
   private cart: { kit: CartKit; x: number; z: number; roll: number; yaw: number } | null = null;
   /** 수레 자리를 셈하는 데 쓰는 작전 정보 (엔진의 셈을 그대로 쓴다) */
   private ctxLike = null as unknown as BattleCtx;
@@ -431,6 +436,7 @@ export class Battle3D {
     drapeFlat(b.scene);
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     { const m = Math.min(0.62, Math.max(0.2, tex.mean[0] * 1.5)), t = b.bio.tint, top = Math.max(...t); b.fx.soil.setRGB(m * (t[0] / top), m * (t[1] / top) * 0.94, m * (t[2] / top) * 0.82); }
+    if (b.L.towers) b.units.setSoil(tex.soil.map((v, i) => v * b.bio.tint[i] * b.L.groundBright) as [number, number, number]);
     const from = b.scene.children.length;
     if (rich) {
       b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality], tex.mean[1]);
@@ -443,6 +449,7 @@ export class Battle3D {
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
     for (const q of b.breaches) b.scene.add(q.kit.root);
     b.placeCart();
+    b.placeShip();
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
     if (hasWorks(mission)) {
@@ -769,7 +776,7 @@ export class Battle3D {
 
   /** 5.48 돌려준 빛만큼 동이 튼다: 푸른 밤 → 붉은 새벽 → 금빛 아침 */
   private updateDawn(state: BattleState, dt: number): void {
-    const goal = this.mission.giveBack ? (state.fw?.given ?? 0) / 100 : state.convoy?.arrived ? 0.14 : 0;
+    const goal = this.mission.giveBack ? (state.fw?.given ?? 0) / 100 : this.mission.torch ? 0.95 * (state.torch?.lit ?? 0) / this.mission.torch.need : state.convoy?.arrived ? 0.14 : 0;
     this.day += Math.max(-dt * 0.3, Math.min(dt * 0.3, goal - this.day));
     const k = this.day, a = Math.min(1, k * 1.8), b = Math.max(0, (k - 0.5) * 2);
     this.sun.intensity = this.sunK * (0.62 + 1.5 * k); this.sun.color.setHex(this.bio.sun.color).lerp(DAY_GOLD.setHex(0xff9a5a), a).lerp(DAY_GOLD.setHex(0xffe0a8), b);
@@ -815,6 +822,39 @@ export class Battle3D {
     const g = c.kit.glow, mine = p?.mine ?? 0, theirs = p?.theirs ?? 0;
     if (mine > theirs) g.emissive.set(this.L.player); else if (mine < theirs) g.emissive.set(this.L.enemy); else g.emissive.setHex(0xd8dde2);
     g.color.copy(g.emissive); g.emissiveIntensity = mine === theirs ? 0.9 : 2 + 0.6 * Math.sin(t * 6);
+  }
+
+  /** 5.177 철수 작전: 철수 지점 바로 바깥(기지 반대쪽)에 내려앉을 수송선. 굴로 빠져나가는 작전에는 없다 */
+  private placeShip(): void {
+    const at = evacShipSpot(this.mission);
+    if (!at) return;
+    const kit = buildEvacShip(), x = at.pos.x * S, z = at.pos.y * S;
+    kit.root.scale.setScalar(SHIP_SCALE); kit.root.rotation.y = -at.yaw;
+    kit.band.color.set(this.L.player); kit.root.visible = false;
+    this.scene.add(kit.root);
+    this.lander = { kit, index: at.index, x, z, ground: this.hf.at(x, z), air: 1, door: 0 };
+  }
+  private updateShip(state: BattleState, t: number, dt: number): void {
+    const c = this.lander!, on = state.objectiveIndex === c.index && state.outcome === 'running';
+    // 내려올 때는 4초쯤, 떠날 때는 문부터 닫고 떠오른다
+    if (on && this.frame < 3) { c.air = 0; c.door = 1; }
+    else if (on) { c.air = Math.max(0, c.air - dt / 4.2); if (c.air <= 0) c.door = Math.min(1, c.door + dt / 0.9); }
+    else { c.door = Math.max(0, c.door - dt / 0.6); if (c.door <= 0) c.air = Math.min(1, c.air + dt / 3.2); }
+    const { root, glow, pose } = c.kit;
+    root.visible = c.air < 1;
+    if (!root.visible) return;
+    const e = c.air * c.air, yaw = root.rotation.y, bob = c.air > 0 ? Math.sin(t * 2.6) * 0.25 : 0;
+    root.position.set(c.x + Math.cos(yaw) * e * 60, c.ground + e * 75 + bob, c.z - Math.sin(yaw) * e * 60);
+    root.rotation.z = Math.min(0.16, c.air * 0.5) * (on ? 1 : 0.7);
+    pose(c.air, c.door, t);
+    const hold = on && !!state.escape?.extra;
+    glow.emissive.setHex(hold ? 0xff9a3a : 0x7fe0ff); glow.color.copy(glow.emissive);
+    glow.emissiveIntensity = hold ? 2 + Math.sin(t * 7) * 1.2 : 1.1 + Math.min(1, c.air * 6) * 2.4;
+    // 땅 가까이에서는 엔진 바람에 흙먼지가 둥글게 밀려난다
+    if (c.air > 0 && e * 75 < 14 && Math.random() < dt * 30) {
+      const a = Math.random() * 6.2832, q = this.fx.soil, r = 3 + Math.random() * 4;
+      this.fx.smoke.add({ x: c.x + Math.cos(a) * r, y: c.ground + 0.5, z: c.z + Math.sin(a) * r, vx: Math.cos(a) * 11, vy: 0.8, vz: Math.sin(a) * 11, drag: 1.6, rise: 0.4, life: 1.1 + Math.random() * 0.6, s0: 1.6, s1: 6, r: q.r, g: q.g, b: q.b, a: 0.4 });
+    }
   }
 
   private updateBreaches(state: BattleState, t: number, dt: number): void {
@@ -1416,6 +1456,7 @@ export class Battle3D {
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.breaches.length) this.updateBreaches(state, realTime, dt);
     if (this.cart) this.updateCart(state, realTime, dt);
+    if (this.lander) this.updateShip(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
     if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt); else if (this.bio.plain) this.updateDawn(state, dt);

@@ -57,8 +57,8 @@ describe('5.19.0 어려운 작전 셋: 기지가 더 버틴다', () => {
     expect(base('thirstTower').hp).toBe(8000);
     for (const id of ['governorsKey', 'firstSalvo', 'thirstTower']) expect(base(id).turret).toMatchObject({ damage: 50, range: 280 });
   });
-  it('「목마름」 회복이 느려진다 (최대 체력의 0.3%/초)', () => {
+  it('「목마름」 회복이 느려진다 (최대 체력의 0.2%/초)', () => {
     const t = unitById.get('un_thirst')!;
-    expect(t.phases![0].modifiers).toEqual([{ stat: 'regen', op: 'add', value: 0.003 }]);
+    expect(t.phases![0].modifiers).toEqual([{ stat: 'regen', op: 'add', value: 0.002 }]);
   });
 });

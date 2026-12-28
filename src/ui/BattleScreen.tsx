@@ -35,6 +35,7 @@ import { BattleInfo } from './BattleInfo';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock, ProductionQueue } from './CommandDock';
+import { upgradeReady } from '../engine/upgradeHint';
 import { UpgradePanel } from './UpgradePanel';
 import { BuildButton } from './BuildButton';
 import { RadioFeed } from './RadioFeed';
@@ -410,8 +411,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (sk?.targeting.type === 'global') {
       // 전역 스킬은 조준 없이 즉시
       const c = castSkill(s, loop.ctx, slot, { x: 0, y: 0 }, 0);
-      if (!c.ok && c.reason === 'range') setToast(sk.effects.some((e) => e.kind === 'rescue') ? '데려올 다친 아군이 없습니다 (체력 70% 아래만)' : '사용할 수 없습니다');
-      else if (!c.ok && c.why) setToast(c.why);
+      if (!c.ok) setToast(c.why ?? '사용할 수 없습니다');
       else if (c.ok) { const n = castArmedNote(sk); if (n) setToast(n); }
       rerender();
       return;
@@ -640,7 +640,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
               ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다'
-              : aimingSlot !== null && s.skills[aimingSlot]?.skillId === 'fx_share' ? '2단계 이상 벼린 내 병력을 바로 눌러야 합니다' : '그 지점에는 사용할 수 없습니다')
+              : '그 지점에는 사용할 수 없습니다')
             : mech?.type === 'rewind' && s.loadout.doctrineId === 'orr_docRewind' ? '되돌릴 다친 병력이 있는 곳을 골라야 합니다 (쓰러진 병력은 되살리지 못합니다)'
             : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
@@ -958,7 +958,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <div style={S.padWrap} data-hud>
           <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             attackMoving={attackMoving} onAttackMove={onAttackMove}
-            upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
+            upgradesOpen={showUpgrades} upgradeReady={upgradeReady(s)} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
