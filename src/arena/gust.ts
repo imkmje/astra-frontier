@@ -16,19 +16,19 @@ import { push } from './moves';
 import { blast, bodyOf, boost, d2, dist, gearMul, guarded, heroOf, hurt, inSky, kindOf, preyOf, slow, stun, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 /** 정전기: 가득 차기까지 걷는 거리 · 바람길 안에서 쌓이는 배수 · 번개가 닿는 거리 · 옮겨붙는 수 · 타마르 공격력에서 내는 몫 */
-export const STATIC = { need: 700, wind: 2, r: 190, n: 2, share: 0.5 };
+export const STATIC = { need: 700, wind: 2, r: 190, n: 2, share: 0.25 };
 /** 바람 냄새: 한 번 옮겨붙을 때 줄어드는 대기 · 1초에 줄어드는 끝 */
 export const SCENT = { cut: 0.4, cap: 1.2 };
 /** 바람 부르기: 열리기까지 · 이어지는 시간 · 등진 우리 편의 걸음 · 등졌다고 치는 각(코사인) · 적의 느려짐 · 뒤로 물러난 거리 · 살피는 사이 */
-export const WIND = { late: 0.3, sec: 6, speed: 0.3, back: 0.35, slow: 0.25, behind: 70, every: 0.2 };
+export const WIND = { late: 0.3, sec: 6, speed: 0.25, back: 0.35, slow: 0.2, behind: 70, every: 0.2 };
 /** 작살 세례: 첫 작살까지 · 사이 · 수 · 한 번에 끌려가는 거리 · 가운데에 남기는 틈 · 마지막이 묶는 시간 */
-export const RAIN = { late: 0.45, every: 0.2, n: 5, pull: 28, rest: 22, stun: 0.5 };
+export const RAIN = { late: 0.45, every: 0.2, n: 5, pull: 28, rest: 22, stun: 0.4 };
 /** 회오리: 이어지는 시간 · 나아가는 빠르기 · 둘레 · 사이 · 작살 하나의 몇 배 · 느려짐 */
 export const TWIST = { sec: 2.5, speed: 80, r: 80, every: 0.5, mul: 0.6, slow: 0.3 };
 /** 돛 펴기: 보호막의 바탕과 레벨마다 느는 양 · 이어지는 시간 · 공격 속도 */
-export const SAIL = { flat: 55, up: 10, sec: 5, aspd: 0.18 };
+export const SAIL = { flat: 34, up: 6, sec: 5, aspd: 0.18 };
 /** 폭풍 전선: 벽이 떠나기까지 · 나아가는 빠르기 · 벽 두께의 절반 · 밀어내는 거리 · 묶는 시간 · 벼락의 사이와 몫, 벽에서 닿는 거리 · 우리 편이 얻는 걸음과 공격 속도와 시간 */
-export const FRONT = { late: 0.8, speed: 200, thick: 40, push: 70, stun: 0.7, every: 0.5, bolt: 0.35, near: 130, haste: 0.2, aspd: 0.15, sec: 6 };
+export const FRONT = { late: 0.8, speed: 200, thick: 40, push: 70, stun: 0.5, every: 0.5, bolt: 0.3, near: 130, haste: 0.2, aspd: 0.1, sec: 5 };
 /** 끝난 뒤 그림이 스러지는 동안만 남겨 두는 시간 */
 export const FADE = 1.2;
 
