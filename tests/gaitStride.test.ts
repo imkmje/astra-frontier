@@ -11,7 +11,7 @@ import { unitById } from '../src/data/registry';
 const MODS = import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('../src/render3d/models/*.ts', { eager: true });
 const MODELS: Record<string, (ph: number) => THREE.Group> = Object.assign({}, CM, ...Object.values(MODS).map((m) => m.MODELS ?? {}));
 /** 바퀴로 구르는 모델: 발이 없으므로, 한 바퀴에 나아가는 거리가 바퀴 둘레와 맞는지 본다 (값은 바퀴 반지름) */
-const WHEELS: Record<string, number> = { tm_sailcar: 0.36 };
+const WHEELS: Record<string, number> = { tm_sailcar: 0.36, ir_cannon: 0.46 };
 /** 땅을 딛지 않고 떠서 움직이는 모델 (보폭을 눈으로 맞춤) */
 const FLOATING = new Set(['mar_serpent', 'rl_orrery', 'md_needle', 'nd_spire']);
 

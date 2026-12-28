@@ -68,6 +68,8 @@ import { dialCharges, dialOf } from '../engine/sundial';
 import { gravCharges, heldOf } from '../engine/weight';
 import { medalCount } from '../engine/medal';
 import { wayCharges } from '../engine/pilgrim';
+import { rodsOf } from '../engine/rod';
+import { dashOf, dashSec, stopDamage, useDash } from '../engine/dash';
 import { auroraCharges } from '../engine/aurora';
 import { axeOut, axeSet, recallAxe, recallCount, sgDocOf } from '../engine/axes';
 import { MASK_COLOR, MASK_NAME, changeMask, maskOf, muDocOf, nextFace, wornMul } from '../engine/masks';
@@ -691,6 +693,27 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = n;
     sub = full ? '가득 참! 아군에게 부르기' : eating ? `모으는 중 ${Math.floor(n * 100)}%` : `꽃가루 ${Math.floor(n * 100)}%`;
     onClick = () => onAim();
+  } else if (m.type === 'boltDash') {
+    // 5.192 라훈 질주: 조준 없이 바로 달린다. 달리는 동안 막대는 남은 시간, 아래 글은 스친 횟수. 다시 누르면 멈춘다
+    const h = s.units.find((u) => u.defId === 'rh_hero' && u.controller === 'player' && u.hp > 0), d = dashOf(s, 'player');
+    ready = !!h && (!!d || s.mechanic.charge >= 1);
+    fill = d ? Math.max(0, (d.until - s.time) / dashSec(s, m, 'player')) : s.mechanic.charge;
+    title = d ? '멈추기' : '질주';
+    sub = !h ? '라훈 회복 중' : d ? `스침 ${d.n} · 벼락 ${stopDamage(s, m, d)}` : ready ? '바로 달리기' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!h) { onToast('라훈이 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다'); return; }
+      if (!ready) { onToast(`라훈이 숨을 고르는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      if (!ctx) return;
+      const n = d ? stopDamage(s, m, d) : 0, r = useDash(s, ctx, 'player');
+      if (r.ok) onToast(r.did === 'stop' ? `벼락이 터집니다! 피해 ${n}` : '라훈이 내달립니다! 다시 누르면 멈추며 벼락이 터집니다');
+    };
+  } else if (m.type === 'boltRod') {
+    // 5.191 이르마 피뢰침: 막대는 다음 피뢰침, 아래 글은 세운 피뢰침이 모은 번개
+    const rods = rodsOf(s, 'player');
+    ready = s.mechanic.charge >= 1;
+    fill = s.mechanic.charge;
+    sub = rods.length ? `번개 ${rods.map((r) => `${Math.floor(r.charge)}/${r.full}`).join(' · ')}` : ready ? '세울 곳 고르기' : `피뢰침 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => { if (!ready) { onToast(`피뢰침을 준비하는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'windCall') {
     // 5.190 타마르 바람 부르기: 막대 하나. 바람이 부는 동안은 남은 시간
     const w = s.winds?.find((q) => q.who === 'player');
@@ -1025,6 +1048,8 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'maskDance' ? `막대가 다 차면(${Math.round(m.recharge)}초) 누르세요. 조준 없이 바로 다음 탈로 바꿔 씁니다. 차례는 늘 붉은 탈, 검은 탈, 흰 탈입니다. 쓰고 있는 동안 무영 곁(${Math.round(m.radius)} 안)의 아군이 붉은 탈이면 공격력 +${Math.round(m.attack * 100)}%, 검은 탈이면 받는 피해 -${Math.round(m.guard * 100)}%, 흰 탈이면 초당 체력 ${(m.mend * 100).toFixed(1)}% 회복을 받습니다. 바꾸는 순간에는 새 탈이 주변(${Math.round(m.burstRadius)})에 한 번 울립니다. 이름 아래 칸은 신명입니다.`
     : m.type === 'deadeye' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 카야 곁(${Math.round(m.maxDistance)} 안)의 적을 누릅니다. 카야가 ${m.aim}초 겨눈 뒤 장갑을 무시하는 한 발(피해 ${Math.round(m.damage)} + 잃은 체력의 ${Math.round(m.missing * 100)}%, 보스는 ${Math.round(m.bossMul * 100)}%)을 쏩니다. 쏠 수 있을 때는 한 발에 쓰러질 큰 적 위에 금빛 과녁이 뜹니다. 쓰러뜨리면 ${m.window}초 안에 다음 적을 바로 누를 수 있고, 모두 ${m.shots}발까지 이어집니다. 이름 아래 칸이 남은 총알입니다. 못 쓰러뜨리면 처음부터 다시 충전합니다.`
     : m.type === 'sporeFlock' ? `막대가 모은 꽃가루입니다(${m.capacity}까지). 버튼을 누른 뒤 지도를 누르면 홀씨 떼가 그곳으로 날아갑니다. 적 위에서는 1초마다 ${Math.round(m.dps)} 피해를 주며 꽃가루를 모으고, 적이 없는 아군 곁에서는 조금씩 풀어 회복시킵니다. 가득 찬 떼를 멀리 있는 아군에게 부르면 한꺼번에 쏟아져 최대 체력의 ${Math.round(m.burstHeal * 100)}%를 회복하고 ${m.burstSec}초 동안 공격력이 ${Math.round(m.burstAttack * 100)}% 오릅니다.`
+    : m.type === 'boltDash' ? `막대가 다 차면(${Math.round(m.recharge)}초) 누르세요. 조준 없이 바로 달립니다. 라훈이 ${m.duration}초 동안 가까운 적 사이를 저절로 내달리며 스친 적마다 ${Math.round(m.graze)} 피해를 줍니다. 달리는 중에 다시 누르면 멈추면서 주변(${m.stopRadius})에 벼락이 터집니다. 많이 스칠수록 벼락이 셉니다. 적 한가운데를 지날 때 멈추세요`
+    : m.type === 'boltRod' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 싸움터 가까운 땅을 누르세요. 피뢰침은 둘레(${m.gather})에서 아군의 번개가 옮겨붙을 때마다 하나씩 모읍니다. ${m.full}개가 모이면 ${m.reach} 안에서 적이 가장 뭉친 곳에 벼락이 떨어져 ${Math.round(m.damage)} 피해를 줍니다. ${m.max}개까지 세울 수 있고, 더 세우면 가장 오래된 것이 걷힙니다. 싸움터가 옮겨 가면 새로 세우세요`
     : m.type === 'windCall' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 내 병력에게서 누른 쪽으로 폭 ${m.width}, 길이 ${m.length}의 바람길이 ${m.duration}초 동안 열립니다. 바람길 안의 아군은 ${Math.round(m.speed * 100)}% 빠르게 달리고 전기가 두 배로 쌓이며, 적은 ${Math.round(m.slow * 100)}% 느려집니다. 전기가 가득 찬 병력의 다음 공격은 곁의 적 둘에게 번개로 옮겨붙습니다. 후퇴할 때 뒤쪽으로 열어도 좋습니다`
     : m.type === 'aurora' ? `버튼 왼쪽 위 칸이 모아 둔 오로라입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 1개씩 충전). 버튼을 누른 뒤 내 병력과 적 사이를 누르면 길이 ${m.length}의 장막을 ${m.duration}초 동안 펼칩니다. 방향은 자동으로 정해집니다. 장막을 지나는 내 공격은 피해가 ${Math.round(m.boost * 100)}% 늘고, 적의 공격은 ${Math.round(m.guard * 100)}% 줄어듭니다. 장막에 닿은 적은 ${m.damage} 피해를 받고 ${m.freeze}초 동안 얼어붙습니다.`
     : m.type === 'pilgrimage' ? `버튼 왼쪽 위 칸이 모아 둔 이정표입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 1개씩 충전). 버튼을 누른 뒤 지도를 누르면 가장 가까운 무리(주변 ${m.gather})가 싸우지 않고 그곳까지 걸어갑니다. 걷는 동안 ${Math.round(m.speed * 100)}% 빠르고 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 닿으면 체력 ${Math.round(m.heal * 100)}%를 회복하고 걸음이 가득 찹니다. 걸음 하나마다 공격력이 ${Math.round(m.stepAttack * 100)}% 오르고, 걸음이 가득한 병력은 머리 위에 작은 등불이 켜집니다.`

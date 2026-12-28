@@ -126,11 +126,11 @@
 - **문구:** (reference 없이) `Photorealistic cinematic film still, three-quarter bust portrait of a non-human humanoid alien [나이·성별] from deep underground, human-like body and face shape but clearly not human: [머리·눈·피부], chitin mantle over the shoulders, faint [색] bioluminescent veins, dark underground background, soft side light. Keep the same photographic style as the reference but do not copy its face or crest. No helmet, no mask, no slime, no text.`
 
 ### 폭풍 (폭풍족 · 구름 위의 뱃사람들, 5.190)
-- **기존:** 타마르.
+- **기존:** 타마르, 이르마, 라훈.
 - **누구:** 사람. 바람과 볕에 튼 얼굴. 천 년 동안 구름 위에서 대를 이어 온 뱃사람.
 - **기원 표식(모두 같게):** 손으로 두드려 못질한 **구리 어깨판**, 돛천으로 만든 크림색 망토, 녹슨 붉은색 천 하나, 가슴 끈의 작은 구리 코일. **푸른빛은 코일의 작은 전기에만** 쓴다.
 - **배경:** 폭풍 구름 위에 뜬 나무 갑판, 밧줄과 돛대. 차가운 구름빛 + 따뜻한 등불.
-- **이미 쓴 머리:** 타마르=오십 대 여성·희끗한 굵은 땋은 머리·이마에 올린 둥근 구리 보안경 (Canva MAHfA7woTcY)
+- **이미 쓴 머리:** 타마르=오십 대 여성·희끗한 굵은 땋은 머리·이마에 올린 둥근 구리 보안경 (Canva MAHfA7woTcY) / 이르마(5.191)=육십 대 초반의 마른 남성·바짝 깎은 흰머리와 짧은 흰 수염·둥근 구리테 안경·목 옆의 옅은 번개 흉터·뒤로 높은 피뢰침 (Canva MAHfBAhxChA) / 라훈(5.192)=스물두 살쯤의 젊은 남성·바람에 헝클어진 짙은 머리에 가는 구리 띠·햇볕에 탄 주근깨 얼굴·환한 웃음·적갈색 목도리, 폭풍 구름 위 나무 갑판 (Canva MAHfCREskm4)
 - **하지 말 것:** 해적 모자·안대·앵무새 같은 해적 놀이 소품, 몸 전체를 두르는 번개, 매끈한 미래 갑옷.
 - **문구:** `weathered human sky-ship sailor, worn leather coat with hand-riveted scratched copper shoulder plates, cream sailcloth mantle, one rust-red cloth, a tiny electric blue light in a copper coil on the chest strap, blurred wooden airship deck above dark storm clouds, ropes and mast, soft side light, cool cloud light mixed with warm lantern glow`
 

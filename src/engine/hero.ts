@@ -5,6 +5,7 @@
  *  - 주력 스킬은 사령관 유닛 곁(castRange)에서만 쓸 수 있다 — simulation.castSkill 이 heroCastCheck 를 부른다.
  * 주력('player')과 AI 아군('allyAI')이 같은 규칙을 쓰고, 상태는 s.heroes 에 따로 둔다.
  */
+import { holdHere } from './holdHere';
 import { commanderById, commanders, unitById } from '../data/roster';
 import { chaDocOf, raiseHost, soulsAfterDeath } from './charonDoc';
 import type { BattleCtx } from './combat';
@@ -273,6 +274,7 @@ export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwn
   emit(s, 'smoke', from, '#9fb4c0', { count: 6, speed: 60, life: 0.8, size: u.radius, drag: 1.5 });
   u.pos = to;
   u.order = { type: 'idle' };
+  holdHere(u);
   u.leapFrom = from;
   u.leapAt = s.time;
   sound(s, jumpSound(u.defId), from);
@@ -403,6 +405,7 @@ function finishHeroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner): void 
   emit(s, 'smoke', h.pos, '#9fb4c0', { count: 6, speed: 60, life: 0.7, size: h.radius, drag: 1.5 });
   h.pos = { ...to };
   h.order = { type: 'idle' };
+  holdHere(h);
   st.recallAt = s.time + HERO_RECALL_CD;
   h.buffs = h.buffs.filter((x) => x.key !== HERO_RECALL_KEY);
   h.buffs.push({ key: HERO_RECALL_KEY, until: s.time + HERO_RECALL_REGEN.sec, modifiers: [{ stat: 'regen', op: 'add', value: HERO_RECALL_REGEN.perSec }] });

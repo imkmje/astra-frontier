@@ -9,6 +9,7 @@
  * - 스킬: 지팡이 내리치기 · 샘물 · 앞장서는 빛. 궁극기 「끝없는 행렬」.
  * 무작위를 쓰지 않는다.
  */
+import { holdHere } from './holdHere';
 import { unitById } from '../data/roster';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { addTakenBuff, keyedBuff } from './fear';
@@ -175,7 +176,7 @@ export function updatePilgrimage(s: BattleState, ctx: BattleCtx, m: PilgrimMech,
     if (!u) continue;
     pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'back', r: 40, k: 0 });
     const a = w.back * 1.7; w.back++;
-    u.pos.x = w.x + Math.cos(a) * 46; u.pos.y = w.y + Math.sin(a) * 46; u.vel.x = 0; u.vel.y = 0; u.order = { type: 'idle' }; u.targetUid = null;
+    u.pos.x = w.x + Math.cos(a) * 46; u.pos.y = w.y + Math.sin(a) * 46; u.vel.x = 0; u.vel.y = 0; u.order = { type: 'idle' }; u.targetUid = null; holdHere(u);
     heal(u, u.stats.maxHp * RETURN.heal); addTakenBuff(s, u, 'waBack', RETURN.sec, -RETURN.guard);
     pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'back', r: 40, k: 1, uid: u.uid });
   }

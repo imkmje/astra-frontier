@@ -460,6 +460,24 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M24 4v14M24 30v14M4 24h14M30 24h14M11 24a13 13 0 1 0 26 0 13 13 0 1 0-26 0" />
   </>),
   // 5.110 누비: 씨앗 소포 · 순풍 · 재채기 가루
+  // 5.192 라훈: 투창 · 번개 걸음 · 소식이요! · 질주
+  rh_javelin: (<><path d="M42 6L30 10l8 8Z" {...F} /><path d="M42 6L30 10l8 8ZM33 15L8 40M6 26l8-3M22 42l3-8" /></>),
+  rh_step: (<><path d="M30 6L18 22h7l-4 14 13-18h-8Z" {...F} /><path d="M30 6L18 22h7l-4 14 13-18h-8ZM6 40h36M6 30h8M6 20h6" /></>),
+  rh_news: (<><path d="M8 20l22-10v28L8 28Z" {...F} /><path d="M8 20l22-10v28L8 28ZM12 29l3 10M36 18q4 6 0 12M41 14q6 10 0 20" /></>),
+  mech_rahun: (<><path d="M44 24L30 14v6H16v8h14v6Z" {...F} /><path d="M44 24L30 14v6H16v8h14v6ZM4 14h12M4 24h7M4 34h12" /></>),
+  // 5.191 이르마: 벼락 예고 · 전기 방벽 · 방전
+  ir_bolt: (<>
+    <path d="M27 5L15 25h8l-4 14 14-20h-8Z" {...F} />
+    <path d="M27 5L15 25h8l-4 14 14-20h-8ZM10 42h28" />
+  </>),
+  ir_ward: (<>
+    <path d="M24 6l14 5v12c0 10-7 16-14 19-7-3-14-9-14-19V11Z" {...F} />
+    <path d="M24 6l14 5v12c0 10-7 16-14 19-7-3-14-9-14-19V11ZM26 14l-6 10h6l-3 9" />
+  </>),
+  ir_burst: (<>
+    <path d="M24 16v26M20 42h8M24 6v4M10 12l5 4M38 12l-5 4M6 26h7M35 26h7" />
+    <circle cx="24" cy="20" r="5" {...F} />
+  </>),
   // 5.190 타마르: 작살 세례 · 돛 펴기 · 회오리
   tm_harpoons: (<>
     <path d="M12 8l10 26M24 6v30M36 8L26 34M22 34l-4-3M22 34l1-5M24 38l-4-5h8ZM26 34l4-3" />
@@ -1194,7 +1212,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', mta_deputyBrace: 'mech_marta', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  sg_deputyTimber: 'sg_timber', mu_deputyToss: 'mu_toss', ky_deputyShot: 'mech_kaya', tm_deputyHarpoons: 'tm_harpoons', nb_deputyPod: 'nb_pod', iv_deputyKettle: 'iv_kettle', wa_deputySpring: 'wa_spring', hg_deputyOrder: 'hg_order', nd_deputyPress: 'nd_press', md_deputyFlare: 'md_flare', lt_deputyWhisper: 'lt_whisper', vn_deputyBombs: 'vn_bombs', rl_deputyFall: 'rl_fall', rk_deputyDice: 'rk_dice', ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
+  sg_deputyTimber: 'sg_timber', mu_deputyToss: 'mu_toss', ky_deputyShot: 'mech_kaya', tm_deputyHarpoons: 'tm_harpoons', ir_deputyBolt: 'ir_bolt', rh_deputyJavelin: 'rh_javelin', nb_deputyPod: 'nb_pod', iv_deputyKettle: 'iv_kettle', wa_deputySpring: 'wa_spring', hg_deputyOrder: 'hg_order', nd_deputyPress: 'nd_press', md_deputyFlare: 'md_flare', lt_deputyWhisper: 'lt_whisper', vn_deputyBombs: 'vn_bombs', rl_deputyFall: 'rl_fall', rk_deputyDice: 'rk_dice', ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
   // 아레나 영웅의 고유 패시브: 본편에 뜻이 같은 그림이 있으면 이어 쓴다 (없는 것은 pas_<영웅>.webp 로 새로 그린다)
   pas_aurea: 'mech_aurea', pas_canon: 'mech_canon', pas_tonica: 'mech_tonica', pas_fornax: 'mech_fornax', pas_selin: 'mech_selin', pas_kshir: 'ksh_bloodScent', pas_rien: 'rie_resonance', pas_oyeon: 'oy_mourning', pas_helia: 'hel_dawn', pas_linnea: 'lin_iceWard', pas_cecilia: 'bu_ccSilver', pas_arche: 'bu_thickCreep', pas_vespa: 'bu_parasiteVigor', pas_loco: 'bu_lcBoiler', pas_ironclad: 'bu_siegeWarhead', pas_ruen: 'bu_ruBark', pas_igna: 'bu_knightForge', pas_silla: 'bu_slSilk', pas_grit: 'rs2_salvage', pas_morgan: 'bu_rapidAssembly', pas_logan: 'bu_citadelPlating', pas_lennox: 'bu_suitReactor',
 };
