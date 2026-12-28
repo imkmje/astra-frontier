@@ -48,6 +48,9 @@ export function arae(f: Forge, m: Mats): void {
   // 치마: 돌에 새긴 듯 곧은 주름이 땅까지 내려온다. 거의 골반을 따르고, 걸을 때만 다리 쪽으로 조금씩 흔들린다. 발은 끝내 보이지 않는다
   const pleat = (a: number, v: number): number => Math.abs(Math.sin(a * 11 + 0.5 * Math.sin(a * 3 + 1) + 0.35 * v)) ** 0.65 * (0.7 + 0.6 * n1(((a % TAU) + TAU) % TAU * 3.1, 17));
   drape(f, night, { loop: true, u: 132, v: 26, lining: 0.006, at: (u, v) => { const a = u * TAU + PI, y = mix(1.035, -0.14, v), o = ramp(0, 0.16, v) * 0.024 + 0.082 * v ** 1.15, q = (pleat(a, v) - 0.6) * mix(0.012, 0.036, v), S = Math.sin(a), C = Math.cos(a); return [S * (0.172 + o + q), y, 0.008 + C * ((C > 0 ? 0.138 : 0.142) + o * 1.05 + q) - 0.03 * v * ramp(0, -1, C)]; }, keep: () => 1, tone: (u, v) => 0.4 + 0.75 * pleat(u * TAU + PI, v), weigh: (p) => { const w = 0.17 * ramp(0.95, 0.35, p[1]), l = ramp(-0.14, 0.14, p[0]); return ([['pelvis', 1 - w], ['thigh_l', w * l], ['thigh_r', w * (1 - l)]] as Array<[string, number]>).filter(([, k]) => k > 0.004); } }, dark);
+  // 등자락: 어깨돌 밑에서 치마 뒤를 따라 뒤꿈치까지 내려오는 겉자락. 흔들리는 천이 아니라 치마와 한 몸으로 움직여, 달리거나 떠도 말리거나 뚫리지 않는다
+  const rib = (u: number): number => Math.abs(Math.sin(u * PI * 7)) ** 0.7;
+  drape(f, night, { loop: false, u: 72, v: 30, lining: 0.008, at: (u, v) => { const y = mix(1.44, 0.0, v), k = ramp(1.44, 1.02, y), w = ramp(1.035, -0.14, y), o = ramp(0, 0.16, w) * 0.024 + 0.082 * w ** 1.15, a = PI + (u - 0.5) * mix(1.95, 1.75, v), S = Math.sin(a), C = Math.cos(a), q = 0.034 + 0.014 * rib(u) * ramp(0, 0.2, v), e = 1 - (2 * u - 1) ** 2; return [mix((0.5 - u) * 0.41, S * (0.172 + o + q), k), y - 0.045 * (1 - e) * (1 - k), mix(-0.088 - 0.082 * e, 0.008 + C * (0.142 + o * 1.05 + q) - 0.03 * w, k)]; }, keep: () => 1, tone: (u) => 0.45 + 0.6 * rib(u), weigh: (p) => { const y = p[1], t = ramp(1.02, 1.36, y), w = 0.17 * ramp(0.95, 0.35, y), l = ramp(-0.14, 0.14, p[0]); return ([['spine_03', t], ['pelvis', (1 - t) * (1 - w)], ['thigh_l', (1 - t) * w * l], ['thigh_r', (1 - t) * w * (1 - l)]] as Array<[string, number]>).filter(([, x]) => x > 0.004); } }, dark);
   // 허리의 얇은 돌 띠와 가운데 세로 빛
   const B = f.shell([0, 1.0, 0.006], [0, 1.09, 0.006], 'spine_01', (th) => { const S = Math.sin(th), C = Math.cos(th); return 1 / Math.hypot(S / 0.198, C / 0.168); }, 0.184), hoop = PI * 0.184;
   f.plate({ on: B, mat: stone, th: 0.012, gap: 0.002, cell: 0.026, bone: 'spine_01', out: [[-hoop, 0.012], [hoop, 0.012], [hoop, 0.05], [-hoop, 0.05]], grooves: [{ line: [[-hoop, 0.031], [-0.06, 0.031]], w: 0.0025, d: 0.006, mat: groove, both: true }, { line: [[0, 0.008], [0, 0.056]], w: 0.004, d: 0.004, mat: seam }] });
@@ -99,11 +102,7 @@ export const araeMoves: Moves = {
     // 결투장: 두 팔을 양옆으로 활짝 벌려 땅을 부르고, 0.6초에 머리 위로 들어 올려 벽을 세운 뒤 천천히 내린다
     ult: { whole: true, keys: [[0, 'idle', 0.2], [2, 'idle', 2.1]], heat: (t) => 1.2 + 2.4 * hump(0.1, 0.55, 1.1, 1.9, t), sway: (t) => ({ up: -0.03 * hump(0, 0.2, 0.26, 0.42, t) + 0.1 * hump(0.3, 0.6, 1.1, 1.85, t) }), bend: (t) => { const o = hump(0, 0.26, 0.34, 0.6, t), u = hump(0.32, 0.6, 1.05, 1.9, t); return { ...R(0.3 * o + 1.25 * u, 0.75 * o + 0.6 * u, 0.1 * o + 0.35 * u), ...L(0.3 * o + 1.25 * u, 0.75 * o + 0.6 * u, 0.1 * o + 0.35 * u), Head: [0.1 * o - 0.14 * u, 0, 0], spine_03: [0.05 * o - 0.1 * u, 0, 0] }; } },
   },
-  clothLooks: [{ color: 0x0b1433, kind: 'sky', rough: 0.88, freq: 170, bump: 0.9, sky: [1.1, 0.2, 0, 0.16] }],
-  cloth: [
-    // 어깨돌 밑에서 뒤꿈치까지 곧게 떨어지는 등자락
-    { bone: 'spine_03', look: 0, len: 1.27, rows: 12, legs: 0.02, cling: 0.9, flare: 1.25, stiff: 0.86, wind: 0.12, crisp: [0.95, 0.92], pleat: [6, 0.026], drop: [0, -1, 0.13], top: [[-0.2, 1.4, -0.09], [-0.14, 1.43, -0.14], [-0.05, 1.45, -0.165], [0.05, 1.45, -0.165], [0.14, 1.43, -0.14], [0.2, 1.4, -0.09]] },
-  ],
+  clothLooks: [],
 };
 /** 귀환 자세 (home.ts): 앞에 선을 긋고 두 손을 모은 채, 빛 속에 한 줄로 접혀 사라진다 */
 export const araeHome: Act = upright({ whole: true, keys: [[0, 'idle', 0], [7, 'idle', 2.4]], heat: (t) => 1 + 2 * ramp(1, 3.8, t), bend: (t) => { const a = hump(0.2, 0.6, 1.3, 1.9, t), s = -1 + 2 * ramp(0.5, 1.2, t), b = ramp(1.7, 2.6, t); return { ...R(1.0 * a + 0.52 * b, 0.6 * a * s - 0.28 * b, 0.05 * a + 0.95 * b), ...L(0.52 * b, -0.28 * b, 0.95 * b), Head: [0.06 * b, 0.12 * a * s, 0], spine_03: [0, -0.16 * a * s, 0] }; } });
