@@ -1,5 +1,5 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
-import { FRONT, SCENT, STATIC, WIND } from '../../src/arena/gust';
+import { FRONT, SCENT, STATIC, WIND as GUST } from '../../src/arena/gust';
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
@@ -86,7 +86,7 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `걸어서 움직인 거리만 정전기가 됩니다. 밀리거나 끌려가거나 뛰어넘은 거리는 세지 않습니다. ${STATIC.need}만큼이면 가득 차고, 바람길 안에서는 ${STATIC.wind}배로 쌓입니다.`,
     `번개는 평타에 맞은 적에게서 ${STATIC.r} 안의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 영웅에게 먼저, 그다음 가까운 적에게 갑니다. 건물에는 옮겨붙지 않습니다. 번개의 피해는 누가 때렸든 타마르가 준 것으로 셉니다.`,
     `번개 하나마다 바람 부르기의 대기가 ${SCENT.cut}초 줄고, 1초 동안 줄어드는 양은 ${SCENT.cap}초까지입니다.`,
-    `바람길은 타마르의 ${WIND.behind} 뒤에서 시작합니다. 순풍은 바람이 부는 쪽에서 양옆으로 70도 안쪽을 향해 걸을 때만 받습니다.`,
+    `바람길은 타마르의 ${GUST.behind} 뒤에서 시작합니다. 순풍은 바람이 부는 쪽에서 양옆으로 70도 안쪽을 향해 걸을 때만 받습니다.`,
     `돛의 보호막은 이미 더 두꺼운 보호막이 있으면 덮어쓰지 않습니다.`,
     `폭풍 벽은 1초에 ${FRONT.speed}만큼 나아갑니다. 같은 적을 두 번 밀지 않습니다. 벼락은 벽에서 앞뒤로 ${FRONT.near} 안의 적에게만 칩니다.`,
     '쓰러지면 쌓은 정전기를 잃습니다. 타마르가 쓰러지면 불러 둔 바람길과 회오리, 폭풍 벽도 함께 멎습니다.',

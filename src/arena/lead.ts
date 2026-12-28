@@ -1,12 +1,12 @@
 /**
  * 짧게 눌렀을 때(자동 조준) 얼마나 앞을 내다보나. 스킬마다 누르고 나서 닿기까지 걸리는 시간이 달라, 걷는 적은 그때 서 있을 자리를 노려야 맞는다.
  * 값은 가만히 선 적에게 써서 처음 다친 때를 잰 것이다 (tests/arenaLead.test.ts 가 지금 규칙과 맞는지 본다). 0.9초보다 늦은 것은 0.9 로 자른다: 그 사이 방향을 바꾸기 쉽다.
- * 여기 없는 스킬은 USUAL 을 쓴다.
+ * 여기 없는 스킬은 USUAL 을 쓴다. 타마르의 폭풍 전선(stormfront)은 벽이 몇 초에 걸쳐 가므로 걷는 적의 자리를 내다볼 수 없어 적지 않는다. 폭 420 이 대신한다.
  */
 export const USUAL = 0.25, MOST = 0.9;
 /** 어디에 쓰든 걸리는 시간이 같은 것 */
 export const SAME: Readonly<Record<string, number>> = {
-  callwind: 0.3, harpoonrain: 0.5, stormfront: 0.9,
+  callwind: 0.3, harpoonrain: 0.5,
   charge: 0, phase: 0, scatter: 0, bloodhunt: 0, foldway: 0, slipcard: 0, unibeam: 0.03, furnace: 0.03, playhand: 0.13, swarmlings: 0.33, analyze: 0.33, fold: 0.37,
   round: 0.37, objection: 0.37, rewound: 0.37, web: 0.37, dirge: 0.37, cutrift: 0.37, chop: 0.37, liftup: 0.37, auroraveil: 0.37, doorbash: 0.4, echoburst: 0.4,
   staffdown: 0.4, pressdown: 0.4, hushword: 0.4, leap: 0.43, dive: 0.43, chains: 0.43, rest: 0.43, vinenet: 0.43, quake: 0.43, thawbreath: 0.43, verdict: 0.47,
