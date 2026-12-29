@@ -11,7 +11,7 @@ import type { BattleState } from '../src/engine/types';
 
 function battle(doc?: string) {
   const { state: s, ctx } = createBattle({
-    mission: missions[0], loadout: { mainCommanderId: 'halvar', deputyId: 'dp_hana', doctrineId: doc }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 20,
+    mission: missions[0], loadout: { mainCommanderId: 'halvar', deputyId: 'dp_rook', doctrineId: doc }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 20,
   });
   step(s, ctx);
   s.units = s.units.filter((u) => u.side !== 'enemy');

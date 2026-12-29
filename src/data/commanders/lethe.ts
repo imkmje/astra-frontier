@@ -146,8 +146,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'lt_deputyRest',
       name: '푹 쉰 병사들',
-      description: '레테가 밤마다 막사를 돌며 이불을 덮어 줍니다. 모든 병력이 초당 최대 체력의 0.2%를 회복합니다.',
-      modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }],
+      description: '레테가 밤마다 막사를 돌며 이불을 덮어 줍니다. 모든 병력이 초당 최대 체력의 0.3%를 회복하고, 초당 1씩 회복되는 보호막 10을 얻습니다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.003 }, { stat: 'maxShield', op: 'add', value: 10 }, { stat: 'shieldRegen', op: 'add', value: 1 }],
     },
     skill: {
       id: 'lt_deputyWhisper',

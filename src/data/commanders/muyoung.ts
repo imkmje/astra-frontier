@@ -213,8 +213,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mu_deputyStep',
       name: '가벼운 발',
-      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+      description: '모든 아군의 이동 속도가 6%, 최대 체력이 3% 늘어나고 공격 속도가 2% 빨라집니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'attackCooldown', op: 'mul', value: -0.02 }],
     },
     skill: {
       id: 'mu_deputyToss',

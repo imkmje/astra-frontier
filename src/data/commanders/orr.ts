@@ -160,8 +160,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'orr_deputyTime',
       name: '시간 감각',
-      description: '모든 스킬의 재사용 대기 시간이 6% 줄어듭니다.',
-      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.06 }],
+      description: '모든 스킬의 재사용 대기 시간이 10%, 에테르 비용이 15% 줄어듭니다. 모든 아군의 공격 속도도 5% 빨라집니다.',
+      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.1 }, { stat: 'skillEtherCost', op: 'mul', value: -0.15 }, { stat: 'attackCooldown', op: 'mul', value: -0.05 }],
     },
     skill: {
       id: 'orr_deputyStasis',

@@ -231,8 +231,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'zrk_deputyGrit',
       name: '투기장 근성',
-      description: '모든 아군 생체 병력의 최대 체력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['bio'] } }],
+      description: '모든 아군 병력의 최대 체력이 3% 늘어납니다. 생체 병력은 6% 더 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'maxHp', op: 'mul', value: 0.06, filter: { tagsAny: ['bio'] } }],
     },
     skill: {
       id: 'zrk_deputyStomp',

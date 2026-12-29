@@ -229,9 +229,9 @@ describe('에반 (5.21)', () => {
     expect(ch.stats.lifesteal).toBeGreaterThanOrEqual(0.15);
   });
 
-  it('부관: 생체 병력 재생 +0.3%/초, 약한 포자 수류탄', () => {
+  it('부관: 생체 병력 재생(모두 +0.2%/초, 생체 +0.4%/초 더), 약한 포자 수류탄', () => {
     const { s } = setup(5, 'logan', 'evan');
-    expect(s.modifiers.player.some((m) => m.stat === 'regen' && m.value === 0.003)).toBe(true);
+    expect(s.modifiers.player.some((m) => m.stat === 'regen' && m.value === 0.004)).toBe(true);
     expect(s.skills.some((k) => k.skillId === 'ev_deputyGrenade')).toBe(true);
     const c = commanderById.get('evan')!;
     const dep = c.deputy!.skill.effects.find((e) => e.kind === 'damageArea');

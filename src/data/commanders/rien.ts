@@ -161,8 +161,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'rie_deputyEcho',
       name: '희미한 잔상',
-      description: '모든 아군의 공격 속도가 4% 빠릅니다.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.04 }],
+      description: '모든 아군의 공격 속도가 5% 빨라지고 공격력이 3% 늘어납니다.',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.05 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }],
     },
     skill: {
       id: 'rie_deputyBurst',

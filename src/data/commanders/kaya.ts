@@ -210,8 +210,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ky_deputyEye',
       name: '먼 눈',
-      description: '모든 아군의 사거리가 4% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }],
+      description: '모든 아군의 사거리가 6%, 공격력이 3% 늘어납니다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }],
     },
     skill: {
       id: 'ky_deputyShot',

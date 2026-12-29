@@ -149,8 +149,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mr_deputyStep',
       name: '헛걸음',
-      description: '모든 아군의 이동 속도가 5% 빠릅니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }],
+      description: '모든 아군의 이동 속도가 6% 빨라지고 받는 피해가 3% 줄어듭니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }],
     },
     skill: {
       id: 'mr_deputyDizzy',

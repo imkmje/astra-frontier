@@ -217,8 +217,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'sg_deputyBark',
       name: '두꺼운 껍질',
-      description: '모든 아군의 최대 체력이 5% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.05 }],
+      description: '모든 아군의 최대 체력이 5% 늘어나고, 공격이 맞힌 적을 2초 동안 2% 느리게 합니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.05 }, { stat: 'chill', op: 'add', value: 0.02 }],
     },
     skill: {
       id: 'sg_deputyTimber',

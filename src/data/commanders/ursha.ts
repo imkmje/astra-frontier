@@ -160,8 +160,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'urs_deputyGrip',
       name: '심연의 손길',
-      description: '모든 아군 병력이 느려졌거나 묶인 적에게 주는 피해가 10% 늘어납니다.',
-      modifiers: [{ stat: 'shatter', op: 'add', value: 0.1 }],
+      description: '모든 아군 병력의 최대 체력이 4% 늘어나고, 느려졌거나 묶인 적에게 주는 피해가 12% 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'shatter', op: 'add', value: 0.12 }],
     },
     skill: {
       id: 'urs_deputyCoil',

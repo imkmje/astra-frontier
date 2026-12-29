@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'nd_deputyLight',
       name: '가벼운 걸음',
-      description: '나디르가 발밑의 무게를 조금 덜어 줍니다. 모든 병력의 이동 속도가 6% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+      description: '나디르가 발밑의 무게를 조금 덜어 줍니다. 모든 병력의 이동 속도가 8% 빨라지고 공격력이 4% 늘어납니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.04 }],
     },
     skill: {
       id: 'nd_deputyPress',

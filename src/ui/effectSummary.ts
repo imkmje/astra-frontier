@@ -165,8 +165,14 @@ export function skillSummary(s: SkillDef): string {
 
 /** 패시브 → 수정자 한두 개. 수정자가 없으면 이름 */
 export function passiveSummary(p: PassiveDef): string {
-  const mods = p.modifiers ?? [];
+  // 5.193.1 셋까지 모두 적는다. 보호막 회복은 보호막에 딸린 값이라 뺀다
+  // 모든 병력에게 드는 것을 앞에 두고, 같은 능력치를 일부 병력에게 얹어 주는 것에는 「더」를 붙인다
+  const list = (p.modifiers ?? []).filter((m) => m.stat !== 'shieldRegen');
+  const mods = [...list.filter((m) => !m.filter), ...list.filter((m) => m.filter)];
   if (!mods.length) return p.name;
-  const [a, b] = mods.slice(0, 2), same = b && whoText(a) && whoText(a) === whoText(b);
-  return b ? `${modText(a)} · ${same ? modText({ ...b, filter: undefined }) : modText(b)}` : modText(a);
+  return mods.slice(0, 3).map((m, i) => {
+    const who = whoText(m), same = i > 0 && who && who === whoText(mods[i - 1]);
+    return (m.whenHolding ? '멈춰 있을 때 ' : '') + modText(same ? { ...m, filter: undefined } : m)
+      + (who && list.some((o) => !o.filter && o.stat === m.stat) ? ' 더' : '');
+  }).join(' · ');
 }

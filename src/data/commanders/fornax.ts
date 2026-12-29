@@ -160,8 +160,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'fx_deputyTemper',
       name: '단단한 쇠',
-      description: '포르낙스가 곁에서 쇠를 봐 줍니다. 모든 병력의 최대 체력이 3% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }],
+      description: '포르낙스가 곁에서 쇠를 봐 줍니다. 모든 병력의 장갑이 1, 공격력이 3% 늘어납니다.',
+      modifiers: [{ stat: 'armor', op: 'add', value: 1 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }],
     },
     skill: {
       id: 'fx_deputyHammer',

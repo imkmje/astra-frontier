@@ -159,8 +159,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'vel_deputyStride',
       name: '접힌 보폭',
-      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+      description: '모든 아군의 이동 속도가 6%, 공격 속도가 5% 빨라집니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackCooldown', op: 'mul', value: -0.05 }],
     },
     skill: {
       id: 'vel_deputyFold',

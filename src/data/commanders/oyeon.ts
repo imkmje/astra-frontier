@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'oy_deputyDread',
       name: '먼 종소리',
-      description: '모든 아군이 공포에 질렸거나 겁먹은 적에게 피해를 10% 더 줍니다.',
-      modifiers: [{ stat: 'dread', op: 'add', value: 0.1 }],
+      description: '모든 아군의 공격력이 6% 높아집니다. 공포에 질렸거나 겁먹은 적에게는 피해를 15% 더 줍니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06 }, { stat: 'dread', op: 'add', value: 0.15 }],
     },
     skill: {
       id: 'oy_deputyToll',
