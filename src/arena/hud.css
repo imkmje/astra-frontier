@@ -141,7 +141,7 @@
 .ar-bars .xp { height: 5px; background: #060a13; overflow: hidden; }
 .ar-bars .xp i { display: block; height: 100%; background: var(--ether); transform-origin: 0 50%; }
 .ar-act { display: grid; gap: 6px; }
-.ar-match .ar-act button { width: 104px; min-height: 44px; background: rgba(185, 199, 226, 0.1); font-size: 15px; font-weight: 600; line-height: 1.2; }
+.ar-match .ar-act button { width: 104px; min-height: 44px; background: none; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .ar-act small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-mid); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ar-match .ar-act button.can { background: var(--bone); color: var(--night); } .ar-act .can small { color: inherit; }
 /* 가방 줄: 줄 전체가 단추다. 누르면 상점이 열린다(싸움터에서는 구경만). 닿는 자리는 44px 이고, 위아래로 늘어난 만큼은 자리를 차지하지 않는다 */
