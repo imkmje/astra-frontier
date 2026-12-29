@@ -63,6 +63,8 @@ export const crack = () => {
 };
 /** 바닥 띠: x 0→1 로 뻗고 폭은 z ±0.5. 옆선이 또렷하고 양 끝은 풀린다 */
 export const lane = () => dye(new THREE.PlaneGeometry(1, 1, 16, 16).rotateX(-PI / 2).translate(0.5, 0, 0), (x, _y, z) => [1, 1, 1, S(0, 0.05, x) * (1 - S(0.86, 1, x)) * (0.42 + 0.58 * S(0.4, 0.47, Math.abs(z)))]);
+/** 길의 두 가장자리에 대는 톱니 */
+export const hem = () => { const p: number[] = [], n = 26; for (const o of [-0.5, 0.5]) for (let i = 0; i < n; i++) { const a = i / n, b = (i + 0.8) / n, q = o * 0.93, w = o * 0.72; p.push(a, 0, o, b, 0, o, a, 0, q, b, 0, o, b, 0, q, a, 0, q, a, 0, q, b, 0, q, (a + b) / 2, 0, w); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return dye(g, () => [1, 1, 1, 1]); };
 /** 부채꼴 바닥: +x 를 보고 half(라디안)만큼 벌어진다 */
 export const fan = (half: number) => dye(new THREE.RingGeometry(0.03, 1, 30, 8, -half, half * 2).rotateX(-PI / 2), (x, _y, z) => { const r = Math.hypot(x, z), w = Math.abs(Math.atan2(z, x)) / half; return [1, 1, 1, Math.max(0.3 * r, S(0.93, 0.99, w) * 0.9, S(0.95, 0.99, r) * 0.9)]; });
 /** 초승달: +x 로 날아가는 칼날. 폭은 z ±1 */
@@ -98,3 +100,7 @@ export const palm = () => {
   const l: THREE.BufferGeometry[] = [soft(0.2, 0.62, 0.72, 0.1, 3).translate(0, 0, 0)]; for (let i = 0; i < 4; i++) { const h = [0.44, 0.54, 0.5, 0.36][i]; l.push(soft(0.16, h, 0.15, 0.07, 3).translate(0.02, 0.3 + h / 2, -0.27 + i * 0.18)); } l.push(soft(0.16, 0.42, 0.17, 0.07, 3).rotateX(-0.75).translate(0.05, 0.02, -0.46));
   const g = paint(l.map((q): [number, THREE.BufferGeometry] => [0xffffff, q])), N = g.attributes.normal; const c = new Float32Array(N.count * 4); for (let i = 0; i < N.count; i++) { const rim = 1 - Math.abs(N.getX(i)); c.set([1, 0.55 + 0.45 * rim, 0.55 + 0.45 * rim, 0.34 + 0.6 * rim], i * 4); } g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g;
 };
+/** 가시덩굴: 굽이치며 솟아 +x 로 감긴다. 잎과 가시가 붙는다 (키 1) */
+export const thorn = () => { const at: Array<[number, number, number]> = [[0, 0, 0], [-0.12, 0.25, 0.05], [-0.04, 0.55, -0.05], [0.16, 0.82, 0.02], [0.36, 0.9, 0], [0.42, 0.76, 0.02]]; return paint([[0x3f6a1c, spike(at, 0.075, 0.8, 18)], ...[[-0.12, 0.28, 0.9], [-0.03, 0.55, -1.1], [0.14, 0.8, 0.5]].map(([x, y, r]): [number, THREE.BufferGeometry] => [0x86c23c, new THREE.SphereGeometry(0.11, 7, 5).scale(0.5, 1.15, 0.16).translate(0, 0.12, 0).rotateZ(r).translate(x, y, 0.04)]), ...[[-0.14, 0.4, 1.9], [0.06, 0.68, -1.6], [-0.08, 0.15, 1.7]].map(([x, y, r]): [number, THREE.BufferGeometry] => [0xd8e0a0, new THREE.ConeGeometry(0.022, 0.12, 5).translate(0, 0.06, 0).rotateZ(r).translate(x, y, 0)])]); };
+/** 살주머니: 울룩불룩한 알. 결을 따라 검붉은 핏줄이 돈다 (반지름 약 0.5, 밑이 y −0.5) */
+export const egg = () => { const g = new THREE.SphereGeometry(0.5, 18, 14), P = g.attributes.position; const vein: number[] = []; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), n = 0.5 + 0.5 * Math.sin(x * 13 + y * 5) * Math.sin(z * 12 - y * 7), k = 0.9 + 0.2 * n; P.setXYZ(i, x * k, y * (y > 0 ? 1.12 : 1) * k, z * k); vein.push(n); } g.computeVertexNormals(); const c: number[] = [], A = new THREE.Color(0x7c1238), B = new THREE.Color(0xff8fb6); for (const n of vein) { const q = A.clone().lerp(B, S(0.25, 0.75, n)); c.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
