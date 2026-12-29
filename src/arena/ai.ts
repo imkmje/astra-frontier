@@ -80,8 +80,17 @@ export function troubled(a: ArenaState, h: HeroSt): { h: HeroSt; u: UnitState } 
   return null;
 }
 /**
+ * 길이 여럿일 때 지원 영웅과 짝을 짓는 마음 (점수). 지원의 힘은 곁의 우리 영웅에게서 나오는데, 한 길에 하나씩 서면 줄 곳이 없다.
+ * seek 지원 영웅이 홀로 선 동료의 길로 가는 만큼 · join 둘이 선 길의 한 명이 홀로 선 지원 영웅에게 가는 만큼
+ * · keep 따라온 지원 영웅을 두고 떠나지 않으려는 만큼. 빈 길에 적 영웅이 보이면 떠날 만큼만 둔다 (더 크면 빈 길의 포탑을 그냥 내주고, 없으면 짝이 빈 길을 오가며 쫓고 쫓긴다)
+ */
+const PAIR = { seek: 85, join: 45, keep: 25 };
+/** 홀로 있는 지원 영웅이 제 힘을 낮춰 보는 몫: 체력은 남 못지않아도 혼자서는 일대일에서 셋에 둘은 진다 */
+const ALONE = 0.7;
+const aider = (h: HeroSt): boolean => h.def.cls === 'support';
+/**
  * 어느 길로 갈까: 우리 편이 없는 길을 채우고, 우리 건물이 맞는 길을 지키고, 앞이 뚫린 길을 민다.
- * 12분이 지나면 흩어지지 않고 모여 민다.
+ * 지원 영웅은 홀로 길을 맡지 않고 동료 하나와 함께 다닌다. 12분이 지나면 흩어지지 않고 모여 민다.
  */
 export function pickRoad(a: ArenaState, h: HeroSt): number {
   const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720 || !!a.gate && together(a);
@@ -89,12 +98,17 @@ export function pickRoad(a: ArenaState, h: HeroSt): number {
   const base = [a.cores[h.side], ...towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === undefined)].some(hot);
   const told = a.gate && gateRoad(a, h); if (typeof told === 'number') return told;
   let best = br.road, top = -Infinity; const call = troubled(a, h);
-  // 길이 여럿이면 우리 편 하나는 사람 곁을 지킨다: 사람과 가까운 쪽이 맡는다
-  const man = a.heroes.find((m) => !m.ai && m !== h && m.side === h.side), by = man && standing(a, man), beside = man && by !== null && by !== undefined && !a.heroes.some((q) => q !== h && q.ai && q.side === h.side && q.uid !== null && (q.brain.road === by && br.road !== by || q.brain.road === by && q.id < h.id));
+  // 길이 여럿이면 우리 편 하나는 사람 곁을 지킨다: 지원 영웅이 있으면 그 영웅이, 없으면 사람과 가까운 쪽이 맡는다
+  const man = a.heroes.find((m) => !m.ai && m !== h && m.side === h.side), helps = (q: HeroSt) => aider(q) && !!man && !aider(man), by = man && standing(a, man), beside = man && by !== null && by !== undefined && !a.heroes.some((q) => q !== h && q.ai && q.side === h.side && q.uid !== null && q.brain.road === by && (helps(h) !== helps(q) ? helps(q) : br.road !== by || q.id < h.id));
+  const mates = a.heroes.filter((m) => m !== h && m.side === h.side && m.uid !== null), on = (m: HeroSt) => (m.ai ? m.brain.road : standing(a, m));
   MAP.roads.forEach((_, r) => {
     const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
     let s = r === br.road ? 25 : 0;
-    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : beside && m === man ? 30 : -45;
+    const there = mates.filter((m) => on(m) === r);
+    for (const m of there) s += late ? 12 : beside && m === man ? 30 : -45;
+    if (!late && beside && helps(h) && r === by) s += PAIR.seek; // 먼저 온 동료가 있어도 사람 곁은 지원 영웅의 몫이다
+    // 지원 영웅은 홀로 선 동료 곁으로 간다. 셋 이상 몰리지는 않고, 사람 곁을 지키는 몫은 앞에서 정한 대로 둔다
+    if (!late && there.length === 1 && !(beside && there[0] === man)) s += aider(h) ? (aider(there[0]) ? 0 : PAIR.seek) : !aider(there[0]) ? 0 : r === br.road ? PAIR.keep : mates.some((m) => m !== there[0] && on(m) === br.road) ? PAIR.join : 0;
     for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
     if (mine.some(hot)) s += 60;
     if (call && standing(a, call.h) === r) s += 80; // 사람이 밀리는 길로 도우러 간다
@@ -194,7 +208,8 @@ function decide(a: ArenaState, h: HeroSt): void {
   foes.sort((p, q) => p.d - q.d);
   const near = foes.filter((f) => f.d < 560);
   const danger = near.reduce((s, f) => s + might(f.h, f.u), 0);
-  const power = might(h, u) + pals.filter((p) => p.d < 480).reduce((s, p) => s + might(p.h, p.u), 0);
+  const solo = aider(h) && !pals.some((p) => p.d < 480) ? ALONE : 1;
+  const power = might(h, u) * solo + pals.filter((p) => p.d < 480).reduce((s, p) => s + might(p.h, p.u), 0);
   const tower = enemyTowerAt(a, h, u.pos, 20);
 
   // 귀환하는 중: 적이 다가오지 않으면 기다린다
