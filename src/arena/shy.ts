@@ -9,9 +9,9 @@ export function shy(r: Rect, card: Rect | null, under: number, gap = 8): { dx: n
   const left = card.x0 - gap - r.x1, down = card.y1 + gap - r.y0;
   return r.y1 + down > under || -left <= down ? { dx: left, dy: 0 } : { dx: 0, dy: down };
 }
-/** 화면 위쪽 가운데 점수 칸이 차지하는 네모 (arena.css .ar-score, 관문 돌파는 gate.css 의 더 높은 칸). 영웅 이름표가 그 밑에 깔리지 않게 한다 */
+/** 화면 위쪽 가운데 점수 칸이 차지하는 네모 (hud.css .ar-score, 관문 돌파는 gate.css 의 더 높은 칸). 영웅 이름표가 그 밑에 깔리지 않게 한다 */
 export const topBar = (W: number, gate = false): Rect => ({ x0: W / 2 - 170, y0: 0, x1: W / 2 + 170, y1: gate ? 88 : 58 });
-/** 오른쪽 아래 스킬 단추 묶음이 차지하는 크기 (arena.css .ar-pad) */
+/** 오른쪽 아래 스킬 단추 묶음이 차지하는 크기 (hud.css .ar-pad) */
 const PAD = { w: 250, h: 300 };
 /**
  * 괴수 이름과 설명이 화면 옆에서 잘리거나 스킬 단추 밑에 깔리지 않게 옮길 만큼.
@@ -20,5 +20,5 @@ export function inView(r: Rect, W: number, H: number, gap = 8): { dx: number; dy
   const dx = r.x1 > W - gap ? W - gap - r.x1 : r.x0 < gap ? gap - r.x0 : 0;
   const up = H - PAD.h - 4 - r.y1; return { dx, dy: r.x1 + dx > W - PAD.w && up < 0 && up > -110 ? up : 0 };
 }
-/** 화면 아래 단추 묶음과 내 상태 판이 놓이는 네모 (arena.css .ar-pad, .ar-me). 레벨 글과 별다리 글이 그 밑에 깔리지 않게 한다 */
+/** 화면 아래 단추 묶음과 내 상태 판이 놓이는 네모 (hud.css .ar-pad, .ar-me). 레벨 글과 별다리 글이 그 밑에 깔리지 않게 한다 */
 export const deck = (W: number, H: number): [Rect, Rect] => { const c = W * (W <= 1100 ? 0.45 : 0.47), w = W <= 1100 ? 230 : 262; return [{ x0: W - PAD.w, y0: H - PAD.h, x1: W, y1: H }, { x0: c - w, y0: H - 140, x1: c + w, y1: H }]; };

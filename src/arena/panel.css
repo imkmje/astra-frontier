@@ -1,0 +1,101 @@
+/* 창과 함께 쓰는 부품: 단추, 창, 갈래, 스위치, 숙련도, 결과 표, 눌림 모양. 읽는 차례는 main.tsx 에 못 박혀 있다 */
+/* 포르타 아스트라: 아레나. 색·글꼴은 원작 index.css 의 변수를 따른다.
+   파랑 = 아군, 붉은색 = 적, 연두 = 나, 호박색 = 지금 누를 수 있는 것 */
+.ar-pick, .ar-match { position: absolute; inset: 0; overflow: hidden; --ink-mid: #c9c3b2; --mini-w: clamp(210px, 20vw, 320px); --mini-h: calc(var(--mini-w) * 52 / 210); }
+.ar-match button, .ar-pick button { border: 0; background: none; color: inherit; }
+.ar-match img, .ar-pick img { -webkit-user-drag: none; }
+
+/* 병과 */
+.ar-mark { display: block; flex: none; } .ar-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ar-class { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; } .ar-class > .ar-mark { justify-self: center; }
+.ar-class > span { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; } .ar-class b { font-size: 16px; } .ar-class small { font-size: 13px; color: var(--ink-dim); }
+.ar-info, .ar-pause, .ar-shop aside { word-break: keep-all; } /* 낱말 가운데에서 줄이 바뀌지 않게 */
+.ar-badge { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(8, 10, 12, 0.86); color: var(--tier); font: 700 13px/1 inherit; font-family: inherit; font-style: normal; box-shadow: inset 0 0 0 2px var(--tier); flex: none; }
+.ar-badge.t3 { background: var(--tier); color: #14161a; }
+.ar-mastery { display: flex; align-items: center; gap: 10px; } .ar-mastery > .ar-badge { width: 32px; height: 32px; font-size: 16px; }
+.ar-mastery > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: baseline; } .ar-mastery b { font-size: 15px; color: var(--tier); } .ar-mastery small { font-size: 13px; color: var(--ink-dim); text-align: right; }
+.ar-mastery em { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(235, 229, 213, 0.14); overflow: hidden; } .ar-mastery em i { display: block; height: 100%; background: var(--tier); }
+.ar-honors td small { margin-left: 8px; color: var(--ink-dim); }
+.ar-honors { width: min(860px, calc(100vw - 48px)); } .ar-tabs { display: flex; gap: 8px; } .ar-tabs button { min-height: 48px; padding: 0 18px; border-radius: 6px; background: rgba(235, 229, 213, 0.08); font-size: 16px; font-weight: 600; color: var(--ink-mid); } .ar-tabs button.on { background: var(--ink); color: var(--bg); }
+.ar-honors .ar-scroll { height: min(560px, calc(100vh - 230px)); }
+.ar-honors .ar-scroll > p { font-size: 15px; line-height: 1.5; margin-bottom: 12px; }
+.ar-ranks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; } .ar-ranks li { display: flex; gap: 12px; align-items: center; } .ar-ranks li.none { opacity: 0.5; } .ar-ranks img { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; } .ar-ranks li > div { flex: 1; min-width: 0; display: grid; gap: 4px; } .ar-ranks strong { font-size: 16px; }
+.ar-deeds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; } .ar-deeds li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .ar-deeds li > span { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--line); font-size: 14px; } .ar-deeds li.ok > span { background: var(--good); color: var(--bg); box-shadow: none; }
+.ar-deeds div { flex: 1; min-width: 0; display: grid; gap: 2px; } .ar-deeds strong { font-size: 16px; } .ar-deeds small { font-size: 14px; color: var(--ink-dim); line-height: 1.4; } .ar-deeds li > b { font-size: 14px; color: var(--ink-mid); white-space: nowrap; font-variant-numeric: tabular-nums; } .ar-deeds li.ok > b { color: var(--good); }
+/* 영웅 과제: 단추, 뜨는 창, 모두 이룬 별 */
+.ar-star { margin-left: 4px; color: #ffd75e; font-size: 13px; font-style: normal; }
+.ar-badge { position: relative; } .ar-badge.star::after { content: '★'; position: absolute; right: -5px; top: -7px; color: #ffd75e; font-size: 13px; line-height: 1; text-shadow: 0 0 3px #0a0c0e, 0 0 3px #0a0c0e; }
+.ar-tasks.ar-tasks { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-mid); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: auto; } .ar-tasks b { color: var(--ink); font-variant-numeric: tabular-nums; } .ar-tasks.all b { color: #ffd75e; } .ar-tasks .ar-star { margin-left: 0; }
+.ar-ranks strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; } .ar-ranks .ar-tasks { min-height: 40px; padding: 0 10px; background: rgba(235, 229, 213, 0.08); box-shadow: none; font-size: 13px; }
+.ar-result > .ar-gain .ar-mastery { min-width: 320px; }
+.ar-modal.ar-taskbox { position: fixed; z-index: 40; } .ar-modal.ar-taskbox > .ar-result { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; } .ar-taskbox h2 { font-size: 24px; } .ar-taskbox h2 small { margin-left: 8px; font-size: 16px; font-weight: 600; color: var(--ink-dim); font-variant-numeric: tabular-nums; } .ar-taskbox p { font-size: 14px; line-height: 1.5; } .ar-taskbox .ar-deeds { grid-template-columns: 1fr; }
+.ar-gain { display: flex; align-items: center; gap: 24px; } .ar-gain .ar-mastery { flex: 0 1 380px; } .ar-gain ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; } .ar-gain li b { color: var(--accent); }
+.ar-bag { display: flex; gap: 3px; }
+.ar-bag > span { width: 30px; height: 30px; border-radius: 3px; background: rgba(235, 229, 213, 0.09); overflow: hidden; }
+.ar-bag img { width: 100% !important; height: 100% !important; display: block; border-radius: 3px !important; }
+.ar-who .ar-bag { margin-left: auto; } .ar-result td .ar-bag > span { width: 26px; height: 26px; }
+
+/* 창 */
+.ar-modal { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(8, 10, 12, 0.66); }
+.ar-modal > div { width: 340px; padding: 24px; background: var(--panel); border-radius: 10px; display: grid; gap: 10px; }
+.ar-modal h2 { margin: 0 0 6px; font-size: 24px; }
+.ar-btn.ar-btn { min-height: 50px; padding: 0 22px; border-radius: 6px; background: var(--panel-hi); font-size: 16px; font-weight: 600; }
+.ar-btn.ar-btn.main { background: var(--accent); color: var(--accent-ink); }
+.ar-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.ar-modal .ar-result { width: min(860px, calc(100vw - 48px)); }
+.ar-result h2 { font-size: 32px; margin: 0; } .ar-result .win { color: var(--accent); } .ar-result .lose { color: var(--threat); }
+.ar-result p { margin: 0; color: var(--ink-dim); font-size: 16px; }
+.ar-result table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ar-result th { text-align: right; padding: 12px 8px 6px; font-size: 13px; font-weight: 500; color: var(--ink-dim); white-space: nowrap; }
+.ar-result th:first-child, .ar-result td:first-child { text-align: left; }
+.ar-result td { text-align: right; padding: 5px 8px; border-top: 1px solid var(--line); }
+.ar-who { display: flex; align-items: center; gap: 10px; }
+.ar-result td img { width: 34px; height: 34px; border-radius: 3px; object-fit: cover; object-position: 50% 15%; }
+.ar-result tr.me td { background: rgba(228, 168, 60, 0.13); font-weight: 600; }
+
+.ar-scroll { max-height: 56vh; overflow-y: auto; touch-action: pan-y; }
+.ar-scroll thead th { position: sticky; top: 0; background: var(--panel); }
+.ar-result td.win { color: var(--good); } .ar-result td.lose { color: var(--threat); }
+.ar-saved { flex: 1; align-self: center; color: var(--ink-dim); font-size: 14px; }
+
+.ar-vol { display: grid; grid-template-columns: 56px 1fr 34px; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; } .ar-vol b { text-align: right; font-variant-numeric: tabular-nums; }
+.ar-vol input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
+.ar-sight { display: grid; align-items: center; font-size: 15px; grid-template-columns: 56px repeat(3, 1fr); gap: 6px; } .ar-match .ar-sight button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-sight button.on { background: var(--ink); color: var(--bg); }
+
+.ar-keys { margin: 0; display: grid; gap: 4px; font-size: 14px; text-align: left; }
+.ar-keys-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-mid); }
+.ar-keys div { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; } .ar-keys dt { color: var(--ink-dim); } .ar-keys dd { margin: 0; font-weight: 600; text-align: right; }
+/* 켬·끔 스위치 (설정) */
+.ar-pick .ar-switch, .ar-match .ar-switch { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 6px 0; text-align: left; }
+.ar-switch > span { display: grid; gap: 2px; } .ar-switch b { font-size: 15px; font-weight: 600; } .ar-switch small { font-size: 13px; line-height: 1.45; color: var(--ink-mid); }
+.ar-switch i, .ar-drill-sw i { position: relative; width: 38px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); flex: none; } .ar-switch i::after, .ar-drill-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.ar-switch[aria-checked='true'] i, .ar-drill-sw[aria-checked='true'] i { background: var(--accent); } .ar-switch[aria-checked='true'] i::after, .ar-drill-sw[aria-checked='true'] i::after { transform: translateX(16px); }
+
+/* 잠시 멈춤: 설정과 조작 · 내 영웅 · 낱말 풀이 */
+.ar-modal > .ar-pause { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; gap: 12px; grid-template-rows: auto auto minmax(0, 540px) auto; } /* 높이를 고정한다: 손가락과 마우스를 오가거나 탭을 바꿀 때 창이 움직이면 누르던 단추가 달아난다 */
+.ar-pause h2 { margin: 0; } .ar-pause .ar-pane { min-height: 0; overflow-y: auto; touch-action: pan-y; } .ar-pause .ar-pane > * { flex-shrink: 0; } /* 가운데만 밀리고, 계속하기 단추는 늘 보인다 */
+.ar-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ar-match .ar-tabs button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-tabs button.on { background: var(--ink); color: var(--bg); }
+.ar-pane { min-height: 384px; display: flex; flex-direction: column; gap: 12px; }
+.ar-set { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; align-items: start; } .ar-set > div { display: grid; gap: 10px; }
+.ar-set .ar-keys { gap: 8px; font-size: 15px; }
+.ar-own { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ar-own .ar-class { grid-template-columns: 44px 1fr; align-items: start; } .ar-own img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; } .ar-own .ar-mark { margin-top: 6px; }
+.ar-kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+.ar-kit li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; } .ar-kit img { width: 44px !important; height: 44px !important; border-radius: 6px !important; }
+.ar-kit .ar-sk { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; } .ar-kit b { font-size: 16px; } .ar-kit b kbd { margin-left: 8px; } .ar-kit small { font-size: 13px; color: var(--ink-mid); }
+.ar-pane h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-dim); }
+.ar-words { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+.ar-words dt { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #ffd15c; } .ar-words dt small { font-size: 13px; font-weight: 500; color: var(--ink-mid); } .ar-words dt .ar-mark + * { color: var(--ink); }
+.ar-words.three { grid-template-columns: repeat(3, 1fr); }
+.ar-words dd { margin: 1px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+
+.ar-modal:has(> .ar-honors) { background: rgba(8, 10, 12, 0.94); }
+/* 눌림 모양: 누르는 동안 살짝 줄고 밝아진다 */
+.ar-btn, .ar-act button, .ar-menu, .ar-card, .ar-tile, .ar-drill button, .ar-level button, .ar-start, .ar-train, .ar-ver, .ar-sight button, .ar-bag.big button, .ar-atk { transition: transform 0.08s ease-out, filter 0.08s ease-out; }
+.ar-btn:active:not(:disabled), .ar-act button:active:not(:disabled), .ar-match .ar-menu:active, .ar-pick .ar-card:active, .ar-match .ar-tile:active, .ar-match .ar-drill button:active:not(:disabled), .ar-pick .ar-level button:active, .ar-pick .ar-start:active, .ar-pick .ar-train:active, .ar-match .ar-sight button:active, .ar-match .ar-bag.big button:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.3); }
+.ar-pick .ar-ver:active { color: var(--ink); }
+.ar-pad .ar-atk:active { transform: scale(0.95); }
+@media (prefers-reduced-motion: reduce) { .ar-btn:active, .ar-act button:active, .ar-card:active, .ar-tile:active, .ar-pad .ar-atk:active { transform: none !important; } }
+/* 한 번 더 눌러야 하는 단추 */
+.ar-btn.ar-btn.sure, .ar-match .ar-drill .ar-drill-again.sure { background: var(--threat); color: #fff; }

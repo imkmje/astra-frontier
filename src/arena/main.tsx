@@ -1,8 +1,22 @@
 import { createRoot } from 'react-dom/client';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '../index.css';
-import './arena.css';
+// 모양의 읽는 차례는 여기서만 정한다. 힘이 같은 규칙은 뒤에 읽은 것이 이기므로 차례를 바꾸지 않는다.
+// 다른 파일에도 같은 줄이 있지만, 이미 읽은 것은 다시 읽지 않는다
+import './panel.css';
+import './pick.css';
+import './hud.css';
 import './thumb.css';
+import './motion.css';
+import './review.css';
+import './sync.css';
+import './records.css';
+import './gate.css';
+import './herocard.css';
+import './grade.css';
+import './finale.css';
+import './ultcut.css';
+import './shop.css';
 import { sfx } from '../audio/sfx';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ArenaApp } from './ArenaApp';

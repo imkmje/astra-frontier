@@ -4,7 +4,6 @@ import { SLOTS, itemById } from './items';
 import { face } from './pics';
 import { bodyOf, type ArenaState, type HeroSt } from './rules';
 import { towersLeft } from './sim';
-import './records.css';
 
 const Chevron = () => <svg viewBox="0 0 12 8" width="10" height="7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 2l4 4 4-4" /></svg>;
 /** 점수 칸 가운데의 이름표 */

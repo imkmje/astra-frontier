@@ -32,26 +32,6 @@
 .ar-honors .ar-btn { border: 0; color: inherit; } .ar-honors .ar-btn.main { color: var(--accent-ink); }
 .ar-modal > .ar-prefs { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; }
 
-/* 판을 하는 도중의 점수판 (ScoreBoard.tsx). 조이스틱과 스킬 단추를 가로채지 않게 닫기 단추만 눌린다 */
-.sb { position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 8; width: min(760px, calc(100vw - 32px)); box-sizing: border-box; padding: 6px 14px 10px; border-radius: 10px; background: rgba(14, 16, 19, 0.97); pointer-events: none; }
-.ar-match.gated .sb { top: calc(112px + env(safe-area-inset-top)); }
-.sb table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; table-layout: fixed; }
-.sb th { padding: 8px 6px 4px; font-size: 13px; font-weight: 500; color: var(--ink-mid); text-align: right; white-space: nowrap; } .sb td { padding: 4px 6px; text-align: right; border-top: 1px solid var(--line); }
-.sb th:first-child { font-size: 15px; font-weight: 700; } .sb .us th:first-child { color: #58b7ff; } .sb .them th:first-child { color: #ff6a4d; }
-.sb th:first-child, .sb td:first-child { text-align: left; width: 210px; } .sb th:nth-child(2) { width: 146px; } .sb th:nth-child(3) { width: 48px; } .sb th:nth-child(4) { width: 64px; } .sb .them th { padding-top: 12px; }
-.sb td:last-child { padding-left: 16px; } .sb .ar-bag > span { width: 32px; height: 32px; } .sb .ar-bag { justify-content: flex-end; }
-.sb-who { display: flex; align-items: center; gap: 10px; white-space: nowrap; } .sb-who > span:first-child { position: relative; flex: none; } .sb-who img { display: block; width: 38px; height: 38px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; }
-.sb-who u { position: absolute; right: -4px; bottom: -3px; min-width: 18px; padding: 0 3px; box-sizing: border-box; border-radius: 3px; background: #0b0d0f; font-size: 13px; font-weight: 700; line-height: 18px; text-align: center; text-decoration: none; }
-.sb tr.down img { filter: grayscale(1) brightness(0.5); } .sb-who small { display: block; font-size: 13px; color: #ff9f8a; }
-.sb tr.me td { background: rgba(228, 168, 60, 0.15); font-weight: 600; } .sb .gold { color: #ffd15c; } .sb .hid { font-size: 13px; color: var(--ink-dim); }
-.ar-match .sb > button { position: absolute; top: 0; right: 0; min-width: 64px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--ink-mid); pointer-events: auto; }
-/* 여는 자리: 위쪽 점수 칸 전체 */
-.ar-match .sb-tap { position: absolute; inset: -6px 0; border-radius: 6px; pointer-events: auto; } .ar-match .sb-tap:active { background: rgba(235, 229, 213, 0.16); }
-.ar-match.pc .sb-tap kbd { position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%); }
-.sb-mid { display: grid; justify-items: center; } .ar-score .sb-mid time { line-height: 20px; } .ar-score .sb-mid small { display: flex; align-items: center; gap: 3px; margin: 0; font-size: 12px; line-height: 14px; }
-.sb-mid svg, .gt-bar .sb-tap svg { transition: transform 0.15s; } .sb-mid.on svg, .sb-tap[aria-expanded='true'] svg { transform: rotate(180deg); }
-.gt-bar .sb-tap svg { position: absolute; right: 8px; top: 14px; color: var(--ink-mid); }
-
 /* 설정 창의 화질 */
 .ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--ink-mid, #c9c3b2); }
 .ar-prefs .ar-sight button { min-height: 44px; border: 0; border-radius: 6px; background: var(--panel-hi); color: inherit; font-size: 15px; font-weight: 600; } .ar-prefs .ar-sight button.on { background: var(--ink); color: var(--bg); }
