@@ -41,6 +41,8 @@
 .ar-card b, .ar-fields b { text-shadow: 0 1px 2px var(--night), 0 0 5px var(--night); }
 .ar-card b { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; height: 34px; display: flex; justify-content: center; /* 긴 이름은 양옆으로 고루 넘친다 */ align-items: flex-end; padding-bottom: 3px; box-sizing: border-box; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.86)); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; letter-spacing: -0.05em; color: var(--bone); }
 @media (max-width: 1100px) { .ar-card b.long { white-space: normal; line-height: 14px; } .ar-card b.long span { width: 38px; text-align: center; word-break: break-all; } } /* 좁은 칸에서 옆 칸을 덮던 긴 이름은 두 줄로 */
+.ar-tiles.easy { grid-template-columns: minmax(0, 1fr); } .ar-tiles.easy .ar-card { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 16px; text-align: left; } /* 처음에 좋은 영웅: 얼굴 하나와 고른 까닭 한 줄 */
+.ar-tiles.easy img { min-height: 0; } .ar-tiles.easy b { right: auto; width: 84px; } .ar-tiles.easy small { align-self: center; font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--bone-2); text-shadow: 0 1px 3px var(--night), 0 0 8px var(--night); } .ar-tiles.easy .on small { color: var(--bone); } .ar-tiles.easy .ar-card.on::after { right: auto; width: 84px; }
 .ar-card.on b { color: #fff; font-weight: 700; } .ar-card.fine b, .ar-mine .fine { color: var(--coin); } /* 공들인 영웅: 명장 이상이거나 과제를 모두 이룸 */
 
 .ar-none { height: 100%; display: grid; align-content: center; justify-items: start; gap: 6px; max-width: 460px; } .ar-none p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); } .ar-none .ar-btn.ar-btn { padding: 0; }

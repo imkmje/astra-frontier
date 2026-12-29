@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx';
 import { paintedIcon } from '../ui/SkillIcon';
 import { ITEMS } from './items';
 import { canUse3D } from '../store/gfx';
+import { FIRST, heroFor } from './firsts';
 import { HERO_KEYS, type HeroKey } from './heroes';
 import { HeroCard } from './HeroCard';
 import { MAPS, MAP_IDS, drillMap, MAP_W, type MapId } from './map';
@@ -48,7 +49,7 @@ const lastMap = (): MapId | null => { try { return isMap(localStorage.getItem(LA
 const RULE_KEY = 'astra-arena.rule';
 const savedRule = (): RuleKey => { try { const v = localStorage.getItem(RULE_KEY); return RULE_KEYS.find((k) => k === v) ?? 'std'; } catch { return 'std'; } };
 const HERO_KEY = 'astra-arena.hero';
-const savedHero = (): HeroKey => { try { const v = localStorage.getItem(HERO_KEY); return HERO_KEYS.find((k) => k === v) ?? 'velo'; } catch { return 'velo'; } };
+const savedHero = (): HeroKey => { try { const v = localStorage.getItem(HERO_KEY); return HERO_KEYS.find((k) => k === v) ?? heroFor(readArenaLogs(), HERO_KEYS); } catch { return FIRST; } };
 const WAY_KEY = 'astra-arena.way';
 const savedWay = (): Way => { try { const v = localStorage.getItem(WAY_KEY); return v === 'gate' || v === 'today' ? v : 'one'; } catch { return 'one'; } };
 const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return isLevel(v) ? v : 'normal'; } catch { return 'normal'; } };

@@ -188,6 +188,18 @@ function stoneMat(w: number, d: number, sun: [number, number, number], day: { va
   m.customProgramCacheKey = () => 'plaza'; return m;
 }
 
+/** 난간이 설 자리 (장면 길이). 막힌 구역이 가장자리까지 메운 곳과 옛 별문 앞은 비운다. shut: 막힌 구역이 북쪽(n)·남쪽(s) 끝에 닿는 너비 */
+export function edgeRails(w: number, d: number, gate: number, shut: ReadonlyArray<{ a: number; b: number; n: boolean; s: boolean }>): Plot[] {
+  const out: Plot[] = [], T = 0.42, IN = 1.6, piece = 4.6; // 몸은 가장자리에서 3~4m 안에서 멈춘다
+  const run = (a: number, b: number, at: (p: number, q: number) => Plot) => { const n = Math.max(1, Math.round((b - a) / piece)); for (let i = 0; i < n; i++) out.push(at(a + (b - a) * i / n, a + (b - a) * (i + 1) / n)); };
+  for (const north of [true, false]) {
+    const z = north ? IN : d - IN, full = shut.filter((q) => (north ? q.n : q.s)).map((q) => [q.a, q.b]); if (north) full.push([gate - 9, gate + 9]);
+    let x = IN; for (const [a, b] of [...full.sort((p, q) => p[0] - q[0]), [w - IN, w]]) { if (a - x > 0.5) run(x, a, (p, q) => ({ x0: p, x1: q, z0: z - T / 2, z1: z + T / 2 })); x = Math.max(x, b); }
+  }
+  for (const x of [IN, w - IN]) run(IN, d - IN, (p, q) => ({ x0: x - T / 2, x1: x + T / 2, z0: p, z1: q }));
+  return out;
+}
+
 export class Plaza {
   readonly group = new THREE.Group();
   private readonly day = { value: 0 };
@@ -210,7 +222,17 @@ export class Plaza {
       const m = of(x, z < 0 ? 1 : south ? 2 : 0), y = hf.at(x, z) - 0.3; m.move(x, 0, z);
       if (!south && out > 16 && r() < 0.07) spire(m, 0, 0, y, 9 + r() * 7, r); else house(m, { x0: -a, x1: a, z0: -b, z1: b }, y, z > d ? 3.9 : 4.4 + r() * (2 + Math.min(4, out * 0.08)), r, false, !lean && z > d && z < d + 22);
     }
+    // 전장 가장자리의 낮은 돌난간: 막힌 구역과 바깥 집들 사이의 골목은 전장 밖이라 걸을 수 없는데 트여 보였다. 몸이 멈추는 줄 바로 바깥에 세워 막힌 것을 보인다
+    const shut = solidOf(mission).map((poly) => ({ a: Math.min(...poly.map((v) => v.x)) * S, b: Math.max(...poly.map((v) => v.x)) * S, n: Math.min(...poly.map((v) => v.y)) <= 0, s: Math.max(...poly.map((v) => v.y)) >= mission.map.height }));
+    for (const e of edgeRails(w, d, gate, shut)) this.rail(of((e.x0 + e.x1) / 2, 0), e, hf);
     lumps.forEach((m, i) => { if (!m.pos.length) return; const o = new THREE.Mesh(m.geometry(), mat); o.castShadow = i < cols; o.receiveShadow = true; this.group.add(o); });
+  }
+
+  /** 난간 한 토막: 낮은 벽에 갓돌을 얹고 양 끝에 기둥을 세운다 */
+  private rail(m: Mason, e: Plot, hf: Heightfield): void {
+    const y = hf.at((e.x0 + e.x1) / 2, (e.z0 + e.z1) / 2) - 0.2, wide = e.x1 - e.x0 > e.z1 - e.z0, c = WALLS[1], t = 0.22; m.move(0, 0, 0);
+    m.slab(e.x0, e.z0, e.x1, e.z1, y, y + 0.72, c, 0.92); m.slab(wide ? e.x0 : e.x0 - 0.1, wide ? e.z0 - 0.1 : e.z0, wide ? e.x1 : e.x1 + 0.1, wide ? e.z1 + 0.1 : e.z1, y + 0.72, y + 0.88, TRIM[0]);
+    const x = wide ? e.x0 : (e.x0 + e.x1) / 2, z = wide ? (e.z0 + e.z1) / 2 : e.z0; m.slab(x - 0.22 - t, z - 0.22 - t, x + 0.22 + t, z + 0.22 + t, y, y + 1.12, TRIM[0], 0.96);
   }
 
   /** k: 0.42(어스름) ~ 1(거울탑을 켰을 때) */

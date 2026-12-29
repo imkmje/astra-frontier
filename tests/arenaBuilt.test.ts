@@ -43,6 +43,7 @@ describe('솔리스 스퀘어의 집', () => {
   });
   it('다니는 땅 위에는 아무것도 세우지 않는다', () => {
     const hf = new Heightfield(solis.mission, true), g = new Plaza(solis.mission, hf, false).group, solid = solidOf(solis.mission).map((p) => { const xs = p.map((v) => v.x * S), ys = p.map((v) => v.y * S); return [Math.min(...xs) - 0.6, Math.max(...xs) + 0.6, Math.min(...ys) - 0.6, Math.max(...ys) + 0.6]; }); finite(g);
-    let bad = 0; for (const o of g.children as THREE.Mesh[]) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x > 0 && x < hf.w && z > 0 && z < hf.d && !solid.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) bad++; } } expect(bad).toBe(0);
+    const E = 2.2; // 몸은 가장자리에서 3m 안에서 멈춘다. 그 바깥에는 난간이 선다 (edgeRails)
+    let bad = 0; for (const o of g.children as THREE.Mesh[]) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x > E && x < hf.w - E && z > E && z < hf.d - E && !solid.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)) bad++; } } expect(bad).toBe(0);
   });
 });

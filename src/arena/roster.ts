@@ -3,7 +3,8 @@
 export const FAV_KEY = 'astra-arena.favs';
 /** 「최근」으로 치는 판 수 */
 export const RECENT_GAMES = 6;
-export type RosterView = 'all' | 'recent' | 'fav';
+/** easy: 처음에 좋은 영웅 (firsts.ts) */
+export type RosterView = 'all' | 'recent' | 'fav' | 'easy';
 
 /** 적어 둔 즐겨찾기 글을 읽는다. 지금 없는 영웅과 겹친 이름은 버린다 */
 export function parseFavs<K extends string>(raw: string | null, known: readonly K[]): K[] {
@@ -31,4 +32,4 @@ export function recentHeroes<K extends string>(logs: ReadonlyArray<{ at: string;
 }
 
 /** 골라 보기에 따라 보여 줄 영웅. 목록의 차례(keys)는 그대로 둔다 */
-export const shownHeroes = <K extends string>(view: RosterView, keys: readonly K[], recent: readonly K[], favs: readonly K[]): K[] => (view === 'all' ? [...keys] : keys.filter((k) => (view === 'recent' ? recent : favs).includes(k)));
+export const shownHeroes = <K extends string>(view: Exclude<RosterView, 'easy'>, keys: readonly K[], recent: readonly K[], favs: readonly K[]): K[] => (view === 'all' ? [...keys] : keys.filter((k) => (view === 'recent' ? recent : favs).includes(k)));
