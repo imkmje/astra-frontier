@@ -70,6 +70,7 @@ const SPECS: Spec[] = [
   { id: 'tonica', mech: { name: '악장 바꾸기', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '끊기지 않은 연주', title: '마지막 지휘자' },
   { id: 'canon', mech: { name: '판결 기입', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '기록된 백오십', title: '지워지지 않는 이름' },
   { id: 'rahun', mech: { name: '질주', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '백오십 통 배달', title: '멈추지 않는 전령' },
+  { id: 'calix', mech: { name: '적 익히기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '백오십 줄의 기록', title: '기록지기' },
   { id: 'dor', mech: { name: '어깨 맞대기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '한 걸음도 물러서지 않다', title: '대열장' },
   { id: 'irma', mech: { name: '피뢰침', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '벼락 백오십 줄', title: '벼락 관측사' },
   { id: 'tamar', mech: { name: '바람 부르기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '번개 백오십 번', title: '폭풍 항해사' },

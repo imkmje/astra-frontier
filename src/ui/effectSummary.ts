@@ -79,6 +79,9 @@ function effectText(e: Effect): string {
     case 'javelin': return `피해 ${e.damage} · 이동 -${Math.round(e.slow * 100)}% ${e.sec}초`;
     case 'boltStep': return `길 위 피해 ${e.damage} · 남은 번개 초당 ${e.dps} · ${e.duration}초`;
     case 'goodNews': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
+    case 'rubbing': return `피해 ${e.damage} (익힌 종류 ${e.known}) · 느려짐 ${Math.round(e.slow * 100)}% ${e.sec}초`;
+    case 'notate': return `적 하나 받는 피해 +${Math.round(e.vuln * 100)}% · ${e.sec}초`;
+    case 'slabs': return `보호막 ${Math.round(e.shield * 100)}% · 공격 속도 +${Math.round((1 / (1 - e.haste) - 1) * 100)}% · ${e.sec}초`;
     case 'stomp': return `피해 ${e.damage} (겹치면 +${e.per}) · ${e.sec}초 느려짐 ${Math.round(e.slow * 100)}%`;
     case 'furrow': return `피해 ${e.damage} · ${e.lift}초 뜸 · ${e.sec}초 느려지는 땅`;
     case 'snack': return `${e.sec}초에 걸쳐 회복 ${Math.round(e.heal * 100)}% · 보호막 ${Math.round(e.shield * 100)}%`;

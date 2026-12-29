@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { boltStep, goodNews, javelin } from './dash';
 import { furrow, snack, stomp } from './phalanx';
+import { notate, rubbing, slabs } from './study';
 import { boltCall, boltWard, rodBurst } from './rod';
 import { harpoonRain, sailUp, twister } from './storm';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
@@ -427,6 +428,14 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'javelin') javelin(s, ctx, e.drop ? undefined : h, fx.pos, fx.dir, e, fx.scale);
       else if (h && e.kind === 'boltStep') boltStep(s, ctx, h, fx.pos, e, who, fx.scale);
       else if (h && e.kind === 'goodNews') goodNews(s, h, e, who);
+      fx.done = true;
+      return;
+    }
+    case 'rubbing': case 'notate': case 'slabs': {
+      // 5.194 탁본 · 주석 달기 · 옛 기록 펼치기 (칼릭스)
+      if (e.kind === 'rubbing') rubbing(s, ctx, fx.pos, e, fx.owner ?? 'player', fx.scale);
+      else if (e.kind === 'notate') notate(s, fx.pos, e, fx.scale);
+      else slabs(s, fx.pos, e, fx.scale);
       fx.done = true;
       return;
     }

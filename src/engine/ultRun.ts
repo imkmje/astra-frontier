@@ -24,6 +24,7 @@ import { startFalls, stepFalls } from './weight';
 import { startRollCall, stepRollCall } from './medal';
 import { startParade, stepParade } from './pilgrim';
 import { startCross, stepCross } from './dash';
+import { startBook, stepBook } from './study';
 import { startGateWalk, stepGateWalk } from './phalanx';
 import { startSkyPick, stepSkyPick } from './rod';
 import { startStormFront, stepStormFront } from './storm';
@@ -87,6 +88,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
   if (sp.kind === 'highNoon') { startHighNoon(s, sp, who); return true; }
   if (sp.kind === 'replySky') { startReplySky(s, sp, pos, who); return true; }
   if (sp.kind === 'twelveCross') { startCross(s, sp, pos, who); return true; }
+  if (sp.kind === 'openBook') { startBook(s, sp, pos, who); return true; }
   if (sp.kind === 'gateWalk') { startGateWalk(s, sp, pos, who); return true; }
   if (sp.kind === 'skyPick') { startSkyPick(s, sp, who); return true; }
   if (sp.kind === 'stormFront') { startStormFront(s, sp, pos, who); return true; }
@@ -538,6 +540,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'highNoon') return stepHighNoon(s, ctx, r);
   if (r.kind === 'replySky') return stepReplySky(s, ctx, r);
   if (r.kind === 'twelveCross') return stepCross(s, ctx, r);
+  if (r.kind === 'openBook') return stepBook(s, ctx, r);
   if (r.kind === 'gateWalk') return stepGateWalk(s, ctx, r);
   if (r.kind === 'skyPick') return stepSkyPick(s, ctx, r);
   if (r.kind === 'stormFront') return stepStormFront(s, ctx, r);
