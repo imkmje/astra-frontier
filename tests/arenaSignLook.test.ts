@@ -5,8 +5,9 @@ import { HEROES } from '../src/arena/heroes';
 import type { HeroKey } from '../src/arena/heroes';
 import { bodyOf, cast, type ArenaState } from '../src/arena/rules';
 import { SignFx, signOf } from '../src/arena/signfx';
-import { softenGenesis } from '../src/arena/genesislook';
+import { softenArrow, softenGenesis } from '../src/arena/genesislook';
 import { GenesisVfx } from '../src/render3d/genesisVfx';
+import { TeresUlt } from '../src/render3d/ultfx/teresUlt';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 초기 영웅들의 스킬 그림: 보이는 크기가 판정과 같고, 맡은 것만 원작 그림에서 빼며, 다 쓰면 치워진다 */
@@ -68,6 +69,9 @@ describe('초기 영웅들의 스킬 그림', () => {
     const { a, h, foes } = scene('fornax', false), fx = stage().fx(); h.cds.fill(0); cast(a, h, slotOf('fornax', 'ult_fornax'), { ...foes[0].pos }); let big = 0;
     for (let i = 0; i < 260; i++) { stepArena(a); fx.update(a, i / 30); const was = JSON.stringify(a.b.forgeFx), q = fx.keep(a); expect(JSON.stringify(a.b.forgeFx)).toBe(was); if (a.b.forgeFx?.some((f) => f.kind === 'core' && f.r >= 150)) { big++; expect(q.forge!.some((f) => f.r >= 150)).toBe(false); } } expect(big).toBeGreaterThan(0); fx.dispose();
   });
+  it('벨로의 쇳물 바닥은 남이 쓴 것만 여기서 그리고, 판정 반지름과 같으며 끝나면 사라진다', () => {
+    const { a, h, foes } = scene('velo', true), fx = stage().fx(); h.cds.fill(0); cast(a, h, 3, { ...foes[0].pos }); for (let i = 0; i < 40; i++) { stepArena(a); fx.update(a, i / 30); } const e = a.b.effects.find((o) => o.sourceSkillId === 'ult_velo')!; expect(signOf(e)).toBe('melt'); expect(signOf({ ...e, ult: true })).toBe(null); const kit = (fx as unknown as { kit: Kit }).kit; expect(laid(kit.saw).some((m) => Math.abs(m.sx - 21) < 0.02)).toBe(true); expect(fx.keep(a).effects.includes(e)).toBe(false); for (let i = 0; i < 300; i++) { stepArena(a); fx.update(a, 2 + i / 30); } expect(kit.saw.mesh.count + kit.crack.mesh.count).toBe(0); fx.dispose();
+  });
   it('빛깔이 붉은 영웅의 스킬도 우리 편이면 테가 붉지 않다', () => {
     for (const foe of [false, true]) { const { a, h, foes } = scene('kshir', foe), fx = stage().fx(), c = new THREE.Color(); h.cds.fill(0); cast(a, h, slotOf('kshir', 'ksh_lure'), { ...foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(a); fx.update(a, 1); fx.update(a, 1.1); const g = (fx as unknown as { kit: Kit }).kit[foe ? 'saw' : 'rim'].mesh, seen: boolean[] = []; for (let i = 0; i < g.count; i++) { g.getMatrixAt(i, M); M.decompose(P, Q, S); g.getColorAt(i, c); if (c.r + c.g + c.b > 0.3) seen.push(c.r > c.b * 2); } expect(seen.length).toBeGreaterThan(0); expect(seen.every((v) => v === foe), String(foe)).toBe(true); fx.dispose(); }
   });
@@ -77,5 +81,6 @@ describe('초기 영웅들의 스킬 그림', () => {
   });
   it('제네시스의 마무리 반구는 속이 비치는 껍질이고, 물결은 회복이 닿는 400 에서 멈춘다', () => {
     const g = new GenesisVfx(), x = g as unknown as { finale(...q: unknown[]): void; finales: Array<{ tick(dt: number): boolean; dome: THREE.Mesh; w2: THREE.Mesh }> }; softenGenesis({ genesis: g }); softenGenesis({ genesis: g }); const hero = { uid: 1, side: 'player', hp: 1, pos: { x: 100, y: 100 } }; x.finale({ units: [hero] }, hero, () => 0, false); const f = x.finales[0]; expect((f.dome.material as THREE.Material).customProgramCacheKey()).toBe('arena-genesis-shell'); let top = 0; for (let i = 0; i < 100 && f.tick(0.02); i++) top = Math.max(top, f.w2.scale.x); expect(top).toBeGreaterThan(35); expect(top).toBeLessThanOrEqual(40.1); g.dispose();
+    const t = new TeresUlt(), q = t as unknown as { newRig(): { beam: THREE.Mesh } }; softenArrow({ ultVfx: [t] }); softenArrow({ ultVfx: [t] }); expect((q.newRig().beam.material as THREE.Material).customProgramCacheKey()).toBe('arena-genesis-shell'); t.dispose();
   });
 });

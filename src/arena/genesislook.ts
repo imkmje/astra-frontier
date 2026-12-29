@@ -32,3 +32,13 @@ export function softenGenesis(b3: object): void {
     const tick = f.tick.bind(f); f.tick = (dt) => { const on = tick(dt); if (on) { f.w2.scale.multiplyScalar(REACH); f.floor.material.opacity *= 0.5; } return on; };
   };
 }
+
+type Tube = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+interface Bow { newRig(): { beam: Tube; beamCore: Tube; bulb: Tube; tick(...q: unknown[]): boolean }; softened?: boolean }
+/** 테레스 궁극기의 빛줄기: 굵기는 그대로 두고, 속이 비쳐 줄 위에 선 영웅이 보이게 한다. 한가운데 심지는 남긴다 */
+export function softenArrow(b3: object): void {
+  for (const v of (b3 as { ultVfx?: Array<{ constructor: { name: string } }> }).ultVfx ?? []) {
+    const t = v as unknown as Bow; if (!('ends' in v && 'spikes' in v && 'moteAt' in v) || typeof t.newRig !== 'function' || t.softened) continue; t.softened = true; const was = t.newRig.bind(t);
+    t.newRig = () => { const r = was(), old = r.beam.material; r.beam.material = shell(old.color); r.beam.material.opacity = old.opacity; old.dispose(); const tick = r.tick.bind(r); r.tick = (...q) => { const on = tick(...q); if (on) { r.beam.material.opacity *= 2.2; r.beamCore.material.opacity *= 0.55; r.bulb.material.opacity *= 0.35; } return on; }; return r; };
+  }
+}
