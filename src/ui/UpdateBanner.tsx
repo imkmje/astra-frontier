@@ -46,7 +46,7 @@ export function UpdateBanner({ latest }: { latest: string }) {
     }}>
       <span style={{ flex: 1 }}>새 버전 v{latest} 이 나왔습니다. 지금은 v{APP_VERSION} 입니다.</span>
       <button onClick={() => reloadToVersion(latest)} style={{
-        minHeight: 52, padding: '0 18px', background: '#e4a83c', color: '#22190a', border: '1px solid #e4a83c', borderRadius: 3, font: 'inherit', fontWeight: 700,
+        minHeight: 52, padding: '0 18px', background: 'var(--accent)', color: 'var(--accent-ink)', border: 0, font: 'inherit', fontWeight: 700,
       }}>새로고침</button>
     </div>
   );

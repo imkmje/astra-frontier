@@ -15,7 +15,7 @@ const commander: CommanderDef = {
   title: '종지기',
   origin: '잔향',
   description: '무언가에게 통째로 삼켜진 산골 마을의 늙은 종지기. 죽어서도 장례 종을 놓지 못했습니다. 그 종이 울리면 산 것들은 까닭 모를 두려움에 등을 돌려 달아납니다.',
-  themeColor: '#c8b27a',
+  themeColor: '#8fa6e8',
   order: 34,
   startingSquad: [{ unitId: 'oy_keener', count: 5 }, { unitId: 'oy_chain', count: 1 }],
   ultimate: {

@@ -1,0 +1,178 @@
+/*
+ * 5.197 「사령관의 색」 — 본편 화면의 겉모습. index.css 는 아레나와 함께 쓰므로, 본편만의 색과 모양은 여기에 둔다.
+ * 색: 밤하늘 남색 바탕 + 흰 글자. 강조색은 고른 사령관의 색(--mc) 하나다. 위협 빨강, 에테르 보라는 뜻이 있는 색이라 그대로 둔다.
+ * 판: 네모 상자와 노란 테두리를 쓰지 않는다. 글은 바탕 위에 바로 놓고, 누르는 것만 '계기판' 모양을 갖는다.
+ *     계기판 = 반투명한 어두운 판 + 얇은 사령관 색 테 + 두 모서리를 비스듬히 자른 자리의 밝은 눈금.
+ *     전투의 스킬·병력 카드와 큰 출격 단추는 같은 판을 비스듬히 기울인다.
+ * 판은 ::before 로 깐다 (단추 자체를 자르면 단축키 표시와 배지까지 잘린다). --pf 채움, --pe 테, --pt 눈금, --pc 자른 크기.
+ */
+html[data-app='main'] {
+  --bg: #0a0e15;
+  --panel: #131a25;
+  --panel-hi: #202a3a;
+  --line: rgba(190, 212, 235, 0.13);
+  --line-strong: rgba(190, 212, 235, 0.3);
+  --ink: #f3f5f8;
+  --ink-dim: #a5afbe;
+  --faint: #76808f;
+  --mc: #4fd1e8;
+  --accent: var(--mc);
+  --accent-ink: #061018;
+  --cmdr: var(--mc);
+  --alloy: #dbe2ea;
+  --r: 0px;
+}
+/* 한 사람의 색으로 물드는 구역 안에서는 강조색도 그 사람의 색 */
+html[data-app='main'] :is(.bt, .cg, .dossier, .ops, .bl) { --accent: var(--cmdr); }
+
+/* ───────── 계기판 단추 ───────── */
+[data-app='main'] :is(.cbtn:not(.ult-orb), .ghost, .hq-quick, .rs-retry, .gr-list button, .hq-exp-go, .hq-exp-quit, .hq-exp-supply button, .plate) {
+  --pf: rgba(16, 24, 36, 0.78);
+  --pe: color-mix(in srgb, var(--accent) 34%, rgba(190, 212, 235, 0.2));
+  --pt: color-mix(in srgb, var(--accent) 80%, #fff);
+  --pc: 9px;
+  position: relative; isolation: isolate; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important;
+}
+[data-app='main'] :is(.cbtn:not(.ult-orb), .ghost, .hq-quick, .rs-retry, .gr-list button, .hq-exp-go, .hq-exp-quit, .hq-exp-supply button, .plate)::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(135deg, var(--pt) calc(var(--pc) * 0.7071 + 1.5px), transparent 0),
+    linear-gradient(315deg, var(--pt) calc(var(--pc) * 0.7071 + 1.5px), transparent 0),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 46%), var(--pf);
+  box-shadow: inset 0 0 0 1px var(--pe);
+  clip-path: polygon(var(--pc) 0, 100% 0, 100% calc(100% - var(--pc)), calc(100% - var(--pc)) 100%, 0 100%, 0 var(--pc));
+  transition: filter 0.12s;
+}
+[data-app='main'] :is(.cbtn, .ghost, .hq-quick, .rs-retry, .gr-list button, .plate):active:not(:disabled)::before { filter: brightness(1.6); }
+[data-app='main'] .cbtn[style*='position: absolute'] { position: absolute; }
+/* 켜짐·고름: 사령관 색이 판에 배고 테가 밝아진다 */
+[data-app='main'] :is(.cbtn, .ghost):is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [data-st='on'], [style*='2px var(--accent)'], .can) {
+  --pf: color-mix(in srgb, var(--accent) 30%, rgba(12, 18, 28, 0.86)); --pe: var(--accent); }
+[data-app='main'] .cbtn[data-st='ready'] { --pf: color-mix(in srgb, var(--accent) 14%, rgba(14, 21, 32, 0.8)); --pe: color-mix(in srgb, var(--accent) 62%, transparent); }
+[data-app='main'] .cbtn[data-st='sel'] { --pf: rgba(30, 74, 56, 0.86); --pe: #7dffb0; --pt: #d6ffe6; }
+[data-app='main'] .cbtn[data-st='aim'] { --pf: rgba(58, 68, 84, 0.94); --pe: #fff; --pt: #fff; }
+[data-app='main'] .cbtn:is([data-st='warn'], [style*='var(--threat)'][style*='box-shadow']), [data-app='main'] .hq-exp-quit.armed { --pf: color-mix(in srgb, var(--threat) 26%, rgba(14, 18, 26, 0.86)); --pe: var(--threat); --pt: #ffb3a2; }
+[data-app='main'] .cbtn.up-ready { --pf: color-mix(in srgb, var(--accent) 20%, rgba(14, 21, 32, 0.84)); --pe: var(--accent); }
+[data-app='main'] .cbtn.hint-pulse { animation: none; }
+[data-app='main'] .cbtn.hint-pulse::before { --pe: #fff; animation: plate-pulse 1.1s ease-in-out infinite; }
+@keyframes plate-pulse { 50% { filter: brightness(2.1); } }
+/* 꽉 찬 단추: 그 화면에서 할 일 하나 */
+[data-app='main'] :is(.cbtn[style*='background: var(--accent)'], .gr-list button.can, .hq-quick, .hq-exp-go:not(:disabled)) { --pf: color-mix(in srgb, var(--accent) 24%, rgba(12, 18, 28, 0.9)); --pe: var(--accent); }
+[data-app='main'] .cbtn[style*='background: var(--accent)'], [data-app='main'] .gr-list button.can { --pf: var(--accent); --pt: #fff; color: var(--accent-ink) !important; }
+[data-app='main'] :is(.cta, .cbtn.launch-btn) { position: relative; isolation: isolate; overflow: visible; background: none; color: var(--accent-ink); font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+[data-app='main'] :is(.cta, .cbtn.launch-btn)::before { content: ''; clip-path: none; position: absolute; inset: 0 14px; z-index: -1; transform: skewX(-20deg);
+  background: linear-gradient(90deg, #fff 5px, transparent 5px 9px, var(--accent) 9px); box-shadow: 0 6px 26px color-mix(in srgb, var(--accent) 34%, transparent); }
+[data-app='main'] :is(.cta, .launch-btn)::after { display: none; }
+
+/* ───────── 첫 화면: 초상이 화면을 채운다 ───────── */
+[data-app='main'] .hq { background: none; z-index: 0; grid-template-columns: minmax(0, 56%) minmax(0, 1fr); }
+[data-app='main'] :is(.hq-top, .hq-pick) { border: 0; }
+[data-app='main'] .hq-nav button { font-weight: 700; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); }
+[data-app='main'] .hq-nav button:active, [data-app='main'] .sub-back:active { background: none; color: var(--accent); }
+[data-app='main'] .hq-right { position: static; }
+[data-app='main'] .dossier { position: static; background: none; box-shadow: none; overflow: visible; }
+[data-app='main'] .dossier-hero { position: fixed; inset: 0; z-index: -1; width: 100vw; height: 100%; background: var(--bg); }
+[data-app='main'] .dossier-photo { left: auto; right: 0; width: 58vw; height: 100%; object-position: 50% 20%;
+  --fade: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.5) 12%, #000 26%); }
+[data-app='main'] .dossier-photo-bg { inset: 0; width: 100%; height: 100%; filter: blur(40px) brightness(0.36) saturate(1.2); }
+[data-app='main'] .dossier-hero::after { background: linear-gradient(90deg, rgba(8, 11, 17, 0.96), rgba(8, 11, 17, 0.88) 45%, rgba(8, 11, 17, 0.1) 66%, transparent 85%),
+  linear-gradient(180deg, rgba(8, 11, 17, 0.62), transparent 14%, transparent 48%, rgba(8, 11, 17, 0.95) 92%); }
+[data-app='main'] .dossier-hero :is(.apex-frame, .abyss-frame) { left: 44vw; }
+[data-app='main'] .hq-right { display: flex; justify-content: flex-end; min-height: 0; }
+[data-app='main'] .dossier { flex: 0 1 auto; display: flex; flex-direction: column; justify-content: flex-end; max-height: 100%; }
+[data-app='main'] .dossier-over { position: static; padding: 0 4px 6px 10px; min-height: 0; }
+[data-app='main'] .dossier-over .dossier-name h2 { font-size: 48px; font-weight: 900; letter-spacing: -0.05em; color: #fff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
+[data-app='main'] .dossier-name .origin { font-size: 14px; font-weight: 700; color: var(--cmdr); }
+[data-app='main'] .dos-ic { width: 54px; opacity: 1; }
+[data-app='main'] .dos-ic-in { border-radius: 0; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); background: rgba(13, 18, 27, 0.8); }
+[data-app='main'] .dos-ic[aria-selected='true'] { box-shadow: none; filter: brightness(1.25) drop-shadow(0 3px 0 var(--cmdr)); }
+[data-app='main'] .dos-detail { padding: 10px 14px 12px; border-radius: 0; background: linear-gradient(90deg, rgba(8, 11, 17, 0.86), rgba(8, 11, 17, 0.5)); box-shadow: inset 3px 0 0 var(--cmdr); color: var(--ink); }
+[data-app='main'] .dos-detail-b { color: #d3dae3; }
+/* 사령관 고르기 */
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button { border: 0; background: none; color: #8f9aaa; }
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button[aria-pressed='true'] { color: #fff; font-weight: 900; font-size: 16px; }
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button::before { content: ''; flex: none; width: 0; height: 4px; background: var(--accent); transform: skewX(-24deg); transition: width 0.16s; }
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button[aria-pressed='true']::before { width: 14px; }
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button { padding-left: 2px; }
+[data-app='main'] :is(.cp-tabs, .ops-tabs) button > span { flex: 1; }
+[data-app='main'] .cp-grid { gap: 6px; }
+[data-app='main'] .cp-card { background: #0d121b; box-shadow: none; }
+[data-app='main'] .cp-card > :first-child { aspect-ratio: 4 / 5; }
+[data-app='main'] .cp-card-txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 10px 9px; background: linear-gradient(transparent, rgba(6, 9, 14, 0.94)); }
+[data-app='main'] .cp-card-txt b { font-size: 18px; font-weight: 800; color: #fff; }
+[data-app='main'] .cp-card:not(.cp-dice) .cp-card-txt span { display: none; }
+[data-app='main'] .cp-lv { background: none; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+[data-app='main'] .cp-card:not([aria-checked='true']) > :first-child { filter: brightness(0.78) saturate(0.85); }
+[data-app='main'] .cp-card[aria-checked='true'] { background: #0d121b; box-shadow: none; }
+[data-app='main'] .cp-card[aria-checked='true'] .cp-card-txt { border-bottom: 5px solid var(--cmdr); background: linear-gradient(transparent, color-mix(in srgb, var(--cmdr) 58%, #05080c)); }
+[data-app='main'] .cp-card[aria-checked='true'] .cp-card-txt b { color: #fff; }
+[data-app='main'] .cp-card > :first-child:not(.portrait-apex) > span { border: 0 !important; box-shadow: none !important; }
+/* 출격 순서 */
+[data-app='main'] .hq-steps li::before { border-radius: 0; transform: skewX(-14deg); }
+[data-app='main'] .hq-quick { border: 0; }
+/* 오늘의 목표: 위쪽 단추를 누르면 펼쳐진다 */
+.hq-goals { position: relative; display: flex; }
+.hq-goals .hq-daily { position: absolute; top: 100%; right: 0; z-index: 20; width: min(420px, 60vw); padding: 14px 16px 12px; background: rgba(12, 17, 26, 0.97); box-shadow: inset 0 3px 0 var(--accent), 0 18px 50px rgba(0, 0, 0, 0.6); animation: pick-in 0.18s ease-out both; }
+[data-app='main'] .hq-daily-r { color: var(--accent); }
+
+/* ───────── 하위 화면 ───────── */
+[data-app='main'] .sub-top { border: 0; }
+[data-app='main'] .sub-top h1 { font-size: 24px; font-weight: 900; }
+[data-app='main'] :is(.sub-tabs button[aria-selected='true'], .bf-tabs button[aria-selected='true'] b) { color: #fff; font-weight: 800; }
+[data-app='main'] .sub-tabs button[aria-selected='true']::after { height: 4px; bottom: 2px; transform: skewX(-24deg); animation: none; }
+[data-app='main'] .modal { background: #111824; box-shadow: inset 0 3px 0 var(--accent), 0 24px 70px rgba(0, 0, 0, 0.6); }
+[data-app='main'] .seg { box-shadow: none; gap: 3px; }
+[data-app='main'] .seg button { background: rgba(255, 255, 255, 0.06); }
+[data-app='main'] .seg button[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+[data-app='main'] :is(.trait, .rows li, .chips li, .rec-field .fphoto, .ops-row .fphoto, .bf-hero, .ops-phase) { border-radius: 0; }
+[data-app='main'] .chips li { box-shadow: none; }
+[data-app='main'] .rows li.on { box-shadow: inset 3px 0 0 var(--accent); }
+[data-app='main'] :is(.ops-row, .gr-cmdr)[aria-checked='true'], [data-app='main'] .gr-cmdr[aria-pressed='true'] { background: linear-gradient(90deg, color-mix(in srgb, var(--cmdr) 34%, transparent), transparent 92%); box-shadow: inset 4px 0 0 var(--cmdr); }
+[data-app='main'] .ops-sp[aria-checked='true'] { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 26%, transparent), transparent); }
+[data-app='main'] .ops-sp[data-tone='rule'][aria-checked='true'] { background: linear-gradient(90deg, color-mix(in srgb, var(--ether) 26%, transparent), transparent); }
+[data-app='main'] .bf-tabs { border: 0; }
+[data-app='main'] :is(.sq-dep, .sq-alone, .sq-now, .sq-list .sq-ally, .sq-filter > div, .sq-filter button, .sq-filter select) { border-radius: 0; }
+[data-app='main'] :is(.sq-dep, .sq-alone, .sq-list .sq-ally) { box-shadow: none; background: rgba(255, 255, 255, 0.045); }
+[data-app='main'] .sq-dep[aria-checked='true'] { background: linear-gradient(90deg, color-mix(in srgb, var(--cmdr) 40%, transparent), color-mix(in srgb, var(--cmdr) 12%, transparent)); box-shadow: inset 4px 0 0 var(--cmdr); }
+[data-app='main'] .sq-list .sq-ally[aria-checked='true']::after { border-radius: 0; box-shadow: inset 0 -5px 0 var(--cmdr); }
+[data-app='main'] .sq-alone[aria-checked='true'] { box-shadow: inset 4px 0 0 #fff; }
+
+/* ───────── 전투: 판을 없애고 가장자리만 어둡게, 단추는 계기판 ───────── */
+.bt-shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 9, 14, 0.8), transparent 13%), linear-gradient(0deg, rgba(6, 9, 14, 0.88), rgba(6, 9, 14, 0.5) 13%, transparent 24%), radial-gradient(ellipse 400px 330px at 0 24%, rgba(6, 9, 14, 0.84), rgba(6, 9, 14, 0.5) 55%, transparent); }
+[data-app='main'] .bt { --hud: rgba(12, 18, 28, 0.8); --hair: rgba(190, 212, 235, 0.14); --rr: 0px; }
+[data-app='main'] .bt :is(.hud-panel, .hud-pad) { background: none; box-shadow: none; }
+[data-app='main'] .bt :is(.hud-panel, .hud-merge) :is(b, span) { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+[data-app='main'] .bt :is(.hud-pad, .hud-seg) .cbtn { --pf: rgba(14, 21, 32, 0.72); --pc: 7px; border-radius: 0; }
+[data-app='main'] .bt .hud-pad { padding: 0; }
+/* 스킬·병력 카드: 비스듬한 판 */
+[data-app='main'] .bt :is(.sk-btn, .uc-btn)::before { inset: 0 5px; clip-path: none; transform: skewX(-9deg);
+  background: linear-gradient(0deg, var(--pt) 2px, transparent 0), linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 50%), var(--pf); }
+[data-app='main'] .bt .uc-name { background: none; padding-left: 9px; }
+[data-app='main'] .bt .uc-side { background: none; padding-right: 9px; }
+[data-app='main'] .bt .uc-art { left: 4px; background: none; }
+[data-app='main'] .bt .skill-ready { box-shadow: none; background: color-mix(in srgb, var(--accent) 60%, transparent); }
+[data-app='main'] .ult-orb { background: radial-gradient(circle, rgba(14, 21, 32, 0.92), rgba(8, 12, 19, 0.86)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
+@keyframes orb-glow { 50% { box-shadow: 0 0 26px 7px color-mix(in srgb, var(--accent) 70%, transparent); } }
+[data-app='main'] .ult-orb.ult-ready { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 36%, #0a0f17), #0a0f17) !important; box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 55%, transparent); animation: orb-glow 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-app='main'] .cbtn.hint-pulse::before { filter: brightness(1.8); } }
+/* 미니맵과 안내 창: 같은 모양으로 모서리를 자른다 */
+[data-app='main'] .bt canvas.cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%); opacity: 0.94; }
+[data-app='main'] .bt .cut[style*='1px var(--accent)']:not(.cbtn), [data-app='main'] .bt .cut[style*='2px var(--accent)']:not(.cbtn) { box-shadow: inset 0 3px 0 var(--accent) !important; background: rgba(12, 18, 28, 0.92) !important; }
+[data-app='main'] .cg-node.big { border-radius: 0; }
+/* 글자만 있는 단추(신고 등)는 판을 두르지 않는다 */
+[data-app='main'] .cbtn.text-btn::before { display: none; }
+/* 못 쓰는 단추: 뒤 전장이 비치지 않게 판은 남기고 글자만 흐리게 */
+[data-app='main'] .bt .cbtn:is(:disabled, [style*='opacity: 0.45']) { opacity: 1 !important; color: rgba(190, 204, 220, 0.5) !important; --pf: rgba(12, 18, 28, 0.86); --pe: rgba(190, 212, 235, 0.14); --pt: rgba(190, 212, 235, 0.3); }
+/* 급한 단추([전군 방어]·[피하기]): 주황으로 꽉 채운다 */
+[data-app='main'] .cbtn[data-st='alarm'] { --pf: #ff9a5c; --pe: #ffd0b0; --pt: #fff; }
+/* 값 숫자: 밝은 그림 위에서도 읽히게 뒤를 어둡게 받친다 */
+[data-app='main'] .sk-btn > .tnum[style*='right: 4px'] { padding: 2px 4px; top: 0 !important; right: 1px !important; background: rgba(6, 10, 16, 0.78); }
+[data-app='main'] .uc-btn .uc-side > span { background: rgba(6, 10, 16, 0.6); padding: 1px 4px; }
+@media (max-width: 1100px) { [data-app='main'] .ops-tabs-lock { padding-left: 4px; letter-spacing: -0.04em; font-size: 12px; white-space: nowrap; } [data-app='main'] .ops-tabs-lock[aria-expanded='true'] { white-space: normal; } }
+/* 5.197.1 전장 사진 띠: 비스듬히 잘라 이어 붙인다 */
+[data-app='main'] .fstrip { display: flex; gap: 6px; height: clamp(120px, 21vh, 200px); margin: 0 14px 8px; }
+[data-app='main'] .fstrip .fphoto { flex: 1; transform: skewX(-12deg); }
+[data-app='main'] .fstrip .fphoto img { left: -16%; width: 132%; transform: skewX(12deg); }
+/* 잠긴 기록: 단추처럼 보이지 않게 판을 걷고 줄만 긋는다 */
+[data-app='main'] .cbtn.locked-row::before { background: linear-gradient(0deg, rgba(190, 212, 235, 0.12) 1px, transparent 1px); box-shadow: none; clip-path: none; }

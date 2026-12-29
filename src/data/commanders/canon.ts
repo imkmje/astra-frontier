@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   title: '율법 서기관',
   origin: '천인',
   description: '“기록되었다.” 성소 법정의 셋째 자리에 앉은 천인 서기관. 아우레아가 무게를 달고 엑스마키나가 집행한다면, 카논은 판결문을 씁니다. 적 하나에게 판결을 내려 받는 피해를 늘리고, 때가 되면 그 적의 체력을 크게 깎습니다. 봉인 서기가 모은 증거가 많을수록 판결은 무거워집니다.',
-  themeColor: GOLD,
+  themeColor: '#b7a8ff',
   order: 42,
   startingSquad: [{ unitId: 'cn_scribe', count: 4 }, { unitId: 'cn_warden', count: 1 }],
   ultimate: {

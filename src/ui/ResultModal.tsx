@@ -71,7 +71,7 @@ export function ConfirmExit({ summary, onConfirm, onCancel, onReport }: { summar
         <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--threat)' }} onClick={onConfirm}>작전 종료</button>
       </div>
       {onReport && (
-        <button className="cbtn" style={{ minHeight: 48, background: 'transparent', boxShadow: 'none', color: 'var(--ink-dim)', textDecoration: 'underline' }} onClick={onReport}>
+        <button className="cbtn text-btn" style={{ minHeight: 48, background: 'transparent', boxShadow: 'none', color: 'var(--ink-dim)', textDecoration: 'underline' }} onClick={onReport}>
           문제가 있었나요? 문제 신고 코드 만들기
         </button>
       )}
@@ -159,7 +159,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
             )}
             {summary.reason && <span style={{ ...R.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</span>}
             {frontier && (
-              <span style={{ fontWeight: 600, color: frontier.good ? '#e6c27a' : 'var(--ink-dim)' }}>{frontier.text}</span>
+              <span style={{ fontWeight: 600, color: frontier.good ? '#9fc4e8' : 'var(--ink-dim)' }}>{frontier.text}</span>
             )}
             {abyss && (
               <span style={{ fontWeight: 600, color: abyss.ended ? 'var(--ink-dim)' : '#c9a8ff' }}>
@@ -392,7 +392,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const S = {
-  backdrop: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(8,12,19,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
   panel: { width: 'min(560px, 90vw)', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', padding: '22px 26px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'grid', gap: 14 },
   h2: { margin: 0, fontSize: 24 },
   p: { margin: 0, fontSize: 16, lineHeight: 1.5, color: 'var(--ink)' },
@@ -405,7 +405,7 @@ const S = {
 
 /** 결과 화면(3.47) — 작전 개요 화면과 같은 치수 */
 const R = {
-  backdrop: { position: 'absolute', inset: 0, background: 'rgba(14,16,19,0.94)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', display: 'grid', placeItems: 'center', zIndex: 20, padding: '16px 24px' },
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(8,12,19,0.95)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', display: 'grid', placeItems: 'center', zIndex: 20, padding: '16px 24px' },
   sheet: { width: 'min(1120px, 100%)', maxHeight: '100%', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 16, minHeight: 0 },
   hero: {
     display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', padding: '16px 22px',

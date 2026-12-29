@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '격벽지기',
   origin: '강철',
   description: '“문 닫는다. 늦게 온 놈은 뛰어.” 부서진 이주선에서 구조대가 올 때까지 열하루 동안 해치를 몸으로 막아 버틴 쉰여덟 살의 정비장. 그때 뜯겨 나온 문짝을 지금도 들고 다닙니다. 적의 불길 앞에 철벽을 내려 아군을 지키고, 막아 낸 만큼 힘껏 밀어붙입니다.',
-  themeColor: AMBER,
+  themeColor: '#8ab4d8',
   order: 50,
   startingSquad: [{ unitId: 'mta_deckhand', count: 3 }, { unitId: 'mta_welder', count: 1 }],
   hero: {

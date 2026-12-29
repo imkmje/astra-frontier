@@ -1040,7 +1040,7 @@ const S = {
   pips: { position: 'absolute', top: 4, left: 5, display: 'flex', gap: 4 },
   pip: { width: 7, height: 7, transform: 'rotate(45deg)', border: '1px solid #f2d27a' },
   beat: { borderRadius: '50%', alignSelf: 'center', transition: 'background 0.08s' },
-  autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 12, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
+  autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 12, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#0d121b', background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 
 /** 길게 눌러 여는 설명 카드 내용 (3.36.2): 사령관 이름 · 장치 이름, 장치 설명, 쓰는 법 */

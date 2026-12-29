@@ -46,5 +46,5 @@ const S = {
     display: 'grid', gap: 4, justifyItems: 'center', pointerEvents: 'none', zIndex: 3,
   },
   hero: { alignItems: 'center', padding: '6px 14px 6px 8px', borderLeft: '4px solid', background: 'rgba(14,16,14,0.9)' },
-  line: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 12px', background: 'rgba(18,19,16,0.82)', fontSize: 15, lineHeight: 1.4 },
+  line: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 12px', background: 'rgba(13,19,29,0.82)', fontSize: 15, lineHeight: 1.4 },
 } satisfies Record<string, CSSProperties>;

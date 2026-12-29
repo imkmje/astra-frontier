@@ -581,7 +581,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
       {stage === 'loading' && <div style={{ position: 'absolute', inset: 0, zIndex: 40 }}><BattleLoading mission={loop.ctx.mission} commanderId={loop.state.loadout.mainCommanderId} deputyId={loop.state.loadout.deputyId} allyId={loop.state.loadout.allyId} /></div>}
       {stage !== 'ready' && stage !== 'loading' && (
         <div role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', zIndex: 4 }}>
-          <div className="cut" style={{ maxWidth: '70%', padding: '14px 20px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--line)', color: 'var(--ink)', fontSize: 16, lineHeight: 1.5, textAlign: 'center' }}>
+          <div className="cut" style={{ maxWidth: '70%', padding: '14px 20px', background: 'rgba(16,23,34,0.94)', boxShadow: 'inset 0 0 0 1px var(--line)', color: 'var(--ink)', fontSize: 16, lineHeight: 1.5, textAlign: 'center' }}>
             {stage === 'nogl' ? '이 기기(또는 브라우저 설정)에서는 3D 화면을 띄울 수 없어 전투를 진행할 수 없습니다. 브라우저를 최신으로 올리거나 하드웨어 가속을 켜 주세요.'
               : stage === 'fail' ? '3D 전장을 준비하지 못했습니다. 인터넷 연결을 확인하고 전투를 다시 시작해 주세요.'
               : '3D 화면에 오류가 계속 나서 멈췄습니다. 전투를 나갔다가 이어 하기로 다시 들어와 주세요.'}
@@ -589,7 +589,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
         </div>
       )}
       {meter && (
-        <div style={{ position: 'absolute', right: 10, top: 192, whiteSpace: 'pre-line', textAlign: 'right', padding: '4px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px/1.45 Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
+        <div style={{ position: 'absolute', right: 10, top: 192, whiteSpace: 'pre-line', textAlign: 'right', padding: '4px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#f3f5f8', font: '600 12px/1.45 Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
       )}
     </>
   );

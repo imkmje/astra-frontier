@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   title: '기록지기',
   origin: '파수',
   description: '“방금 그 걸음걸이, 적어도 될까요? 벌써 적었습니다.” 천 년 동안 본 것을 모두 돌에 새겨 온 파수꾼. 적의 종류를 익혀 두면 그 종류에게 더 강해집니다. 병력은 수가 적지만 하나하나 강합니다.',
-  themeColor: '#d8c08a',
+  themeColor: '#9db8d9',
   order: 68,
   startingSquad: [{ unitId: 'cx_stele', count: 2 }, { unitId: 'cx_ray', count: 2 }],
   ultimate: {

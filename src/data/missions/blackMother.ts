@@ -35,7 +35,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '둥지 앞 진지', hp: 7400, turret: { damage: 46, cooldown: 0.8, range: 270 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '둥지 앞 진지', hp: 9000, turret: { damage: 70, cooldown: 0.8, range: 270 } },
       { id: 'sacN', kind: 'core', look: 'sac', pos: { x: 1750, y: 380 }, radius: 85, label: '핏빛 알집 (북)', hp: 5400,
         garrison: [{ unitId: 'cd_rootNode', count: 1 }, { unitId: 'cd_eggsac', count: 2 }, { unitId: 'cd_jaw', count: 3 }, { unitId: 'cd_spitter', count: 2 }] },
       { id: 'sacS', kind: 'core', look: 'sac', pos: { x: 1750, y: 1420 }, radius: 85, label: '핏빛 알집 (남)', hp: 5400,
@@ -75,7 +75,7 @@ const mission: MissionDef = {
     { id: 'sup4', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 90 }, alloy: 300, ether: 220, label: '오드라의 일꾼들이 캐 온 에테르' },
   ],
   waves: [
-    { id: 'm01', label: '어미의 새끼들', trigger: { type: 'time', at: 35 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 15,
+    { id: 'm01', label: '어미의 새끼들', trigger: { type: 'time', at: 50 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 15,
       groups: [{ unitId: 'cd_worm', count: 10, spawnInterval: 0.3 }, { unitId: 'cd_spitter', count: 2, spawnInterval: 0.8 }] },
     { id: 'm02', label: '북쪽 굴의 무리', trigger: { type: 'time', at: 95 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 15, tactic: 'flank',
       groups: [{ unitId: 'cd_jaw', count: 4, spawnInterval: 0.4 }, { unitId: 'cd_inker', count: 2, spawnInterval: 0.8 }] },

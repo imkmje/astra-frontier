@@ -53,15 +53,15 @@ export function SquadPicker({ save, mainId, onPick }: Props) {
 
 const S = {
   row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
-  slot: { flex: '1 1 160px', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 12px 6px 6px', background: 'rgba(255,255,255,0.04)', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.22)', borderRadius: 3, font: 'inherit', textAlign: 'left' },
+  slot: { flex: '1 1 160px', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 12px 6px 6px', background: 'rgba(255,255,255,0.04)', color: '#f3f5f8', border: '1px solid rgba(214,224,232,0.22)', borderRadius: 3, font: 'inherit', textAlign: 'left' },
   txt: { display: 'grid', gap: 1, minWidth: 0 },
-  lab: { fontSize: 12, color: '#a8a290' },
+  lab: { fontSize: 12, color: '#a5afbe' },
   name: { fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  sub: { fontSize: 12, color: '#a8a290', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  solo: { width: 36, height: 36, display: 'grid', placeItems: 'center', color: '#a8a290', border: '1px dashed rgba(214,224,232,0.3)', borderRadius: '50%' },
+  sub: { fontSize: 12, color: '#a5afbe', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  solo: { width: 36, height: 36, display: 'grid', placeItems: 'center', color: '#a5afbe', border: '1px dashed rgba(214,224,232,0.3)', borderRadius: '50%' },
   back: { position: 'fixed', inset: 0, background: 'rgba(6,8,10,0.66)', display: 'grid', placeItems: 'center', zIndex: 60 },
   sheet: { width: 'min(980px, 95vw)', height: 'min(860px, 93vh)', display: 'flex', flexDirection: 'column', background: '#15171a', border: '1px solid rgba(214,224,232,0.2)', borderRadius: 6, padding: '14px 16px 16px' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
   h3: { margin: 0, fontSize: 18, fontWeight: 800 },
-  close: { minHeight: 44, padding: '0 16px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.3)', borderRadius: 3, font: 'inherit' },
+  close: { minHeight: 44, padding: '0 16px', background: 'transparent', color: '#f3f5f8', border: '1px solid rgba(214,224,232,0.3)', borderRadius: 3, font: 'inherit' },
 } satisfies Record<string, CSSProperties>;

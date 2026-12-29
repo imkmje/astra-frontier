@@ -167,7 +167,7 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
         boxes.push({ x0: x - 46, y0: y - 24, x1: x + 46, y1: y + 24 });
         const ang = Math.atan2(p.y - cy, p.x - cx);
         const urgent = f.secondsUntil <= 15;
-        const col = urgent ? 'var(--threat)' : '#f0b45a';
+        const col = urgent ? 'var(--threat)' : '#ffb39a';
         return (
           <button key={f.waveId} className="cbtn" aria-label={`${f.label} ${Math.ceil(f.secondsUntil)}초 후, 눌러서 화면 이동`}
             onClick={() => loop.setCamera({ ...loop.camera, x: f.pos!.x, y: f.pos!.y })}
@@ -202,7 +202,7 @@ export function GoalRow({ loop, onLook, onSend }: { loop: GameLoop; onLook: () =
     <div style={S.goalRow}>
       <button type="button" className="cbtn cut" style={S.goalBtn} onClick={onLook}>목표 보기<KeyHint action="seeGoal" style={{ position: 'static' }} /></button>
       {m.spot.send && (
-        <button type="button" className="cbtn cut" style={{ ...S.goalBtn, flex: 1.5, ...(n ? { color: '#f0b45a' } : { color: 'var(--ink-dim)' }) }} disabled={!n} onClick={onSend}>
+        <button type="button" className="cbtn cut" style={{ ...S.goalBtn, flex: 1.5, ...(n ? { color: 'var(--accent)' } : { color: 'var(--ink-dim)' }) }} disabled={!n} onClick={onSend}>
           {n ? `병력 ${n}기 보내기` : '쉬는 병력 없음'}<KeyHint action="toGoal" style={{ position: 'static' }} />
         </button>
       )}
@@ -242,13 +242,13 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
       {st && (
         <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
-            <span style={{ fontSize: 13, color: '#f0b45a', whiteSpace: 'nowrap' }}>목표 {Math.min(st.index + 1, st.total)}/{st.total}</span>
+            <span style={{ fontSize: 13, color: 'var(--accent)', whiteSpace: 'nowrap' }}>목표 {Math.min(st.index + 1, st.total)}/{st.total}</span>
             <b style={{ fontSize: open ? 16 : 14, flex: 1, minWidth: 0, textAlign: 'left', wordBreak: 'keep-all', lineHeight: 1.3 }}>{allDone ? '모든 목표 달성' : st.label}</b>
             <Icon name="down" size={14} style={{ flex: 'none', alignSelf: 'center', color: 'var(--ink-dim)', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
           </div>
           {st.progress !== null && (
             <span style={{ height: 6, background: 'var(--bg)' }}>
-              <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
+              <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: 'var(--accent)' }} />
             </span>
           )}
           {st.tug && !allDone && (
@@ -259,7 +259,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
                 <span className="hud-bar" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${st.tug.t * 100}%`, background: loop.ctx.theme.player, opacity: 0.7 }} />
                 <span className="hud-bar" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${(1 - st.tug.t) * 100}%`, background: '#ff5c5c', opacity: 0.7 }} />
                 <span aria-hidden style={{ position: 'absolute', left: '50%', top: -2, bottom: -2, width: 2, marginLeft: -1, background: 'var(--ink-dim)' }} />
-                <span aria-hidden className="hud-bar" style={{ position: 'absolute', left: `${st.tug.t * 100}%`, top: -3, bottom: -3, width: 10, marginLeft: -5, background: '#ebe5d5', borderRadius: 3, boxShadow: '0 0 0 1px #14110d' }} />
+                <span aria-hidden className="hud-bar" style={{ position: 'absolute', left: `${st.tug.t * 100}%`, top: -3, bottom: -3, width: 10, marginLeft: -5, background: '#f3f5f8', borderRadius: 3, boxShadow: '0 0 0 1px #14110d' }} />
               </span>
               <span style={{ flex: 'none', color: 'var(--ink-dim)' }}>상대</span>
             </span>
@@ -312,7 +312,7 @@ export function ComboMeter({ loop }: { loop: GameLoop }) {
   const c = s.combo;
   const n = c?.n ?? 0;
   const left = c && n > 0 ? Math.max(0, 1 - (s.time - c.lastAt) / w) : 0;
-  const hot = n >= 30 ? '#ff6b9a' : n >= 10 ? '#f0b45a' : 'var(--ink)';
+  const hot = n >= 30 ? '#ff6b9a' : n >= 10 ? 'var(--accent)' : 'var(--ink)';
   return (
     <div className="cut hud-panel" style={{ display: 'grid', gap: 3, padding: '6px 10px', minWidth: 150 }} aria-live="off">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -460,10 +460,10 @@ const S = {
   sub: { fontSize: 12, color: 'var(--ink-dim)' },
   edge: {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
-    minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(20,24,28,0.88)', zIndex: 3,
+    minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(16,23,34,0.88)', zIndex: 3,
   },
-  infoHead: { display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: -12, margin: '-12px -14px 0', padding: '12px 14px 6px', background: 'rgb(26,30,34)', zIndex: 1 },
-  info: { position: 'absolute', overflowY: 'auto', overscrollBehavior: 'contain', wordBreak: 'keep-all', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', outline: '1px solid var(--accent)', outlineOffset: -1, pointerEvents: 'auto' },
+  infoHead: { display: 'flex', alignItems: 'center', gap: 10, position: 'sticky', top: -12, margin: '-12px -14px 0', padding: '12px 14px 6px', background: 'rgb(16,23,34)', zIndex: 1 },
+  info: { position: 'absolute', overflowY: 'auto', overscrollBehavior: 'contain', wordBreak: 'keep-all', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(16,23,34,0.97)', outline: '1px solid var(--accent)', outlineOffset: -1, pointerEvents: 'auto' },
   art: { width: 50, height: 50, overflow: 'hidden', background: 'var(--bg)', lineHeight: 0 },
   artImg: { width: 48, height: 48, borderRadius: 6 },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },

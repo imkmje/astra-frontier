@@ -4,9 +4,9 @@ import { changelog, type ChangeCategory } from '../data/changelog';
 import { compareSemver } from '../engine/version';
 
 const KIND_LABEL = { major: '메이저', minor: '마이너', patch: '패치' } as const;
-const KIND_COLOR = { major: '#ff6b6b', minor: '#e4a83c', patch: '#a7a191' } as const;
+const KIND_COLOR = { major: '#ff6b6b', minor: '#4fd1e8', patch: '#a5afbe' } as const;
 const CAT_COLOR: Record<ChangeCategory, string> = {
-  신규: '#8fc3e0', 변경: '#f0a03c', 밸런스: '#c58cff', 수정: '#7ddc8c', 기술: '#8f897b',
+  신규: '#8fc3e0', 변경: '#f0a03c', 밸런스: '#c58cff', 수정: '#7ddc8c', 기술: '#8a95a5',
 };
 
 interface Props {
@@ -35,7 +35,7 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
                   <strong style={{ fontSize: 20 }}>v{e.version}</strong>
                   <span style={{ fontSize: 16 }}>{e.title}</span>
                   {isNew && <span style={S.newBadge}>새로</span>}
-                  <span style={{ marginLeft: 'auto', color: '#8f897b' }}>{e.date}</span>
+                  <span style={{ marginLeft: 'auto', color: '#8a95a5' }}>{e.date}</span>
                 </div>
                 <ul style={S.ul}>
                   {e.changes.map((c, i) => (
@@ -55,12 +55,12 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
 }
 
 const S = {
-  backdrop: { position: 'fixed', inset: 0, background: 'rgba(11,11,9,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
+  backdrop: { position: 'fixed', inset: 0, background: 'rgba(8,12,19,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
   panel: { width: 'min(880px, 92vw)', maxHeight: '86vh', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line-strong), 0 20px 60px rgba(0,0,0,.5)', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 12px 22px', borderBottom: '1px solid #37362f' },
   close: { minWidth: 56, minHeight: 56, fontSize: 22, background: 'transparent', color: 'var(--ink-dim)', border: 0 },
   list: { overflowY: 'auto', padding: '8px 22px 22px', touchAction: 'pan-y' },
-  entry: { padding: '16px 0', borderBottom: '1px solid #2a2a24' },
+  entry: { padding: '16px 0', borderBottom: '1px solid #202a38' },
   entryHead: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   kind: { fontSize: 13, fontWeight: 600 },
   newBadge: { fontSize: 13, fontWeight: 700, color: 'var(--accent)' },
