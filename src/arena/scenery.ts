@@ -1,8 +1,9 @@
 /** 전장의 장식: 돌로 깐 옛길, 길가 등불, 무너진 기둥, 한복판의 옛 별문, 들꽃 */
 import * as THREE from 'three';
-import { type MapId, CORE_POS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, TOWER_POS, laneY, roadOf } from './map';
+import { type MapId, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, laneY, roadOf } from './map';
 import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
 import { raiseHavens } from './haven';
+import { buildPaving } from './paving';
 import { solidOf } from '../engine/fieldWorks';
 import type { Vec2 } from '../engine/types';
 import type { Battle3D } from '../render3d/battle3d';
@@ -11,13 +12,13 @@ import { leafMat, placeLeaves, treeGeo } from '../render3d/field/plants';
 import { instanced, trs } from '../render3d/field/shared';
 
 const BLUE = 0x6cc8ff, RED = 0xff6a34;
-/** 전장마다 다른 돌빛: 길, 길 가장자리에 덮이는 것(흙·이끼·눈), 유적, 별문 */
-const LOOK: Record<MapId, { road: number; cover: string; ruin: number; gate: number }> = {
-  horizon: { road: 0xd8b498, cover: 'vec3(1.05, 0.66, 0.46)', ruin: 0xd0a88c, gate: 0xc8a890 },
-  sylvan: { road: 0x8f9684, cover: 'vec3(0.4, 0.62, 0.3)', ruin: 0x7f9468, gate: 0x86986e },
-  glacia: { road: 0xb4bec8, cover: 'vec3(1.7, 1.85, 2)', ruin: 0xb8d0e0, gate: 0xb4cce0 },
-  stellar: { road: 0xeadcc0, cover: 'vec3(0.62, 0.64, 0.86)', ruin: 0xb8b8cc, gate: 0xd0c8c0 },
-  solis: { road: 0xe6c690, cover: 'vec3(0.86, 0.7, 0.5)', ruin: 0xc8a468, gate: 0xc8a876 },
+/** 전장마다 다른 돌빛: 유적, 별문 (길과 광장은 paving.ts) */
+const LOOK: Record<MapId, { ruin: number; gate: number }> = {
+  horizon: { ruin: 0xd0a88c, gate: 0xc8a890 },
+  sylvan: { ruin: 0x7f9468, gate: 0x86986e },
+  glacia: { ruin: 0xb8d0e0, gate: 0xb4cce0 },
+  stellar: { ruin: 0xb8b8cc, gate: 0xd0c8c0 },
+  solis: { ruin: 0xc8a468, gate: 0xc8a876 },
 };
 
 /** 점이 다각형 안(또는 40 안쪽 둘레)에 드는가. 전장 밖으로 살짝 나간 점은 가장자리로 당겨 잰다 */
@@ -36,47 +37,11 @@ export class Scenery {
   /** 빙원에서는 기둥 자리에 얼음 기둥을 세운다 */ private pillars: number[][] = [];
 
   constructor(private b3: Battle3D) {
-    MAP.roads.forEach((_, r) => this.road(r)); raiseHavens(b3, this.root, this.junk); this.lamps(); if (MAP.id !== 'solis') this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else if (MAP.id === 'horizon') this.canyon(); else if (MAP.id === 'solis') this.square();
+    for (const o of buildPaving(b3, this.junk)) this.add(o); raiseHavens(b3, this.root, this.junk); this.lamps(); if (MAP.id !== 'solis') this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else if (MAP.id === 'horizon') this.canyon(); else if (MAP.id === 'solis') this.square();
   }
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private y(x: number, z: number): number { return this.b3.heightAt(x, z); }
   private add(o: THREE.Object3D): void { this.root.add(o); }
-
-  /** 길: 크고 작은 돌이 맞물린 포장. 가장자리는 닳아 풀 속으로 사라진다 */
-  private road(r: number): void {
-    // 둘째 길부터는 갈라지는 자리에서 시작한다 (본진 앞 길이 두 겹이 되지 않게)
-    const S = this.b3.unit, cut = r !== (MAP.roads.length > 2 ? 1 : 0) ? 48 : 9, x0 = CORE_POS.player.x * S + cut, x1 = CORE_POS.enemy.x * S - cut, half = 7.4, nx = Math.round((x1 - x0) / 1.2), nz = 12;
-    const pos: number[] = [], uv: number[] = [], side: number[] = [], idx: number[] = [];
-    // 포탑 앞에서는 둥글게 넓어진다
-    const wide = (x: number) => { let k = 1; for (const t of [...TOWER_POS.player, ...TOWER_POS.enemy]) if (t.road === undefined || t.road === r) k = Math.max(k, 1 + 0.55 * Math.exp(-(((x - t.x * S) / 6) ** 2))); return Math.max(k, 1 + 0.9 * Math.exp(-(((x - (x0 + x1) / 2) / 9) ** 2))); };
-    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
-      const x = x0 + (x1 - x0) * i / nx, k = (j / nz) * 2 - 1, zc = laneY(r, x / S) * S, bend = (laneY(r, x / S + 10) - laneY(r, x / S - 10)) / 20, z = zc + k * half * wide(x) * Math.hypot(1, bend) + (MAP.id === 'solis' ? 0 : Math.sin(x * 0.07) * 0.8);
-      pos.push(x, this.y(x, z) + 0.07, z); uv.push(x * 0.105, z * 0.105); side.push(k * wide(x), wide(x));
-      if (i < nx && j < nz) { const a = i * (nz + 1) + j, b = a + nz + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('edge', new THREE.Float32BufferAttribute(side, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = photoMat('road', { color: LOOK[MAP.id].road, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: false }, 1.6), d = this.b3.decals;
-    m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, d);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 edge; varying vec2 vEdge; varying vec2 vXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; vXZ = position.xz;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vEdge; varying vec2 vXZ; uniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-        float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), patch1 = texture2D(map, vXZ * 0.013).g, patch2 = texture2D(map, vXZ * 0.031 + 0.4).g;
-        float e = abs(vEdge.x) / vEdge.y;
-        // 돌 윗면은 오래 남고 틈부터 흙에 묻힌다
-        diffuseColor.a = smoothstep(0.0, 0.16, lum * 1.3 + 0.55 - e * e * 0.95 - (patch1 - 0.3) * 0.9 * e);
-        diffuseColor.a *= smoothstep(1.0, 0.86, e);
-        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.02, 1.0, 0.95), diffuseColor.rgb * ${LOOK[MAP.id].cover}, smoothstep(0.25, 0.5, patch2) * smoothstep(0.35, 0.95, e) * 0.8);
-        diffuseColor.rgb *= 0.72 + patch2 * 0.8;${MAP.id !== 'solis' ? '' : `
-        // 거울 도시의 큰길은 흙에 묻히지 않는다: 반듯한 가장자리에 밝은 경계석을 두른다
-        diffuseColor.a = smoothstep(1.0, 0.985, e); float curb = smoothstep(0.9, 0.915, e) * smoothstep(0.985, 0.97, e), joint = smoothstep(0.03, 0.06, abs(fract(vXZ.x * 0.42) - 0.5));
-        diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.72, smoothstep(0.82, 0.9, e)), vec3(0.62, 0.46, 0.26) * (0.75 + patch1 * 0.6) * mix(0.55, 1.0, joint), curb);`}`)
-        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-        if (decalOn > 0.5) { vec2 q = (vXZ - decalRect.xy) / decalRect.zw; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) { vec4 dc = texture2D(decalTex, vec2(q.x, 1.0 - q.y)); vec3 k = decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb; gl_FragColor.rgb = mix(gl_FragColor.rgb, k, dc.a); } }`);
-    };
-    const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = 1; this.add(o); this.junk.push(g, m);
-  }
 
   private stone(tint: number): THREE.MeshStandardMaterial { const m = photoMat('marble', { color: tint, roughness: 0.8 }, 1); this.junk.push(m); return m; }
   private lit(c: number, k = 2): THREE.MeshStandardMaterial { const m = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k }); m.userData.lit = true; this.junk.push(m); return m; }
