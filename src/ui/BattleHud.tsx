@@ -135,6 +135,9 @@ export interface SafeRect { left: number; top: number; right: number; bottom: nu
 export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; forecast: WaveForecast[]; safe: SafeRect }) {
   const vp = loop.viewport;
   const marks = forecast.filter((f) => f.pos && f.secondsUntil <= EDGE_WINDOW);
+  // 5.196 지도 이름표가 공세 표시 밑에 깔리지 않게 자리를 알려 준다
+  const boxes: NonNullable<GameLoop['overlay']['marks']> = [];
+  loop.overlay.marks = boxes;
   if (!marks.length || vp.width < 10) return null;
   const cx = vp.width / 2, cy = vp.height / 2;
   return (
@@ -161,6 +164,7 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
           if (!(x - 46 < r.x1 && x + 46 > r.x0 && y - 22 < r.y1 && y + 22 > r.y0)) continue;
           if (r.y1 + 26 < vp.height - safe.bottom) y = r.y1 + 26; else x = r.x1 + 50;
         }
+        boxes.push({ x0: x - 46, y0: y - 24, x1: x + 46, y1: y + 24 });
         const ang = Math.atan2(p.y - cy, p.x - cx);
         const urgent = f.secondsUntil <= 15;
         const col = urgent ? 'var(--threat)' : '#f0b45a';

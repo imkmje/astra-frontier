@@ -10,7 +10,8 @@ import { commanders, missionById, progression, researchNodes } from '../data/reg
 import type { SaveData } from '../engine/types';
 import { purchaseResearch, purchaseDeepResearch, buyUnitColor } from '../store/saveManager';
 import { DEEP_MAX_LEVEL, DEEP_RESEARCH, deepCost, deepEffectLabel, deepOpen, deepSpent } from '../data/deepResearch';
-import { UNIT_COLORS } from '../data/cosmetics';
+import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
+import { ACHIEVEMENTS } from '../data/achievements';
 import { CommanderGrowth } from './CommanderGrowth';
 import { freeMastery } from '../data/mastery';
 import { SkillIcon, paintedIcon } from './SkillIcon';
@@ -170,15 +171,36 @@ function ShopTab({ save, onCommit, setMsg }: { save: SaveData; onCommit: (s: Sav
   const data = save.account.frontierData;
   const owned = save.account.ownedColors ?? [];
   const shop = UNIT_COLORS.filter((x) => x.price !== undefined);
+  const current = save.settings.unitColor;
+  const lockedColor = (c: (typeof UNIT_COLORS)[number]) => !colorUnlocked(c, save.achievements ?? {}, save.account.ownedColors);
+  const pickColor = (id: string | undefined) => {
+    const settings = { ...save.settings };
+    if (id) settings.unitColor = id; else delete settings.unitColor;
+    onCommit({ ...save, settings });
+  };
   const buy = (id: string, price: number, name: string) => {
     const r = buyUnitColor(save, id, price);
     if (!r.ok) { setMsg(r.message, 'bad'); return; }
     onCommit(r.save);
-    setMsg(`부대 색 「${name}」을 샀습니다. 기록 화면에서 고를 수 있습니다.`);
+    setMsg(`부대 색 「${name}」을 샀습니다. 위에서 눌러 고르세요.`);
   };
   return (
     <main className="tab-body" style={S.body}>
-      <p className="gr-lead">순전히 겉모습만 바뀝니다. 산 색은 기록 화면에서 고릅니다.</p>
+      <p className="gr-lead">전장에서 내 병력을 그리는 색입니다. 겉모습만 바뀌고, 다음 전투부터 씁니다.</p>
+      <div style={S.swatches} role="radiogroup" aria-label="부대 색">
+        {[undefined, ...UNIT_COLORS.filter((c) => !lockedColor(c))].map((c) => {
+          const on = c ? current === c.id : !current;
+          return (
+            <button key={c?.id ?? 'own'} className="cbtn cut" role="radio" aria-checked={on} onClick={() => pickColor(c?.id)}
+              style={{ ...S.swatch, boxShadow: on ? `inset 0 0 0 2px ${c?.color ?? 'var(--accent)'}` : undefined }}>
+              <span style={{ ...S.dot, background: c?.color ?? 'conic-gradient(#4fd1e8, #f0a040, #9fe870, #c08bff, #ffd166, #4fd1e8)' }} />
+              <span>{c?.name ?? '사령관 색'}</span>
+            </button>
+          );
+        })}
+      </div>
+      <LockedColors list={UNIT_COLORS.filter((c) => lockedColor(c) && c.price === undefined)} />
+      <h3 className="gr-shop">개척 데이터로 사는 색</h3>
       <ul className="gr-list">
         {shop.map((x) => {
           const has = owned.includes(x.id);
@@ -203,7 +225,33 @@ function ShopTab({ save, onCommit, setMsg }: { save: SaveData; onCommit: (s: Sav
   );
 }
 
+/** 5.89 아직 못 연 부대 색: 색칸만 모아 두고, 누르면 여는 방법을 한 줄로 알려 준다 */
+function LockedColors({ list }: { list: readonly (typeof UNIT_COLORS)[number][] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!list.length) return null;
+  const c = list.find((x) => x.id === open);
+  const need = c && ACHIEVEMENTS.find((a) => a.id === c.achievement);
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      <p style={{ ...S.dim, margin: 0, minHeight: 20 }} aria-live="polite">
+        {!c ? `아직 못 연 색 ${list.length}개. 누르면 여는 방법이 나옵니다.`
+          : <><b style={{ color: 'var(--ink)' }}>{c.name}</b> {need ? `「${need.name}」 달성 시: ${need.description}` : ''}</>}
+      </p>
+      <div className="rec-locked">
+        {list.map((x) => (
+          <button key={x.id} aria-label={`${x.name}, 잠김`} aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
+            <span style={{ background: x.color }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const S = {
+  swatches: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8, marginBottom: 12 },
+  swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
+  dot: { width: 24, height: 24, borderRadius: 3, flex: 'none' },
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
   head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)', flexWrap: 'wrap' },
   body: { flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', padding: '14px 20px 20px' },

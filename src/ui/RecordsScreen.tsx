@@ -1,6 +1,5 @@
 /**
- * 기록 화면 (1.5.0): 누적 기록 · 미션별 최고 기록 · 도전 과제 · 부대 색.
- * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
+ * 기록 화면 (1.5.0): 누적 기록 · 미션별 최고 기록 · 도전 과제. (부대 색은 5.196부터 성장 화면에서 고른다)
  */
 import { arenaTally } from '../store/arenaRecords';
 import { CHALLENGE_MEDAL, nextServiceMedal, serviceMedalsAt } from '../data/serviceMedals';
@@ -14,28 +13,20 @@ import { useState, type CSSProperties } from 'react';
 import { challengesOf, earnedTitle, COMMANDER_TITLE } from '../data/commanderChallenges';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
-import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
 import { commanders, missions, progression } from '../data/registry';
 import type { SaveData } from '../engine/types';
 import { emptyRecords, summarizeHistory } from '../store/records';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import { fmtTime } from './TopBar';
 
-interface Props { save: SaveData; onCommit: (next: SaveData) => void; onBack: () => void }
+interface Props { save: SaveData; onBack: () => void }
 
 const fmtHours = (sec: number) => (sec >= 3600 ? `${Math.floor(sec / 3600)}시간 ${Math.floor((sec % 3600) / 60)}분` : `${Math.floor(sec / 60)}분`);
 
-export function RecordsScreen({ save, onCommit, onBack }: Props) {
+export function RecordsScreen({ save, onBack }: Props) {
   const r = save.records ?? emptyRecords();
   const got = save.achievements ?? {};
   const doneCount = ACHIEVEMENTS.filter((a) => got[a.id]).length;
-  const current = save.settings.unitColor;
-  const lockedColor = (c: (typeof UNIT_COLORS)[number]) => !colorUnlocked(c, got, save.account.ownedColors);
-  const pickColor = (id: string | undefined) => {
-    const settings = { ...save.settings };
-    if (id) settings.unitColor = id; else delete settings.unitColor;
-    onCommit({ ...save, settings });
-  };
   return (
     <div className="screen-in" style={S.root}>
       <ScreenHeader title="기록" onBack={onBack} right={<>도전 과제 <b className="tnum">{doneCount}</b>/ {ACHIEVEMENTS.length}</>} />
@@ -49,26 +40,6 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
 
         <div style={S.cols}>
           <section className="cut" style={S.panel}>
-            <h3 style={S.h3}>부대 색 <small style={S.dim}>전장에서 내 병력을 그리는 색. 다음 전투부터 씁니다.</small></h3>
-            <div style={S.swatches} role="radiogroup" aria-label="부대 색">
-              <button className="cbtn cut" role="radio" aria-checked={!current} onClick={() => pickColor(undefined)}
-                style={{ ...S.swatch, boxShadow: !current ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
-                <span style={{ ...S.dot, background: 'conic-gradient(#4fd1e8, #f0a040, #9fe870, #c08bff, #ffd166, #4fd1e8)' }} />
-                <span>사령관 색</span>
-              </button>
-              {UNIT_COLORS.filter((c) => !lockedColor(c)).map((c) => {
-                const on = current === c.id;
-                return (
-                  <button key={c.id} className="cbtn cut" role="radio" aria-checked={on} onClick={() => pickColor(c.id)}
-                    style={{ ...S.swatch, boxShadow: on ? `inset 0 0 0 2px ${c.color}` : undefined }}>
-                    <span style={{ ...S.dot, background: c.color }} />
-                    <span>{c.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <LockedColors list={UNIT_COLORS.filter(lockedColor)} />
-
             <h3 style={S.h3}>도전 과제</h3>
             <div style={{ display: 'grid', gap: 6 }}>
               {ACHIEVEMENTS.map((a) => {
@@ -117,29 +88,6 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
             <ArenaSummary save={save} />
           </section>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** 5.89 아직 못 연 부대 색: 색칸만 모아 두고, 누르면 여는 방법을 한 줄로 알려 준다 */
-function LockedColors({ list }: { list: readonly (typeof UNIT_COLORS)[number][] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  if (!list.length) return null;
-  const c = list.find((x) => x.id === open);
-  const need = c && ACHIEVEMENTS.find((a) => a.id === c.achievement);
-  return (
-    <div style={{ display: 'grid', gap: 4 }}>
-      <p style={{ ...S.dim, margin: 0, minHeight: 20 }} aria-live="polite">
-        {!c ? `아직 못 연 색 ${list.length}개. 누르면 여는 방법이 나옵니다.`
-          : <><b style={{ color: 'var(--ink)' }}>{c.name}</b> {need ? `「${need.name}」 달성 시: ${need.description}` : '성장 › 부대 색에서 구매'}</>}
-      </p>
-      <div className="rec-locked">
-        {list.map((x) => (
-          <button key={x.id} aria-label={`${x.name}, 잠김`} aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
-            <span style={{ background: x.color }} />
-          </button>
-        ))}
       </div>
     </div>
   );
@@ -311,9 +259,6 @@ const S = {
   panel: { display: 'grid', gap: 10, padding: '4px 0 0', alignContent: 'start' },
   h3: { margin: '10px 0 0', paddingBottom: 6, fontSize: 18, borderBottom: '1px solid var(--line)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
-  swatches: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
-  swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
-  dot: { width: 24, height: 24, borderRadius: 3, flex: 'none' },
   ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '6px 2px' },
   table: { borderCollapse: 'separate', borderSpacing: 3, fontSize: 13, minWidth: '100%' },
   th: { fontWeight: 600, color: 'var(--ink-dim)', padding: '4px 6px', textAlign: 'center', minWidth: 64, lineHeight: 1.25 },

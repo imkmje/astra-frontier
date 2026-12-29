@@ -3287,6 +3287,8 @@ export interface RenderOverlay {
   markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
   /** 화면 정보 창들이 덮는 자리 (전장 화면 기준 CSS px). 지도 이름표를 이 밑에 그리지 않는다 */
   hud?: HudRect[];
+  /** 5.196 공세 표시 단추의 자리 (지도 이름표가 그 밑에 깔리지 않게) */
+  marks?: HudRect[];
 }
 
 export interface HudRect { x0: number; y0: number; x1: number; y1: number }

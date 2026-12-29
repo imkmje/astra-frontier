@@ -321,7 +321,10 @@ function soundLoadout(lo: Loadout): Loadout {
     setBattle({ ...battle, difficulty: to ?? battle.difficulty, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined, supplies: undefined });
   };
 
+  /** 5.196 방금 이야기 작전을 이겼나: 정비로 돌아가면 다음 이야기 작전을 골라 둔다 */
+  const wonStory = useRef(false);
   const onFinish = (summary: BattleSummary): FinishResult => {
+    wonStory.current = summary.outcome === 'victory';
     const mission = battle?.mission;
     const save = saveRef.current;
     if (!mission || !battle) return { reward: summary.reward, levelUps: [] };
@@ -592,6 +595,19 @@ function soundLoadout(lo: Loadout): Loadout {
 
   if (title) return <TitleScreen version={APP_VERSION} news={changelog[0]?.title} isNew={hasNewUpdate} onStart={() => setTitle(false)} />;
 
+  // 아직 깨지 않은 작전 중 첫 번째 = 다음 작전
+  const nextMissionId = missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(save.missions[m.id]?.clears))?.id;
+  // 5.196 이야기 작전을 이기면 결과 화면에서 다음 이야기 작전의 출격 준비로 바로 간다 (특별 규칙이 걸린 판·따로 이어지는 도전은 제외)
+  const storyBattle = !!battle && battle.mission.mode !== 'endless' && chapterOf(battle.mission) > 0 && !isSideOp(battle.mission)
+    && !battle.expedition && !battle.abyss && !battle.frontier && !battle.daily && !battle.weekly && !battle.random;
+  const nextStory = storyBattle && nextMissionId !== battle.mission.id ? missions.find((m) => m.id === nextMissionId && missionOpen(m, missions, (id) => save.missions[id]?.clears ?? 0)) : undefined;
+  const goNextStory = () => {
+    if (!nextStory) return;
+    clearBattleSnapshot(); setBattle(null);
+    setMissionId(nextStory.id); setDailyMode(false); setWeeklyMode(false); setRandomMode(false); setExpMode(false); setAbyssMode(false); setFrontierMode(false);
+    setPickOps(true); setBriefing(true);
+  };
+
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} deputyId={battle.loadout.deputyId} allyId={battle.loadout.allyId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies} abyss={battle.abyss} frontier={battle.frontier}
@@ -601,11 +617,10 @@ function soundLoadout(lo: Loadout): Loadout {
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={battle.expedition || battle.abyss || battle.frontier ? undefined : () => retry()}
-      onExit={() => { clearBattleSnapshot(); setBattle(null); }} /></Suspense>;
+      onNext={nextStory ? { name: nextStory.name, go: goNextStory } : undefined}
+      onExit={() => { clearBattleSnapshot(); setBattle(null); if (wonStory.current && nextStory) setMissionId(nextStory.id); }} /></Suspense>;
   }
 
-  // 아직 깨지 않은 작전 중 첫 번째 = 다음 작전
-  const nextMissionId = missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(save.missions[m.id]?.clears))?.id;
   const mainCmdr = commanderById.get(save.loadout.mainCommanderId);
   const flags = missionFlags({
     daily: dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null,
@@ -709,12 +724,19 @@ function soundLoadout(lo: Loadout): Loadout {
     return <Suspense fallback={<ScreenLoading label="기록 보관소를 여는 중" />}><ArchiveScreen save={save} onBack={() => setArchive(false)} /></Suspense>;
   }
   if (records) {
-    return <Suspense fallback={<ScreenLoading label="기록을 불러오는 중" />}><RecordsScreen save={save} onCommit={(n) => commit(n)} onBack={() => setRecords(false)} /></Suspense>;
+    return <Suspense fallback={<ScreenLoading label="기록을 불러오는 중" />}><RecordsScreen save={save} onBack={() => setRecords(false)} /></Suspense>;
   }
 
   if (growth) {
     return <Suspense fallback={<ScreenLoading label="성장 화면을 불러오는 중" />}><GrowthScreen save={save} initialCommanderId={save.loadout.mainCommanderId} onCommit={(n) => commit(n)} onBack={() => setGrowth(false)} /></Suspense>;
   }
+
+  // 5.196 바로 출격: 한 번이라도 싸워 본 뒤에는, 지금 고른 작전으로 지난 편성 그대로 나간다. 따로 이어지는 도전은 제 화면에서 출격한다
+  const canQuick = !!mission && !errors.length && !snapshot && (save.records?.battles ?? 0) > 0 && !frontierMode && !abyssMode && !expMode
+    && !supplyOk.length && (unlockAll || missionOpen(mission, missions, clearsOfId));
+  // 처음 하는 작전은 출격 전 교신을 놓치지 않게 출격 준비 화면으로 보낸다
+  const quickKnown = !!mission && clearsOfId(mission.id) > 0;
+  const quickSquad = [difficultyOf(difficulty).label, deputyOptions.find((d) => d.id === save.loadout.deputyId)?.name, commanderById.get(save.loadout.allyId ?? '')?.name ?? '단독'].filter(Boolean).join(', ');
 
   // 지금 살 수 있는 연구가 있으면 성장 버튼에 점 표시
   const canResearch = researchNodes.some((n) => {
@@ -793,8 +815,9 @@ function soundLoadout(lo: Loadout): Loadout {
           <ol className="hq-steps" aria-label="출격 순서">
             <li aria-current="step"><b>사령관</b><span>{randomCmdrOn ? `무작위, 보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%` : mainCmdr?.name ?? ''}</span></li>
             <li><b>작전</b><span>{frontierMode && save.frontier ? `개척 지도, ${capturedCount(save.frontier)}곳 점령` : abyssMode && save.abyss ? `심연 등반 ${save.abyss.floor}층${save.abyss.awaitingRelic ? ', 유물을 고를 차례' : ''}` : save.expedition?.awaitingSupply ? '원정: 보급을 고를 차례' : expMode && save.expedition ? `원정 ${save.expedition.stage + 1}/${save.expedition.missionIds.length}` : mission.name}</span></li>
-            <li><b>출격 준비</b><span>부관, 아군, 난이도</span></li>
+            <li><b>출격 준비</b><span>{canQuick ? quickSquad : '부관, 아군, 난이도'}</span></li>
           </ol>
+          {canQuick && <button className="hq-quick" data-sfx="confirm" onClick={() => { if (quickKnown) launch(); else { setPickOps(true); setBriefing(true); } }}><span>{quickKnown ? '바로 출격' : '출격 준비로'}</span><small>{mission.name}</small></button>}
           <button className="cta" data-sfx="open" disabled={errors.length > 0} onClick={() => setPickOps(true)}>작전 고르기</button>
         </div>
       )}

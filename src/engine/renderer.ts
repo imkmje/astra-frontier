@@ -476,7 +476,7 @@ function drawGoalLabels(
     if (x < -80 || y < -40 || x > vp.width + 80 || y > vp.height + 40) return;
     ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const w = ctx.measureText(text).width / 2 + 6;
-    if (underHud(overlay.hud, x - w, y - 2, x + w, y + 16)) return;
+    if (underHud(overlay.hud, x - w, y - 2, x + w, y + 16) || underHud(overlay.marks, x - w, y - 2, x + w, y + 16)) return;
     ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(14,16,19,0.8)'; ctx.fillRect(x - w, y - 2, w * 2, 18);
     ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillRect(x - w, y - 2, 3, 18);
     ctx.fillText(text, x + 1, y);

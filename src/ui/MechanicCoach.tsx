@@ -23,8 +23,8 @@ export function useMechanicCoach(s: BattleState, enabled: boolean): { hint: Retu
   return { hint, visible, close: () => { markMechanicTried(cid); setOff(true); } };
 }
 
-/** 펼친 채로 두는 시간. 지나면 제목 줄만 남겨 전장을 덜 가린다 (5.138) */
-const FOLD_AFTER = 25_000;
+/** 펼친 채로 두는 시간. 지나면 제목 줄만 남겨 전장을 덜 가린다 (5.138, 5.196에서 25초 → 12초) */
+const FOLD_AFTER = 12_000;
 
 export function MechanicCoach({ title, text, now, onClose }: { title: string; text: string; now: boolean; onClose: () => void }) {
   const [folded, setFolded] = useState(false);
