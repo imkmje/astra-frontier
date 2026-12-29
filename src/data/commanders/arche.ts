@@ -181,8 +181,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'arc_deputyCreep',
       name: '점막 보행',
-      description: '모든 아군의 이동 속도가 5% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }],
+      description: '모든 아군의 이동 속도가 5% 빨라지고, 병력 비용이 3% 쌉니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }, { stat: 'unitCost', op: 'mul', value: -0.03 }],
     },
     skill: {
       id: 'arc_deputyBrood',

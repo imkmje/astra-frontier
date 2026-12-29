@@ -162,8 +162,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'cc_deputyGuard',
       name: '은빛 방패',
-      description: '세실리아가 방패 드는 법을 일러 줍니다. 모든 병력의 받는 피해가 3% 줄어듭니다.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }],
+      description: '세실리아가 방패 드는 법을 일러 줍니다. 모든 병력의 받는 피해가 3% 줄어들고, 초당 1씩 회복되는 보호막 10을 얻습니다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'maxShield', op: 'add', value: 10 }, { stat: 'shieldRegen', op: 'add', value: 1 }],
     },
     skill: {
       id: 'cc_deputyMirror',

@@ -159,8 +159,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'sl_deputyThread',
       name: '가는 신경 실',
-      description: '서로 160 안에 있는 내 병력이 가는 신경 실로 이어집니다. 실 한 가닥마다 받는 피해가 2% 줄어듭니다(4가닥까지, 최대 -8%).',
-      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.02 }],
+      description: '서로 160 안에 있는 내 병력이 가는 신경 실로 이어집니다. 실 한 가닥마다 받는 피해가 3% 줄어듭니다(4가닥까지, 최대 -12%).',
+      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.03 }],
     },
     skill: {
       id: 'sl_deputyWeb',

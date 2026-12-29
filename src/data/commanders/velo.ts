@@ -202,8 +202,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'vlo_deputyDrill',
       name: '기사단 교범',
-      description: '모든 아군 보병의 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['infantry'] } }],
+      description: '모든 아군 병력의 공격력이 4% 늘어납니다. 보병은 장갑도 1 오릅니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['infantry'] } }],
     },
     skill: {
       id: 'vlo_deputyWave',

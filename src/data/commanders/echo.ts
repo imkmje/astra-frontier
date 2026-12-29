@@ -160,8 +160,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ech_deputyVigil',
       name: '밤샘',
-      description: '모든 아군의 공격력이 4% 높아집니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }],
+      description: '모든 아군의 공격력이 8% 높아집니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }],
     },
     skill: {
       id: 'ech_deputyWail',

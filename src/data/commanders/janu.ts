@@ -214,8 +214,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'jn_deputyStep',
       name: '어긋난 걸음',
-      description: '야누가 다른 층에서 길을 봐 줍니다. 모든 병력의 이동 속도가 3% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.03 }],
+      description: '야누가 다른 층에서 길을 봐 줍니다. 모든 병력의 이동 속도가 4% 빨라지고, 초당 1씩 회복되는 보호막 14를 얻습니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.04 }, { stat: 'maxShield', op: 'add', value: 14 }, { stat: 'shieldRegen', op: 'add', value: 1 }],
     },
     skill: {
       id: 'jn_deputyRefuge',

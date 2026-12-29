@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'iv_deputyLog',
       name: '사십 년 치 날씨 일지',
-      description: '이바르가 바람과 빛을 읽어 줍니다. 모든 병력의 사거리가 5%, 최대 체력이 4% 오릅니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.05 }, { stat: 'maxHp', op: 'mul', value: 0.04 }],
+      description: '이바르가 바람과 빛을 읽어 줍니다. 모든 병력의 사거리가 4%, 최대 체력이 4% 오릅니다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }, { stat: 'maxHp', op: 'mul', value: 0.04 }],
     },
     skill: {
       id: 'iv_deputyKettle',

@@ -176,8 +176,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mag_deputyScrap',
       name: '고물 줍기',
-      description: '모든 아군의 장갑이 1 높아집니다.',
-      modifiers: [{ stat: 'armor', op: 'add', value: 1 }],
+      description: '모든 아군의 장갑이 1, 최대 체력이 2% 높아집니다.',
+      modifiers: [{ stat: 'armor', op: 'add', value: 1 }, { stat: 'maxHp', op: 'mul', value: 0.02 }],
     },
     skill: {
       id: 'mag_deputyField',

@@ -194,8 +194,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'tr_deputyEar',
       name: '땅에 귀 대기',
-      description: '모든 아군의 사거리가 4% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }],
+      description: '모든 아군의 사거리가 5% 늘고 받는 피해가 2% 줄어듭니다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.05 }, { stat: 'damageTaken', op: 'mul', value: -0.02 }],
     },
     skill: {
       id: 'tr_deputyTremor',

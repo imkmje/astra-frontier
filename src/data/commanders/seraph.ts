@@ -159,8 +159,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'srp_deputyRecon',
       name: '항공 정찰',
-      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+      description: '모든 아군의 이동 속도가 6%, 사거리가 5% 늘어납니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackRange', op: 'mul', value: 0.05 }],
     },
     skill: {
       id: 'srp_deputyStrafe',

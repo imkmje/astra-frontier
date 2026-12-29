@@ -9,8 +9,8 @@ const deputy: DeputyDef = {
   passive: {
     id: 'dp_hanaRelay',
     name: '보급 통신망',
-    description: '에테르가 10% 더 들어옵니다.',
-    modifiers: [{ stat: 'etherIncome', op: 'mul', value: 0.1 }],
+    description: '에테르가 15% 더 들어오고, 시작 에테르가 30 늘어납니다. 모든 병력의 사거리도 4% 늘어납니다.',
+    modifiers: [{ stat: 'etherIncome', op: 'mul', value: 0.15 }, { stat: 'startEther', op: 'add', value: 30 }, { stat: 'attackRange', op: 'mul', value: 0.04 }],
   },
   skill: {
     id: 'dp_hanaDatalink',
