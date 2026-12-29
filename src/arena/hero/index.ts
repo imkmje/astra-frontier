@@ -10,7 +10,7 @@ import { charon, charonMoves } from './charon';
 import { halvar, halvarMoves } from './halvar';
 import { ion, ionMoves } from './ion';
 import { teres, teresMoves } from './teres';
-import { zarkan, zarkanMoves } from './zarkan';
+import { zarkan, zarkanMoves, ZRK_READY } from './zarkan';
 import { exma, exmaMoves } from './exma';
 import { bran, branMoves } from './bran';
 import { skadi, skadiMoves } from './skadi';
@@ -93,7 +93,8 @@ export const DESIGNS: Record<string, Design> = {
   tr_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.02, 1.1], thigh: [0.98, 1.06], calf: [0.98, 1.05] } }, build: teres, moves: teresMoves, tall: 9.8,
     shape: { clavicle: [0.98, 0.95], neck_01: [1.35, 0.95], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.96, 1.04], upperarm: [1.12, 0.9], lowerarm: [1.2, 0.92], hand: [1.14, 1.16], thigh: [1.04, 0.92], calf: [1.08, 0.9], Head: [1, 0.96] }, habit: { hunch: 0.1, run: [0.12, 0.05], arms: 0.06 } },
   zrk_hero: { frame: { bones: { upperarm: [1, 1.32], lowerarm: [1, 1.35], spine_03: [1.03, 1.12], thigh: [1, 1.16], calf: [1, 1.14] }, hand: 'fist' }, build: zarkan, moves: zarkanMoves, tall: 13.4,
-    shape: { clavicle: [1.3, 1.14], pelvis: [1, 0.86], spine_01: [1.02, 0.86], spine_02: [1.02, 1.02], spine_03: [1.08, 1.34, 1.2], upperarm: [1.1, 1.2], lowerarm: [1.2, 1.2], hand: [1.2, 1.24], thigh: [1.18, 1], calf: [1.22, 0.96], Head: [1, 0.8] }, habit: { hunch: -0.2, arms: 0.18, spread: 0.12 } , hands: { r: 'fist', l: 'fist' } },
+    shape: { clavicle: [1.3, 1.14], pelvis: [1, 0.86], spine_01: [1.02, 0.86], spine_02: [1.02, 1.02], spine_03: [1.08, 1.34, 1.2], upperarm: [1.1, 1.2], lowerarm: [1.2, 1.2], hand: [1.2, 1.24], thigh: [1.18, 1], calf: [1.22, 0.96], Head: [1, 0.8] }, habit: { hunch: -0.2, arms: 0.18, spread: 0.12 }, hands: { r: 'fist', l: 'fist' },
+    stand: { calm: 'idle', shift: 0.4, ready: ZRK_READY } }, // 싸움 자세의 두 주먹이 얼굴을 가리지 않게 턱 아래로
   exm_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.96], calf: [1.12, 0.96], upperarm: [1.06, 1], lowerarm: [1.04, 0.95] } }, build: exma, moves: exmaMoves, tall: 12.7,
     shape: { clavicle: [1.04, 0.92], neck_01: [1.36, 0.86], pelvis: [1, 0.94], spine_01: [1.1, 0.76], spine_02: [1.08, 0.8], spine_03: [1.04, 0.92], upperarm: [1.1, 0.88], lowerarm: [1.16, 0.86], thigh: [1.26, 0.88], calf: [1.32, 0.86], Head: [1, 0.8] }, habit: { hunch: -0.08 } },
   brn_colossus: { frame: { bones: { clavicle: [1.35, 1.1], upperarm: [0.95, 1], lowerarm: [1.02, 1], thigh: [0.82, 1], calf: [0.86, 1], neck_01: [0.55, 1], Head: [1, 0.7] } }, build: bran, moves: branMoves, tall: 14.8,

@@ -166,7 +166,8 @@ export const locoMoves: Moves = {
   attacks: [
     // 옆으로 휘두르기: 허리를 감았다가 삽날 등으로 후려친다
     { keys: [[0, 'slashB', 0], [0.24, 'slashB', 0.2], [0.4, 'slashB', 0.4], [0.52, 'slashB', 0.5], [1.05, 'slashBr', 0.95]], hit: 0.34, two: 0.75, trail: [[0.2, 0.46]], heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t), sway: (t) => ({ fwd: 0.05 * hump(0.24, 0.38, 0.5, 0.9, t) }),
-      bend: (t) => { const wind = hump(0, 0.2, 0.24, 0.34, t), thru = hump(0.26, 0.4, 0.52, 0.9, t); return { spine_03: [0.05 * thru, -0.16 * wind + 0.14 * thru, 0], Head: [0, 0.14 * wind - 0.1 * thru, 0] }; } },
+      bend: (t) => { const wind = hump(0, 0.2, 0.24, 0.34, t), thru = hump(0.26, 0.4, 0.52, 0.9, t); const dn = hump(0.02, 0.14, 0.3, 0.4, t), end = hump(0.4, 0.56, 0.8, 1.05, t); // 감는 동안 · 거두는 동안 삽과 팔이 얼굴 앞을 지나지 않게 어깨 아래로
+        return { spine_03: [0.05 * thru, -0.16 * wind + 0.14 * thru, 0], Head: [0, 0.14 * wind - 0.1 * thru, 0], upperarm_r: [0.38 * dn + 0.22 * end, 0, 0], upperarm_l: [0.25 * dn + 0.3 * end, 0, 0], lowerarm_l: [0.3 * end, 0, 0] }; } },
     // 내리찍기: 머리 위로 들어 온 무게로 찍고, 박힌 삽을 누른 채 반 박자 버틴다
     { keys: [[0, 'chop', 0.05], [0.24, 'chop', 0.3], [0.38, 'chop', 0.5], [0.52, 'chop', 0.56], [1.05, 'swordIdle', 0]], hit: 0.34, two: 0.85, trail: [[0.2, 0.44]], sway: (t) => ({ pitch: -0.05 * bell(0.2, 0.1, t) + 0.13 * hump(0.28, 0.38, 0.52, 0.9, t), up: -0.025 * hump(0.3, 0.38, 0.52, 0.85, t) }), heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t),
       bend: (t) => { const up = bell(0.2, 0.1, t), dn = hump(0.28, 0.38, 0.52, 0.9, t); return { spine_01: [-0.08 * up + 0.1 * dn, 0, 0], spine_03: [-0.1 * up + 0.14 * dn, 0, 0], Head: [-0.16 * up + 0.06 * dn, 0, 0] }; } },

@@ -16,6 +16,7 @@ import { LINE, PUSH, STONE, endsOf, frontOf, pending, standing as bounded } from
 import { ATTEN, VEIL, coming as mustering, lasting as standing } from './muster';
 import { FALLING, coming as fated, lasting as hung } from './fate';
 import { TWIST, blowing, frontAt } from './gust';
+import { signOf } from './signfx';
 import type { ArenaState } from './rules';
 
 export interface Zone { pos: Vec2; r: number; /** 짙기 0~1 */ k: number; /** 줄이면 끝점과 반폭 */ to?: Vec2; wide?: number }
@@ -101,6 +102,12 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
     const k = Math.min(1, (now - p.born) / DANGER.in, ((p.kind === 'wind' ? p.at : p.until) - now) / DANGER.out); if (k <= 0) continue;
     if (p.kind === 'rain' || p.kind === 'twister') { if (inView(a, { side: p.side, pos: p.pos, r: p.kind === 'twister' ? TWIST.r : p.r } as never)) out.push({ pos: p.pos, r: p.r, k }); continue; }
     const x = p.kind === 'front' ? frontAt(a, p) : 0, from = { x: p.pos.x + Math.cos(p.dir) * x, y: p.pos.y + Math.sin(p.dir) * x }; if (inView(a, { side: p.side, pos: from, to: p.to, r: p.r } as never)) out.push({ pos: from, r: p.r, k, to: p.to, wide: p.r });
+  }
+  // 원작에서 온 스킬: 곧 떨어질 자리와 머무는 구역, 이어지는 광선. 스스로 톱니 테를 두르는 것(signfx)은 뺀다
+  for (const e of a.b.effects) {
+    if (e.side !== 'enemy' || signOf(e)) continue; const f = e.effect; let r = 0, end = 0, to: Vec2 | undefined;
+    if (f.kind === 'damageArea') { r = f.radius; end = f.delay ?? 0; } else if (f.kind === 'zone' && !f.spin && f.damagePerTick > 0) { r = f.radius; end = f.duration; } else if (f.kind === 'beam' && !f.wave) { r = f.width / 2; end = f.duration; to = { x: e.pos.x + Math.cos(e.dir) * f.length, y: e.pos.y + Math.sin(e.dir) * f.length }; }
+    const k = Math.min(1, e.elapsed / DANGER.in, (end - e.elapsed) / DANGER.out); if (r > 0 && k > 0 && inView(a, { side: e.side, pos: e.pos, to, r })) out.push(to ? { pos: e.pos, r, k, to, wide: r } : { pos: e.pos, r, k });
   }
   if (out.length > DANGER.cap) { const far = (z: Zone) => gapTo(z, near); out.sort((p, q) => far(p) - far(q)); out.length = DANGER.cap; }
   return out;

@@ -29,16 +29,19 @@ export function zarkan(f: Forge, m: Mats): void {
   // 다리
   K.tasset({ ...P, at: [-0.01, -0.12], n: 2, len: 0.2, w: 0.066 }); K.cuisse({ ...P, th: 0.022, gap: 0.01 }); K.knee({ mat: horn, r: 0.064 }); const c = g.at('calf_l'); f.part(spike([[c.x, c.y + 0.01, 0.08], [c.x, c.y + 0.05, 0.135], [c.x, c.y + 0.12, 0.145]], 0.034, 0.7, 10), horn, 'calf_l'); K.greave({ ...P, th: 0.024, flare: 0.03, grooves: [{ line: [[0, 0.09], [0, 0.34]], w: 0.005, d: 0.01, mat: red }] }); K.boot({ mat: shell, second: horn, sole: deep, k: 1.2 }); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.16], [c.x + i * 0.04, 0.042, 0.215], [c.x + i * 0.042, 0.014, 0.255]], 0.02, 0.9, 6), horn, 'ball_l'); f.mirror(k); void skin;
 }
-/** 치지 않는 팔의 막는 주먹을 턱 아래로 내리고, 뻗는 팔도 가슴 높이로 조금 낮춘다. 동작 자료 그대로면 큰 팔뚝이 얼굴을 다 가린다 (end 초에 끝나는 동작) */
-const guard = (side: 'l' | 'r', end: number) => (t: number): Record<string, P3> => { const g = ramp(0, 0.06, t) * ramp(end, end - 0.1, t); return { [`upperarm_${side}`]: [0.3 * g, 0, 0], [`lowerarm_${side}`]: [0.65 * g, 0, 0], [`upperarm_${side === 'l' ? 'r' : 'l'}`]: [0.42 * g, 0, 0] }; };
+/** 치지 않는 팔의 막는 주먹을 턱 아래로 내리고, 뻗는 팔도 가슴 높이로 조금 낮춘다. 친 주먹도 거두면서(back 초부터) 턱 아래로 돌아온다.
+ *  동작 자료 그대로면 큰 팔뚝이 얼굴을 다 가린다 (end 초에 끝나는 동작. 끝에서는 싸움 자세의 두 팔 높이로 이어진다) */
+export const ZRK_READY: Record<string, P3> = { upperarm_l: [0.36, 0, 0], lowerarm_l: [0.8, 0, 0], upperarm_r: [0.3, 0, 0], lowerarm_r: [0.65, 0, 0] };
+const guard = (side: 'l' | 'r', end: number, back: number) => (t: number): Record<string, P3> => { const g = ramp(0, 0.06, t) * ramp(end, end - 0.16, t), h = ramp(back, back + 0.14, t) * ramp(end, end - 0.16, t), o = side === 'l' ? 'r' : 'l';
+  return { [`upperarm_${side}`]: [0.32 * g, 0, 0], [`lowerarm_${side}`]: [0.72 * g, 0, 0], [`upperarm_${o}`]: [0.42 * g, 0, 0], [`lowerarm_${o}`]: [0.8 * h, 0, 0] }; };
 export const zarkanMoves: Moves = {
   idle: 'jab', calm: 'idle', run: 'walk', stride: 2.3, heft: 1, lean: 0.03,
   blade: [{ bone: 'hand_r', a: [-0.84, 1.36, 0], b: [-0.93, 1.52, 0], color: 0xff3a24 }, { bone: 'hand_l', a: [0.84, 1.36, 0], b: [0.93, 1.52, 0], color: 0xff3a24 }],
   attacks: [
-    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.5) },
-    { keys: [[0, 'cross', 0.02], [0.12, 'cross', 0.2], [0.24, 'cross', 0.4], [0.6, 'cross', 0.95]], hit: 0.13, trail: [[0.04, 0.26]], bend: guard('l', 0.6) },
-    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.5) },
-    { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8 },
+    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 1]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
+    { keys: [[0, 'cross', 0.02], [0.12, 'cross', 0.2], [0.24, 'cross', 0.4], [0.6, 'cross', 0.95], [0.95, 'jab', 0]], hit: 0.13, trail: [[0.04, 0.26]], bend: guard('l', 0.95, 0.28) },
+    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 1]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
+    { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55], [1.05, 'jab', 0]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8, bend: (t) => { const g = ramp(0.26, 0.42, t) * ramp(1.05, 0.88, t); return Object.fromEntries(Object.entries(ZRK_READY).map(([k, v]) => [k, [v[0] * g, 0, 0]])); } },
   ],
   // 쓰러짐: 울부짖다 무릎이 꺾이고, 버티던 큰 몸이 앞으로 엎어진다
   death: { keys: [[0, 'roar', 0.15], [0.35, 'kneel', 0.5], [0.85, 'kneel', 1], [1.4, 'swim', 0.3], [2.1, 'swim', 0.3]], sway: (t) => ({ up: -0.7 * ramp(0.9, 1.4, t), fwd: 0.3 * ramp(0.9, 1.4, t) }) },
