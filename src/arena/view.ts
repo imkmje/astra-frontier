@@ -1,4 +1,5 @@
 /** 아레나 화면: 원작 입체 그림 층(Battle3D)에 아레나 상태를 넘기고, 그 위에 체력 막대·조준선·피해 숫자를 덧그린다 */
+import { softenGenesis } from './genesislook';
 import { ZONE_R } from './gate';
 import type { Vector3 } from 'three';
 import { sfx } from '../audio/sfx';
@@ -184,7 +185,7 @@ export class ArenaView {
     const cast = this.gather(gfx, alive).catch((e): null => { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); return null; });
     armMotions();
     const { FIELD_LEAN } = await import('../render3d/field/shared'); Object.assign(FIELD_LEAN, { split: true, rock: true });
-    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.flatDecal = true; b3.calmSun = true; b3.shelve(); Object.assign(FIELD_LEAN, { split: false, rock: false });
+    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.flatDecal = true; b3.calmSun = true; b3.shelve(); softenGenesis(b3); Object.assign(FIELD_LEAN, { split: false, rock: false });
     const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
     if (!alive()) { b3.dispose(); drop(); return; }
     // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다
