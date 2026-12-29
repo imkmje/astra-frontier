@@ -13,10 +13,10 @@ export function DiaryCopy({ text, say, note, className = 'ar-btn' }: { text: () 
     try { await navigator.clipboard.writeText(t); say('복사했습니다. 대화창에 붙여 넣어 보내 주세요.'); }
     catch { setOpen(t); }
   };
-  const button = <button className={className} onClick={() => { void copy(); }}>판 기록 복사</button>;
+  const button = <button className={note === undefined ? className : 'ar-btn low'} onClick={() => { void copy(); }}>판 기록 복사</button>;
   return (
     <>
-      {note === undefined ? button : <div className="ar-last"><small role="status">{note || '한 판의 피해와 골드를 글로 복사해 보낼 수 있습니다.'}</small>{button}</div>}
+      {note === undefined ? button : <div className="ar-last">{button}<small role="status">{note}</small></div>}
       {open !== null && createPortal(
         <Panel title="판 기록" width={860} className="ar-diary" onClose={() => setOpen(null)}>
           <p>복사가 막혔습니다. 아래 글을 모두 골라 복사한 뒤 대화창에 붙여 넣어 보내 주세요.</p>
@@ -35,5 +35,5 @@ export function diaryOfLog(l: ArenaLog, name: string, map: string): string | nul
 export function LastDiaryRow() {
   const [last] = useState(lastDiary), [msg, setMsg] = useState('');
   if (!last) return null;
-  return <div className="ar-last"><span><b>마지막 판</b> {last.head}<small role="status">{msg || '한 판의 피해와 골드를 글로 복사해 보낼 수 있습니다.'}</small></span><DiaryCopy text={() => last.text} say={setMsg} /></div>;
+  return <div className="ar-last"><span><b>마지막 판</b> {last.head}<small role="status">{msg || '이 판의 피해와 골드를 글로 복사해 보낼 수 있습니다.'}</small></span><DiaryCopy text={() => last.text} say={setMsg} className="ar-btn low" /></div>;
 }

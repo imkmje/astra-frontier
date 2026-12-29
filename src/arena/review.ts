@@ -59,8 +59,8 @@ export function unpackReview(v: string | undefined): Review | null {
     const [t, win] = nums([q[1], q[2]], 2);
     return {
       heroes, t: t > 0 ? t : bad(), win: win === 1, line: nums(q[3], 2, 60).map((n) => n * 10),
-      marks: list(q[4], 60).map((m) => { const [at, k, s] = nums(m, 3); return { t: at, k: pick(k, 5), s: who(s) }; }),
-      beats: list(q[5], 6).map((b) => { const l = list(b, 6), [at, to, gold, was, lead] = nums(l.slice(0, 5), 5); return { t: at, to, gold: gold * 10, was: was * 10, lead: who(lead), deeds: list(l[5], 12).map((d) => { const [k, s, n, x = 0, y = 0, z = 0, loose = 0] = nums(d, 3, 7); return { k: pick(k, 5), s: who(s), n, x: pick(x, 5), y: pick(y, 5), z, loose }; }) }; }),
+      marks: list(q[4], 60).map((m) => { const [at, k, s] = nums(m, 3); return { t: at, k: pick(k, DEED.mirror), s: who(s) }; }),
+      beats: list(q[5], 6).map((b) => { const l = list(b, 6), [at, to, gold, was, lead] = nums(l.slice(0, 5), 5); return { t: at, to, gold: gold * 10, was: was * 10, lead: who(lead), deeds: list(l[5], 12).map((d) => { const [k, s, n, x = 0, y = 0, z = 0, loose = 0] = nums(d, 3, 7); return { k: pick(k, DEED.mirror), s: who(s), n, x: pick(x, 5), y: pick(y, 5), z, loose }; }) }; }),
       tips: list(q[6], 4).map((p) => { const [k, n, of, i] = nums(p, 4); return { k: pick(k, 6), n, of, i: pick(i, 3) }; }),
       trend: (([k, at, gold]) => ({ k: pick(k, 4), at, gold: gold * 10 }))(nums(q[7], 3)), towers: nums(q[8], 2) as [number, number], giants: nums(q[9], 2) as [number, number],
     };
