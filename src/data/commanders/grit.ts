@@ -164,8 +164,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'grt_deputyScavenge',
       name: '잔해 줍기',
-      description: '모든 아군 병력의 비용이 4% 쌉니다.',
-      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.04 }],
+      description: '모든 아군 병력의 비용이 5% 쌉니다.',
+      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.05 }],
     },
     skill: {
       id: 'grt_deputyBarrage',

@@ -165,8 +165,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'gd_deputyMarch',
       name: '눈길 행군',
-      description: '그리다가 눈길 걷는 법을 일러 줍니다. 모든 병력의 이동 속도가 3% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.03 }],
+      description: '그리다가 눈길 걷는 법을 일러 줍니다. 모든 병력의 이동 속도가 5%, 최대 체력이 3% 늘어나고, 공격이 맞힌 적을 2초 동안 3% 느리게 합니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }, { stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'chill', op: 'add', value: 0.03 }],
     },
     skill: {
       id: 'gd_deputyRoll',

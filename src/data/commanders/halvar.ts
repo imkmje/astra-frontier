@@ -194,8 +194,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'hlv_deputyReach',
       name: '창 다루는 법',
-      description: '모든 아군 보병의 사거리가 6% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.06, filter: { tagsAny: ['infantry'] } }],
+      description: '모든 아군 병력의 사거리가 4% 늘어납니다. 보병은 5% 더 늘어납니다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }, { stat: 'attackRange', op: 'mul', value: 0.05, filter: { tagsAny: ['infantry'] } }],
     },
     skill: {
       id: 'hlv_deputyThrow',

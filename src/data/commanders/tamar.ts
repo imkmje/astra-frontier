@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'tm_deputyCrew',
       name: '바람 읽는 눈',
-      description: '타마르가 바람의 방향을 일러 줍니다. 모든 병력의 이동 속도가 6%, 공격력이 3% 오릅니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }],
+      description: '타마르가 바람의 방향을 일러 줍니다. 모든 병력의 이동 속도가 6%, 공격력이 5% 오릅니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.05 }],
     },
     skill: {
       id: 'tm_deputyHarpoons',

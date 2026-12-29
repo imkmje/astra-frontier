@@ -208,8 +208,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'brn_deputyRig',
       name: '굴착 장비 지원',
-      description: '모든 아군 기계·차량 병력의 최대 체력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['mech', 'vehicle'] } }],
+      description: '모든 아군 병력의 최대 체력이 3% 늘어납니다. 기계·차량 병력은 6% 더 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'maxHp', op: 'mul', value: 0.06, filter: { tagsAny: ['mech', 'vehicle'] } }],
     },
     skill: {
       id: 'brn_deputyStomp',

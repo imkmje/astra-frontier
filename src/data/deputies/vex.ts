@@ -9,8 +9,8 @@ const deputy: DeputyDef = {
   passive: {
     id: 'dp_vexCharges',
     name: '성형 작약',
-    description: '시설(전초 기지·핵심 등)에 주는 피해가 15% 늘어납니다.',
-    modifiers: [{ stat: 'siegeDamage', op: 'mul', value: 0.15 }],
+    description: '모든 병력의 공격력이 5% 늘어나고, 시설(전초 기지·핵심 등)에 주는 피해가 20% 늘어납니다.',
+    modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05 }, { stat: 'siegeDamage', op: 'mul', value: 0.2 }],
   },
   skill: {
     id: 'dp_vexDemolition',

@@ -212,8 +212,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mta_deputyRations',
       name: '밥은 먹었냐',
-      description: '모든 아군의 최대 체력이 4% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }],
+      description: '모든 아군의 최대 체력이 5% 늘어나고, 시작 자재가 30 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.05 }, { stat: 'startAlloy', op: 'add', value: 30 }],
     },
     skill: {
       id: 'mta_deputyBrace',

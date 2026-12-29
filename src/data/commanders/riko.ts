@@ -146,8 +146,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'rk_deputyShare',
       name: '딴 돈 나누기',
-      description: '리코가 딴 것을 나눠 줍니다. 시작 자재가 40 늘어납니다.',
-      modifiers: [{ stat: 'startAlloy', op: 'add', value: 40 }],
+      description: '리코가 딴 것을 나눠 줍니다. 시작 자재가 60 늘어나고, 병력 비용이 2% 쌉니다.',
+      modifiers: [{ stat: 'startAlloy', op: 'add', value: 60 }, { stat: 'unitCost', op: 'mul', value: -0.02 }],
     },
     skill: {
       id: 'rk_deputyDice',

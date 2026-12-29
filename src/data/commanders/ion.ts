@@ -195,8 +195,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ion_deputyEdge',
       name: '결 나눔',
-      description: '모든 아군 경장갑 병력의 공격력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: { tagsAny: ['light'] } }],
+      description: '모든 아군 병력의 공격력이 4% 늘어납니다. 경장갑 병력은 7% 더 늘어납니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'attackDamage', op: 'mul', value: 0.07, filter: { tagsAny: ['light'] } }],
     },
     skill: {
       id: 'ion_deputySlash',

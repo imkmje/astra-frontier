@@ -160,8 +160,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'nox_deputyShade',
       name: '그늘',
-      description: '모든 아군이 받는 피해가 4% 줄어듭니다.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.04 }],
+      description: '모든 아군이 받는 피해가 5% 줄어듭니다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.05 }],
     },
     skill: {
       id: 'nox_deputyFlare',

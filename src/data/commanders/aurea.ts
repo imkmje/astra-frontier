@@ -153,8 +153,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'au_deputyBalance',
       name: '먼 저울',
-      description: '모든 아군 병력의 받는 피해가 3% 줄고 공격력이 2% 늘어납니다.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.02 }],
+      description: '모든 아군 병력의 받는 피해가 3% 줄고 공격력이 4% 늘어납니다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.04 }],
     },
     skill: {
       id: 'au_deputyShift',

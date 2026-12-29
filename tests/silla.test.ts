@@ -194,14 +194,14 @@ describe('실라 (5.23)', () => {
     expect(netOn(s, 'player')).toBe(true);
   });
 
-  it('부관: 가는 신경 실(가닥마다 -2%, 최대 -8%)과 약한 거미줄 투척', () => {
+  it('부관: 가는 신경 실(가닥마다 -3%, 최대 -12%)과 약한 거미줄 투척', () => {
     const { s, ctx, at } = setup(5, 'logan', 'silla');
-    expect(s.modifiers.player.some((m) => m.stat === 'nerveLink' && m.value === 0.02)).toBe(true);
+    expect(s.modifiers.player.some((m) => m.stat === 'nerveLink' && m.value === 0.03)).toBe(true);
     expect(s.skills.some((k) => k.skillId === 'sl_deputyWeb')).toBe(true);
     const hub = pin(s, spawnUnit(s, 'lgn_trooper', 'player', 'player', { ...at }, { type: 'idle' }) ?? spawnUnit(s, 'sl_spinner', 'player', 'player', { ...at }, { type: 'idle' })!);
     for (let i = 0; i < 5; i++) mine(s, at.x + Math.cos(i) * 100, at.y + Math.sin(i) * 100);
     run(s, ctx, 0.5);
-    expect(hub.nerveGuard).toBeCloseTo(0.08, 5);
+    expect(hub.nerveGuard).toBeCloseTo(0.12, 5);
     const c = commanderById.get('silla')!;
     const dep = c.deputy!.skill.effects[0], main = c.skills[0].effects[0];
     if (dep.kind !== 'web' || main.kind !== 'web') throw new Error('effect');

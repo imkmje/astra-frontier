@@ -161,8 +161,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ev_deputyRegen',
       name: '감염 조직',
-      description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복합니다.',
-      modifiers: [{ stat: 'regen', op: 'add', value: 0.003, filter: BIO }],
+      description: '모든 병력이 초당 최대 체력의 0.2%씩 스스로 회복합니다. 생체 병력은 0.4%씩 더 회복합니다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }, { stat: 'regen', op: 'add', value: 0.004, filter: { tagsAny: ['bio'] } }],
     },
     skill: {
       id: 'ev_deputyGrenade',

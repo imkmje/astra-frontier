@@ -166,8 +166,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'lc_deputyTimetable',
       name: '정시 운행',
-      description: '로코가 짠 시간표대로 움직입니다. 모든 병력의 이동 속도가 5% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }],
+      description: '로코가 짠 시간표대로 움직입니다. 모든 병력의 이동 속도가 5% 빨라지고, 장갑이 1 늘어납니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.05 }, { stat: 'armor', op: 'add', value: 1 }],
     },
     skill: {
       id: 'lc_deputyCoal',

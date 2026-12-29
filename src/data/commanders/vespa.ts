@@ -171,8 +171,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ves_deputySiphon',
       name: '기생 체액',
-      description: '모든 아군 병력이 한 대상을 칠 때 깎은 체력의 5%만큼 자기 체력을 채웁니다.',
-      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.05 }],
+      description: '모든 아군 병력의 최대 체력이 4% 늘어나고, 한 대상을 칠 때 깎은 체력의 8%만큼 자기 체력을 채웁니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'lifesteal', op: 'add', value: 0.08 }],
     },
     skill: {
       id: 'ves_deputySpore',

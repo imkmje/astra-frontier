@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'dr_deputyStand',
       name: '버티는 법',
-      description: '도르가 서는 법을 가르쳐 줍니다. 모든 병력의 최대 체력이 6%, 장갑이 1 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'armor', op: 'add', value: 1 }],
+      description: '도르가 서는 법을 가르쳐 줍니다. 모든 병력의 최대 체력이 3%, 장갑이 1 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'armor', op: 'add', value: 1 }],
     },
     skill: {
       id: 'dr_deputyFurrow',
