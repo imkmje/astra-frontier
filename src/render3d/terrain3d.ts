@@ -11,13 +11,14 @@ import { SCAR_COLOR, SCAR_NORMAL } from './scars';
 import { fbm } from '../mockup/terrain';
 import { gatePoly, solidOf } from '../engine/fieldWorks';
 import type { MissionDef, Vec2 } from '../engine/types';
+import { clipGeometry } from './field/clip';
 import { CLOUD_GLSL, fieldTime } from './field/shared';
 
 /** 월드 1px = 0.1m */
 export const S = 0.1;
 /** 맵 바깥 여백(m) */
 export const MARGIN = 70;
-const CELL = 2; // 격자 간격(m)
+export const CELL = 2; // 격자 간격(m)
 
 const smooth = (a: number, b: number, t: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -72,6 +73,8 @@ export class Heightfield {
   /** 5.48 검은 유리 벌판: 언덕 대신 유리 기둥 다발이 서는 평평한 땅 */
   readonly plain: boolean;
   readonly gx: number; readonly gz: number;
+  /** 외전 아레나의 허공 다리: 땅이 끝나는 줄(0보다 크면 허공)과, 꺼지지 않은 땅의 높이. 다른 지형은 null */
+  readonly brim: Float32Array | null; readonly crust: Float32Array | null;
 
   /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
   constructor(mission: MissionDef, readonly rich = false) {
@@ -86,7 +89,7 @@ export class Heightfield {
     const n = this.nx * this.nz;
     this.h = new Float32Array(n); this.rock = new Float32Array(n); this.burn = new Float32Array(n); this.trail = new Float32Array(n);
     const pits = pitPolys(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
-    this.pit = pits.length ? new Float32Array(n) : null;
+    this.pit = pits.length ? new Float32Array(n) : null; this.brim = this.over ? new Float32Array(n) : null; this.crust = this.over ? new Float32Array(n) : null;
     const polys = solidOf(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
     const flat = m.points.map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + (p.kind === 'playerBase' ? 10 : 5) }));
     // 5.44 다리 양 끝은 둑 높이가 같아야 한다
@@ -118,9 +121,10 @@ export class Heightfield {
       }
       // 맵 바깥 → 산
       const out = Math.max(-x, x - this.w, -z, z - this.d);
+      let lost = 0, brim = -99; // 허공으로 꺼진 깊이, 땅이 끝나는 줄까지
       if (this.airy) {
-        const k = smooth(1, 6, out + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 7);
-        if (k > 0) { h -= k * 34; rk = Math.max(rk, smooth(0, 0.3, k)); }
+        const far = out + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 7, k = smooth(1, 6, far); brim = far - 1.9;
+        if (k > 0) { lost = k * 34; h -= lost; rk = Math.max(rk, smooth(0, 0.3, k)); }
       } else if (!level && out > -12) {
         const k = smooth(-12, 40, out + (fbm(x * 0.04, z * 0.04, 3) - 0.5) * 18);
         h += k * (14 + fbm(x * 0.02 + 9, z * 0.02, 4) * 26);
@@ -149,8 +153,10 @@ export class Heightfield {
         let dd = 99;
         for (const poly of pits) dd = Math.min(dd, polyDist(x, z, poly));
         const k = dd > 4 ? 0 : smooth(0.9, -1.9, dd + (fbm(x * 0.13, z * 0.13 + 7, 2) - 0.5) * 1.2);
-        if (k > 0) { const deep = k * (this.airy ? 34 : 9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); if (!this.over) b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
+        brim = Math.max(brim, -0.3 - dd + (fbm(x * 0.19, z * 0.19 + 3, 2) - 0.5) * 0.7);
+        if (k > 0) { const deep = k * (this.airy ? 34 : 9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; lost += deep; rk = Math.max(rk, k); if (!this.over) b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
       }
+      if (this.brim) { this.brim[i] = brim; this.crust![i] = h + lost; }
       this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
     }
   }
@@ -263,8 +269,8 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const n = pos.count;
   // PlaneGeometry 정점 순서: 위(-z)에서 아래로 줄, 줄마다 왼쪽에서 오른쪽 → 격자와 같다
-  for (let i = 0; i < n; i++) pos.setY(i, hf.over && hf.pit?.[i] ? Math.max(hf.h[i], -4) : hf.h[i]); // 허공 다리: 꺼진 땅의 끝자락이 절벽 판 아래로 비어져 나오지 않게
-  if (hf.airy) { // 허공: 꺼진 칸은 그리지 않아 아래의 별이 보인다
+  for (let i = 0; i < n; i++) pos.setY(i, hf.crust ? hf.crust[i] : hf.h[i]);
+  if (hf.airy && !hf.brim) { // 허공: 꺼진 칸은 그리지 않아 아래의 별이 보인다
     const ix = geo.index!, keep: number[] = [];
     for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (Math.max(hf.h[a], hf.h[b], hf.h[c]) > -2.2) keep.push(a, b, c); }
     geo.setIndex(keep);
@@ -287,6 +293,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   }
   geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
   geo.setAttribute('trailA', new THREE.BufferAttribute(hf.trail, 1));
+  if (hf.brim) clipGeometry(geo, hf.brim); // 허공 다리: 땅 끝을 매끈하게 자른다. 벽과 가장자리 돌은 skyEdge.ts 가 같은 줄을 따라 세운다
 
   /** 땅이 스스로 빛나는 지형인가 (용암·불씨). 아니면 그 계산을 통째로 뺀다 */
   const glow = !!look.glow && look.glow.some((v) => v > 0);

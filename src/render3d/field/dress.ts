@@ -6,14 +6,16 @@ import * as THREE from 'three';
 import { InstanceCull } from './cull';
 import { fbm } from '../../mockup/terrain';
 import { inPolygon, solidOf } from '../../engine/fieldWorks';
-import type { MissionDef } from '../../engine/types';
+import type { MissionDef, Vec2 } from '../../engine/types';
 import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
 import { City } from './city';
 import { Plain } from './plain';
+import { Plaza } from './plaza';
 import { Hall } from './hall';
 import { columnGeo, voidSky } from './voidSky';
+import { deepSky, skyEdge } from './skyEdge';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
 import { buildGrass, bushGeo, leafMat, placeLeaves, treeGeo, type GrassSpec } from './plants';
 
@@ -46,7 +48,7 @@ export class FieldDress {
   readonly group = new THREE.Group();
   readonly skin: THREE.MeshStandardMaterial;
   /** 5.46 거울 도시 */
-  private city: City | Hall | Plain | null = null;
+  private city: City | Hall | Plain | Plaza | null = null;
   private motes: THREE.Points | null = null;
   private readonly cull = new InstanceCull();
   private grass: Array<{ im: THREE.InstancedMesh; n: number }> = [];
@@ -71,7 +73,7 @@ export class FieldDress {
     const free = (x: number, z: number, pad: number) => hf.pitAt(x, z) < 0.05 && m.points.every((p) => p.kind === 'waypoint' || p.kind === 'defenseLine' || Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + pad);
 
     // 1) 지나갈 수 없는 언덕: 둘레를 절벽 판으로 두르고, 발치에 떨어진 바위, 위에는 덤불
-    if (hf.city) this.group.add((this.city = new City(mission, hf, this.skin)).group);
+    if (hf.city) this.group.add((this.city = m.terrain.biome === 'plaza' ? new Plaza(mission, hf, amount.rock < 0.5) : new City(mission, hf, this.skin)).group);
     if (hf.hall) this.group.add((this.city = new Hall(mission, hf)).group);
     if (hf.plain) this.group.add((this.city = new Plain(mission, hf, this.skin)).group);
     for (const poly of hf.city || hf.hall || hf.plain ? [] : solidOf(mission)) {
@@ -99,7 +101,7 @@ export class FieldDress {
       }
     }
     // 5.44 골짜기: 안쪽을 보는 절벽 판으로 벽을 두른다 (다리 밑을 가로지르는 변은 비운다)
-    const pits = pitPolys(mission);
+    const pits = hf.over ? [] : pitPolys(mission); // 외전 아레나의 허공 다리는 skyEdge.ts 가 돌벽을 쌓는다
     pits.forEach((poly, self) => {
       const P = poly.map((v) => ({ x: v.x * S, z: v.y * S })), cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
       for (let i = 0; i < P.length; i++) {
@@ -117,7 +119,7 @@ export class FieldDress {
       }
     });
     // 2) 맵 바깥 산자락: 바위와 나무 (아래쪽은 화면을 가리지 않게 멀리)
-    if (hf.airy) this.brink(w, d, r, pick, cliffs, rocks);
+    if (hf.airy) this.brink(w, d, r, pick, cliffs, rocks, amount.rock < 0.5, solidOf(mission), m.terrain.doors ?? []);
     const nOut = hf.airy || hf.city || hf.hall || hf.plain ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
     for (let i = 0; i < nOut; i++) {
       const side = i % 4, t = r(), off = (side === 1 ? 9 : 4) + r() * 26;
@@ -213,13 +215,12 @@ export class FieldDress {
   }
 
   /** 5.45 허공 가장자리: 돌길 둘레를 깎아지른 벽으로 두르고, 부서져 나간 돌섬을 띄운다 */
-  private brink(w: number, d: number, r: () => number, pick: <T>(a: T[]) => T, cliffs: THREE.Matrix4[][], rocks: THREE.Matrix4[][]): void {
+  private brink(w: number, d: number, r: () => number, pick: <T>(a: T[]) => T, cliffs: THREE.Matrix4[][], rocks: THREE.Matrix4[][], lean: boolean, hills: Vec2[][], doors: Vec2[][]): void {
     const { hf } = this;
-    for (const [ax, az, bx, bz, nx, nz] of [[0, 0, w, 0, 0, -1], [0, d, w, d, 0, 1], [0, 0, 0, d, -1, 0], [w, 0, w, d, 1, 0]]) {
+    if (!hf.over) for (const [ax, az, bx, bz, nx, nz] of [[0, 0, w, 0, 0, -1], [0, d, w, d, 0, 1], [0, 0, 0, d, -1, 0], [w, 0, w, d, 1, 0]]) {
       const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 2.6);
       for (let j = 0; j < n; j++) {
         const t = (j + 0.5) / n; let x = ax + (bx - ax) * t, z = az + (bz - az) * t;
-        if (hf.over && hf.pitAt(x, z) > 1) continue; // 떨어져 나간 자리에는 벽을 세우지 않는다
         for (let q = 0; q < 14 && hf.at(x + nx, z + nz) > -2.5; q++) { x += nx * 0.8; z += nz * 0.8; } // 실제 가장자리까지
         const H = 10 + r() * 9, top = hf.at(x - nx * 3, z - nz * 3);
         pick(cliffs).push(trs(x - nx * 0.8, top - H + 0.3 + r() * 0.5, z - nz * 0.8, Math.atan2(nx, nz) + (r() - 0.5) * 0.5, 2.6 + r() * 1.5, H, 1.8 + r(), 0.05));
@@ -236,6 +237,7 @@ export class FieldDress {
     }
     const stone = new THREE.MeshStandardMaterial({ color: 0x8f93a8, roughness: 0.85, vertexColors: true });
     cols.forEach((l, i) => l.length && this.group.add(instanced(columnGeo(i), stone, l)));
+    if (hf.over) { this.group.add(...skyEdge(hf, this.photo, this.photoMean, lean, hills, doors), deepSky(w, d, lean)); return; }
     for (let i = 0; i < 46; i++) {
       const side = i % 4, t = r(), off = 12 + r() * 46, x = side < 2 ? t * (w + 60) - 30 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 40) - 20;
       const s = 1.6 + r() * r() * 7, y = (side === 1 ? -14 : -7) - r() * 16;

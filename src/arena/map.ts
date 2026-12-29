@@ -226,7 +226,7 @@ const skyMission = (shut: Side[]): MissionDef => {
     [...[0, 1].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 0 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: vy(r, x) }))),
       ...[1140, 1790].flatMap((x) => [x, flip(x)]).map((x) => ({ x, y: VM })), { x: MAP_W / 2, y: VM }]);
   const t = m.map.terrain, solid = t.blockers!;
-  return { ...m, map: { ...m.map, terrain: { ...t, solid, chasms: [...VOIDS, ...(['player', 'enemy'] as const).map((s) => deck(SPANS[s].x0, SPANS[s].x1, 62))], blockers: [...solid, ...VOIDS, ...shut.map((s) => deck(SPANS[s].x0, SPANS[s].x1))] } } };
+  return { ...m, map: { ...m.map, terrain: { ...t, solid, chasms: [...VOIDS, ...(['player', 'enemy'] as const).map((s) => deck(SPANS[s].x0, SPANS[s].x1, 62))], doors: (['player', 'enemy'] as const).map((s) => deck(SPANS[s].x0 - 40, SPANS[s].x1 + 40, 5)), blockers: [...solid, ...VOIDS, ...shut.map((s) => deck(SPANS[s].x0, SPANS[s].x1))] } } };
 };
 const STELLAR: ArenaMap = {
   id: 'stellar', hues: ['#141a3c', '#8d93bb', '#4e5688', '#8a7ad0'], h: 1600, mid: VM, roads: VOFF, roadName: ['윗길', '아랫길'],
