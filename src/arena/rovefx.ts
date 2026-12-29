@@ -150,12 +150,12 @@ export class RoveFx {
       if (t >= 0) { this.kickUp(x, y, z, R * 0.9, t / 0.7, this.lite ? 7 : 12, p.id); for (const q of p.hits) this.sparks(q.x * U, this.y(q.x, q.y) + 5, q.y * U, t, 8, q.x, AMBER); }
     }, dispose: () => d.dispose() };
   }
-  /** 연막: 모래 먼지가 낮게 깔려 돌고, 구른 길을 따라 한 줄이 남는다 */
+  /** 연막: 모래 먼지가 낮게 깔려 돌고(안에 선 몸이 비치게 가운데는 옅다), 구른 길을 따라 한 줄이 남는다 */
   private smoke(p: Rove): Show {
     const U = this.st.unit, R = p.r * U, d = this.ring(p.side, p.pos, p.r, SAND), x = p.pos.x * U, z = p.pos.y * U, n = this.lite ? 26 : 46;
     return { live: true, draw: (now, real) => {
       const t = now - p.at, e = now - (p.gone || p.until), k = S(0, 0.25, t) * (1 - S(-0.3, 0.9, e)); d.on(0, 0.5 * k); d.on(1, 0.55 * k); d.on(2, 0.4 * k, 0.98);
-      const g = 1 - (1 - C01(t / 0.45)) ** 3; for (let i = 0; i < n; i++) { const lift = R * 0.12; const w = i * 2.4 + real * (0.25 + 0.2 * rnd(i)) * (i % 2 ? 1 : -1), o = R * g * Math.sqrt((i + 0.5) / n) * 0.94, X = p.pos.x + Math.cos(w) * o / U, Y = p.pos.y + Math.sin(w) * o / U, up1 = 1.4 + 3.4 * rnd(i + 5) * (1 - o / R * 0.6) + 0.6 * Math.sin(real + i); this.puff(X * U, this.y(X, Y) + up1 + lift, Y * U, R * (0.3 + 0.16 * rnd(i + 8)) * (0.6 + 0.4 * g), 0.78 * k, i % 4 === 0 ? 0x8a6a4c : i % 3 ? SAND : 0xf0dcb8, w * 0.5, up1 < 2.6 ? this.G.low : this.G.mist); }
+      const g = 1 - (1 - C01(t / 0.45)) ** 3; for (let i = 0; i < n; i++) { const lift = R * 0.12; const w = i * 2.4 + real * (0.25 + 0.2 * rnd(i)) * (i % 2 ? 1 : -1), o = R * g * Math.sqrt((i + 0.5) / n) * 0.94, X = p.pos.x + Math.cos(w) * o / U, Y = p.pos.y + Math.sin(w) * o / U, up1 = 1.4 + 3.4 * rnd(i + 5) * (1 - o / R * 0.6) + 0.6 * Math.sin(real + i); this.puff(X * U, this.y(X, Y) + up1 + lift, Y * U, R * (0.3 + 0.16 * rnd(i + 8)) * (0.6 + 0.4 * g), mix(0.1, 0.42, S(0.5, 0.85, o / R)) * k, i % 4 === 0 ? 0x8a6a4c : i % 3 ? SAND : 0xf0dcb8, w * 0.5, up1 < 2.6 ? this.G.low : this.G.mist); }
       if (t < 0.8) for (let i = 0; i < 12; i++) { const v = i / 11, X = mix(p.from.x, p.to.x, v), Y = mix(p.from.y, p.to.y, v), q = C01((t - v * 0.25) / 0.55); if (q > 0 && q < 1) this.puff(X * U, this.y(X, Y) + 1 + 2 * q, Y * U, 2 + 3 * q, 0.7 * (1 - q), i % 2 ? SAND : 0xb08a62, i, this.G.low); }
       void x; void z;
     }, dispose: () => d.dispose() };

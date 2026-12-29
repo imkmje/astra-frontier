@@ -51,7 +51,6 @@ export class Props {
     const K = this.mats;
     if (kind === 'tentacle') { const t = new Tentacle(K.skin, K.spot, K.dirt); this.arms.set(t.root, t); return t.root; }
     const g = new THREE.Group(), add = (geo: THREE.BufferGeometry, m: THREE.Material, at: THREE.Matrix4 = new THREE.Matrix4()) => { const o = new THREE.Mesh(shade(geo), m); o.applyMatrix4(at); o.castShadow = m !== K.fire; g.add(o); return o; };
-    if (kind === 'laser') { for (const [r, c, o] of [[1, 0xbfefff, 0.62], [1.7, 0x3aa8e0, 0.26], [2.6, 0x1c6fb0, 0.1]] as const) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 90, 20, 1, true).translate(0, 45, 0), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.userData.o = o; g.add(m); } return g; }
     if (kind === 'mound') { // 갈라진 땅: 흙덩이가 둥글게 솟고 등줄기가 그 사이로 비친다
       for (let i = 0; i < 15; i++) { const a = i * 2.399, r = 0.35 + 1.15 * Math.sqrt(i / 15), h = 0.75 - r * 0.32, o = add(new THREE.DodecahedronGeometry(0.5 + (i % 4) * 0.12, 0), i % 3 ? K.soil : K.dirt); o.position.set(Math.cos(a) * r, h * 0.55, Math.sin(a) * r * 0.85); o.rotation.set(i, i * 2.1, i * 0.7); o.scale.y = 0.62; }
       for (let i = 0; i < 4; i++) add(spike([[-0.9 + i * 0.5, 0.4, 0], [-1 + i * 0.5, 1.05, 0], [-1.35 + i * 0.5, 1.5 - Math.abs(i - 1.4) * 0.16, 0]], 0.15, 0.4, 7), K.fang); return g;
@@ -74,7 +73,7 @@ export class Props {
     this.live.uTime.value = real;
     for (const [p, o] of this.on) if (!list.includes(p)) { o.visible = false; this.free[p.kind].push(o); this.on.delete(p); this.landed.delete(p); }
     for (const p of list) {
-      if (t < p.at) continue;
+      if (t < p.at || p.kind === 'laser') continue; // 궤도 레이저의 기둥은 signfx 가 그린다
       let o = this.on.get(p); const x = p.pos.x * this.b3.unit, z = p.pos.y * this.b3.unit;
       if (!o) { o = this.free[p.kind].pop() ?? this.make(p.kind); this.on.set(p, o); if (!o.parent) this.root.add(o); o.visible = true; this.b3.stand(o, p.pos.x, p.pos.y); this.root.add(o); o.userData.y = o.position.y; o.userData.t = undefined; if (p.kind === 'tentacle') for (let i = 0; i < 4; i++) this.b3.puff('smoke', x, o.position.y + 0.5, z, 0.5); }
       const y0 = o.userData.y as number, e = t - p.at;
@@ -88,10 +87,6 @@ export class Props {
       else if (p.kind === 'pod') {
         const k = Math.min(1, e / FALL), end = S(0, 0.5, p.until - t); o.scale.setScalar(p.size * 0.92); o.rotation.set(Math.sin(p.seed * 9) * 0.1, p.seed * 6, Math.cos(p.seed * 7) * 0.1); o.position.y = y0 + (1 - k) * 62 - (1 - end) * 7.5; (o.userData.fire as THREE.Object3D).visible = k < 1;
         if (k === 1 && !this.landed.has(p)) { this.landed.add(p); for (let i = 0; i < 6; i++) this.b3.puff('smoke', x + Math.cos(i) * 1.6, y0 + 0.5, z + Math.sin(i) * 1.6, 0.8); for (let i = 0; i < 5; i++) this.b3.puff('spark', x, y0 + 1, z, 0.8); }
-      } else {
-        // 가는 겨냥 빛 → 굵은 한 줄기 → 스러짐
-        const hot = S(0.84, 0.92, e) * S(0, 0.38, p.until - t), thin = 0.1 * S(0, 0.15, e) * (0.8 + 0.2 * Math.sin(e * 50)), w = Math.max(thin, hot) * p.size * this.b3.unit * 0.2; o.scale.set(w, 1, w);
-        for (const c of o.children) ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (c.userData.o as number) * (0.4 * (1 - hot) + hot) * S(0, 0.2, p.until - t);
       }
     }
   }

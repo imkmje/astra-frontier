@@ -136,7 +136,7 @@ export class RelicFx {
   }
   /** 무거운 것이 땅에 박힌다: 둘레로 구르는 먼지와 튀는 돌 */
   private quake(x: number, y: number, z: number, R: number, t: number, n: number, c = DUST): void {
-    if (t < 0 || t > 1) return; const G = this.G, v = t, e = 1 - (1 - v) ** 3; for (let i = 0; i < n * 2; i++) { const w = i * TAU / (n * 2) + rnd(i), d = R * (0.2 + 0.95 * e * (0.8 + 0.3 * rnd(i + 2))), s = R * (0.15 + 0.16 * e) * (0.7 + 0.6 * rnd(i)); this.puff(x + Math.cos(w) * d, y + s * 0.55 + 1.6 * v, z + Math.sin(w) * d, s, 0.85 * (1 - v * v), i % 3 ? c : 0x5d5048, i); }
+    if (t < 0 || t > 1) return; const G = this.G, v = t, e = 1 - (1 - v) ** 3; for (let i = 0; i < n * 2; i++) { const w = i * TAU / (n * 2) + rnd(i), d = R * (0.2 + 0.95 * e * (0.8 + 0.3 * rnd(i + 2))), s = R * (0.15 + 0.16 * e) * (0.7 + 0.6 * rnd(i)); this.puff(x + Math.cos(w) * d, y + s * 0.55 + 1.6 * v, z + Math.sin(w) * d, s, 0.6 * (1 - v * v), i % 3 ? c : 0x5d5048, i); }
     for (let i = 0; i < n; i++) { const w = i * 2.4, sp = R * (0.6 + 0.8 * rnd(i)), h = 17 * t * (1 + rnd(i + 3)) - 28 * t * t, s = (0.5 + 0.8 * rnd(i + 1)) * (1 - v); G.rock.put(x + Math.cos(w) * (R * 0.25 + sp * t), y + Math.max(0.2, h), z + Math.sin(w) * (R * 0.25 + sp * t), s, s, s, t * 8 + i, i, 0, i % 2 ? 0x5a4f49 : 0x9c8f84); }
   }
   /** 넋이 스친 자리: 청록 불씨가 뒤로 흩날린다 */
@@ -253,7 +253,7 @@ export class RelicFx {
     return { live: true, draw: (now, real) => {
       const t = now - p.at, v = C01(t / 0.8); C?.update(real, 1, 0.02 + 0.98 * v); if (t > 0.95) return; if (t < 0.18) { const f = 1 - t / 0.18; this.orb(x, y + 5, z + 1.4, 7.5 * k * f, 0xc85a14); this.orb(x, y + 5, z + 1.7, 3 * k * f, 0xffe0b0); for (let i = 0; i < 4; i++) this.G.spark.put(x, y + 5, z + 1.8, 20 * k * f, 0.8 * k, 1, LEAN, 0, i * PI / 4 + p.id, 0xffb050); }
       for (let i = 0; i < N; i++) { const w = i * 2.4 + p.id, sp = (13 + 24 * rnd(i)) * k, h = y + 5 + (10 + 20 * rnd(i + 4)) * k * t - 34 * t * t, l = (1.6 + 2.6 * rnd(i + 2)) * k * (1 - S(0.5, 0.95, t)); if (h > y - 0.5) this.spike(x + Math.cos(w) * sp * t, Math.max(y + 0.3, h), z + Math.sin(w) * sp * t, w, 0.9 + t * (6 + 8 * rnd(i + 6)), l, 1, 2); if (t < 0.35 && i % 2) this.seg(x + Math.cos(w) * sp * t * 0.7, h, z + Math.sin(w) * sp * t * 0.7, x + Math.cos(w) * sp * t, h, z + Math.sin(w) * sp * t, 0.8 * (1 - t / 0.35), 0xffc060); }
-      for (let i = 0; i < 9; i++) { const w = i * TAU / 9 + p.id, o = 11 * k * (1 - (1 - v) ** 3) * (0.5 + 0.6 * rnd(i)); this.puff(x + Math.cos(w) * o, y + 3 + 4 * v, z + Math.sin(w) * o, (2.4 + 4 * v) * k * 1.3, 0.85 * (1 - v * v), i % 3 ? CHAR : 0x7a4216, w); }
+      for (let i = 0; i < 9; i++) { const w = i * TAU / 9 + p.id, o = 11 * k * (1 - (1 - v) ** 3) * (0.5 + 0.6 * rnd(i)); this.puff(x + Math.cos(w) * o, y + 3 + 4 * v, z + Math.sin(w) * o, (2.4 + 4 * v) * k * 1.3, 0.5 * (1 - v * v), i % 3 ? CHAR : 0x7a4216, w); }
     }, dispose: () => { C?.dispose(); } };
   }
   /** 잠식이 옮겨 간다: 포자 알갱이가 포물선으로 건너뛴다 */
@@ -332,7 +332,7 @@ export class RelicFx {
       const t = now - p.at, b = t - TITAN.rise, k = S(-0.7, -0.1, t) * (1 - S(0.7, 1.4, b)) * (p.gone ? 0 : 1); m.uniforms.uA.value = k; m.uniforms.uG.value = 0.25 * S(-0.7, 0, t) + 0.75 * S(-0.02, 0.1, b); m.uniforms.uH.value = 0.8 * S(-0.7, 0, t) * (1 - S(0.1, 1, b)); d.on(0, 0.6 * k, 1); d.on(1, 1, 1); const q = C01(b / 0.6); d.on(2, b < 0 || p.gone ? 0 : (1 - q) ** 1.1, 0.12 + 1 * (1 - (1 - q) ** 2.6)); d.on(3, 0.6 * S(-0.5, -0.1, t) * (1 - S(-0.1, 0.1, b)) * (p.gone ? 0 : 1), 0.87, real * 0.6); if (p.gone) return;
       if (b < 0.1) for (let i = 0; i < 22; i++) { const v = C01((t + 0.75 - rnd(i) * 0.7) / 0.7); if (v <= 0 || v >= 1) continue; const w = i * 2.4, o = R * 1.5 * (1 - v * v) + 2, s = M * (0.8 + 0.7 * rnd(i + 1)), Y = y + 1 + Math.abs(Math.sin(v * 9 + i)) * 2.4 * (1 - v); this.junkAt(x + Math.cos(w) * o, Y, z + Math.sin(w) * o, s, s, s, v * 13, w, v * 9); this.puff(x + Math.cos(w) * (o + 2), y + 1, z + Math.sin(w) * (o + 2), 2.4, 0.6 * (1 - v), 0x8f7a68, i, G.low); }
       if (t > 0 && b < 0) for (let i = 0; i < 16; i++) { const v = fr(real * 1.7 + rnd(i)), w = i * 2.4, o = 3 + 5 * rnd(i + 2), Y = y + 22 * v; this.seg(x + Math.cos(w) * o, Y, z + Math.sin(w) * o, x + Math.cos(w) * o, Y + 3, z + Math.sin(w) * o, 1.1 * Math.sin(PI * v), i % 2 ? 0xffa040 : 0xfff0c8); if (i % 3 === 0) this.puff(x + Math.cos(w) * 9, y + 2 + 6 * v, z + Math.sin(w) * 8, 5, 0.7 * Math.sin(PI * v), 0x4a3a30, i); }
-      if (b >= 0) { this.quake(x, y, z, R * 0.95, b, 18, 0x8f7a68); this.clang(x, y + 2, z + 3, b, 2.2, 3, 8); for (const h of p.hits) this.clang(h.x * U, this.y(h.x, h.y) + 5, h.y * U, now - h.at, 0.8, h.x, 2); }
+      if (b >= 0) { this.quake(x, y, z, R * 0.95, b, 18, 0x8f7a68); this.clang(x, y + 2, z + 3, b, 1.5, 3, 8); for (const h of p.hits) this.clang(h.x * U, this.y(h.x, h.y) + 5, h.y * U, now - h.at, 0.8, h.x, 2); }
     }, dispose: () => d.dispose() };
   }
   /** 거인의 내리찍기: 갈라진 땅과 튀는 돌, 낮게 퍼지는 먼지 고리 */
