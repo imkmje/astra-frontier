@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.196.3',
+    date: '2026-12-29',
+    kind: 'patch',
+    title: '매끈해진 길',
+    changes: [
+      { category: '변경', text: '전장의 길 가장자리가 계단처럼 각져 보이던 것을 매끈하게 다듬었습니다. 모든 지형에 적용됩니다.' },
+      { category: '수정', text: '화산, 얼음, 결정, 그늘, 잿빛 지형에서 바닥 무늬가 바둑판처럼 되풀이되어 보이던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.196.2',
     date: '2026-12-29',
     kind: 'patch',

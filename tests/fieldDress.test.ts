@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { missions } from '../src/data/registry';
 import { BIOMES } from '../src/render3d/biomes';
-import { Heightfield, S } from '../src/render3d/terrain3d';
+import { Heightfield, roadFar, S } from '../src/render3d/terrain3d';
 import { FieldDress } from '../src/render3d/field/dress';
 import { buildExtractor, buildRadar, buildRelay, buildTurretControl, buildMirror, buildBridgeControl, buildRecord, buildHandhold, buildHearth } from '../src/render3d/field/towers';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo } from '../src/render3d/field/growth';
@@ -114,5 +114,17 @@ describe('5.42 새 전장', () => {
       for (let z = -20; z <= 20; z += 2) expect(hf.pitAt(cx, cz + z)).toBeGreaterThan(5);
       for (const e of [g.a, g.b]) expect(Math.abs(hf.surfaceAt(e.x * S, e.y * S) - hf.surfaceAt(cx, cz))).toBeLessThan(0.3);
     }
+  });
+
+  it('5.196.3 길에서 떨어진 거리는 이웃 격자점 사이에서 완만하게만 바뀐다 (비스듬한 길이 계단처럼 꺾이지 않게)', () => {
+    const m = missions.find((q) => q.id === 'homeGuard')!, hf = new Heightfield(m, true);
+    expect(roadFar(2)).toBeCloseTo(0.5); expect(roadFar(-99)).toBe(1); expect(roadFar(99)).toBe(0);
+    let on = 0, worst = 0;
+    for (let iz = 40; iz < hf.nz - 40; iz++) for (let ix = 40; ix < hf.nx - 40; ix++) {
+      const i = iz * hf.nx + ix; if (hf.rock[i] > 0.01 || hf.rock[i + 1] > 0.01) continue;
+      if (hf.trailFar[i] > 0.5) on++;
+      worst = Math.max(worst, Math.abs(hf.trailFar[i] - hf.trailFar[i + 1]));
+    }
+    expect(on).toBeGreaterThan(50); expect(worst).toBeLessThan(0.45);
   });
 });
