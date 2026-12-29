@@ -191,6 +191,22 @@ export function pathLength(ctx: BattleCtx, pathId: Id): number {
   return sum;
 }
 
+/** 추격 표적이 나오기 전에 기다릴 자리: 길의 이만큼 되는 곳. 출구까지 가 버리면 기지도 비고, 놓쳤을 때 되돌릴 거리도 없다 */
+const CHASE_WAIT = 0.4;
+function chaseWait(ctx: BattleCtx, pathId: Id): Vec2 | null {
+  const path = ctx.mission.map.paths.find((p) => p.id === pathId);
+  if (!path) return null;
+  let left = pathLength(ctx, pathId) * CHASE_WAIT;
+  for (let i = 1; i < path.points.length; i++) {
+    const a = ctx.pointDefs.get(path.points[i - 1]), b = ctx.pointDefs.get(path.points[i]);
+    if (!a || !b) continue;
+    const d = Math.sqrt(d2(a.pos, b.pos));
+    if (d >= left && d > 0) return { x: a.pos.x + (b.pos.x - a.pos.x) * (left / d), y: a.pos.y + (b.pos.y - a.pos.y) * (left / d) };
+    left -= d;
+  }
+  return null;
+}
+
 /** 추격 표적 정보 (화면·AI 용). 아직 안 나왔거나 끝났으면 unit 이 없다 */
 export interface ChaseInfo {
   unit: UnitState | null;
@@ -202,6 +218,8 @@ export interface ChaseInfo {
   /** 지금 속도로 출구까지 걸리는 초 */
   eta: number;
   exit: Vec2 | null;
+  /** 표적이 나오기 전에 병력이 기다릴 자리 (5.197.3) */
+  wait: Vec2 | null;
 }
 
 export function chaseInfo(s: BattleState, ctx: BattleCtx, ob: ChaseDef): ChaseInfo {
@@ -214,7 +232,7 @@ export function chaseInfo(s: BattleState, ctx: BattleCtx, ob: ChaseDef): ChaseIn
   const spawnIn = st?.uid != null ? 0 : Math.max(0, s.objectiveStartedAt + (ob.delay ?? 0) - s.time);
   const remaining = unit ? remainingPath(ctx, ob, unit) : st?.uid != null ? 0 : total;
   const sp = unit ? Math.max(1, ob.speed * (s.time < unit.slowUntil ? unit.slowFactor : 1)) : Math.max(1, ob.speed);
-  return { unit, spawnIn, remaining, total, eta: remaining / sp, exit };
+  return { unit, spawnIn, remaining, total, eta: remaining / sp, exit, wait: chaseWait(ctx, ob.pathId) ?? exit };
 }
 
 /** 호위가 표적 곁에 설 자리 (표적 뒤쪽으로 부채꼴) */

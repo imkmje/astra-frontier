@@ -83,7 +83,7 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
   if (obj?.type === 'chase') {
     const c = chaseInfo(s, ctx, obj);
     if (c.unit) return c.unit.pos;
-    if (c.exit) return c.exit;
+    if (c.wait) return c.wait;
   }
   if (obj?.type === 'haul') { const at = haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot; if (at) return at; }
   if (obj?.type === 'race') { const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), b = ctx.mission.map.points[0].pos; const at = raceSpot(s, ctx, mine.length ? { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length } : b); if (at) return at.pos; }

@@ -41,7 +41,7 @@ export function goalSpot(s: BattleState, ctx: BattleCtx, from: Vec2): GoalSpot |
     case 'chase': {
       const c = chaseInfo(s, ctx, ob);
       if (c.unit) return { pos: { ...c.unit.pos }, send: true, targetUid: c.unit.uid };
-      return c.exit ? go(c.exit, c.spawnIn > 0) : null;
+      return c.wait ? go(c.wait, c.spawnIn > 0) : null;
     }
     case 'intercept': return go(interceptSpot(s, ctx, from)?.pos);
     case 'haul': return go(haulPlan(s, ctx, s.units.filter((u) => u.controller === 'player' && u.hp > 0))?.spot ?? undefined);
