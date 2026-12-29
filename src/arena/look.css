@@ -87,3 +87,13 @@ body > .ar-modal, body > .ar-show > .ar-modal { position: fixed; z-index: 40; }
   .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'])::after { animation: lk-rise 0.18s ease-out; }
 }
 @keyframes lk-rise { from { transform: scaleX(0.4); opacity: 0; } }
+
+/* ── 관문·불러오기 갈래 ─────────────────── */
+/* 마주 선 두 편 (Ranks.tsx). 그림은 기운 판이고 서로 딱 붙어 벽 하나가 되며, 바깥쪽은 --edge 만큼 더 나가 화면 끝에 닿는다.
+   그림 줄과 글 줄, 두 줄을 부모와 함께 쓴다(subgrid): 부모가 grid-template-rows 로 그림의 높이를 정한다 */
+.rk { --lean: 24px; --edge: var(--pad, 0px); list-style: none; margin: 0; padding: 0; grid-row: span 2; display: grid; grid-template-rows: subgrid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 4px; } .rk > li { min-width: 0; grid-row: span 2; display: grid; grid-template-rows: subgrid; }
+.rk-pic { position: relative; width: calc(100% + var(--lean)); min-height: 0; clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, var(--lean) 100%); } .rk.them .rk-pic { margin-left: calc(-1 * var(--lean)); clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.rk.us > li:first-child .rk-pic { width: calc(100% + var(--lean) + var(--edge)); margin-left: calc(-1 * var(--edge)); clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, 0 100%); } .rk.them > li:last-child .rk-pic { width: calc(100% + var(--lean) + var(--edge)); clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%); }
+.rk-pic img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; } .rk-pic::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.55) 50%, rgba(var(--night-rgb), 0.92)); }
+.rk h3 { position: absolute; z-index: 1; left: calc(var(--lean) + 10px); bottom: 10px; margin: 0; display: grid; gap: 1px; font: 800 20px/1.3 var(--title); white-space: nowrap; } .rk.them h3 { left: 12px; } .rk.us > li:first-child h3 { left: max(var(--edge), 12px); }
+.rk h3 small { display: flex; align-items: center; gap: 5px; font: 500 13px/20px var(--font); color: var(--bone-2); } .rk-say { grid-row: 2; padding: 10px 10px 0 0; font-size: 14px; line-height: 1.5; } .rk.them > li:nth-child(n + 2) .rk-say { padding-left: 6px; }

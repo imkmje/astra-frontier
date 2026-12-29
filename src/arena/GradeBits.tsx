@@ -14,13 +14,13 @@ export const gradeAuto = (): boolean => { try { return localStorage.getItem(KEY)
 const saveAuto = (on: boolean): void => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
 
 /** 강화의 규칙을 글로 (영웅 고르기 화면) */
-export const GRADE_NOTE = `레벨 ${POINTS_AT.join(', ')}에 스킬을 하나씩 강화합니다. 점수가 생기면 스킬 곁의 + 단추로 고르고, 설정에서 「스킬 강화 자동」을 켜면 저절로 고릅니다. 한 번 강화할 때마다 피해와 회복, 보호막이 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간이 ${pct(UP.fx)} 늘고 대기 시간이 ${pct(UP.cd)} 줄어듭니다. 궁극기는 레벨 ${ULT_AT}에 저절로 2단계가 되어 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다. 스킬 설명 글의 시간과 비율은 1단계 값입니다.`;
+export const GRADE_NOTE = `레벨 ${POINTS_AT.join(', ')}에 스킬을 하나씩 강화합니다. 점수가 생기면 스킬 곁의 「강화」로 고르고, 설정에서 「스킬 강화 자동」을 켜면 저절로 고릅니다. 한 번 강화할 때마다 피해와 회복, 보호막이 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간이 ${pct(UP.fx)} 늘고 대기 시간이 ${pct(UP.cd)} 줄어듭니다. 궁극기는 레벨 ${ULT_AT}에 저절로 2단계가 되어 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다. 스킬 설명 글의 시간과 비율은 1단계 값입니다.`;
 
 /** 설정 「스킬 강화 자동」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
 export function GradeSetting({ h }: { h?: HeroSt }) {
   const [on, set] = useState(gradeAuto);
   const flip = () => { sfx.ui('select'); saveAuto(!on); set(!on); if (h) h.auto = !on; };
-  return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>스킬 강화 자동</b><small>{on ? '점수가 생기면 영웅에게 맞는 차례로 저절로 강화합니다.' : '점수가 생기면 스킬 곁에 뜨는 + 단추로 고릅니다.'}</small></span><i /></button>;
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>스킬 강화 자동</b><small>{on ? '점수가 생기면 영웅에게 맞는 차례로 저절로 강화합니다.' : '점수가 생기면 스킬 곁에 뜨는 「강화」로 고릅니다.'}</small></span><i /></button>;
 }
 
 const BUY_KEY = 'astra-frontier.arena.autoBuy';
@@ -58,8 +58,8 @@ export function GradeMarks({ a, h, hide, pc }: { a: ArenaState; h: HeroSt; hide:
     <>
       {lit.map((x) => <span key={x.key} className={`ar-lit s${x.i}`} aria-hidden />)}
       {!hide && !a.winner && !h.auto && !h.ai && [0, 1, 2].filter((i) => canUpgrade(h, i)).map((i) => (
-        <button key={i} className={`ar-up s${i}`} aria-label={upText(h, i)} onClick={() => { if (upgrade(a, h, i)) again(); }}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M4 12h16" /></svg>강화{pc && <kbd>Shift {'QWE'[i]}</kbd>}
+        <button key={i} className={`ar-iron lit ar-up s${i}`} aria-label={upText(h, i)} onClick={() => { if (upgrade(a, h, i)) again(); }}>
+          강화{pc && <kbd>Shift {'QWE'[i]}</kbd>}
         </button>
       ))}
     </>

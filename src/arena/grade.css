@@ -1,6 +1,5 @@
 /* 스킬 강화 (GradeBits.tsx) */
-.ar-pad .ar-up { width: 50px; height: 50px; display: grid; justify-items: center; align-content: center; gap: 0; border-radius: 50%; background: linear-gradient(var(--dawn), var(--dawn-hi)); color: var(--accent-ink); font-size: 13px; line-height: 15px; font-weight: 700; box-shadow: 0 0 0 2px rgba(var(--night-rgb), 0.9); animation: ar-up-in 0.22s ease-out both; }
-.ar-pad .ar-up svg { margin-bottom: -1px; }
+.ar-pad .ar-up { width: 50px; height: 50px; display: grid; justify-items: center; align-content: center; gap: 0; border-radius: 50%; background: radial-gradient(ellipse 64% 60% at 50% 104%, var(--dawn-hi) 14%, var(--dawn) 46%, rgba(214, 122, 44, 0.55) 70%, transparent), #1a2338; color: #fffaf0; font-size: 14px; font-weight: 700; text-shadow: 0 1px 2px #0a0c12, 0 0 5px #0a0c12; animation: ar-up-in 0.22s ease-out both; }
 /* 스킬의 바깥쪽, 엄지가 스킬 사이를 오가는 길 밖에 둔다 */
 .ar-pad .ar-up.s0 { right: 246px; bottom: 34px; }
 .ar-pad .ar-up.s1 { right: 234px; bottom: 124px; }

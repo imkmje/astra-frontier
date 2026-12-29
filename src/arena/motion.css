@@ -31,8 +31,8 @@
   .ar-sign > div button, .ar-skill { transition: transform 0.08s ease-out; } .ar-skill:active { transform: scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) { .ar-lvup { display: none; } }
-/* 레벨이 오르면 내 정보 칸의 테두리가 한 번 빛난다 */
-.ar-lvup { position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--coin); pointer-events: none; text-decoration: none; }
+/* 레벨이 오르면 내 정보 칸의 문턱 위로 해가 한 번 뜬다 */
+.ar-lvup { position: absolute; left: -6px; right: -6px; bottom: 100%; height: 26px; background: radial-gradient(ellipse 50% 100% at 50% 100%, #fff6e0, var(--dawn) 34%, transparent 72%); pointer-events: none; text-decoration: none; }
 
 @keyframes mo-in { from { opacity: 0; } }
 @keyframes mo-out { to { opacity: 0; } }

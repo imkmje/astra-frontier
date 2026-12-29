@@ -35,6 +35,7 @@ describe('아레나 화면의 틀', () => {
     expect([...want].filter((c) => !has.has(c.codePointAt(0)!)).join('')).toBe('');
   });
   it('제목 글꼴은 가볍다 (160KB 아래)', () => expect(fs.statSync('public/fonts/hahmlet-arena.woff2').size).toBeLessThan(160 * 1024));
+  it('전장마다 불러오기 화면의 넓은 풍경 사진이 있고 가볍다 (120KB 아래)', () => { for (const m of Object.keys(MAPS)) expect(fs.statSync(`public/arena/${m}-wide.webp`).size, m).toBeLessThan(120 * 1024); });
   it('글자 크기는 정한 것만 쓴다', () => {
     const ok = new Set([12, 13, 14, 15, 16, 18, 20, 22, 24, 30, 32, 48]), bad: string[] = [];
     for (const [f, s] of css) for (const m of s.matchAll(/font(?:-size)?: *[^;}]*?([\d.]+)px/g)) if (!ok.has(+m[1])) bad.push(`${f} ${m[0]}`);
