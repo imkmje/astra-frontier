@@ -1,7 +1,9 @@
 /** 판 돌아보기 화면: 골드 차이의 흐름, 결정적 순간, 내 영웅에게 하는 한두 마디 */
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { ArenaLog } from '../engine/types';
+import { DiaryCopy, diaryOfLog } from './DiaryCopy';
 import { HEROES, type HeroKey } from './heroes';
+import { Panel } from './Panel';
 import { DEED, advise, gist, goldNote, spell, tell, unpackReview, type Review } from './review';
 import './review.css';
 
@@ -81,15 +83,13 @@ export function ReviewView({ r, map }: { r: Review; map: string }) {
   );
 }
 
-/** 전적에서 다시 보는 지난 판 */
-export function PastReview({ log, note, onClose }: { log: ArenaLog; note: string; onClose: () => void }) {
-  const r = useMemo(() => unpackReview(log.v), [log]);
+/** 전적에서 다시 보는 지난 판. map 은 전장 이름, note 는 걸린 시간처럼 덧붙일 말 */
+export function PastReview({ log, map, note, onClose }: { log: ArenaLog; map: string; note: string; onClose: () => void }) {
+  const r = useMemo(() => unpackReview(log.v), [log]), name = HEROES[log.c as HeroKey]?.name ?? log.c, [diary] = useState(() => diaryOfLog(log, name, map)), [told, tell] = useState('');
   return (
-    <div className="ar-modal" onClick={onClose}><div className="ar-result" role="dialog" aria-label="지난 판 돌아보기" onClick={(e) => e.stopPropagation()}>
-      <h2 className={log.w ? 'win' : 'lose'}>{log.w ? '승리' : '패배'}</h2>
-      <p>{HEROES[log.c as HeroKey]?.name ?? log.c}, {note}</p>
+    <Panel title={log.w ? '승리' : '패배'} note={`${name}, ${map}, ${note}`} width={860} className={`ar-result rs past ${log.w ? 'win' : 'lose'}`} onClose={onClose}
+      side={diary && <><DiaryCopy text={() => diary} say={tell} /><span className="ar-saved" role="status">{told || '이 판의 피해와 골드를 글로 복사합니다.'}</span></>}>
       {r ? <ReviewView r={r} map={log.m} /> : <p>이 판의 돌아보기는 읽을 수 없습니다.</p>}
-      <div className="ar-row"><button className="ar-btn main" onClick={onClose}>전적으로</button></div>
-    </div></div>
+    </Panel>
   );
 }
