@@ -714,6 +714,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         }}
       />
 
+      <div className="bt-shade" aria-hidden />
       <WaveEdgeMarks loop={loop} forecast={forecast}
         safe={{ left: 24, right: 24, top: 120, bottom: 150, leftColumn: { width: 0, height: 0 } }} />
 
@@ -1158,11 +1159,11 @@ const S = {
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 4px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gridTemplateColumns: 'minmax(0, max-content)', justifyContent: 'center', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },
-  paused: { padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 12 },
+  paused: { padding: '8px 18px', background: 'rgba(16,24,36,0.92)', boxShadow: 'inset 0 3px 0 var(--accent)', fontSize: 15, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 12 },
   infoBtn: { minHeight: 44, minWidth: 72, padding: '0 14px', fontSize: 15, pointerEvents: 'auto' },
-  faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
+  faultBack: { position: 'absolute', inset: 0, background: 'rgba(8,12,19,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
-  aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, wordBreak: 'keep-all', lineHeight: 1.4, pointerEvents: 'auto' },
+  aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(16,23,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, wordBreak: 'keep-all', lineHeight: 1.4, pointerEvents: 'auto' },
   mini: { position: 'absolute', top: 76, right: 'max(10px, env(safe-area-inset-right))', zIndex: 4, pointerEvents: 'auto' },
   // 3.31: 아이패드는 화면 모서리가 둥글어 가장자리 8px 은 가려질 수 있다 → 오른쪽·아래를 더 띄우고, 안전 영역도 존중
   // 4.58: 높이가 같은 한 줄 띠. 패드·궁극기는 두 줄 높이를 꽉 채운다
@@ -1174,6 +1175,6 @@ const S = {
   skillSide: { position: 'relative', flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
   row2: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
   ultWrap: { flex: 'none', display: 'grid', alignItems: 'end', pointerEvents: 'none' },
-  slow: { pointerEvents: 'auto', maxWidth: '100%', minHeight: 48, padding: '8px 16px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, lineHeight: 1.4, whiteSpace: 'normal' },
-  toast: { maxWidth: '100%', textAlign: 'center', padding: '6px 16px', background: 'rgba(12,12,10,0.86)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 15, lineHeight: 1.4, pointerEvents: 'none', whiteSpace: 'normal' },
+  slow: { pointerEvents: 'auto', maxWidth: '100%', minHeight: 48, padding: '8px 16px', background: 'rgba(16,23,34,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, lineHeight: 1.4, whiteSpace: 'normal' },
+  toast: { maxWidth: '100%', textAlign: 'center', padding: '6px 16px', background: 'rgba(8,12,19,0.86)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 15, lineHeight: 1.4, pointerEvents: 'none', whiteSpace: 'normal' },
 } satisfies Record<string, CSSProperties>;

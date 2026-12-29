@@ -47,15 +47,15 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
       style={{ ...S.btn, opacity: ready ? 1 : 0.9 }} state={aiming ? 'aim' : undefined}>
       <svg viewBox="-50 -50 100 100" aria-hidden style={S.ring}>
         <circle r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="5" />
-        <circle r={R} fill="none" stroke={ready ? '#ffd36b' : 'rgba(255,211,107,0.7)'} strokeWidth="5" strokeLinecap="round"
+        <circle r={R} fill="none" stroke={ready ? '#fff' : 'var(--accent)'} strokeWidth="5" strokeLinecap="round"
           strokeDasharray={`${C * Math.min(1, st.charge)} ${C}`} transform="rotate(-90)" />
       </svg>
       {art
         // 5.0.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
         ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, ...(long ? { width: 26, height: 26, marginBottom: 0 } : null), filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
-        : <span style={{ fontSize: 12, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
-      <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', textWrap: 'balance', maxWidth: '72%' }}>{ult.name}</span>
-      <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
+        : <span style={{ fontSize: 12, fontWeight: 700, color: ready ? 'var(--accent)' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
+      <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', textWrap: 'balance', maxWidth: '72%' }}>{ult.name}</span>
+      <span className="tnum" style={{ fontSize: 12, color: ready ? 'var(--accent)' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
   );
 }

@@ -1,5 +1,5 @@
 /** 상점이 보여 주는 말: 무엇에 좋은 물건인지, 사면 무엇이 달라지는지, 왜 못 사는지 */
-import { ITEMS, SLOTS, gearOf, itemById, priceOf, statText, type Gear, type Item } from './items';
+import { HONE, ITEMS, SLOTS, allMade, gearOf, honedStats, itemById, priceOf, statText, type Gear, type Item } from './items';
 import { heroArmor, heroAtk, heroHp, type HeroSt } from './rules';
 
 /** 추천 순서에서 다음에 갖출 완성품 */
@@ -24,13 +24,22 @@ const AID = ['mend', 'lead', 'chill', 'wound'];
 /** 물건이 드는 갈래. 여러 갈래에 들 수 있다 */
 export const sortsOf = (it: Item): SortKey[] => SORT_KEYS.filter((k) => HAS[k].some((s) => it.stats[s]) || (k === 'aid' && !!it.trait && AID.includes(it.trait)));
 
+/** 쓰임새가 비슷한 완성품: 갈래를 많이 나눌수록 앞에 온다. 값도 가까운 것이 먼저다 */
+export function alikes(it: Item, n = 5): Item[] {
+  const mine = sortsOf(it), both = (x: Item) => { const s = sortsOf(x); return s.filter((k) => mine.includes(k)).length / Math.max(s.length, mine.length); };
+  return ITEMS.filter((x) => x.from && x.id !== it.id && both(x) > 0).sort((p, q) => both(q) - both(p) || Math.abs(p.cost - it.cost) - Math.abs(q.cost - it.cost)).slice(0, n);
+}
+
 export interface Change { name: string; now: string; next: string; up: boolean }
 /** 사면 달라지는 내 능력치. 재료로 들어가 사라지는 몫까지 셈한다 */
 export function changes(h: HeroSt, it: Item): Change[] {
   const left = [...h.items]; for (const id of priceOf(h.items, it).uses) left.splice(left.indexOf(id), 1);
-  const g = gearOf([...left, it.id]), then: HeroSt = { ...h, gear: g }, pct = (v: number) => `${+(v * 100).toFixed(1)}%`, whole = (v: number) => `${Math.round(v)}`;
+  return compare(h, gearOf([...left, it.id], h.honed));
+}
+function compare(h: HeroSt, g: Gear): Change[] {
+  const then: HeroSt = { ...h, gear: g }, pct = (v: number) => `${+(v * 100).toFixed(1)}%`, whole = (v: number) => `${Math.round(v)}`;
   const rows: Array<[string, number, number, (v: number) => string]> = [
-    ['공격력', heroAtk(h), heroAtk(then), whole], ['스킬 피해', h.gear.power, g.power, pct], ['대기시간 단축', h.gear.haste, g.haste, pct], ['공격 속도', h.gear.aspd, g.aspd, pct], ['흡혈', h.def.lifesteal + h.gear.steal, h.def.lifesteal + g.steal, pct], ['방어 무시', h.gear.pen, g.pen, pct],
+    ['공격력', heroAtk(h), heroAtk(then), whole], ['스킬 피해', h.gear.power, g.power, pct], ['대기 시간 단축', h.gear.haste, g.haste, pct], ['공격 속도', h.gear.aspd, g.aspd, pct], ['흡혈', h.def.lifesteal + h.gear.steal, h.def.lifesteal + g.steal, pct], ['방어 무시', h.gear.pen, g.pen, pct],
     ['체력', heroHp(h), heroHp(then), whole], ['방어력', heroArmor(h), heroArmor(then), whole], ['싸움 밖 초당 회복', h.gear.regen, g.regen, pct], ['이동 속도', h.def.speed + h.gear.speed, h.def.speed + g.speed, whole],
   ];
   return rows.filter(([, p, q, f]) => f(p) !== f(q)).map(([name, p, q, f]) => ({ name, now: f(p), next: f(q), up: q > p }));
@@ -38,8 +47,21 @@ export function changes(h: HeroSt, it: Item): Change[] {
 export interface Gain { name: string; /** 물건에 적힌 몫 (+24) */ add: string; now: string; next: string; up: boolean }
 /** 물건의 능력치와, 사면 달라지는 내 능력치를 한 줄에. 이미 가진 것(own)은 물건의 몫만 적는다 */
 export function gains(h: HeroSt, it: Item, own = false): Gain[] {
-  const will = own ? [] : changes(h, it), has = statText(it.stats).split(', ').map((s) => { const k = s.lastIndexOf(' '), name = s.slice(0, k), c = will.find((x) => x.name === name); return { name, add: s.slice(k + 1), now: c?.now ?? '', next: c?.next ?? '', up: c?.up ?? true }; });
+  const stats = own && h.honed?.includes(it.id) ? honedStats(it) : it.stats;
+  const will = own ? [] : changes(h, it), has = statText(stats).split(', ').map((s) => { const k = s.lastIndexOf(' '), name = s.slice(0, k), c = will.find((x) => x.name === name); return { name, add: s.slice(k + 1), now: c?.now ?? '', next: c?.next ?? '', up: c?.up ?? true }; });
   return [...has, ...will.filter((c) => !has.some((x) => x.name === c.name)).map((c) => ({ ...c, add: '' }))];
+}
+/** 벼리면 느는 물건의 몫과, 달라지는 내 능력치. 한도에 닿아 내 능력치가 그대로면 next 가 빈 글이다 */
+export function honeGains(h: HeroSt, it: Item): Gain[] {
+  const will = compare(h, gearOf(h.items, [...(h.honed ?? []), it.id])), to = honedStats(it), more = Object.fromEntries((Object.keys(to) as Array<keyof Gear>).map((k) => [k, +(to[k]! - it.stats[k]!).toFixed(3)]));
+  return statText(more).split(', ').map((s) => { const k = s.lastIndexOf(' '), name = s.slice(0, k), c = will.find((x) => x.name === name); return { name, add: s.slice(k + 1), now: c?.now ?? '', next: c?.next ?? '', up: true }; });
+}
+/** 가진 완성품을 벼릴 수 없는 까닭. 벼릴 수 있으면 빈 글 */
+export function whyNotHone(h: HeroSt, it: Item, open: boolean): string {
+  if (h.honed?.includes(it.id)) return '이미 벼린 물건입니다';
+  if (!allMade(h.items)) return '이미 가진 완성품입니다. 여섯 칸을 채우면 벼릴 수 있습니다';
+  if (!open) return '쉼터로 돌아가면 벼릴 수 있습니다';
+  return h.gold < HONE.cost ? `${Math.ceil(HONE.cost - h.gold)} 골드가 모자랍니다` : '';
 }
 /** 살 수 없는 까닭. 살 수 있으면 빈 글 */
 export function whyNot(h: HeroSt, it: Item, open: boolean): string {

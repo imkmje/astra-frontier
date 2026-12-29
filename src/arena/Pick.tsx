@@ -11,6 +11,7 @@ import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { prefetchBattle } from '../render3d/prefetch';
+import { FIRSTS, FIRST_KEYS, isNew } from './firsts';
 import { HEROES, HERO_KEYS, UNLOCK, type HeroKey } from './heroes';
 import { AIM_WORD, Mark } from './HeroCard';
 import { passiveOf } from './passive';
@@ -36,7 +37,8 @@ import { dropRun, findRun } from './resume';
 import { Unfinished } from './ResumeCard';
 import { bust, face, sceneWide } from './pics';
 import { quitRun } from './gatekeep';
-import { daySeed, loadRun, plansOf, today } from './gates';
+import { useToday } from './day';
+import { daySeed, loadRun, plansOf } from './gates';
 import { goalOf } from './words';
 import { fetchField, FIELD_FILES, OLD_MODELS } from './fetchfield';
 import { Panel } from './Panel';
@@ -50,19 +52,21 @@ const ROADS = ['', '길 하나', '두 갈래 길', '세 갈래 길'], roadOf = (
 /** 이 숙련 단계(명장)부터, 또는 과제를 모두 이루면 목록에서 이름이 금빛이다 */
 const FINE = 7;
 
+/** 「처음에 좋은 영웅」은 아직 몇 판 해 보지 않은 사람에게만 맨 앞에 선다 */
+const EASY: [RosterView, string] = ['easy', '처음에 좋은 영웅'];
 const VIEWS: Array<[RosterView, string]> = [['all', '전체'], ['recent', '최근'], ['fav', '즐겨찾기']];
 
 export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, setMap, rule, setRule, onStart, onBack }: { way: Way; setWay: (w: Way) => void; /** 하던 관문 돌파를 잇는다 */ onGate: () => boolean; /** 하던 판을 연다. 되살리지 못했으면 false */ onBack: () => boolean; /** 이번에 할 전장. any 면 무작위로 뽑아 둔 것이라 화면에 알리지 않는다 */ map: MapId; any: boolean; setMap: (m: MapPick) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   // 글쇠 안내 줄은 화면을 열 때 한 번만 정한다: 도중에 생기면 화면이 밀려 첫 누름이 빗나간다
-  const h = HEROES[hero], live = usePc(), [pc] = useState(live);
+  const h = HEROES[hero], live = usePc(), [pc] = useState(live), day = useToday();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => prefetchBattle(MAPS[map].mission, FIELD_FILES, OLD_MODELS), 1200); return () => clearTimeout(t); }, [map]);
   // 고른 영웅이 잠깐 그대로면 그 몸을 미리 짓는다. 화면 뒤의 일꾼이 하므로 목록을 넘겨도 버벅이지 않는다
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField().then((m) => m.prepare(HEROES[hero].unitId)).catch(() => { /* 전투에 들어갈 때 짓는다 */ }); }, 900); return () => clearTimeout(t); }, [hero]);
   const [logs, setLogs] = useState(readArenaLogs);
-  const [view, setView] = useState<RosterView>('all'), [favs, setFavs] = useState(() => readFavs(HERO_KEYS));
-  const recent = recentHeroes(logs, HERO_KEYS), shown = shownHeroes(view, HERO_KEYS, recent, favs);
+  const fresher = isNew(arenaTally(logs).get('')!.n), [tab, setView] = useState<RosterView>(() => (fresher && !logs.length && FIRST_KEYS.includes(hero) ? 'easy' : 'all')), view = tab === 'easy' && !fresher ? 'all' : tab, [favs, setFavs] = useState(() => readFavs(HERO_KEYS));
+  const recent = recentHeroes(logs, HERO_KEYS), shown = view === 'easy' ? FIRST_KEYS : shownHeroes(view, HERO_KEYS, recent, favs);
   // 병과마다 한 줄. 칸 수는 식구가 가장 많은 병과에 맞추고, 칸이 44px 보다 좁아지면 그 병과만 두 줄로 접힌다 (pick.css)
   const rows = CLASS_KEYS.map((c) => [c, shown.filter((k) => HEROES[k].cls === c)] as const).filter(([, keys]) => keys.length);
   /** 보이는 영웅 가운데 아무나 (지금 고른 영웅은 빼고) */
@@ -109,17 +113,17 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       </section>
       <section className="ar-roster" aria-label="영웅 목록">
         <div className="ar-sift">
-          <div role="group" aria-label="골라 보기">{VIEWS.map(([v, word]) => <button key={v} className="one" aria-pressed={view === v} onClick={() => { sfx.ui('select'); setView(v); }}>{word}</button>)}</div>
+          <div role="group" aria-label="골라 보기">{(fresher ? [EASY, ...VIEWS] : VIEWS).map(([v, word]) => <button key={v} className="one" aria-pressed={view === v} onClick={() => { sfx.ui('select'); setView(v); }}>{word}</button>)}</div>
           <button className="ar-btn low" aria-label="아무 영웅이나 고르기" onClick={lucky}>아무나</button>
         </div>
         <div className="ar-cards" ref={roll} role="radiogroup" aria-label="영웅 고르기">
           {rows.map(([c, keys]) => (
             <div key={c} className="ar-kind" role="group" aria-label={CLASSES[c].name}>
               <h3><Mark k={c} size={18} />{CLASSES[c].name}</h3>
-              <div className="ar-tiles">
+              <div className={view === 'easy' ? 'ar-tiles easy' : 'ar-tiles'}>
                 {keys.map((k) => { const m = masteryOf(logs, k), late = recent.includes(k), fav = favs.includes(k); return (
                   <button key={k} role="radio" aria-checked={k === hero} aria-label={`${HEROES[k].name}${m.points > 0 ? `, 숙련도 ${m.step}단계${m.crown ? ', 과제를 모두 이룸' : ''}` : ''}${late ? ', 최근에 함' : ''}${fav ? ', 즐겨찾기' : ''}`} className={`one ar-card${k === hero ? ' on' : ''}${m.step >= FINE || m.crown ? ' fine' : ''}`} onClick={() => { sfx.ui('select'); setHero(k); }}>
-                    <img src={face(k)} alt="" draggable={false} /><b>{HEROES[k].name}</b>
+                    <img src={face(k)} alt="" draggable={false} /><b className={HEROES[k].name.length > 5 ? 'long' : undefined}><span>{HEROES[k].name}</span></b>{view === 'easy' && <small>{FIRSTS[c].why}</small>}
                   </button>
                 ); })}
               </div>
@@ -130,7 +134,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       </section>
       <section className="pk-set" aria-label="이번 판">
         {way === 'one' ? <Fields at={any ? 'any' : map} set={setMap} rule={RULES[rule].name} />
-          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(today())).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(today())).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}</small></div>}
+          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(day)).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}</small></div>}
         <div className="ar-lv" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={l === level} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
         <small className="pk-lvnote">{LEVELS[level].note}</small>
         {(run || climb) && <Unfinished run={run} climb={climb} back={go.back} onPick={setWant} onDropRun={forget} onDropClimb={quit} />}

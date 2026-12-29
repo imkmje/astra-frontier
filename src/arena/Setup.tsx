@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { GATES } from './gate';
-import { bestOf, daySeed, plansOf, today } from './gates';
+import { useToday } from './day';
+import { bestOf, daySeed, plansOf } from './gates';
 import { MAPS, MAP_IDS, type MapId } from './map';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { Panel } from './Panel';
@@ -13,7 +14,7 @@ import { clock } from './words';
 /** 한 판 · 관문 돌파 · 오늘의 관문 */
 export type Way = 'one' | 'gate' | 'today';
 export const WAYS: Record<Way, { name: string; note: string }> = {
-  one: { name: '한 판', note: '전장 하나에서 끝까지 겨룹니다. 12분 안팎 걸립니다' },
+  one: { name: '한 판', note: '전장 하나에서 끝까지 겨룹니다' },
   gate: { name: '관문 돌파', note: '짧은 관문 다섯을 이어서 깹니다. 관문마다 이기는 조건과 전장, 적이 다릅니다' },
   today: { name: '오늘의 관문', note: '하루 동안은 몇 번을 해도 같은 관문 다섯이 나옵니다. 날짜는 이 기기를 따릅니다' },
 };
@@ -29,20 +30,23 @@ export const Mix = ({ maps = MAP_IDS }: { maps?: readonly MapId[] }) => <span cl
 
 /** 가끔만 바꾸는 것(방식, 규칙)만 여기서 정한다. 난이도와 전장은 첫 화면에 바로 있다. start: 「이대로 시작」 단추 */
 export function Setup({ way, setWay, rule, setRule, map, start, onClose }: { way: Way; setWay: (w: Way) => void; rule: RuleKey; setRule: (r: RuleKey) => void; map: MapPick; start: ReactNode; onClose: () => void }) {
-  const say = (f: () => void) => () => { sfx.ui('select'); f(); };
-  const pic: Record<Way, ReactNode> = { one: map === 'any' ? <Mix /> : <img src={sceneWide(map)} alt="" draggable={false} />, gate: <img className="door" src={sceneWide('stellar')} alt="" draggable={false} />, today: <Mix maps={plansOf(daySeed(today())).map((p) => p.map)} /> };
+  const say = (f: () => void) => () => { sfx.ui('select'); f(); }, day = useToday();
+  const pic: Record<Way, ReactNode> = { one: map === 'any' ? <Mix /> : <img src={sceneWide(map)} alt="" draggable={false} />, gate: <img className="door" src={sceneWide('stellar')} alt="" draggable={false} />, today: <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> };
   return (
     <Panel title="방식과 규칙" width={680} className="ar-setup" main={start} onClose={onClose}>
       <div className="su-ways" role="radiogroup" aria-label="방식">{(Object.keys(WAYS) as Way[]).map((w) => <button key={w} className="one" role="radio" aria-checked={w === way} onClick={say(() => setWay(w))}>{pic[w]}<b>{WAYS[w].name}</b></button>)}</div>
       <p className="su-note">{WAYS[way].note}.</p>
       {way === 'one' ? <>
         <div className="su-row" role="radiogroup" aria-label="규칙">{RULE_KEYS.map((r) => <button key={r} className="one" role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}>{RULES[r].name}</button>)}</div>
-        <Facts rows={ruleRows(rule).filter((r, i) => !i || r[2])} />
+        <Facts rows={[...ruleRows(rule).filter((r, i) => !i || r[2]), ...(rule === 'std' ? PLAIN : [])]} />
         {rule !== 'std' && <p className="su-note">이 규칙에서는 도전 과제 가운데 「규칙이 바뀌어도」만 셉니다.</p>}
       </> : <GateFacts key={way} day={way === 'today'} />}
     </Panel>
   );
 }
+
+/** 정규전에는 '보통과 다른 것'이 없으므로, 걸리는 시간과 나머지 규칙이 무엇인지를 대신 적는다 */
+const PLAIN: Array<[string, string, boolean]> = [['걸리는 시간', '12분 안팎', false], ...RULE_KEYS.filter((k) => k !== 'std').map((k): [string, string, boolean] => [RULES[k].name, RULES[k].note, false])];
 
 /** 고른 규칙에서 무엇이 어떻게 되나. 정규전과 다른 줄은 셋째가 참이다 */
 export function ruleRows(k: RuleKey): Array<[string, string, boolean]> {
@@ -60,7 +64,7 @@ const Facts = ({ rows }: { rows: Array<[string, string, boolean]> }) => <dl clas
 
 /** 관문 돌파와 오늘의 관문: 오늘 나오는 관문, 규칙, 내 기록 */
 function GateFacts({ day }: { day: boolean }) {
-  const t = today(), [logs] = useState(readArenaLogs), b = bestOf(logs, day ? t : undefined);
+  const t = useToday(), [logs] = useState(readArenaLogs), b = bestOf(logs, day ? t : undefined);
   return <>
     {day && <ol className="su-gates">{plansOf(daySeed(t)).map((p, i) => <li key={i}><img src={sceneWide(p.map)} alt="" draggable={false} /><b>{GATES[p.kind].name}</b><small>{MAPS[p.map].mission.name}</small></li>)}</ol>}
     <Facts rows={[

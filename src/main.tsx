@@ -4,6 +4,7 @@ import App from './ui/App';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './index.css';
+import './look.css';
 import { sfx } from './audio/sfx';
 
 // 본편에만 걸리는 화면 규칙용 표시 (index.css 는 아레나와 함께 쓴다)

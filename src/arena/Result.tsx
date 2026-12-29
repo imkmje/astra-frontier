@@ -4,13 +4,12 @@ import type { ArenaLog } from '../engine/types';
 import { josa } from '../engine/josa';
 import { Gain } from './Honors';
 import { Count } from './motion';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { sfx } from '../audio/sfx';
 import { FACE_X } from './faces';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { SkillIcon } from '../ui/SkillIcon';
 import { ARENA_MISSION } from './map';
-import { itemById } from './items';
+import { ItemPic } from './ItemPic';
 import { type Level, LEVELS, type ArenaState, type HeroSt } from './rules';
 import { RULES } from './modes';
 import { useCalm } from './calm';
@@ -35,8 +34,22 @@ function Scene({ hero, win }: { hero: HeroKey; win: boolean }) {
   return <div className="rs-scene" aria-hidden style={{ '--x': String(FACE_X[hero]) } as CSSProperties}>{!win && pic('dark')}{pic('lit')}<i /></div>;
 }
 
+/** 막 뜬 결과 화면을 못 알아보고 누르는 손을 흘려보낸다. 「한 판 더」가 공격 단추 자리에 뜨므로, 싸우며 두드리던 손이 결과를 보기도 전에 새 판을 시작하곤 했다.
+ *  wait(ms) 뒤부터 듣고, 그 안에 또 누르면 more 만큼 미루되 most 를 넘기지는 않는다 */
+export const SETTLE = { wait: 900, more: 500, most: 2500 };
+export const settle = (born: number, until: number, now: number): number => (now < until ? Math.min(born + SETTLE.most, Math.max(until, now + SETTLE.more)) : 0);
+function useSettle() {
+  const born = useRef(0), until = useRef(Infinity);
+  useEffect(() => { let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => { born.current = performance.now(); until.current = born.current + SETTLE.wait; }); }); return () => cancelAnimationFrame(id); }, []); // 화면에 정말 그려진 때부터 센다 (뜨는 순간 잠깐 버벅여도 볼 틈이 있게)
+  return (e: MouseEvent) => {
+    if (!e.detail) return; // 글쇠로 누른 것
+    const now = performance.now(), next = settle(born.current || now, until.current, now); if (!next) return;
+    if (born.current) until.current = next; e.stopPropagation(); e.preventDefault();
+  };
+}
+
 export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper: Keeper | null; onBook: () => void; /** 한 판 더. 영웅이나 난이도를 바꾸려면 next 에 담는다 */ onAgain: (next?: Next) => void; onLeave: () => void }) {
-  const win = a.winner === 'player', me = a.heroes[0].def.key;
+  const win = a.winner === 'player', me = a.heroes[0].def.key, hush = useSettle();
   const [saved, setSaved] = useState(''), [told, tell] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
   const calm = useCalm(), done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
   // 다음 판: 얼굴과 난이도를 고르면 아래 큰 단추가 그대로 시작한다. 얼굴의 첫 자리는 방금 쓴 영웅이라 되돌릴 수 있다
@@ -50,11 +63,11 @@ export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState;
     setSaved('전적을 저장했습니다.'); setWon({ before, log });
     void syncArena().then((r) => { if (r === 'ok') setSaved('전적을 저장하고 다른 기기와 맞췄습니다.'); else if (r === 'error') setSaved('전적은 이 기기에 저장했습니다. 다른 기기와는 다음에 다시 맞춥니다.'); });
   }, [a, keeper]);
-  const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><div className="sc-who"><img src={face(h.def.key)} alt="" /><b>{h.def.name}{h.me ? ' (나)' : ''}</b><span>{h.items.map((x, k) => <SkillIcon key={k} id={itemById.get(x)!.icon} size={ICON} />)}</span></div></td><td><Count to={h.level} /></td><td><Count to={h.kills} /> / <Count to={h.deaths} /> / <Count to={h.assists} /></td><td><Count to={h.cs} /></td><td><Count to={Math.round(h.dealt)} /></td><td><Count to={Math.round(h.taken)} /></td></tr>;
+  const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><div className="sc-who"><img src={face(h.def.key)} alt="" /><b>{h.def.name}{h.me ? ' (나)' : ''}</b><span>{h.items.map((x, k) => <ItemPic key={k} id={x} honed={h.honed} size={ICON} />)}</span></div></td><td><Count to={h.level} /></td><td><Count to={h.kills} /> / <Count to={h.deaths} /> / <Count to={h.assists} /></td><td><Count to={h.cs} /></td><td><Count to={Math.round(h.dealt)} /></td><td><Count to={Math.round(h.taken)} /></td></tr>;
   const team = (side: 'player' | 'enemy') => <><thead className={side === 'player' ? 'us' : 'them'}><tr><th>{side === 'player' ? '아군' : '적군'}</th><th>레벨</th><th>처치 / 쓰러짐 / 도움</th><th>병사</th><th>영웅에게 준 피해</th><th>받은 피해</th></tr></thead><tbody>{a.heroes.filter((h) => h.side === side).map(row)}</tbody></>;
   const goal = goalMet(a), again = josa(HEROES[hero].name, '으로/로'), my = a.heroes[0], out = (won && diaryOfLog(won.log, HEROES[me].name, ARENA_MISSION.name));
   return (
-    <div className={`ar-modal rs ${win ? 'win' : 'lose'} ${calm}`} role="dialog" aria-modal="true" aria-label={win ? '승리' : '패배'}>
+    <div className={`ar-modal rs ${win ? 'win' : 'lose'} ${calm}`} role="dialog" aria-modal="true" aria-label={win ? '승리' : '패배'} onClickCapture={hush}>
       <Scene hero={me} win={win} />
       <section className="rs-main">
         <h2>{win ? '승리' : '패배'}</h2>

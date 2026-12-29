@@ -51,7 +51,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
         const ok = !lackAlloy && !lackEther && !full && !limited;
         const picked = s.auto.produceSet.includes(id);
         return (
-          <HoldButton key={id} className="cbtn cut"
+          <HoldButton key={id} className="cbtn cut uc-btn"
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55 }} state={picked ? 'on' : undefined}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
@@ -140,7 +140,7 @@ const S = {
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 66, height: 66, minWidth: 84, width: 'clamp(96px, 8.6vw, 118px)', padding: 0, overflow: 'hidden' },
   autoAll: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 3, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
-  badge: { position: 'absolute', left: 3, minWidth: 18, height: 18, borderRadius: 3, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
+  badge: { position: 'absolute', left: 3, minWidth: 18, height: 18, borderRadius: 3, background: 'var(--accent)', color: '#0a0e15', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
   // 5.71 스킬 줄 위 빈자리에 띄운다: 다섯 칸이 다 차도 고유 장치 단추를 덮지 않는다
   queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 50, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
   chip: { flex: 'none', position: 'relative', minWidth: 44, minHeight: 44, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },

@@ -4,6 +4,7 @@
  * - 등반이 없으면: 규칙 설명과 최고 기록 (시작은 화면 아래 큰 단추)
  * - 등반 중이면: 이번 층 카드(적 강화·작전 변수·보스), 이어 가는 병력·기지, 가진 유물 한 줄, 유물 고르기 또는 등반 끝내기
  */
+import { FieldStrip } from './FieldPhoto';
 import { useState, type ReactNode } from 'react';
 import {
   ABYSS_BASE_MEND, ABYSS_BOSS_EVERY, ABYSS_DMG_STEP, ABYSS_HP_STEP, ABYSS_RULE_EVERY, ABYSS_TIERS, ABYSS_UNLOCK_TEXT,
@@ -64,6 +65,7 @@ export function AbyssCard({ save, missions, unlocked, mainName, difficulty, comm
     const tops = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4);
     return (
       <section className="hq-exp ops-exp abyss" aria-label="심연 등반">
+        <FieldStrip ids={['firstTunnel', 'abyssRise', 'deepestDoor']} />
         <h3>심연 등반 <small>{best ? `최고 ${best}층, 등반 ${runs}번` : '아직 기록 없음'}</small></h3>
         <p>깬 작전을 한 층씩 이어 오르는 끝없는 도전입니다. 오를수록 적이 강해지고, 층 사이에 고른 유물이 쌓여 내 부대도 강해집니다.</p>
         <ul className="ops-exp-rules">

@@ -8,7 +8,7 @@ import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES } from './classes';
 import { MAX_LEVEL, UNLOCK } from './heroes';
 import { useHint } from './hint';
-import { LOW, buyable, lastBlow, lastFoe, lowGlow } from './mystate';
+import { LOW, buyable, deadTip, lastBlow, lastFoe, lowGlow } from './mystate';
 import { FOE_TIPS } from './foetips';
 import { AIM_WORD, Mark as Crest } from './HeroCard';
 import { passiveOf } from './passive';
@@ -16,7 +16,8 @@ import { PassiveSlot as Slot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
 import { mirrorsMark, mirrorsMini } from './mirrorsui';
 import { BUSHES, CAMPS, HAVEN_POS, MAP, MAP_H, MAP_W, laneY } from './map';
-import { SLOTS, itemById } from './items';
+import { ItemPic } from './ItemPic';
+import { SLOTS } from './items';
 import { SKILL_KEYS } from './pc';
 import { skillNow } from './dread';
 import { gateOpen } from './outpost';
@@ -32,7 +33,7 @@ import { HandStrip } from './HandStrip';
 import { blowNext, canBlow } from './vigil';
 import { canThrow, liftOf } from './trek';
 import { useTapOut } from './tapout';
-import { cdOf, deathReport, heroHp, BEASTS, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt } from './rules';
+import { cdOf, deathReport, heroHp, honeReady, BEASTS, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt } from './rules';
 import { sieged } from './phase';
 import { coachOn, homeWise } from './coach';
 import { GradeMarks, GrowTable, Pips } from './GradeBits';
@@ -40,7 +41,7 @@ import { RULES } from './modes';
 import { towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import type { ArenaView } from './view';
-import { SOON, castBlock, overNix } from './castwhy';
+import { SOON, castBlock, overNix, tellMe } from './castwhy';
 import { CRAWL } from './gatecrawl';
 import { ultCut } from './ultcut';
 import { face } from './pics';
@@ -136,7 +137,7 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     clearTimeout(p.timer); hold.current = null;
     // 화면이 버벅여 설명이 늦게 뜬 경우: 실제로 짧게 눌렀으면 스킬을 쓴다
     if (p.told && e.timeStamp - p.t < (p.ready ? TIP_READY : TIP_WAIT) - 20) { p.told = false; if (view.aim) view.aim.cancel = false; }
-    if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
+    if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); else if (keep && !p.told && !open(p.slot)) tellMe(a, `레벨 ${UNLOCK[p.slot]}에 열리는 스킬입니다`); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
     setAiming(null); setTip(null); setBad(false);
   };
   return (
@@ -271,7 +272,7 @@ export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
 export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: ArenaView }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
   const box = useRef<HTMLDivElement>(null); useTapOut(box, () => { sfx.ui('back'); setOpen(false); }, open);
-  useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
+  useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 8000); return () => clearTimeout(id); }, [open]);
   const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 10000); return () => clearTimeout(id); }, [pointing, view]);
   useEffect(() => () => { view.pointing = false; }, [view]);
   const send = (e: PE<HTMLDivElement>) => {
@@ -284,7 +285,7 @@ export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: Are
     {pointing && <div className="ar-point" onPointerDown={send} onContextMenu={(e) => e.preventDefault()}><p>동료를 보낼 자리를 누르세요. 왼쪽 위 지도를 눌러도 됩니다. <button onPointerDown={(e) => e.stopPropagation()} onClick={() => { sfx.ui('back'); view.pointing = false; }}>그만두기</button></p></div>}
     <div className="ar-sign" ref={box}>
       <button className={open ? 'ar-iron on' : 'ar-iron'} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>신호</button>
-      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
+      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}><b>{SIGNALS[k].name}</b>{pc && <kbd>{SIGNALS[k].key}</kbd>}<small>{SIGNALS[k].note}</small></button>)}</div>}
     </div>
     </>
   );
@@ -344,11 +345,11 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
         <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
         <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
-        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
+        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <ItemPic key={h.items[k]} id={h.items[k]} honed={h.honed} size={ICON} />}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
       </div>
       {pc && <div className="ar-act">
         <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
-        <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>
+        <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? `돌아가서 ${honeReady(a, h) ? '벼리기' : '사기'}` : '5초'}</small></button>
       </div>}
     </div>
   );
@@ -402,8 +403,9 @@ const Foe = ({ name }: { name: string }) => <i><svg viewBox="0 0 32 32" width="3
 
 export function Dead({ h, a, pc, onFoe }: { h: HeroSt; a: ArenaState; pc: boolean; /** 나를 쓰러뜨린 영웅의 카드를 연다 */ onFoe: (h: HeroSt) => void }) {
   if (h.uid !== null || a.winner) return null;
-  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, blow = lastBlow(a, h), foe = lastFoe(a, h);
+  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, tip = deadTip(list), blow = lastBlow(a, h), foe = lastFoe(a, h);
   return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
     {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <Foe name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
+    {tip && <p className="dead-tip">{tip}</p>}
     {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{FOE_TIPS[foe.def.key].watch}</span><u>상대하는 법</u></button>}</div>;
 }

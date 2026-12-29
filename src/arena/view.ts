@@ -39,6 +39,8 @@ import { ahead, bespeak, Troupe, type Mood } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { SIGNALS, SIGNAL_CD, orderFor, signal } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
+import { Skirter } from './skirt';
+import { navOf } from '../engine/nav';
 import { GARDEN, STILL, segD2, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
 import { BroodFx } from './broodfx';
@@ -60,7 +62,7 @@ import { GangWatch, coachOn } from './coach';
 import { BRIEF, LOW, MUTE, PlightWatch, PurseWatch, clearOfThumb, crowded, plightOf, type PlightNow } from './mystate';
 import { cheerWord } from './brood';
 import { isLone, loneHit } from './lone';
-import { SOON, castBlock, castVoid, sureCast, tellMe } from './castwhy';
+import { HomeWatch, SOON, castBlock, castVoid, homeBlock, strikeVoid, sureCast, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { mirrorWord } from './mirrorsui';
 import { BOTH } from './mirrors';
@@ -308,8 +310,8 @@ export class ArenaView {
 
   /** 포탑부터 치기 (siege.ts). work: 지금 칠 수 있는 건물, siege: 그 건물을 치는 중 */ work: UnitState | null = null; siege = false;
   pressSiege(): void { this.siege = !this.siege && !!this.work; if (this.siege) { this.walkTo = null; this.prey = null; } }
-  goHome(): boolean { this.walkTo = null; this.prey = null; this.siege = false; return recall(this.a, this.a.heroes[0]); }
-  pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.siege = false; if (on) this.attackUntil = this.a.b.time + 0.35; }
+  goHome(): boolean { this.walkTo = null; this.prey = null; this.siege = false; const a = this.a, h = a.heroes[0], no = homeBlock(a, h); if (no) { tellMe(a, no); return false; } return recall(a, h); }
+  pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.siege = false; if (on) this.attackUntil = this.a.b.time + 0.35; if (on && !this.stick.x && !this.stick.y && !this.walkTo && this.prey === null && strikeVoid(this.a, this.a.heroes[0])) tellMe(this.a, '가까이에 적이 없습니다'); }
 
   /** 짧게 누르면 알아서 적을 노린다 */
   quickCast(i: number): boolean {
@@ -385,6 +387,7 @@ export class ArenaView {
     const r = Math.max(1, skillNow(this.a, this.a.heroes[0], m.slot).range), dx = (p.x - u.pos.x) / r, dy = (p.y - u.pos.y) / r, l = Math.max(1, Math.hypot(dx, dy)); m.x = dx / l; m.y = dy / l;
   }
   /** 컴퓨터 조작을 조이스틱 값으로 바꾼다 */
+  private readonly skirter = new Skirter();
   private steer(): { move: Vec2; attack: boolean } {
     const a = this.a, me = a.heroes[0], u = bodyOf(a, me), attack = this.attackHeld || a.b.time < this.attackUntil, move = { ...this.stick };
     me.focus = null; this.work = workNear(a, me, this.work?.uid ?? null); if (!this.work) this.siege = false;
@@ -448,7 +451,7 @@ export class ArenaView {
     const a = this.a, b = a.b, me = a.heroes[0];
     this.real += dt;
     if (!this.paused) {
-      if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
+      if (!me.ai) { const s = this.steer(), at = bodyOf(a, me); me.move = at ? this.skirter.turn(navOf(ARENA_MISSION), at.pos, s.move, MAP_W, MAP_H) : s.move; me.attack = s.attack; } this.track();
       this.acc += dt * (a.winner ? paceOf(this.endedFor) : Math.min(this.cuts.pace(this.real), this.ufx?.pace() ?? 1)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.catchUp(); this.acc -= STEP; n++; }
@@ -473,6 +476,7 @@ export class ArenaView {
     // 다시 쓸 수 있게 된 스킬, 멀리서 공격받는 우리 건물을 소리로 알린다
     me.cds.forEach((c, i) => { if (this.cdWas[i] > 0 && c <= 0 && mine) { this.readyAt[i] = this.real; cue(a, 'artReady', undefined, true); if (i === 3) tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } else if (i === 3 && this.cdWas[i] > 0 && c <= 0) this.ultDue = true; this.cdWas[i] = c; });
     if (this.ultDue && mine) { this.ultDue = false; if (me.cds[3] <= 0) { this.readyAt[3] = this.real; cue(a, 'artReady', undefined, true); tellMe(a, '궁극기를 다시 쓸 수 있습니다'); } } // 쓰러져 있는 동안 다 찼으면 다시 나온 뒤에 알린다
+    if (!me.ai) tellMe(a, this.homing.step(a));
     if (!this.paused && !me.ai) { this.purse.step(a); if (coachOn()) this.gang.step(a); }
     if (!this.paused && [...b.units, a.cores.player].some((u) => u.side === 'player' && u.hp > 0 && u.hurtAt !== undefined && b.time - u.hurtAt < 0.2 && (kindOf(a, u) === 'tower' || kindOf(a, u) === 'core') && (!mine || dist(u.pos, mine.pos) > 800))) cue(a, 'siege', undefined, true);
     if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
@@ -826,7 +830,7 @@ export class ArenaView {
     this.top.globalAlpha = this.crowd; if (this.circle(u.pos, u.radius + 14)) this.ink(MINE, 4); this.top.globalAlpha = 1;
   }
   /** 내가 묶이거나 느려졌을 때 발밑에 까닭과 남은 시간을 적는다 (mystate.ts). 놓을 자리를 먼저 잡아 이름표와 숫자가 비켜 서게 한다 */
-  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch(); private readonly gang = new GangWatch();
+  private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch(); private readonly gang = new GangWatch(); private readonly homing = new HomeWatch();
   private plight(u: UnitState | null, W: number, H: number): void {
     const p = this.woes.step(u && plightOf(this.a, u), this.a.b.time), s = p && u && this.at(u.pos); this.woe = null; if (!p || !u || !s) return;
     const now = this.a.b.time, more = MUTE.has(p.word) && this.asked <= now && now - this.asked < 1.2, w = more ? 148 : p.hard ? 132 : 112, h = more ? 54 : p.hard ? 34 : 28, low = s.y + 34 + (MUTE.has(p.word) ? 54 : h) > H - 172, y = low ? Math.max(8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34, x = clearOfThumb(s.x, w, y + h, W, H); // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다. 까닭 줄이 더해져 칸이 커질 때 자리가 튀지 않게 큰 쪽으로 셈한다

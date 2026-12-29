@@ -186,7 +186,7 @@ function EnemyPage({ state, mission }: { state: BattleState; mission: MissionDef
 }
 
 const S: Record<string, CSSProperties> = {
-  back: { position: 'fixed', inset: 0, background: 'rgba(11,11,9,0.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 },
+  back: { position: 'fixed', inset: 0, background: 'rgba(8,12,19,0.62)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 },
   panel: { width: 'min(820px, 92vw)', height: 'min(640px, 86vh)', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line-strong), 0 20px 60px rgba(0,0,0,.5)', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   head: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 10px 10px 14px', borderBottom: '1px solid #37362f' },
   tabs: { display: 'flex', gap: 6, flex: 1, minWidth: 0, flexWrap: 'wrap' },

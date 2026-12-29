@@ -55,9 +55,9 @@ const ART: Record<string, (c: string) => React.ReactNode> = {
     <Face skin="#b98466" shade="#946048" />
     <path d="M24 38 C26 42 30 44 32 44 C34 44 38 42 40 38 L40 41 C37 45 34 46 32 46 C30 46 27 45 24 41 Z" fill="#4a3a30" opacity="0.7" />
     <path d="M22 24 C22 15 27 12 32 12 C37 12 42 15 42 24 C38 21 26 21 22 24 Z" fill="#3a2c22" />
-    <rect x="21" y="19" width="22" height="3" fill="#2a2420" />
-    <circle cx="27" cy="20.5" r="3.6" fill="#2a2420" stroke="#ffb347" strokeWidth="1" />
-    <circle cx="37" cy="20.5" r="3.6" fill="#2a2420" stroke="#ffb347" strokeWidth="1" />
+    <rect x="21" y="19" width="22" height="3" fill="#222c3a" />
+    <circle cx="27" cy="20.5" r="3.6" fill="#222c3a" stroke="#ffb347" strokeWidth="1" />
+    <circle cx="37" cy="20.5" r="3.6" fill="#222c3a" stroke="#ffb347" strokeWidth="1" />
     <circle cx="27" cy="20.5" r="1.6" fill="#ffb347" opacity="0.8" />
     <circle cx="37" cy="20.5" r="1.6" fill="#ffb347" opacity="0.8" />
     <g fill="#ffcf7a"><circle cx="52" cy="14" r="1" /><circle cx="55" cy="19" r="0.7" /><circle cx="49" cy="9" r="0.6" /><circle cx="10" cy="40" r="0.7" /></g>

@@ -29,6 +29,8 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 const long = (t: number) => { const n = Math.round(t), m = Math.floor(n / 60), s = n % 60; return [m ? `${m}분` : '', s || !m ? `${s}초` : ''].filter(Boolean).join(' '); };
 /** 진 관문의 까닭 */
 const lostWhy = (r: GateRun, x: GateRun['log'][number]): string => { const p = r.plans[x.n - 1]; return p ? whyText(p.kind, x.why, x.us, x.them) : ''; };
+/** 깬 문 아래의 글. 시각이 아니라 걸린 시간으로 읽히게 */
+export const took = (t: number): string => `${long(t)} 만에 돌파`;
 export const dayWord = (day: string): string => { const [, m, d] = day.split('-').map(Number); return `${m}월 ${d}일`; };
 export const gateTitle = (r: GateRun): string => (r.day ? `${r.day === today() ? '오늘의 관문' : '지난 관문'}, ${dayWord(r.day)}` : '관문 돌파');
 
@@ -42,7 +44,7 @@ function Road({ plans, n = 0, log = [] }: { plans: GatePlan[]; n?: number; log?:
       const k = i + 1, won = log.find((x) => x.n === k && x.w), lost = !won && log.some((x) => x.n === k), now = k === n, where = MAPS[p.map].mission.name;
       return <li key={k} className={won ? 'won' : now ? 'now' : lost ? 'lost' : ''} aria-current={now ? 'step' : undefined}>
         <img src={now ? land(p.map) : scene(p.map)} alt="" draggable={false} />
-        <p><b>{GATES[p.kind].name}</b><small>{won ? `${clock(won.t)}에 돌파` : lost && !now ? '여기서 멈춤' : where}</small></p>
+        <p><b>{GATES[p.kind].name}</b><small>{won ? took(won.t) : lost && !now ? '여기서 멈춤' : where}</small></p>
       </li>;
     })}</ol>
   );
@@ -70,7 +72,7 @@ export function Boons({ list, empty }: { list: BoonId[]; empty?: string }) {
 }
 
 const PICK_KEY = 'astra-arena.gate.pick', r0 = loadRun;
-export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) => void; /** 같은 영웅으로 새 도전 */ onAgain: (r: GateRun) => void; onLeave: () => void }) {
+export function GateRoom({ gone, onFight, onAgain, onLeave }: { /** 싸우던 판이 남아 있지 않아 여기로 왔다 */ gone?: boolean; onFight: (r: GateRun) => void; /** 같은 영웅으로 새 도전 */ onAgain: (r: GateRun) => void; onLeave: () => void }) {
   // 눌러 둔 축복은 나갔다 와도 남는다 (같은 도전, 같은 관문에서만)
   const [r] = useState(loadRun), [pick, pickNow] = useState<BoonId | null>(() => { try { const [id, n, b] = (localStorage.getItem(PICK_KEY) ?? '').split('|'); return r0() && id === r0()!.id && Number(n) === r0()!.n && r0()!.offer.includes(b as BoonId) ? b as BoonId : null; } catch { return null; } });
   const setPick = (b: BoonId) => { pickNow(b); try { if (r) localStorage.setItem(PICK_KEY, `${r.id}|${r.n}|${b}`); } catch { /* 이번만 */ } };
@@ -96,7 +98,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
         </div>
       ) : (
         <div className={r.boons.length ? 'gt-main held' : 'gt-main'}>
-          <Next r={r} p={planNow(r)} n={n} lead={last && !last.w ? `앞에서 ${long(last.t)} 만에 졌습니다. ${lostWhy(r, last)} 가진 아이템과 골드는 관문에 들어가기 전으로 돌아갔습니다.` : r.log.length ? '' : '관문을 깰 때마다 축복을 하나 고릅니다. 산 아이템과 남은 골드는 다음 관문으로 이어집니다.'} />
+          <Next r={r} p={planNow(r)} n={n} lead={gone ? '싸우던 판이 남아 있지 않아 이 관문을 처음부터 다시 합니다. 진 것으로 치지 않습니다.' : last && !last.w ? `앞에서 ${long(last.t)} 만에 졌습니다. ${lostWhy(r, last)} 가진 아이템과 골드는 관문에 들어가기 전으로 돌아갔습니다.` : r.log.length ? '' : '관문을 깰 때마다 축복을 하나 고릅니다. 산 아이템과 남은 골드는 다음 관문으로 이어집니다.'} />
           {r.boons.length > 0 && <section className="gt-held" aria-label="지닌 축복"><Boons list={r.boons} /></section>}
         </div>
       )}

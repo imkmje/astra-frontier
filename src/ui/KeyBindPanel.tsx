@@ -61,7 +61,7 @@ export function KeyBindPanel() {
                       aria-pressed={on} onClick={() => { setListening(on ? null : a.id); setNote(null); }}
                       aria-label={`${a.label}: 지금 ${keyName(map[a.id])}. 누르면 바꾸기`}>
                       <span style={{ minWidth: 0, textAlign: 'left' }}>{a.label}</span>
-                      <kbd style={{ ...S.kbd, color: on ? 'var(--accent)' : map[a.id] ? '#ebe5d5' : 'var(--ink-dim)' }}>{on ? '키를 누르세요' : keyName(map[a.id])}</kbd>
+                      <kbd style={{ ...S.kbd, color: on ? 'var(--accent)' : map[a.id] ? '#f3f5f8' : 'var(--ink-dim)' }}>{on ? '키를 누르세요' : keyName(map[a.id])}</kbd>
                     </button>
                   );
                 })}
@@ -84,10 +84,10 @@ const label = (id: KeyAction) => KEY_ACTIONS.find((a) => a.id === id)?.label ?? 
 
 const S = {
   box: { display: 'grid', gap: 8, flexShrink: 0 },
-  p: { margin: 0, fontSize: 13, lineHeight: 1.5, color: '#c9c2b0' },
+  p: { margin: 0, fontSize: 13, lineHeight: 1.5, color: '#c3ccd8' },
   g: { fontSize: 13, fontWeight: 700, color: 'var(--ink-dim)', marginTop: 4 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 6 },
   key: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 10px', fontSize: 14, boxShadow: 'inset 0 0 0 1px rgba(214,224,232,.18)' },
-  kbd: { flex: 'none', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, padding: '2px 8px', background: 'rgba(10,12,12,0.6)', borderRadius: 3 },
+  kbd: { flex: 'none', fontFamily: 'inherit', fontSize: 14, fontWeight: 700, padding: '2px 8px', background: 'rgba(8,12,19,0.6)', borderRadius: 3 },
   btn: { minHeight: 48, padding: '0 16px', whiteSpace: 'nowrap' },
 } satisfies Record<string, CSSProperties>;

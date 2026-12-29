@@ -10,7 +10,7 @@ const commander: CommanderDef = {
   name: '세라프',
   title: '공중 강습 사령관',
   description: '드론과 건십으로 이루어진 비행 편대를 지휘합니다. 절벽과 잔해를 넘어 곧장 목표를 칩니다. 체력이 낮아 오래 맞서 버티는 싸움에는 약합니다.',
-  themeColor: '#ffd166',
+  themeColor: '#7cc4ff',
   order: 4,
   startingSquad: [{ unitId: 'srp_wasp', count: 6 }],
   ultimate: {

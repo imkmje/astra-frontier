@@ -43,7 +43,7 @@ describe('몸짓과 규칙의 때', () => {
   it('글에 적힌 수가 규칙과 같다', () => {
     const d = (k: (typeof NEW)[number], i: number) => HEROES[k].skills[i].desc, pc = (x: number) => `${Math.round(x * 1000) / 10}%`, has = (s: string, ...l: string[]) => l.forEach((x) => expect(s).toContain(x));
     has(HEROES.linnea.blurb, `반경 ${BREATH.r}`, pc(BREATH.heal), pc(BREATH.taken)); has(d('linnea', 0), pc(THAW.heal)); has(d('linnea', 1), `${JAIL.sec}초`, `${JAIL.slowFor}초 동안 ${pc(JAIL.slow)}`); has(d('linnea', 2), `${SANCTUM.sec}초`, pc(SANCTUM.taken), pc(SANCTUM.heal), pc(SANCTUM.slow), `${SANCTUM.freeze}초 동안 얼어`); has(d('linnea', 3), `${RAMPART.sec}초`, pc(RAMPART.heal));
-    has(HEROES.maren.blurb, `${BEAT.sec}초`, pc(BEAT.speed), pc(BEAT.dmg), `${BEAT.push}만큼`); has(d('maren', 0), `${JET.sec}초`); has(d('maren', 1), `${HEROES.maren.skills[1].range}만큼`); has(d('maren', 2), `${SPRING.sec}초`, pc(SPRING.speed), `${SPRING.every}초마다`); has(d('maren', 3), `${WHIRL.sec}초`, pc(WHIRL.slow), `가운데 ${WHIRL.core}`);
+    has(HEROES.maren.blurb, `${BEAT.sec}초`, pc(BEAT.speed), pc(BEAT.dmg), `${BEAT.push}만큼`); has(d('maren', 0), `${JET.sec}초`); has(d('maren', 1), `${HEROES.maren.skills[1].range}만큼`); has(d('maren', 2), `${SPRING.sec}초`, pc(SPRING.speed), `${SPRING.every}초마다`); has(d('maren', 3), `${WHIRL.sec}초`, pc(WHIRL.slow), `반경 ${WHIRL.core}`);
     has(HEROES.magna.blurb, `반경 ${LEDGER.r}`, pc(LEDGER.taken)); has(d('magna', 0), `${FIELD.sec}초`, pc(FIELD.slow), `${FIELD.every}초마다`, `${FIELD.hold}초`); has(d('magna', 1), pc(LUMP.more)); has(d('magna', 2), `${TUG.stun}초`); has(d('magna', 3), `${POLE.hold}초`);
   });
 });

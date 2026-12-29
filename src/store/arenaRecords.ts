@@ -24,9 +24,9 @@ const plain = ({ n: _, ...l }: ArenaLog): ArenaLog => l;
 const bare = ({ v: _, ...l }: ArenaLog): ArenaLog => l;
 /** 두 목록을 합친다: 끝난 시각과 영웅이 같으면 같은 판. 최근 판부터 */
 export function mergeArenaLogs(a: ArenaLog[] = [], b: ArenaLog[] = []): ArenaLog[] {
-  const by = new Map<string, ArenaLog>();
+  const by = new Map<string, ArenaLog>(); let seen = 0; // 돌아보기가 있는 판만 센다: 관문처럼 돌아보기가 없는 줄이 자리를 차지하지 않게
   for (const l of [...a, ...b]) { const k = `${l.at}|${l.c}`, was = by.get(k); by.set(k, !l.v && was?.v ? { ...l, v: was.v } : l); } // 한쪽에만 돌아보기가 있으면 그것을 남긴다
-  return [...by.values()].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : x.c < y.c ? -1 : 1)).slice(0, ARENA_LOG_MAX).map((l, i) => (i >= ARENA_REVIEWS && l.v !== undefined ? bare(l) : l));
+  return [...by.values()].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : x.c < y.c ? -1 : 1)).slice(0, ARENA_LOG_MAX).map((l) => (l.v !== undefined && ++seen > ARENA_REVIEWS ? bare(l) : l));
 }
 
 export function withArenaLogs(save: SaveData, logs: ArenaLog[] | undefined): SaveData {

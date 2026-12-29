@@ -57,7 +57,7 @@ const mission: MissionDef = {
   objectives: [
     { id: 'cap', type: 'capture', pointId: 'cordon', label: '총독파 포위선 뚫기' },
     { id: 'regroup', type: 'holdOut', duration: 130, label: '오텔 부대가 부상자를 추스르는 동안 포위선 지키기' },
-    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 180, need: 38, hero: true },
+    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 210, need: 34, hero: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 계곡 기지를 지켜라' },
@@ -65,7 +65,7 @@ const mission: MissionDef = {
   supplies: [
     { id: 'sup1', trigger: { type: 'time', at: 150 }, alloy: 320, ether: 110, label: '계곡 보급' },
     { id: 'sup2', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 3 }, alloy: 380, ether: 130, label: '포위선 보급' },
-    { id: 'sup3', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 2 }, alloy: 420, ether: 150, label: '철수 엄호 보급' },
+    { id: 'sup3', trigger: { type: 'afterObjective', objectiveId: 'regroup', delay: 2 }, alloy: 700, ether: 200, label: '철수 엄호 보급' },
   ],
   waves: [
     { id: 'x01', label: '총독파 순찰대', trigger: { type: 'time', at: 45 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 15,

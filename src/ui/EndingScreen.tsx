@@ -57,7 +57,7 @@ export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
       )}
       {/* 하늘문 고리: 첫 장에서 닫힌다 */}
       <svg aria-hidden viewBox="0 0 200 200" style={{ ...S.ring, opacity: p4 ? (step === 0 ? 0.5 : 0) : step === 0 ? 0.55 : 0.16 }}>
-        <circle cx="100" cy="100" r="86" fill="none" stroke="#f2e3b3" strokeWidth="1.4" strokeLinecap="round"
+        <circle cx="100" cy="100" r="86" fill="none" stroke="#e6edf6" strokeWidth="1.4" strokeLinecap="round"
           className="ending-ring" pathLength={100} />
       </svg>
 
@@ -109,17 +109,17 @@ export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
             {p4 ? (
               <>
                 <p style={{ ...S.lead, marginTop: 4 }}>그리고 문이었던 모든 이들. 페이즈 4 「돌려주는 날」 끝.</p>
-                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#f2e3b3' }}>{PHASE4_LAST_LINE.who}</b> 「{PHASE4_LAST_LINE.text}」</p>
+                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#e6edf6' }}>{PHASE4_LAST_LINE.who}</b> 「{PHASE4_LAST_LINE.text}」</p>
               </>
             ) : p3 ? (
               <>
                 <p style={{ ...S.lead, marginTop: 4 }}>그리고 아래에서 함께 붙잡는 이웃들. 페이즈 3 「땅 밑」 끝.</p>
-                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#f2e3b3' }}>{PHASE3_LAST_LINE.who}</b> 「{PHASE3_LAST_LINE.text}」</p>
+                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#e6edf6' }}>{PHASE3_LAST_LINE.who}</b> 「{PHASE3_LAST_LINE.text}」</p>
               </>
             ) : p2 ? (
               <>
                 <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 별에 남기로 한 연합 사람들. 페이즈 2 「귀환선」 끝.</p>
-                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#f2e3b3' }}>{PHASE2_LAST_LINE.who}</b> 「{PHASE2_LAST_LINE.text}」</p>
+                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#e6edf6' }}>{PHASE2_LAST_LINE.who}</b> 「{PHASE2_LAST_LINE.text}」</p>
               </>
             ) : (
               <>
@@ -153,7 +153,7 @@ const S: Record<string, CSSProperties> = {
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '15%', background: 'linear-gradient(#1a1016 0%, #0a080c 60%)', borderTop: '1px solid rgba(255,190,120,0.5)' },
   ring: { position: 'absolute', width: 'min(78vh, 78vw)', height: 'min(78vh, 78vw)', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', transition: 'opacity .8s' },
   page: { position: 'relative', display: 'grid', gap: 14, justifyItems: 'center', textAlign: 'center', maxWidth: 760, width: '100%' },
-  kicker: { fontSize: 15, color: '#f2e3b3', letterSpacing: '0.02em' },
+  kicker: { fontSize: 15, color: '#e6edf6', letterSpacing: '0.02em' },
   title: { margin: 0, fontSize: 'clamp(40px, 6vw, 64px)', fontWeight: 800, letterSpacing: '-0.01em' },
   lead: { margin: 0, fontSize: 18, color: 'var(--ink-dim)', lineHeight: 1.6 },
   h2: { margin: 0, fontSize: 30, fontWeight: 700 },

@@ -175,7 +175,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
               {n !== undefined && (
                 <g>
                   <circle cx={p.pos.x} cy={p.pos.y - r - s * 1.5} r={s * 1.45} fill={accent} stroke="#0e1013" strokeWidth={s * 0.3} />
-                  <text x={p.pos.x} y={p.pos.y - r - s * 1.5} dy={s * 0.55} textAnchor="middle" fontSize={s * 1.6} fontWeight={800} fill="#111210">{n}</text>
+                  <text x={p.pos.x} y={p.pos.y - r - s * 1.5} dy={s * 0.55} textAnchor="middle" fontSize={s * 1.6} fontWeight={800} fill="#0a0e15">{n}</text>
                 </g>
               )}
             </g>

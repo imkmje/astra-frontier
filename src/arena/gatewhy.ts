@@ -36,6 +36,20 @@ export function whyText(kind: GateKind, why: Why | null | undefined, us: number,
   return '';
 }
 
+/** 이길 조건을 얼마나 채웠나. them 은 적도 함께 채우는 관문에만 있다 */
+export function gateTally(a: ArenaState): { name: string; us: string; them: string | null } {
+  const g = a.gate!, us = `${Math.floor(g.us)} / ${g.need}`, them = `${Math.floor(g.them)} / ${g.kind === 'last' ? LAST_FALLS : g.need}`, c = a.cores.player;
+  switch (g.kind) {
+    case 'hunt': return { name: '쓰러뜨린 횟수', us, them };
+    case 'giant': return { name: '잡은 거수', us, them };
+    case 'zone': return { name: '차지한 시간(초)', us, them };
+    case 'last': return { name: '쓰러진 적과 아군', us, them };
+    case 'chief': return { name: '적장을 쓰러뜨린 횟수', us, them: null };
+    case 'siege': return { name: '무너뜨린 포탑', us, them: null };
+    case 'hold': return { name: '우리 본진', us: `${Math.ceil(c.hp / c.stats.maxHp * 100)}%`, them: null };
+  }
+}
+
 /** 거수 사냥: 거수가 나와 있나, 아니면 언제 나오나 */
 export function giantWord(a: ArenaState): string {
   const i = CAMPS.findIndex((c) => c.kind === 'giant'), c = a.camps[i]; if (!c) return '';

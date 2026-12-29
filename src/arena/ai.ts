@@ -33,7 +33,7 @@ import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirO
 import {
   PAL, foeSkill, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
-  buyNext, skillMul,
+  nextUp, skillMul,
 } from './rules';
 import { dmgOf } from './grade';
 import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pending, postAhead, standing as bounded, type Bound } from './bound';
@@ -459,8 +459,8 @@ function decide(a: ArenaState, h: HeroSt): void {
   /* 5-2. 가까이에서 밀리는 사람을 도우러 간다 */
   if (hp > 0.5 && !near.length) { const m = troubled(a, h); if (m && dist(m.u.pos, u.pos) < 1100 && !enemyTowerAt(a, h, m.u.pos, 0)) { go({ x: m.u.pos.x - dir * 50, y: m.u.pos.y }, 60); return; } }
 
-  /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  /* 6-0. 살 것(여섯 칸이 찼으면 벼릴 것)이 넉넉하고 둘레가 조용하면 돌아가 산다 */
+  if (!near.length && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
 

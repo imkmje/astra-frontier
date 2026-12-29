@@ -3,7 +3,7 @@ import type { HeroKey } from './heroes';
 
 export interface Gear {
   atk: number; hp: number; armor: number; speed: number;
-  /** 아래는 비율: 스킬 피해 · 대기시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
+  /** 아래는 비율: 스킬 피해 · 대기 시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
   power: number; haste: number; aspd: number; steal: number; pen: number; regen: number;
 }
 export type Trait = 'exec' | 'volley' | 'thorns' | 'ward' | 'wound' | 'siege' | 'spark' | 'chill' | 'mend' | 'veil' | 'steady' | 'lead';
@@ -17,7 +17,7 @@ const pc = (v: number): number => +(v * 100).toFixed(1);
 export const TRAIT_TEXT: Record<Trait, string> = {
   exec: '체력이 40% 아래인 영웅을 평타로 때리면 피해가 25% 늘어납니다.',
   volley: '네 번째 평타마다 피해 70을 더 줍니다.',
-  thorns: '적 영웅의 평타를 맞으면 받은 피해의 20%를 돌려줍니다.',
+  thorns: '적 영웅의 평타에 맞으면 받은 피해의 20%를 돌려줍니다.',
   ward: '체력이 35% 아래로 떨어지면 4초 동안 받는 피해가 40% 줄어듭니다. 60초마다 한 번 일어납니다.',
   wound: `내 공격과 스킬에 맞은 영웅은 ${GIFT.wound.sec}초 동안 체력 회복이 ${pc(GIFT.wound.cut)}% 줄어듭니다.`,
   siege: `포탑과 본진을 평타로 때리면 피해가 ${pc(GIFT.siege)}% 늘어납니다.`,
@@ -58,15 +58,33 @@ export const ITEMS: Item[] = [
 export const itemById = new Map(ITEMS.map((i) => [i.id, i]));
 
 const LABEL: Array<[keyof Gear, string, boolean]> = [
-  ['atk', '공격력', false], ['power', '스킬 피해', true], ['haste', '대기시간 단축', true], ['aspd', '공격 속도', true], ['steal', '흡혈', true], ['pen', '방어 무시', true],
+  ['atk', '공격력', false], ['power', '스킬 피해', true], ['haste', '대기 시간 단축', true], ['aspd', '공격 속도', true], ['steal', '흡혈', true], ['pen', '방어 무시', true],
   ['hp', '체력', false], ['armor', '방어력', false], ['regen', '싸움 밖 초당 회복', true], ['speed', '이동 속도', false],
 ];
 export const statText = (s: Partial<Gear>): string => LABEL.filter(([k]) => s[k]).map(([k, n, pct]) => `${n} +${pct ? `${+(s[k]! * 100).toFixed(1)}%` : s[k]}`).join(', ');
 
-export function gearOf(ids: string[]): Gear {
+/** 벼리기: 완성품 여섯 칸이 다 찬 뒤 골드를 내고 가진 완성품 하나의 기본 능력치를 늘린다. 한 물건에 한 번이고 특수 효과는 그대로다.
+ *  벼린 물건의 이름은 가방(items)과 따로 적는다(honed). 완성품은 하나씩만 가지므로 이름이면 충분하고, 가방만 읽던 곳은 그대로 돌아간다. by 가 0 이면 벼리기가 없는 판이 된다 (모의전) */
+export const HONE = { cost: 1000, by: 0.3 };
+/** 벼린 뒤의 능력치. 보이는 자리(정수, 0.1%)에서 맞춘다 */
+export const honedStats = (it: Item): Partial<Gear> => Object.fromEntries(Object.entries(it.stats).map(([k, v]) => [k, v >= 1 ? Math.round(v * (1 + HONE.by)) : Math.round(v * (1 + HONE.by) * 1000) / 1000]));
+/** 물건에 든 골드: 벼린 값까지 */
+export const worthOf = (id: string, honed: readonly string[] = []): number => (itemById.get(id)?.cost ?? 0) + (honed.includes(id) ? HONE.cost : 0);
+export const sellPrice = (id: string, honed: readonly string[] = []): number => Math.round(worthOf(id, honed) * SELL);
+export const itemName = (it: Item, honed: readonly string[] = []): string => (honed.includes(it.id) ? `벼린 ${it.name}` : it.name);
+/** 여섯 칸이 모두 완성품인가 */
+export const allMade = (own: string[]): boolean => own.length >= SLOTS && own.every((id) => itemById.get(id)?.from);
+/** 다음에 벼릴 것: 추천 순서대로, 그다음 가방 순서대로. 이동 속도가 든 장화는 맨 나중이다. 벼릴 수 없거나 다 벼렸으면 null */
+export function nextHone(own: string[], honed: readonly string[], plan: string[]): Item | null {
+  if (!allMade(own)) return null;
+  const left = [...plan.filter((id) => own.includes(id)), ...own.filter((id) => !plan.includes(id))].filter((id) => !honed.includes(id)).map((id) => itemById.get(id)!);
+  return left.find((x) => !x.stats.speed) ?? left[0] ?? null;
+}
+
+export function gearOf(ids: string[], honed: readonly string[] = []): Gear {
   const g: Gear = { atk: 0, hp: 0, armor: 0, speed: 0, power: 0, haste: 0, aspd: 0, steal: 0, pen: 0, regen: 0 };
   let boots = 0;
-  for (const id of ids) for (const [k, v] of Object.entries(itemById.get(id)?.stats ?? {})) { if (k === 'speed') boots = Math.max(boots, v); else g[k as keyof Gear] += v; }
+  for (const id of ids) for (const [k, v] of Object.entries((honed.includes(id) ? honedStats(itemById.get(id)!) : itemById.get(id)?.stats) ?? {})) { if (k === 'speed') boots = Math.max(boots, v); else g[k as keyof Gear] += v; }
   g.speed = boots; // 장화는 겹쳐도 하나만
   g.haste = Math.min(0.4, g.haste); g.pen = Math.min(0.5, g.pen);
   return g;

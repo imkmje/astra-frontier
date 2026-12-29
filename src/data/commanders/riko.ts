@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '유랑단 노름꾼',
   origin: '고철',
   description: '“한 장 더? 아니면 지금 펼까? 그게 인생이지.” 유랑단의 놀이 마차를 끄는 노름꾼. 자동으로 들어오는 패를 모았다가 한꺼번에 폅니다. 많이 모을수록 강해지지만, 같은 패가 겹치면 판이 깨집니다. 언제 멈출지 고르는 눈이 곧 실력입니다.',
-  themeColor: GOLD,
+  themeColor: '#4fd39a',
   order: 51,
   startingSquad: [{ unitId: 'rk_bouncer', count: 3 }, { unitId: 'rk_dealer', count: 2 }],
   ultimate: {

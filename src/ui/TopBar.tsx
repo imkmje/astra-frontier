@@ -109,7 +109,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
   }
   const dir = next.direction ? DIR[next.direction] : undefined;
   const urgent = next.secondsUntil <= URGENT;
-  const tone = urgent ? 'var(--threat)' : '#f0b45a';
+  const tone = urgent ? 'var(--threat)' : 'var(--ink)';
   const frac = Math.min(1, next.secondsUntil / DIAL_WINDOW);
   const R = 22;
   const C = 2 * Math.PI * R;
@@ -183,7 +183,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, index, onPress, onHold }
   const noEther = ether < cost;
   const ready = cd <= 0 && !noEther;
   return (
-    <HoldButton className="cbtn cut" ariaPressed={aiming} onTap={onPress} onHold={onHold}
+    <HoldButton className="cbtn cut sk-btn" ariaPressed={aiming} onTap={onPress} onHold={onHold}
       ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={S.skill} state={aiming ? 'aim' : ready ? 'ready' : undefined}>
       {auto && <span style={S.autoTag}>자동</span>}
@@ -191,7 +191,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, index, onPress, onHold }
       {/* 4.3 다시 쓸 수 있게 된 순간 한 번 반짝 */}
       {ready && <span key="ready" className="skill-ready" aria-hidden />}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
-      {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(12,12,10,0.72) ${frac * 360}deg, transparent 0)` }} />}
+      {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(8,12,19,0.72) ${frac * 360}deg, transparent 0)` }} />}
       {/* 4.58: 그림만 크게. 비용은 오른쪽 위 작은 숫자, 재사용 대기는 가운데 숫자. 이름은 길게 눌러 설명에서 */}
       <span style={{ position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)', opacity: cd > 0 ? 0.45 : 1 }}><SkillIcon id={sk.id} glyph={sk.glyph} size={paintedIcon(sk.id) ? 36 : 28} muted={!ready} /></span>
       {cd > 0 && <b className="tnum" style={S.cdNum}><Num>{Math.ceil(cd)}</Num></b>}

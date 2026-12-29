@@ -113,13 +113,14 @@ function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number)
   }
   const st = s.escape;
   const need = ob.dwell ?? ESCAPE_DWELL;
-  const r2 = ob.zone.radius ** 2;
+  // 5.196.4 몸이 원에 걸치기만 해도 탄다: 진형 자리가 원 끝에 걸려 몇 걸음 밖에 선 병력(특히 사령관)이 끝내 못 타던 일을 막는다
+  const inZone = (u: UnitState) => d2(u.pos, ob.zone.pos) <= (ob.zone.radius + Math.max(20, u.radius)) ** 2;
   const heroUid = s.heroes?.player?.uid ?? null;
   const heroUids = new Set(Object.values(s.heroes ?? {}).map((h) => h?.uid));
   const dwell: Record<number, number> = {};
   const out = new Set<number>();
   for (const u of s.units) {
-    if (!evacuable(u) || d2(u.pos, ob.zone.pos) > r2) continue;
+    if (!evacuable(u) || !inZone(u)) continue;
     const t = (st.dwell[u.uid] ?? 0) + dt;
     if (t < need) { dwell[u.uid] = t; continue; }
     // 5.180 직접 나선 사령관은 맨 마지막에 탄다: 먼저 떠나 버리면 남은 병력이 무너진다
@@ -146,6 +147,7 @@ function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number)
   st.dwell = dwell;
   if (out.size) s.units = s.units.filter((u) => !out.has(u.uid));
   if (goalDone(s, ob)) return;
+  if (st.count >= ob.need) radioOnce(s, `escapeLast:${ob.id}`, '본부', '필요한 병력은 모두 태웠습니다. 이제 사령관이 철수 지점에 들어가면 출발합니다.', 'info');
   const left = escapeLeft(s, ob);
   if (left <= 15) radioOnce(s, `escape15:${ob.id}`, '본부', `철수 마감 15초 전! 지금 ${st.count}/${ob.need}기.`, 'warn');
   if (left <= 0 && !st.extra && st.count * 2 >= ob.need) {
@@ -156,7 +158,7 @@ function updateEscape(s: BattleState, ctx: BattleCtx, ob: EscapeDef, dt: number)
   }
   if (left <= 0) {
     s.outcome = 'defeat';
-    s.endReason = `철수 시간이 다 됐습니다 (${st.count}/${ob.need}기)`;
+    s.endReason = st.count >= ob.need ? '병력은 모두 태웠지만 사령관이 철수 지점에 들어가지 못했습니다' : `철수 시간이 다 됐습니다 (${st.count}/${ob.need}기)`;
   }
 }
 

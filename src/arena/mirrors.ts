@@ -94,7 +94,7 @@ function shine(a: ArenaState, M: MirrorsSt): void {
   const B = bothLit(M), T = B ? towersOf(a, other(B.side)).find((u) => !guarded(a, u)) : undefined, was = M.shone;
   M.shone = B && T ? { side: B.side, uid: T.uid } : null; if (!B || !T || was?.uid === T.uid) return;
   const i = a.info.get(T.uid)!, name = towerName(i.tier!, i.road);
-  say(a, B.side === 'player' ? `거울탑 둘을 모두 켰습니다. 적의 ${name}이 피해를 더 받습니다` : `적이 거울탑 둘을 모두 켰습니다. 우리 ${name}이 피해를 더 받습니다`, B.side);
+  say(a, B.side === 'player' ? `거울탑 둘을 모두 켰습니다. 적의 ${name}이 피해를 더 입습니다` : `적이 거울탑 둘을 모두 켰습니다. 우리 ${name}이 피해를 더 입습니다`, B.side);
 }
 
 /** 길 위의 몸: 켠 편은 조금씩 낫고, 적은 조금 느려진다 */

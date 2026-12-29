@@ -1,5 +1,5 @@
 /** 스킬을 눌렀는데 뜻대로 안 될 때 그 까닭을 짧게 알린다. 규칙은 바꾸지 않고 보기만 한다 */
-import { feared, raying, shelled, skillNow } from './dread';
+import { feared, helpless, raying, shelled, skillNow } from './dread';
 import { frozen } from './elements';
 import { taunted } from './hatch';
 import type { Use } from './heroes';
@@ -8,7 +8,7 @@ import { away } from './phase';
 import { locked, roveNo } from './rove';
 import { musterNo } from './muster';
 import { fateNo } from './fate';
-import { bodyOf, dist, guarded, inSky, kindOf, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
+import { atFountain, bodyOf, dist, guarded, inSky, kindOf, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
 
 /** 대기 시간이 이만큼(초) 남았을 때 누르면 흘려버리지 않고, 다 차는 순간 나간다 */
 export const SOON = 0.5;
@@ -20,7 +20,7 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
   if (inSky(a, u)) return '떠 있는 동안에는 쓸 수 없습니다';
   if (frozen(a, u)) return '얼어붙어 쓸 수 없습니다';
   if (stunned(a, u)) return '묶여 있어 쓸 수 없습니다';
-  if (feared(a, u)) return '겁에 질려 쓸 수 없습니다';
+  if (feared(a, u)) return '공포에 질려 쓸 수 없습니다';
   if (taunted(a, u)) return '도발당해 쓸 수 없습니다';
   if (raying(h)) return '광선을 쏘는 동안에는 쓸 수 없습니다';
   if (shelled(h)) return '고치 안에서는 쓸 수 없습니다';
@@ -45,6 +45,29 @@ export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
 /** 닿는 적이 없다고 알린 뒤 이 시간(초) 안에 같은 스킬을 다시 누르면 그대로 쓴다 */
 export const SURE = 2;
 export const sureCast = (last: { i: number; at: number } | null, i: number, now: number): boolean => !!last && last.i === i && now >= last.at && now - last.at <= SURE;
+
+/** 귀환을 눌렀는데 시작하지 못하는 까닭 (rules.ts recall 과 같은 것을 본다). 할 수 있거나 이미 하고 있으면 빈 글 */
+export function homeBlock(a: ArenaState, h: HeroSt): string {
+  const u = bodyOf(a, h); if (!u || a.winner || h.recallAt) return '';
+  if (atFountain(a, h)) return '이미 쉼터에 있습니다';
+  if (helpless(a, u) || inSky(a, u)) return '지금은 귀환할 수 없습니다';
+  return a.b.time - h.lastHurt < 1 ? '피해를 입는 동안에는 귀환할 수 없습니다' : '';
+}
+/** 귀환하다가 끊긴 순간을 알아채 까닭을 돌려준다. 다 돌아왔거나 쓰러졌으면 빈 글 */
+export class HomeWatch {
+  private was = 0;
+  step(a: ArenaState): string {
+    const h = a.heroes[0], was = this.was; this.was = h.recallAt; const u = bodyOf(a, h);
+    if (!was || h.recallAt || !u || a.winner || atFountain(a, h)) return '';
+    return a.b.time - h.lastHurt < 0.3 ? '피해를 입어 귀환이 끊겼습니다' : Math.hypot(h.move.x, h.move.y) > 0.08 ? '움직여서 귀환이 끊겼습니다' : h.attack ? '공격해서 귀환이 끊겼습니다' : '귀환이 끊겼습니다';
+  }
+}
+/** 가만히 서서 공격을 눌러도 칠 적이 없나. 이만큼(REACH) 떨어진 적에게는 알아서 다가가 친다 (sim.ts heroStep) */
+const REACH = 170;
+export function strikeVoid(a: ArenaState, h: HeroSt): boolean {
+  const u = bodyOf(a, h); if (!u || a.winner || Math.hypot(h.move.x, h.move.y) > 0.08) return false;
+  return ![...preyOf(a, h.side)].some((t) => !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= u.stats.attackRange + u.radius + t.radius + REACH);
+}
 
 /** 내 영웅 위에 띄운다. 같은 글이 이미 떠 있으면 다시 띄우지 않는다 */
 export function tellMe(a: ArenaState, text: string): void {

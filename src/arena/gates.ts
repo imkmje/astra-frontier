@@ -86,6 +86,8 @@ export const planNow = (r: GateRun): GatePlan => r.plans[r.n - 1];
 /** 다시 도전할 때는 같은 구성이되 싸움은 새로 흘러가게 씨앗을 조금 바꾼다 */
 export const startOf = (r: GateRun): GateStart => ({ run: r.id, n: r.n, tries: r.falls, plan: { ...planNow(r), seed: planNow(r).seed + r.falls * 7919 }, boons: r.boons, kit: r.kit });
 export const enter = (r: GateRun): GateRun => ({ ...r, stage: 'play' });
+/** 싸우던 판이 남아 있지 않다(게임이 새로워졌거나, 적히기 전에 닫혔다). 진 것으로 치지 않고 그 관문 앞에 다시 세운다 */
+export const reopen = (r: GateRun): GateRun => ({ ...r, stage: 'ready' });
 /** 지금 하는 관문의 판인가 */
 export const mineIs = (r: GateRun | null, a: ArenaState): r is GateRun => !!r && !!a.gate && r.stage === 'play' && a.gate.run === r.id && a.gate.n === r.n && a.gate.tries === r.falls;
 /** 관문이 끝났다. win 을 주지 않으면 포기한 것이다 */

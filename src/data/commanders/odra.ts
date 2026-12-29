@@ -16,7 +16,7 @@ const commander: CommanderDef = {
   title: '굴의 어미',
   origin: '심층',
   description: '땅속 깊이 사는 거대한 정신이 지상으로 내민 첫 촉수. 느리고 끈질기게 땅을 파 길을 잇습니다.',
-  themeColor: ACID,
+  themeColor: '#c8e04a',
   order: 30,
   startingSquad: [{ unitId: 'odr_worm', count: 6 }, { unitId: 'odr_spitter', count: 2 }],
   ultimate: {

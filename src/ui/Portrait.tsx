@@ -55,7 +55,7 @@ function PortraitBody({ id, color, size, dim }: { id: string; color: string; siz
       <span aria-hidden style={{
         flex: 'none', width: size, height: size, borderRadius: Math.round(size / 8),
         overflow: 'hidden', display: 'inline-block', position: 'relative',
-        background: '#1a1b17', opacity: dim ? 0.45 : 1,
+        background: '#121924', opacity: dim ? 0.45 : 1,
       }}>
         <img src={`./portraits/${id}.webp`} alt="" draggable={false} onError={() => setBroken(true)}
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />
@@ -84,10 +84,10 @@ function DrawnPortrait({ id, color, size, dim }: { id: string; color: string; si
       {v === 1 && <path d="M12 56 h14 v8 M52 56 h-14 v8" stroke={color} strokeWidth="2" fill="none" />}
       {v === 2 && <path d="M24 50 L32 60 L40 50" stroke={color} strokeWidth="2" fill="none" />}
       {/* 목 */}
-      <rect x="27" y="38" width="10" height="9" fill="#1a1b17" />
+      <rect x="27" y="38" width="10" height="9" fill="#121924" />
       {/* 투구 */}
       {v === 0 && <>
-        <path d="M18 30 C18 16 24 10 32 10 C40 10 46 16 46 30 C46 37 40 42 32 42 C24 42 18 37 18 30 Z" fill="#2a2a24" stroke={color} strokeWidth="1.5" />
+        <path d="M18 30 C18 16 24 10 32 10 C40 10 46 16 46 30 C46 37 40 42 32 42 C24 42 18 37 18 30 Z" fill="#202a38" stroke={color} strokeWidth="1.5" />
         <path d="M20 27 L44 27 L42 32 L22 32 Z" fill={color} opacity="0.9" />
         <path d="M18 22 L8 14 L16 26 Z M46 22 L56 14 L48 26 Z" fill={color} opacity="0.7" />
       </>}
