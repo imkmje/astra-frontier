@@ -142,6 +142,29 @@ describe('철수 (escape)', () => {
     expect(s.escape!.heroOut).toBe(true);
     expect(s.outcome).toBe('victory');
   });
+  it('5.196.4 철수 지점 끝에 걸쳐 선 사령관도 탄다', () => {
+    const { s, ctx } = battle([escape({ need: 3, hero: true })], 'bran');
+    run(s, ctx, 0.2);
+    const hero = heroUnit(s)!;
+    s.escape!.count = 3;
+    park(hero, { x: ZONE.pos.x + ZONE.radius + 40, y: ZONE.pos.y });
+    run(s, ctx, 2);
+    expect(s.outcome).toBe('running');
+    park(hero, { x: ZONE.pos.x + ZONE.radius + 4, y: ZONE.pos.y });
+    run(s, ctx, 2);
+    expect(s.outcome).toBe('victory');
+  });
+
+  it('5.196.4 병력은 다 태웠는데 사령관이 밖이면 진 까닭을 그대로 알린다', () => {
+    const { s, ctx } = battle([escape({ need: 3, hero: true, timeLimit: 5 })], 'bran');
+    run(s, ctx, 0.2);
+    s.escape!.count = 3;
+    park(heroUnit(s)!, { x: 300, y: 300 });
+    run(s, ctx, 6 + ESCAPE_WAIT);
+    expect(s.outcome).toBe('defeat');
+    expect(s.endReason).toContain('사령관이 철수 지점에');
+  });
+
   it('영웅 조건: 영웅형 사령관이면 영웅도 빠져나가야 달성, 빠진 영웅은 다시 나오지 않는다', () => {
     const { s, ctx } = battle([escape({ need: 1, hero: true })], 'bran');
     run(s, ctx, 0.2);
