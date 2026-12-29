@@ -191,6 +191,24 @@ export const defenses: UnitDef[] = [
     aura: { id: 'aura_mastTower', radius: 240, modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15 }, { stat: 'attackCooldown', op: 'mul', value: -0.08 }] },
     visual: { hull: 'circle', size: 16 }, role: 'back',
   },
+  // 5.193 파수대: 돌기둥. 곁에 병력이 모일수록 세진다
+  {
+    id: 'df_standStone', name: '선돌',
+    description: '금빛 문양이 새겨진 돌기둥이 빛줄기를 쏩니다. 곁(110)에 있는 아군 하나마다 공격력이 6% 오르고 받는 피해가 6% 줄어듭니다(다섯까지). 병력과 함께 두면 강합니다. 짓는 데 7초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 160, ether: 0 }, buildTime: 7, unlockLevel: 1,
+    stats: { maxHp: 900, armor: 5, moveSpeed: 0, attackDamage: 36, attackCooldown: 1.05, attackRange: 280, targets: ['ground', 'structure'], sightRange: 320, rank: 0.06 },
+    projectile: { style: 'beam', speed: 0, color: '#ffd98a' },
+    visual: { hull: 'square', size: 15 }, role: 'front',
+  },
+  {
+    id: 'df_oldAltar', name: '옛 제단',
+    description: '돌기둥 둘 사이에 금빛 원반이 도는 제단입니다. 곁(240)의 아군은 받는 피해가 8% 줄고 공격력이 6% 오릅니다. 스스로는 멀리(330)까지 돌덩이를 던져 떨어진 곳 주변(48)을 칩니다. 짓는 데 8초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 185, ether: 35 }, buildTime: 8, unlockLevel: 1,
+    stats: { maxHp: 860, armor: 4, moveSpeed: 0, attackDamage: 40, attackCooldown: 2.2, attackRange: 330, targets: ['ground', 'structure'], sightRange: 350 },
+    projectile: { style: 'shell', speed: 460, color: '#d8c8a0', splashRadius: 48 },
+    aura: { id: 'aura_oldAltar', radius: 240, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }] },
+    visual: { hull: 'circle', size: 16 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -205,5 +223,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   심층: ['df_burrowMaw', 'df_acidGeyser'],
   천인: ['df_judgmentSpire', 'df_haloSanctum'],
   폭풍: ['df_boltPillar', 'df_mastTower'],
+  파수: ['df_standStone', 'df_oldAltar'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

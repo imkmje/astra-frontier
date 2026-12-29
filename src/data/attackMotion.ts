@@ -19,7 +19,7 @@ export const AIM_UNITS: Record<string, number> = {
  */
 export const CLOSE_UNITS: Record<string, number> = {
   ...AIM_UNITS,
-  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, rl_acolyte: 0.5, hg_drill: 0.5, wa_companion: 0.55, iv_warden: 0.55, rh_runner: 0.45, ir_warder: 0.5, tm_hooker: 0.6, nb_porter: 0.55, sg_hewer: 0.55, sg_sawyer: 0.65, mu_sogo: 0.5, mu_ribbon: 0.6, ky_roper: 0.6, nd_plumb: 0.6, nd_spire: 0.75, md_ward: 0.55, lt_lantern: 0.6, lt_cradle: 0.7, vn_warden: 0.55, vn_colossus: 0.8, rk_bouncer: 0.55, rk_dealer: 0.5, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
+  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, rl_acolyte: 0.5, hg_drill: 0.5, wa_companion: 0.55, iv_warden: 0.55, rh_runner: 0.45, ir_warder: 0.5, dr_shield: 0.55, dr_pike: 0.65, dr_gate: 0.85, tm_hooker: 0.6, nb_porter: 0.55, sg_hewer: 0.55, sg_sawyer: 0.65, mu_sogo: 0.5, mu_ribbon: 0.6, ky_roper: 0.6, nd_plumb: 0.6, nd_spire: 0.75, md_ward: 0.55, lt_lantern: 0.6, lt_cradle: 0.7, vn_warden: 0.55, vn_colossus: 0.8, rk_bouncer: 0.55, rk_dealer: 0.5, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
   cha_thrall: 0.5, cha_wraith: 0.5, ech_reaper: 0.65, ech_shade: 0.45, oy_chain: 0.7, tn_string: 0.55,
   vk_warden: 0.6, bor_lancer: 0.55, mag_crab: 0.5, mag_golem: 0.85, en_colossus: 0.95,
   // 5.51 던지는 병력 · 치는 병력

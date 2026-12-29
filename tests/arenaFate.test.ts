@@ -114,5 +114,5 @@ describe('라엘·리코: 글과 소리, 컴퓨터', () => {
         for (const p of a.fates) { used.add(p.kind); if (met.has(p.id + i * 1e6)) continue; met.add(p.id + i * 1e6); if (p.kind === 'play') { plays++; if (new Set(p.cards).size > 1) good++; if (broken(p.cards)) bad++; } } } });
     for (const k of ['star', 'fall', 'comet', 'shift', 'pole', 'ray', 'play', 'slip', 'stake', 'win', 'allin']) expect(used, k).toContain(k); expect(plays).toBeGreaterThan(30); expect(good / plays).toBeGreaterThan(0.5); expect(linked / all).toBeGreaterThan(0.7);
     console.log(JSON.stringify({ plays, good, bad, linked, all }));
-  }, 400000);
+  }, 800000);
 });

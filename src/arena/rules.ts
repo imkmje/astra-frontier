@@ -818,6 +818,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   const killer = src ?? (recent.length ? a.heroes[recent[0][0]] : null);
   v.hurtBy.clear(); noteFall(a, v, killer);
   heroFell(a, killer, recent.map(([id]) => id)); // 도하의 쇳조각
+  for (const q of a.heroes) if (q.def.key === 'ion' && q.side !== v.side && (q === killer || recent.some(([id]) => id === q.id)) && q.cds[1] > 0) { q.cds[1] = 0; const s = bodyOf(a, q); if (s) emit(b, 'ring', s.pos, q.def.color, { life: 0.5, size: 60 }); } // 틈새 회수: 돌진이 돌아온다
   if (killer) payBounty(a, v, killer.id, recent.map(([id]) => id), t.pos); // 현상금
   const worth = Math.max(100, 190 + 22 * (v.level - (killer?.level ?? v.level)));
   if (v.me) cue(a, 'myDeath', undefined, true);

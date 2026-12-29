@@ -68,6 +68,7 @@ import { dialCharges, dialOf } from '../engine/sundial';
 import { gravCharges, heldOf } from '../engine/weight';
 import { medalCount } from '../engine/medal';
 import { wayCharges } from '../engine/pilgrim';
+import { phalanxOf } from '../engine/phalanx';
 import { rodsOf } from '../engine/rod';
 import { dashOf, dashSec, stopDamage, useDash } from '../engine/dash';
 import { auroraCharges } from '../engine/aurora';
@@ -714,6 +715,13 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     sub = rods.length ? `번개 ${rods.map((r) => `${Math.floor(r.charge)}/${r.full}`).join(' · ')}` : ready ? '세울 곳 고르기' : `피뢰침 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => { if (!ready) { onToast(`피뢰침을 준비하는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'phalanx') {
+    // 5.193 도르 어깨 맞대기: 밀고 나가는 동안 막대가 줄어든다
+    const p = phalanxOf(s, 'player');
+    ready = !p && s.mechanic.charge >= 1;
+    fill = p ? Math.max(0, (p.until - s.time) / (p.until - p.at)) : s.mechanic.charge;
+    sub = p ? (s.time < p.goAt ? '줄 서는 중' : p.doc === 'plough' && s.time >= p.backAt ? '물러나는 중' : p.doc === 'wall' ? '버티는 중' : '밀고 나가는 중') : ready ? '나아갈 쪽 고르기' : `다시 줄 서기 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => { if (!ready) { onToast(p ? '이미 줄을 서서 나아가고 있습니다' : `줄을 다시 세우는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'windCall') {
     // 5.190 타마르 바람 부르기: 막대 하나. 바람이 부는 동안은 남은 시간
     const w = s.winds?.find((q) => q.who === 'player');
@@ -1050,6 +1058,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'sporeFlock' ? `막대가 모은 꽃가루입니다(${m.capacity}까지). 버튼을 누른 뒤 지도를 누르면 홀씨 떼가 그곳으로 날아갑니다. 적 위에서는 1초마다 ${Math.round(m.dps)} 피해를 주며 꽃가루를 모으고, 적이 없는 아군 곁에서는 조금씩 풀어 회복시킵니다. 가득 찬 떼를 멀리 있는 아군에게 부르면 한꺼번에 쏟아져 최대 체력의 ${Math.round(m.burstHeal * 100)}%를 회복하고 ${m.burstSec}초 동안 공격력이 ${Math.round(m.burstAttack * 100)}% 오릅니다.`
     : m.type === 'boltDash' ? `막대가 다 차면(${Math.round(m.recharge)}초) 누르세요. 조준 없이 바로 달립니다. 라훈이 ${m.duration}초 동안 가까운 적 사이를 저절로 내달리며 스친 적마다 ${Math.round(m.graze)} 피해를 줍니다. 달리는 중에 다시 누르면 멈추면서 주변(${m.stopRadius})에 벼락이 터집니다. 많이 스칠수록 벼락이 셉니다. 적 한가운데를 지날 때 멈추세요`
     : m.type === 'boltRod' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 싸움터 가까운 땅을 누르세요. 피뢰침은 둘레(${m.gather})에서 아군의 번개가 옮겨붙을 때마다 하나씩 모읍니다. ${m.full}개가 모이면 ${m.reach} 안에서 적이 가장 뭉친 곳에 벼락이 떨어져 ${Math.round(m.damage)} 피해를 줍니다. ${m.max}개까지 세울 수 있고, 더 세우면 가장 오래된 것이 걷힙니다. 싸움터가 옮겨 가면 새로 세우세요`
+    : m.type === 'phalanx' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 병력 둘레(${m.gather})의 병력이 ${m.max}기까지 줄지어 서서, 누른 쪽으로 ${m.duration}초 동안 적을 밀며 나아갑니다. 밀리는 적은 초당 ${Math.round(m.dps)} 피해를 받습니다. 줄에 선 병력은 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 병력을 모아 둔 뒤 쓰면 줄이 넓어집니다`
     : m.type === 'windCall' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 내 병력에게서 누른 쪽으로 폭 ${m.width}, 길이 ${m.length}의 바람길이 ${m.duration}초 동안 열립니다. 바람길 안의 아군은 ${Math.round(m.speed * 100)}% 빠르게 달리고 전기가 두 배로 쌓이며, 적은 ${Math.round(m.slow * 100)}% 느려집니다. 전기가 가득 찬 병력의 다음 공격은 곁의 적 둘에게 번개로 옮겨붙습니다. 후퇴할 때 뒤쪽으로 열어도 좋습니다`
     : m.type === 'aurora' ? `버튼 왼쪽 위 칸이 모아 둔 오로라입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 1개씩 충전). 버튼을 누른 뒤 내 병력과 적 사이를 누르면 길이 ${m.length}의 장막을 ${m.duration}초 동안 펼칩니다. 방향은 자동으로 정해집니다. 장막을 지나는 내 공격은 피해가 ${Math.round(m.boost * 100)}% 늘고, 적의 공격은 ${Math.round(m.guard * 100)}% 줄어듭니다. 장막에 닿은 적은 ${m.damage} 피해를 받고 ${m.freeze}초 동안 얼어붙습니다.`
     : m.type === 'pilgrimage' ? `버튼 왼쪽 위 칸이 모아 둔 이정표입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 1개씩 충전). 버튼을 누른 뒤 지도를 누르면 가장 가까운 무리(주변 ${m.gather})가 싸우지 않고 그곳까지 걸어갑니다. 걷는 동안 ${Math.round(m.speed * 100)}% 빠르고 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 닿으면 체력 ${Math.round(m.heal * 100)}%를 회복하고 걸음이 가득 찹니다. 걸음 하나마다 공격력이 ${Math.round(m.stepAttack * 100)}% 오르고, 걸음이 가득한 병력은 머리 위에 작은 등불이 켜집니다.`

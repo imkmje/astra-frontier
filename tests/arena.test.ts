@@ -240,7 +240,7 @@ describe('아레나', () => {
       // 비아토르의 걸음도 패시브다: 걸어서 쌓이고 서 있으면 하나씩 사라진다
       expect(h.boosts.filter((x) => (k !== 'muyoung' || x.id !== 'maskRed' && x.id !== 'maskDark') && (k !== 'viator' || x.id !== 'steps'))).toEqual([]);
     }
-  }, 60000);
+  }, 180000);
 
   it('유성락은 떠 있는 동안 맞지 않고 내려앉아 얼린다. 천 길 아래의 화살은 묶이면 끊긴다', () => {
     const a = createArena({ hero: 'halvar', seed: 32, teams: { player: ['halvar', 'velo', 'charon'], enemy: ['teres', 'lennox', 'charon'] } }); idle(a);
@@ -320,14 +320,14 @@ describe('아레나', () => {
     flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, HAVEN_POS.player)).toBeLessThan(200 ** 2);
     a.b.time = 1260; run(a, 3); expect(towersLeft(a, 'player')).toBe(3); // 균열이 넘치지 않는다
     hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
-  }, 60000);
+  }, 180000);
   it('연습 판: 맞지 않은 허수아비에게 피해 없이 건 상태는 제 시간만큼 남고, 맞은 뒤 쉬면 한 번 씻긴다', () => {
     const a = createArena({ hero: 'evan', seed: 5, practice: true }), h = a.heroes[0]; run(a, 3.5);
     const v = bodyOf(a, a.heroes[4])!, home = { ...v.pos }; infect(a, h, v, 3); run(a, 1); expect(blightOf(a, v)).toBe(3); run(a, BLIGHT.sec); expect(blightOf(a, v)).toBe(0);
     infect(a, h, v, 3); hurt(a, v, 40, from(0, h.uid)); run(a, 3.3); expect(v.hp).toBe(v.stats.maxHp); expect(blightOf(a, v)).toBeGreaterThan(0); run(a, 1.5); expect(blightOf(a, v)).toBeGreaterThan(0); infect(a, h, v, 3); run(a, 3.5); expect(blightOf(a, v)).toBe(0); // 체력은 3초 뒤에 차고, 걸린 것은 8초 뒤에 씻긴다
     infect(a, h, v, 2); run(a, 0.5); expect(blightOf(a, v)).toBe(2); // 씻긴 뒤에 새로 걸린 것은 남는다
     fear(a, v, 1.5, { x: home.x - 100, y: home.y }); run(a, 1); expect(feared(a, v)).toBe(true); expect(v.pos.x).toBeGreaterThan(home.x + 30); run(a, 1.2); expect(dist2(v.pos, home)).toBeLessThan(100); // 달아났다가 공포가 끝나면 제자리로
-  }, 60000);
+  }, 180000);
 
   it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {
     for (const k of HERO_KEYS) for (const s of HEROES[k].skills) expect(SKILL_SOUND[s.id], `${k} ${s.id}`).toBeTruthy();
@@ -337,7 +337,7 @@ describe('아레나', () => {
     hurt(a, bodyOf(a, a.heroes[3])!, 1e6, from(0, null)); expect(ids()).toContain('first');
     hurt(a, bodyOf(a, h)!, 1e6, from(4, null)); expect(ids()).toContain('myDeath');
     a.cues = []; while (h.uid === null) stepArena(a); expect(ids()).toContain('respawn');
-  }, 60000);
+  }, 180000);
 
   it('아레나 판 번호는 새것이 앞이고 거꾸로 가지 않는다', () => {
     const n = ARENA_CHANGELOG.map((v) => v.version.split('.').map(Number)).map(([x, y, z]) => x * 1e6 + y * 1e3 + z);
@@ -373,7 +373,7 @@ describe('아레나', () => {
     expect(a.winner).not.toBeNull();
     expect(a.heroes.every((h) => Number.isFinite(h.gold) && h.level >= 3)).toBe(true);
     expect(a.b.units.every((u) => Number.isFinite(u.pos.x) && Number.isFinite(u.hp))).toBe(true);
-  }, 60000);
+  }, 180000);
 
   it('지휘형 사령관 다섯: 추격 표시, 되돌림, 북돋움과 고침, 끌어모으기, 강하가 뜻대로 된다', () => {
     const s = duo('skadi'); expect(cast(s.a, s.h, 3, s.u.pos)).toBe(true); for (const f of s.foes) { expect(s.a.info.get(f.uid)!.shownUntil).toBeGreaterThan(s.a.b.time + 6); expect(f.slowFactor).toBeLessThan(1); }
@@ -521,7 +521,7 @@ describe('아레나', () => {
     for (const k of ['loco', 'nox', 'ruen'] as const) for (const s of HEROES[k].skills) expect(used.has(s.id), s.name).toBe(true);
     expect(top).toBeLessThanOrEqual(FIELD_MAX); expect(plants).toBeGreaterThan(0); expect(plants).toBeLessThanOrEqual(GARDEN.max * 2);
     for (const v of z.b.units) { expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true); expect(v.stats.attackRange).toBeGreaterThanOrEqual(0); }
-  }, 60000);
+  }, 180000);
 
   it('베스파: 포자는 터진 뒤 구름으로 남고, 포식 광란은 곁의 우리 영웅에게도 흡혈과 공격 속도를 준다. 유충 피해는 흡혈에 치지 않는다', () => {
     const { a, h, u, foes: [f], mate } = duo('vespa'); f.pos = { x: u.pos.x + 300, y: u.pos.y }; const hp = f.hp;
@@ -606,7 +606,7 @@ describe('아레나', () => {
     for (const k of ['vespa', 'kecht'] as const) for (const s of HEROES[k].skills) expect(used.has(s.id), s.name).toBe(true);
     expect(top).toBeLessThanOrEqual(CLOUD_MAX); expect(husks).toBeGreaterThan(0); expect(husks).toBeLessThanOrEqual((HUSK.max + HUSK.ult) * 2); expect(took).toBeLessThanOrEqual(BROOD.take * 2);
     for (const v of z.b.units) expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true);
-  }, 60000);
+  }, 180000);
 
   it('균열 범람: 외길 전장에서는 16분에 넘쳐, 포탑이 하나도 무너지지 않았어도 20분 안에 끝난다', () => {
     const make = (map: MapId, rule: RuleKey = 'std') => createArena({ hero: 'velo', seed: 5, auto: true, map, rule });

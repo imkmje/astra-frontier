@@ -20,7 +20,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
   borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', sigur: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
   odra: 'spore', kshir: 'spore', ursha: 'water', kecht: 'spore',
   exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar', rael: 'solar', viator: 'solar',
-  velken: 'flame',
+  velken: 'flame', dor: 'quake',
 };
 /** 사령관 계열과 다른 스킬 */
 const BY_SKILL: Record<string, SkillLook> = {

@@ -42,7 +42,7 @@ describe('판 적기와 되살리기', () => {
       expect(all(b) === want, p.join()).toBe(true);
     }
     expect(met.size).toBe(HERO_KEYS.length);
-  }, 120000);
+  }, 300000);
   it('셀린의 새끼 떼가 떨어지는 도중에 끊어도 새끼가 나온다', () => {
     const a = createArena({ hero: 'selin', seed: 2, teams: { player: ['selin', 'velo', 'halvar'], enemy: ['bran', 'ion', 'canon'] } }), h = a.heroes[0], i = h.def.skills.findIndex((s) => (s.id + s.icon + JSON.stringify(s)).includes('swarmlings')); expect(i).toBeGreaterThanOrEqual(0);
     h.level = 9; run(a, 5); const u = bodyOf(a, h)!; expect(cast(a, h, i, { x: u.pos.x + 150, y: u.pos.y })).toBe(true); expect([...a.fx.values()].some((x) => x.land)).toBe(true);

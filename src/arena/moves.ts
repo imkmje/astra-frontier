@@ -18,7 +18,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, bodyOf, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run = { /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number } & (
@@ -97,6 +97,9 @@ function pillarsAt(a: ArenaState, u: UnitState, size: number): UnitState[] {
 export const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { heal(a, u, by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
 
 /** 스킬을 쓴다. p 는 닿는 거리 안으로 당겨 둔 자리, D 는 레벨·아이템까지 셈한 피해 */
+/** 이온의 위상 돌진: 내린 곳 가까이의 적 영웅이 많을수록 덜 다친다. 한 명일 때 step, 셋이면 step 의 세 배 */
+export const RINGED = { r: 300, step: 0.15, most: 3 };
+const ringed = (a: ArenaState, side: Side, at: Vec2): number => RINGED.step * Math.min(RINGED.most, Math.max(1, a.heroes.filter((q) => { const v = q.side !== side && bodyOf(a, q); return !!v && v.hp > 0 && Math.hypot(v.pos.x - at.x, v.pos.y - at.y) <= RINGED.r; }).length));
 export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number): void {
   const b = a.b, now = b.time, from: HitFrom = { hero: h.id, uid: u.uid }, col = h.def.color, who = h.me ? 'player' as const : 'allyAI' as const;
   switch (sk.id) {
@@ -109,7 +112,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       const start = { ...u.pos }, to = leap(a, u, p);
       line(a, u.side, start, to, sk.size / 2, D, from, (t) => { if (sk.id === 'charge') stun(a, t, 0.7); else slow(a, t, 0.45, 1.2); });
       trail(a, start, to, col); emit(b, 'ring', to, col, { life: 0.4, size: 70 });
-      boost(a, h, sk.id, 2, { taken: sk.id === 'charge' ? 0.3 : 0.2 });
+      boost(a, h, sk.id, 2, { taken: sk.id === 'charge' ? 0.3 : ringed(a, u.side, to) });
       break;
     }
     case 'meteor': {

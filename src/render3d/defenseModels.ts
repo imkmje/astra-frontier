@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { limb, lit, mesh } from './frontierModels';
 import { gateRing, phaseColumn, phaseMats, phasePlate } from './originModels';
 import { velPrism } from './batteryModels';
+import { oldAltar, standStone } from './stoneWorks';
 import { boltPillar, mastTower } from './stormWorks';
 
 type Build = (ph: number) => THREE.Group;
@@ -546,4 +547,6 @@ export const DEFENSE_MODELS: Record<string, Build> = {
   df_haloSanctum: haloSanctum,
   df_boltPillar: boltPillar,
   df_mastTower: mastTower,
+  df_standStone: standStone,
+  df_oldAltar: oldAltar,
 };

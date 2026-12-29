@@ -60,6 +60,7 @@ export type StatKey =
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
   | 'nerveLink'            // 5.23 신경 실 (실라): 곁의 내 병력과 실 하나로 이어질 때마다 받는 피해가 이 비율만큼 준다 (실 4가닥까지)
+  | 'rank'                 // 5.193 대열 (파수대): 곁(110)의 아군 하나마다 공격력이 이 비율만큼 오르고 받는 피해가 그만큼 준다 (다섯까지)
   | 'static'               // 5.190 정전기 (폭풍족): 전기가 가득 찬 공격이 곁의 적 둘에게 이 비율의 피해로 옮겨붙는다
   | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
   | 'steamRepair'          // 5.24 증기 정비 (로코): 깔린 선로 곁의 병력이 초당 최대 체력의 이 비율만큼 고쳐진다
@@ -283,6 +284,8 @@ export interface UnitStats {
   chain?: number;
   /** 5.5 잠복 첫 공격 보너스 (심층족). 0 이 아니면 가만히 있을 때 땅속에 숨는다 */
   burrow?: number;
+  /** 5.193 대열 (파수대): 곁의 아군 하나마다 더해지는 비율 */
+  rank?: number;
   /** 5.190 정전기 (폭풍족): 번개가 옮겨붙는 피해 비율 */
   static?: number;
   /** 5.13 공포·겁먹음에 걸린 적에게 더 주는 피해 비율 (오연) */
@@ -567,6 +570,10 @@ export type Effect =
   /** 5.191 이르마: delay 초 뒤 떨어지는 벼락 · 받는 피해를 줄이고 붙은 적을 지지는 방벽 · 피뢰침이 모은 번개를 터뜨리기 */
   | { kind: 'boltCall'; radius: number; damage: number; delay: number; stun: number }
   | { kind: 'boltWard'; radius: number; duration: number; guard: number; dps: number; reach: number }
+  /** 5.193 도르: 자리 안 병력의 발 구르기 · 길게 솟는 이랑 · 쉬며 회복 */
+  | { kind: 'stomp'; radius: number; reach: number; damage: number; per: number; slow: number; sec: number }
+  | { kind: 'furrow'; length: number; half: number; damage: number; lift: number; slow: number; sec: number }
+  | { kind: 'snack'; radius: number; heal: number; sec: number; shield: number }
   | { kind: 'rodBurst'; radius: number; base: number; per: number; stun: number }
   /** 5.192 라훈: 곧게 꿰뚫는 창(drop 이면 가장 가까운 병력에게서 누른 쪽으로) · reach 까지 순식간에 달려가고 길에 번개를 남기기 · 곁의 아군을 빠르게 하고 질주를 charge 만큼 채우기 */
   | { kind: 'javelin'; length: number; width: number; damage: number; slow: number; sec: number; drop?: true }
@@ -800,6 +807,8 @@ export type UltRun =
   /** 5.192 벼락이 되어 (라훈): (x,y) 둘레 radius 의 적 사이를 every 초마다 left 번 가로지른다 */
   | { kind: 'twelveCross'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; next: number; every: number; left: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number; hits: Record<number, number>; n: number }
   /** 5.191 하늘이 고른 자리 (이르마): every 초마다 가장 튼튼한 적에게 벼락 하나씩 left 번 */
+  /** 5.193 성문이 걷는다 (도르): rise 초 동안 솟고, reach 만큼 걸으며 밀고, 끝에서 닫히며 slam */
+  | { kind: 'gateWalk'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; steps: number; shutAt?: number }
   | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
   | { kind: 'stormFront'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; speed: number; damage: number; push: number; stun: number; bolt: number; next: number; hit: number[]; n: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 장막 여섯은 state.curtains 에 따로 있다 */
@@ -927,6 +936,7 @@ export type UltSpecial =
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
   | { kind: 'twelveCross'; count: number; every: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number }
+  | { kind: 'gateWalk'; reach: number; width: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; shut: number }
   | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
   | { kind: 'stormFront'; reach: number; width: number; speed: number; damage: number; push: number; stun: number; bolt: number }
   | { kind: 'lowSky'; radius: number; duration: number; dps: number; burst: number; freeze: number; boost: number; guard: number }
@@ -1185,6 +1195,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'boltDash'; recharge: number; duration: number; speed: number; graze: number; stopRadius: number; stopBase: number; stopPer: number; stopMax: number; stopStun: number; name: string; description: string }
   /** 5.191 피뢰침 (이르마): 둘레 gather 안의 번개를 full 번 모으면 reach 안 적 무리에 벼락 */
   | { type: 'boltRod'; recharge: number; maxDistance: number; max: number; gather: number; full: number; reach: number; damage: number; blast: number; stun: number; name: string; description: string }
+  /** 5.193 어깨 맞대기 (도르): gather 안의 병력 max 까지가 줄지어 duration 초 동안 speed 로 밀고 나간다 */
+  | { type: 'phalanx'; recharge: number; maxDistance: number; gather: number; max: number; duration: number; speed: number; dps: number; guard: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
   /** 5.108 순례길 (비아토르): 누른 곳(내 병력에게서 maxDistance 안)에 이정표가 서고 가장 가까운 병력 둘레 gather 의 무리가 걸어간다. 걷는 동안 이동 +speed, 받는 피해 -guard. 닿으면(arrive) heal. 걸음은 step 만큼 걸을 때마다 하나, maxSteps 까지, 하나마다 stepAttack·stepGuard. stay 는 무리가 닿은 뒤 이정표가 남는 시간 */
@@ -1315,7 +1327,7 @@ export type CommanderMechanic = { name: string; description: string } & (
 export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인' | '폭풍';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인' | '폭풍' | '파수';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -1334,6 +1346,8 @@ export interface TerrainDef {
   blockers: Vec2[][];
   /** 5.44 깊은 골짜기: 걷는 병력은 못 지나가고 공중은 지나간다. 다리가 놓일 자리는 비워 두고 둘로 나눠 적는다 */
   chasms?: Vec2[][];
+  /** 외전 아레나: 다리가 놓일 때 밟고 건너는 네모. 그림에서 이 자리의 가장자리 돌을 바닥과 나란히 눕힌다 */
+  doors?: Vec2[][];
   /** 5.44 열리고 닫히는 자리: 장치로 잇는 다리 · 부수는 벽 (engine/fieldWorks.ts) */
   gates?: FieldGate[];
   /** (엔진이 채운다) 지금 막힌 것을 blockers 에 모은 사본에서, 원래 바위만 따로 둔 것 */
@@ -1852,6 +1866,8 @@ export interface MechanicState {
   /** 5.190 바람 부르기 (타마르): 부른 수 · 바람 냄새로 이번 1초에 앞당긴 양 */
   windsCalled?: number;
   /** 5.192 라훈: 질주한 수 · 한 번에 가장 많이 스친 수 · 달리는 기세(겹 · 모자란 거리 · 지난 자리 · 마지막으로 움직인 때) */
+  /** 5.193 어깨 맞대기를 쓴 수 (도르) */
+  phalanxes?: number;
   dashes?: number;
   dashBest?: number;
   pace?: number;
@@ -2286,6 +2302,10 @@ export interface UnitState {
   wardHitAt?: number;
   /** 5.192 질주하는 중 (라훈): 화면에서 몸을 낮추고 번개를 두른다 */
   dashing?: boolean;
+  /** 5.193 대열에서 곁에 선 아군 수 · 어깨 맞대기 줄에 서 있다 · 새참으로 쉬는 중 (파수대) */
+  rankN?: number;
+  inLine?: boolean;
+  snack?: { until: number; perSec: number };
   leapFrom?: Vec2;
   leapAt?: number;
   /** 4.77 어퍼컷에 맞아 떠오른 시각 (화면에서 잠깐 띄운다) */
@@ -2767,6 +2787,10 @@ export interface BoltDash { who: 'player' | 'allyAI'; uid: number; at: number; u
 /** 5.191 피뢰침 (이르마): 모은 번개 charge/full. on 은 등에 멘 병력 */
 export interface BoltRod { id: number; who: 'player' | 'allyAI'; x: number; y: number; at: number; charge: number; full: number; gather: number; reach: number; damage: number; blast: number; stun: number; struckAt: number; fedAt: number; on?: number }
 /** 5.190 폭풍족 그림: 옮겨붙는 번개 · 떨어지는 작살 · 전기가 차는 병력 · 돛 · 뜨는 적 · 벼락 */
+/** 5.193 도르의 줄: (x, y) 가 앞줄 가운데, ang 쪽으로 나아간다. slots 는 줄 안의 자리(앞 f · 옆 l) */
+export interface Phalanx { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; at: number; goAt: number; backAt: number; until: number; gone: number; slots: Array<{ uid: number; f: number; l: number }>; half: number; doc?: 'wide' | 'wall' | 'plough'; hit: Record<number, number>; pushed: number }
+/** 5.193 파수대 그림: 줄에 드는 병력 · 발 구르기 · 새참 · 성문이 닫힘 */
+export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number; y: number; at: number; r: number; uid?: number; ang?: number }
 export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst' | 'spear' | 'streak' | 'news'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
 /** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
@@ -2892,6 +2916,10 @@ export interface BattleState {
   rods?: BoltRod[];
   /** 5.192 라훈의 질주 · 번개 걸음이 남긴 길 */
   dashes?: BoltDash[];
+  /** 5.193 도르: 밀고 나가는 줄 · 솟은 이랑 · 짧게 남는 그림(계산에는 쓰지 않는다) */
+  phalanxes?: Phalanx[];
+  furrows?: Array<{ x: number; y: number; x2: number; y2: number; half: number; at: number; until: number; slow: number }>;
+  stoneFx?: StoneFx[];
   boltTrails?: Array<{ x: number; y: number; x2: number; y2: number; r: number; at: number; until: number; next: number; dps: number; slow: number; uid: number }>;
   boltCalls?: Array<{ x: number; y: number; r: number; at: number; from: number; damage: number; stun: number; who: 'player' | 'allyAI' }>;
   harpoons?: Array<{ x: number; y: number; r: number; at: number; damage: number; pull: number; to: Vec2 }>;
@@ -3204,7 +3232,7 @@ export interface RenderOverlay {
   /** 스킬 조준 미리보기 (월드 좌표) */
   aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean; zones?: Array<{ pos: Vec2; r: number }>;
     /** 3.37: 구역들을 하나로 합쳐 칠한다 (겹친 곳이 진해지지 않게) — 고유 장치 '놓을 수 있는 곳' */
-    unionZones?: boolean;
+    unionZones?: boolean; /** 5.193 손가락이 있던 자리 */ at?: Vec2;
     /** 4.75.1 방어 시설: 사거리 원은 늘 아군 색, 놓을 수 있는지는 가운데 발판(반지름)으로만 보인다 */
     footprint?: number;
     /** 5.160 이 모양 안에 든 상대를 표시하고 센다 (공격 스킬은 적, 회복·강화 스킬은 내 병력) */

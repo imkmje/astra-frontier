@@ -41,6 +41,7 @@ import { planMedal } from './medal';
 import { planPilgrimage } from './pilgrim';
 import { planAurora } from './aurora';
 import { planWind } from './storm';
+import { planPhalanx } from './phalanx';
 import { planDash } from './dash';
 import { planRod } from './rod';
 import { planFlock } from './flock';
@@ -455,6 +456,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'sporeFlock': return planFlock(s, ctx, who);
     // (5.109) 오로라: 싸우는 무리와 적 사이에 드리운다
     // (5.192) 질주: 둘레에 적이 모이면 달리고, 많이 스친 뒤 적 무리 속에서 멈춘다
+    // (5.193) 어깨 맞대기: 병력 넷이 적 셋 이상과 맞붙었을 때 그쪽으로 민다
+    case 'phalanx': return planPhalanx(s, who);
     case 'boltDash': return planDash(s, ctx, who);
     // (5.191) 피뢰침: 맞붙은 자리 가까이에 세운다
     case 'boltRod': return planRod(s, ctx, who);
