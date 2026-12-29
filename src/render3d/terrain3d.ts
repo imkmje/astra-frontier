@@ -13,7 +13,7 @@ import { gatePoly, solidOf } from '../engine/fieldWorks';
 import type { MissionDef, Vec2 } from '../engine/types';
 import { clipGeometry } from './field/clip';
 import { CLOUD_GLSL, fieldTime } from './field/shared';
-import { type GroundPaint, outland, paintGround } from './field/outland';
+import { type GroundPaint, SHY_LIFT, outland, paintGround, shyHill } from './field/outland';
 
 /** 월드 1px = 0.1m */
 export const S = 0.1;
@@ -92,6 +92,7 @@ export class Heightfield {
     const pits = pitPolys(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
     this.pit = pits.length ? new Float32Array(n) : null; this.brim = this.over ? new Float32Array(n) : null; this.crust = this.over ? new Float32Array(n) : null;
     const polys = solidOf(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
+    const lifts = solidOf(mission).map((p) => (shyHill(m.terrain, p) ? SHY_LIFT : 1)); // 풀숲을 가리는 언덕은 낮게
     const flat = m.points.map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + (p.kind === 'playerBase' ? 10 : 5) }));
     // 5.44 다리 양 끝은 둑 높이가 같아야 한다
     for (const g of m.terrain.gates ?? []) if (g.kind === 'bridge') flat.push({ x: (g.a.x + g.b.x) / 2 * S, z: (g.a.y + g.b.y) / 2 * S, r: Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y, g.width) / 2 * S + 2 });
@@ -105,13 +106,13 @@ export class Heightfield {
       h += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 1.1;
       // 지형 장애물 → 바위 언덕
       let rk = 0;
-      if (!level) for (const poly of polys) {
+      if (!level) for (const [pi, poly] of polys.entries()) {
         const dd = polyDist(x, z, poly);
         if (dd > 14) continue;
         if (rich) {
           const e = dd + (fbm(x * 0.09 + 5, z * 0.09, 3) - 0.5) * 3;
           const lift = smooth(-0.8, -4.6, e) * (5 + fbm(x * 0.02 - seed, z * 0.02 + seed, 2) * 3.4) + smooth(-5, -11, e) * 1.1;
-          h += lift;
+          h += lift * lifts[pi];
           rk = Math.max(rk, smooth(3, 0, e) * smooth(-6.2, -4.6, e)); // 위쪽 평평한 곳은 다시 풀밭
           continue;
         }
@@ -253,8 +254,8 @@ export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; deca
   /** 5.81 전투 흔적 지도 (절전 화질에는 없다): 없으면 셰이더에서 그 부분을 통째로 뺀다 */
   scarTex?: { value: THREE.Texture }; scarRect?: { value: THREE.Vector4 }; scarStep?: { value: THREE.Vector2 } }
 
-/** 외전 아레나의 바닥. wide: 넓은 얼룩의 밝기 폭, warm·cool: 얼룩의 두 빛깔, slab: 되풀이되는 잔무늬 위에 이어지는 큰 판석 (size m, tone 판마다의 밝기 차, bond 벽돌처럼 엇갈림, stud 귀퉁이에 박은 장식의 색) */
-export interface GroundLook { wide: number; warm: [number, number, number]; cool: [number, number, number]; slab?: { size: [number, number]; tone: number; bond?: boolean; stud?: [number, number, number] } }
+/** 외전 아레나의 바닥. wide: 넓은 얼룩의 밝기 폭, warm·cool: 얼룩의 두 빛깔, rock: 바위 사진을 바닥 사진과 같은 밝기로 끌어올리고 곱하는 빛깔 (어두운 바위 사진은 언덕 위에서 구멍처럼 검게 보인다), slab: 되풀이되는 잔무늬 위에 이어지는 큰 판석 (size m, tone 판마다의 밝기 차, bond 벽돌처럼 엇갈림, stud 귀퉁이에 박은 장식의 색) */
+export interface GroundLook { wide: number; warm: [number, number, number]; cool: [number, number, number]; rock?: [number, number, number]; slab?: { size: [number, number]; tone: number; bond?: boolean; stud?: [number, number, number] } }
 
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook {
@@ -377,7 +378,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
-      vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
+      vec3 col = c0 * w.x + c1 * w.y${own?.rock ? ` * (texMean.x / texMean.y) * ${v3(own.rock)}` : ''} + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
       ${grooved ? `

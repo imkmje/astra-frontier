@@ -5,7 +5,7 @@ import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
 import { raiseHavens } from './haven';
 import { buildPaving } from './paving';
 import { Land } from './land';
-import { isles } from './landspots';
+import { isles, peek } from './landspots';
 import { solidOf } from '../engine/fieldWorks';
 import type { Vec2 } from '../engine/types';
 import type { Battle3D } from '../render3d/battle3d';
@@ -84,6 +84,8 @@ export class Scenery {
       put.push([0, cx - (big ? 75 : 12), cy, 0.3, 0.05, 1], [1, cx + (big ? 60 : 34), cy + 6, 1.1, -0.1, 1]);
       if (big) put.push([0, cx - 5, cy - 8, 0.8, -0.07, 0.92], [3, cx + 105, cy, 0, 0, 1]);
     }
+    // 풀숲 바로 앞에 선 높은 기둥은 부러진 기둥으로 낮춘다
+    for (const p of put) if (p[0] === 0 && peek({ x: p[1], y: p[2] }, p[5], 7.4) < p[5]) p[0] = 1;
     for (let i = 0; i < 26; i++) { const top = i % 2 === 0, x = 120 + (i / 26) * (MAP_W - 240) + (this.rnd() - 0.5) * 90; if (top && RUIN_GATE.y < 60 && Math.abs(x - RUIN_GATE.x) < 230) continue; put.push([[3, 2, 1, 3, 0][i % 5], x, top ? 8 - this.rnd() * 50 : MAP_H - 8 + this.rnd() * 40, this.rnd() * 6, (this.rnd() - 0.5) * 0.25, 0.9 + this.rnd() * 0.4]); }
     if (MAP.skyway) for (let i = put.length; i--;) if (MAP.skyway.voids.some((v) => inPoly(put[i][1], put[i][2], v))) put.splice(i, 1); // 허공 위에는 세우지 않는다
     if (MAP.id === 'glacia') put.length = 0; // 빙원에는 돌기둥 대신 얼음 기둥이 선다 (land.ts)

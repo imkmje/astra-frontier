@@ -250,7 +250,8 @@ export const heliaHome: Act = play({ whole: true, keys: [[0, 'idle', 0], [7, 'id
 
 /** 허리띠 아래 둘레의 자리 (각도: 앞이 0, 왼쪽이 +) */
 const hip = (a: number, y = 1.03): P3 => { const c = Math.cos(a), s = Math.sin(a), r = (c > 0 ? 0.144 + 0.036 * s * s : 0.172 + 0.002 * s * s) + 0.004; return [s * r, y, c * r]; };
-const strip = (a: number, b: number, n: number): P3[] => Array.from({ length: n }, (_, i) => hip(a + (b - a) * i / (n - 1))).sort((p, q) => (Math.abs(a + b) > 5 ? 0 : p[0] - q[0]));
+// 왼쪽부터 각도 차례로 늘어놓는다 (가로 자리로 줄 세우면 옆구리에서 두 점의 차례가 뒤바뀌어 자락이 꼬인다)
+const strip = (a: number, b: number, n: number): P3[] => { const [p, q] = Math.abs(a + b) > 5 || a < b ? [a, b] : [b, a]; return Array.from({ length: n }, (_, i) => hip(p + (q - p) * i / (n - 1))); };
 const ROBE: ClothSpec = { bone: 'pelvis', look: 0, len: 0.93, rows: 9, flare: 1.75, stiff: 0.13, wind: 0.75, drop: [0, -1, -0.07], top: strip(TAU - 1.6, 1.6, 8), pleat: [7, 0.02], hem: (u) => 1 - 0.05 * Math.sin(u * PI) };
 
 export const heliaMoves: Moves = {

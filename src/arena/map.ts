@@ -288,6 +288,8 @@ const SOLIS: ArenaMap = {
 };
 
 export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA, stellar: STELLAR, solis: SOLIS };
+// 그림이 풀숲 앞의 언덕을 낮게 세우도록 풀숲 자리를 함께 넘긴다 (규칙은 읽지 않는다)
+for (const m of Object.values(MAPS)) for (const d of [m.mission, ...Object.values(m.skyway?.open ?? {})]) d.map.terrain.covers = m.bushes;
 export const MAP_IDS = Object.keys(MAPS) as MapId[];
 
 /* ───────────── 지금 싸우는 전장. 한 화면에 판은 하나뿐이라, 판을 만들 때 여기를 바꾸면 규칙과 그림이 모두 따라온다 ───────────── */

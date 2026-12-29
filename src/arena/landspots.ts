@@ -33,9 +33,11 @@ export function rimSpots(r: Rnd, n: number, clump = 0): Vec2[] {
 }
 /** 남쪽 둘레에 서는 것의 크기: 화면에서 위(북쪽)로 솟아 싸움터를 가리지 않을 만큼만 (tall: 크기 1일 때의 키, m) */
 export const fit = (p: Vec2, s: number, tall = 5.6): number => (p.y > MAP_H ? Math.min(s, (p.y - MAP_H) / (14 * tall)) : s);
+/** 풀숲 앞의 언덕(outland.ts 의 shyHill)이 솟은 높이 (m). 그 위에 선 것은 이만큼 더 북쪽을 가린다 */
+export const SHY_HILL = 2.6;
 /** 바로 뒤(북쪽)에 풀숲이 있으면 가리지 않을 크기까지 줄인다: 숨는 자리는 한눈에 보여야 한다. 너무 작아지면 부르는 쪽이 덤불로 바꾼다 */
 export function peek(p: Vec2, s: number, tall = 5.6): number {
-  for (const b of BUSHES) if (Math.abs(p.x - b.x) < b.rx + 40 && b.y < p.y && p.y - b.y < 200) s = Math.min(s, (p.y - b.y) / (14 * tall));
+  for (const b of BUSHES) if (Math.abs(p.x - b.x) < b.rx + 55 && b.y < p.y && p.y - b.y < 200) s = Math.min(s, Math.max(0, p.y - 14 * SHY_HILL - b.y - b.ry * 0.4) / (14 * tall));
   return s;
 }
 /** 이 자리에서 길·풀숲·건물·괴수·바위까지 넉넉히 떨어져 있는가 */
@@ -57,7 +59,7 @@ export function groveSpots(r: Rnd, lite: boolean): Plot[] {
   for (const e of isles()) {
     if (e.gate) continue;
     for (let x = e.x0 + 45; x < e.x1 - 30; x += 62) { const p = { x: x + (r() - 0.5) * 24, y: e.y + (r() - 0.5) * 34 }; const s = peek(p, 1.5 + r() * 0.8); if (s >= 1.3) out.push({ ...p, s }); else out.push({ x: p.x, y: p.y + 14, s: 1 + r() * 0.4, bush: true }); }
-    for (let k = 0; k < 7; k++) { const a = r() * 6.283, q = 0.55 + r() * 0.25; out.push({ x: e.x + Math.cos(a) * (e.x1 - e.x0) / 2 * q, y: e.y + Math.sin(a) * (e.y1 - e.y0) / 2 * q, s: 1.1 + r() * 0.8, bush: true }); }
+    for (let k = 0; k < 7; k++) { const a = r() * 6.283, q = 0.55 + r() * 0.25; const p = { x: e.x + Math.cos(a) * (e.x1 - e.x0) / 2 * q, y: e.y + Math.sin(a) * (e.y1 - e.y0) / 2 * q }, s = 1.1 + r() * 0.8; if (peek(p, s, 1.4) < s) p.y = Math.max(p.y, 2 * e.y - p.y); out.push({ ...p, s, bush: true }); }
   }
   for (const p of rimSpots(r, lite ? 90 : 330)) out.push({ ...p, s: fit(p, 1.25 + r() * 1.05) });
   for (const p of rimSpots(r, lite ? 30 : 130)) out.push({ ...p, s: 1.3 + r() * 1.2, bush: true });

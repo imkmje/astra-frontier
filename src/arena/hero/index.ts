@@ -76,7 +76,7 @@ import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
 
-export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키 */ tall: number; /** 체형과 버릇 (physique.ts) */ shape?: Shape; habit?: Habit; /** 손 모양 (stage.ts) */ hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand }
+export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키 */ tall: number; /** 체형과 버릇 (physique.ts) */ shape?: Shape; habit?: Habit; /** 손 모양 (stage.ts) */ hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand; /** 적일 때 테두리 빛의 세기 (보통 0.16). 옅은 색 갑옷은 붉은 빛이 묻혀 더 세게 준다 */ foe?: number }
 export const DESIGNS: Record<string, Design> = {
   vlo_knight: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.06, 1.02], calf: [1.06, 1.02] } }, build: velo, moves: veloMoves, tall: 10.8,
     shape: { clavicle: [1.14, 1.06], neck_01: [1.12, 1], spine_01: [1, 0.92], spine_02: [1.02, 1], spine_03: [1.04, 1.14, 1.12], upperarm: [1.02, 1.04], thigh: [1.1, 1], calf: [1.13, 0.98], Head: [1, 0.88] }, habit: { hunch: -0.1, arms: 0.08, spread: 0.05 } },
@@ -89,9 +89,9 @@ export const DESIGNS: Record<string, Design> = {
   hlv_hero: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.05, 1.02], calf: [1.05, 1.02] } }, build: halvar, moves: halvarMoves, tall: 10.4,
     shape: { clavicle: [1.1, 1.08], neck_01: [0.92, 1.22], pelvis: [1, 1.08], spine_01: [1, 1.1], spine_02: [1, 1.12], spine_03: [1.02, 1.16, 1.14], upperarm: [1, 1.1], lowerarm: [1, 1.12], thigh: [1.04, 1.08], calf: [1.05, 1.12], foot: [1.05, 1.1], Head: [1, 0.92] }, habit: { spread: 0.08, arms: 0.07 } },
   ion_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.08, 0.9], thigh: [1.08, 0.94], calf: [1.12, 0.9] } }, build: ion, moves: ionMoves, tall: 10.2,
-    shape: { clavicle: [0.88, 0.86], pelvis: [1, 0.86], spine_01: [1.04, 0.76], spine_02: [1.04, 0.78], spine_03: [1, 0.82], neck_01: [1.25, 0.88], upperarm: [1.12, 0.82], lowerarm: [1.22, 0.8], hand: [1.1, 0.95], thigh: [1.12, 0.84], calf: [1.2, 0.8], Head: [1, 0.92] }, habit: { hunch: 0.05 } , hands: { l: 0.014 } },
+    shape: { clavicle: [0.88, 0.86], pelvis: [1, 0.86], spine_01: [1.04, 0.76], spine_02: [1.04, 0.78], spine_03: [1, 0.82], neck_01: [1.25, 0.88], upperarm: [1.12, 0.82], lowerarm: [1.22, 0.8], hand: [1.1, 0.95], thigh: [1.12, 0.84], calf: [1.2, 0.8], Head: [1, 0.92] }, habit: { hunch: 0.05, run: [0.4, -0.1] } , hands: { l: 0.014 } },
   tr_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.02, 1.1], thigh: [0.98, 1.06], calf: [0.98, 1.05] } }, build: teres, moves: teresMoves, tall: 9.8,
-    shape: { clavicle: [0.98, 0.95], neck_01: [1.35, 0.95], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.96, 1.04], upperarm: [1.12, 0.9], lowerarm: [1.2, 0.92], hand: [1.14, 1.16], thigh: [1.04, 0.92], calf: [1.08, 0.9], Head: [1, 0.96] }, habit: { hunch: 0.2, arms: 0.06 } },
+    shape: { clavicle: [0.98, 0.95], neck_01: [1.35, 0.95], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.96, 1.04], upperarm: [1.12, 0.9], lowerarm: [1.2, 0.92], hand: [1.14, 1.16], thigh: [1.04, 0.92], calf: [1.08, 0.9], Head: [1, 0.96] }, habit: { hunch: 0.1, run: [0.12, 0.05], arms: 0.06 } },
   zrk_hero: { frame: { bones: { upperarm: [1, 1.32], lowerarm: [1, 1.35], spine_03: [1.03, 1.12], thigh: [1, 1.16], calf: [1, 1.14] }, hand: 'fist' }, build: zarkan, moves: zarkanMoves, tall: 13.4,
     shape: { clavicle: [1.3, 1.14], pelvis: [1, 0.86], spine_01: [1.02, 0.86], spine_02: [1.02, 1.02], spine_03: [1.08, 1.34, 1.2], upperarm: [1.1, 1.2], lowerarm: [1.2, 1.2], hand: [1.2, 1.24], thigh: [1.18, 1], calf: [1.22, 0.96], Head: [1, 0.8] }, habit: { hunch: -0.2, arms: 0.18, spread: 0.12 } , hands: { r: 'fist', l: 'fist' } },
   exm_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.96], calf: [1.12, 0.96], upperarm: [1.06, 1], lowerarm: [1.04, 0.95] } }, build: exma, moves: exmaMoves, tall: 12.7,
@@ -100,7 +100,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.12, 1.08], pelvis: [1, 1.12], spine_01: [1, 1.14], spine_02: [1, 1.14], spine_03: [1.04, 1.2, 1.12], upperarm: [1.04, 1.16], lowerarm: [1.06, 1.18], thigh: [0.94, 1.18], calf: [0.92, 1.2], foot: [1.1, 1.15], Head: [1, 0.85] }, habit: { spread: 0.12, arms: 0.1 } ,
     stand: { breath: 0.4 } },
   ska_hero: { frame: { sex: 'f', bones: { upperarm: [1.04, 1], lowerarm: [1.04, 1], thigh: [1.08, 1], calf: [1.1, 1] } }, build: skadi, moves: skadiMoves, tall: 9.2,
-    shape: { clavicle: [0.94, 0.94], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.92], upperarm: [1.02, 0.94], lowerarm: [1.04, 0.95], thigh: [1.1, 0.96], calf: [1.12, 0.96], Head: [1, 0.96] }, habit: { hunch: 0.14, spread: 0.05 },
+    shape: { clavicle: [0.94, 0.94], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.92], upperarm: [1.02, 0.94], lowerarm: [1.04, 0.95], thigh: [1.1, 0.96], calf: [1.12, 0.96], Head: [1, 0.96] }, habit: { hunch: 0.06, run: [0.1, 0], spread: 0.05 },
     // 석궁을 허벅지에서 떼어 명치 앞에 비껴 든다 (왼손이 앞 손잡이에 닿게)
     stand: { pose: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.85, 0, 0] }, ready: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.6, 0, 0] } } },
   cc_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.98], calf: [1.12, 0.98], upperarm: [1.05, 1.02], lowerarm: [1.04, 1] } }, build: cecilia, moves: ceciliaMoves, tall: 11.7,
@@ -110,7 +110,7 @@ export const DESIGNS: Record<string, Design> = {
     // 지휘자: 지휘봉 든 오른손은 내리고 왼손은 뒷짐. 전투 대기에는 왼팔을 반쯤 접어 든다
     stand: { calm: 'idle', run: 'idle', move: true, pose: { upperarm_l: [0.3, 0, 0], lowerarm_l: [0.2, 0, -1.2] }, ready: { upperarm_l: [0.5, 0, 0], lowerarm_l: [-0.7, 0, 0] } } },
   urs_hero: { frame: { bones: { upperarm: [1.1, 0.98], lowerarm: [1.16, 0.96], thigh: [1.06, 1], calf: [1.08, 0.98], neck_01: [1.2, 0.9] }, hand: 'open' }, build: ursha, moves: urshaMoves, tall: 11.8,
-    shape: { clavicle: [1.04, 0.95], spine_01: [1.06, 0.82], spine_02: [1.06, 0.88], spine_03: [1.02, 1, 1.08], neck_01: [1.32, 0.98], upperarm: [1.18, 0.94], lowerarm: [1.28, 0.95], hand: [1.24, 1.24], thigh: [1.08, 0.94], calf: [1.1, 0.92], Head: [1, 0.94] }, habit: { hunch: 0.28, arms: 0.1, spread: 0.06 } , hands: { r: 'claw', l: 'claw' } ,
+    shape: { clavicle: [1.04, 0.95], spine_01: [1.06, 0.82], spine_02: [1.06, 0.88], spine_03: [1.02, 1, 1.08], neck_01: [1.32, 0.98], upperarm: [1.18, 0.94], lowerarm: [1.28, 0.95], hand: [1.24, 1.24], thigh: [1.08, 0.94], calf: [1.1, 0.92], Head: [1, 0.94] }, habit: { hunch: 0.12, run: [0.5, 0.35], arms: 0.1, spread: 0.06 } , hands: { r: 'claw', l: 'claw' } ,
     stand: { calm: 'idle' } },
   v07_hero: { frame: { sex: 'f', bones: { upperarm: [1.06, 1.12], lowerarm: [1.05, 1.12], thigh: [1.07, 1.1], calf: [1.1, 1.12] } }, build: valkyrie, moves: valkyrieMoves, tall: 9.7,
     shape: { clavicle: [1.02, 1.02], neck_01: [1.12, 1], pelvis: [1, 1], spine_01: [1, 0.96], spine_02: [1, 1], spine_03: [1, 1.06], upperarm: [1, 1.02], lowerarm: [1, 1.02], thigh: [1.08, 1], calf: [1.12, 1.02], Head: [1, 0.9] }, habit: { arms: 0.04, spread: 0.06 },
@@ -118,10 +118,10 @@ export const DESIGNS: Record<string, Design> = {
     stand: { pose: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.8, 0, 0] }, ready: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.55, 0, 0] } } },
   fnx_hero: { frame: { bones: { upperarm: [0.98, 1.2], lowerarm: [1, 1.22], hand: [1.1, 1.1], thigh: [0.86, 1.2], calf: [0.88, 1.2], neck_01: [0.7, 1.1], spine_02: [1, 1.12], spine_03: [1, 1.16] } }, build: fornax, moves: fornaxMoves, tall: 11.2,
     shape: { clavicle: [1.2, 1.1], neck_01: [1.15, 1.05], pelvis: [1, 1.18], spine_01: [1, 1.2], spine_02: [1.02, 1.24], spine_03: [1.04, 1.3], upperarm: [1.02, 1.16], lowerarm: [1.04, 1.2], hand: [1.1, 1.14], thigh: [1.04, 1.1], calf: [1.05, 1.12], foot: [1.05, 1.1], Head: [1, 0.96] }, habit: { hunch: -0.12, spread: 0.12, arms: 0.14 } },
-  grd_hero: { frame: { sex: 'f', bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [1, 1.1], calf: [1, 1.12], spine_03: [1, 1.05] } }, build: grida, moves: gridaMoves, tall: 10.4,
+  grd_hero: { frame: { sex: 'f', bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [1, 1.1], calf: [1, 1.12], spine_03: [1, 1.05] } }, build: grida, moves: gridaMoves, tall: 10.4, foe: 0.42,
     shape: { clavicle: [1.12, 1.08], pelvis: [1, 1.14], spine_01: [1, 1.16], spine_02: [1, 1.16], spine_03: [1, 1.16, 1.12], neck_01: [0.96, 1.12], upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [1.02, 1.1], calf: [1.03, 1.14], foot: [1.04, 1.08], Head: [1, 0.97] }, habit: { spread: 0.09, arms: 0.08 } },
   ksh_hero: { frame: { bones: { upperarm: [1.14, 0.96], lowerarm: [1.2, 0.96], hand: [1.1, 1.05], thigh: [1.04, 0.96], calf: [1.06, 0.94], neck_01: [1.15, 0.9], spine_01: [1, 0.86] } }, build: kshir, moves: kshirMoves, tall: 10.8,
-    shape: { clavicle: [1.12, 0.98], pelvis: [1, 0.92], spine_01: [1.02, 0.82], spine_02: [1.02, 0.9], spine_03: [1.04, 1.1, 1.18], neck_01: [1.4, 0.98], upperarm: [1.2, 0.98], lowerarm: [1.32, 1], hand: [1.24, 1.24], thigh: [1.06, 0.98], calf: [1.08, 0.94], Head: [1, 0.98] }, habit: { hunch: 0.26, arms: 0.16, spread: 0.12 } , hands: { r: 'claw', l: 'claw' } },
+    shape: { clavicle: [1.12, 0.98], pelvis: [1, 0.92], spine_01: [1.02, 0.82], spine_02: [1.02, 0.9], spine_03: [1.04, 1.1, 1.18], neck_01: [1.4, 0.98], upperarm: [1.2, 0.98], lowerarm: [1.32, 1], hand: [1.24, 1.24], thigh: [1.06, 0.98], calf: [1.08, 0.94], Head: [1, 0.98] }, habit: { hunch: -0.32, chin: 0.5, run: [0, -0.25], arms: 0.16, spread: 0.12 } , hands: { r: 'claw', l: 'claw' } },
   cn_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.06, 0.92], thigh: [1.08, 0.94], calf: [1.1, 0.94], neck_01: [1.3, 0.8] } }, build: canon, moves: canonMoves, tall: 12.4,
     shape: { clavicle: [1.06, 0.95], neck_01: [1.36, 0.86], pelvis: [1, 0.94], spine_01: [1.1, 0.8], spine_02: [1.08, 0.84], spine_03: [1.04, 0.95], upperarm: [1.1, 0.9], lowerarm: [1.14, 0.88], thigh: [1.26, 0.88], calf: [1.3, 0.86], Head: [1, 0.82] }, habit: { hunch: -0.08 } ,
     hands: { r: 0.009 },
@@ -178,7 +178,7 @@ export const DESIGNS: Record<string, Design> = {
     hands: { l: 'claw', r: 'claw' }, stand: { calm: 'idle', shift: 0.8, breath: 1.2, pose: { Head: [-0.03, 0, 0], lowerarm_l: [-0.25, 0, 0], lowerarm_r: [-0.25, 0, 0] }, ready: { spine_02: [0.05, 0, 0], upperarm_l: [-0.12, 0, 0.03], upperarm_r: [-0.12, 0, -0.03], lowerarm_l: [-0.5, 0, 0], lowerarm_r: [-0.5, 0, 0] } } },
   // 오연: 죽어서도 종을 놓지 못한 늙은 종지기의 넋. 헤진 베와 종 밧줄
   oy_hero: { frame: { sex: 'f', hand: 'open', bones: { hand: [1.06, 0.92], lowerarm: [1.04, 0.92] } }, build: oyeon, moves: oyeonMoves, tall: 10.6,
-    shape: { clavicle: [0.98, 0.96], neck_01: [1.02, 0.94], pelvis: [1, 0.92], spine_01: [1.05, 0.9], spine_02: [1.04, 0.92], spine_03: [1.02, 0.95], upperarm: [1.05, 0.95], lowerarm: [1.1, 0.95], hand: [1.14, 0.94], thigh: [1, 0.55], calf: [1, 0.5], Head: [1, 0.98] }, habit: { hunch: 0.13, arms: 0.03 },
+    shape: { clavicle: [0.98, 0.96], neck_01: [1.02, 0.94], pelvis: [1, 0.92], spine_01: [1.05, 0.9], spine_02: [1.04, 0.92], spine_03: [1.02, 0.95], upperarm: [1.05, 0.95], lowerarm: [1.1, 0.95], hand: [1.14, 0.94], thigh: [1, 0.55], calf: [1, 0.5], Head: [1, 0.98] }, habit: { hunch: 0.13, chin: 0.12, arms: 0.03 },
     hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', move: true, breath: 1.3, shift: 0, pose: oyeonDroop, ready: oyeonDroop } },
   // 헬리아: 금빛 갑옷에 하얀 가면, 머리 뒤에 해살 고리를 두른 태양족
   hel_hero: { frame: { sex: 'f', hand: 'open', bones: { thigh: [1.1, 0.95], calf: [1.13, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.08, 0.92], neck_01: [1.2, 0.9] } }, build: helia, moves: heliaMoves, tall: 11.8,
@@ -187,7 +187,7 @@ export const DESIGNS: Record<string, Design> = {
     stand: { calm: 'idle', move: true, breath: 0.9, shift: 0.8, pose: { upperarm_l: [-0.08, 0, 0], lowerarm_l: [-0.9, -0.5, 0], hand_l: [0.1, 0, -1.2], upperarm_r: [0.06, 0, -0.06], lowerarm_r: [-0.12, 0, 0] }, ready: { upperarm_l: [0.05, 0.5, 0.12], lowerarm_l: [0.1, 0.55, 0], hand_l: [0, 0, -0.9], upperarm_r: [-0.3, -0.1, -0.1], lowerarm_r: [-1.0, -0.05, 0], hand_r: [0, 0, 1.05] } } },
   // 셀린: 보랏빛 핏줄이 도는 검은 갑피를 두른 생물학자
   sel_hero: { frame: { sex: 'f', bones: { thigh: [1.04, 0.98], calf: [1.05, 0.97], lowerarm: [1.02, 0.98] } }, build: selin, moves: selinMoves, tall: 9.9,
-    shape: { clavicle: [1.03, 1], neck_01: [1.02, 0.98], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.95], spine_03: [1.02, 1.02], upperarm: [1.02, 0.99], lowerarm: [1.04, 1], thigh: [1.06, 0.98], calf: [1.08, 0.95], Head: [1, 0.9] }, habit: { hunch: 0.06, arms: 0.09, spread: 0.03 },
+    shape: { clavicle: [1.03, 1], neck_01: [1.02, 0.98], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.95], spine_03: [1.02, 1.02], upperarm: [1.02, 0.99], lowerarm: [1.04, 1], thigh: [1.06, 0.98], calf: [1.08, 0.95], Head: [1, 0.9] }, habit: { hunch: 0.06, run: [0.5, -0.2], arms: 0.09, spread: 0.03 },
     hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.1, ready: { spine_03: [0.08, 0, 0], Head: [-0.08, 0, 0], upperarm_r: [0.12, 0, -0.16], lowerarm_r: [-0.6, 0, 0], upperarm_l: [-0.15, 0, 0.16], lowerarm_l: [-0.6, 0, 0] } } },
   // 아우레아: 금빛 실금이 간 하얀 도자기 두건과 갑옷, 얼굴 자리에 푸른 빛만 비치는 천인
   aur_hero: { frame: { sex: 'f', hand: 'open', bones: { thigh: [1.1, 0.95], calf: [1.13, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.08, 0.92], neck_01: [1.2, 0.9] } }, build: aurea, moves: aureaMoves, tall: 12.6,
@@ -217,13 +217,13 @@ export const DESIGNS: Record<string, Design> = {
     shape: volkovaShape, habit: { spread: 0.03, arms: -0.02 }, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 0.75, shift: 0.45 } },
   // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
   arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
-    shape: archeShape, habit: { hunch: 0.28, spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
+    shape: archeShape, habit: { hunch: 0.14, run: [0.3, 0], spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
   // 에코: 해진 두건을 쓴 망령. 얼굴은 텅 비었고 가슴 아래는 연기가 되어 떠다닌다
   aech_hero: { frame: { hand: 'open' }, build: echo, moves: echoMoves, tall: 10.9,
     shape: echoShape, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
   // 에반: 얼굴 오른쪽 반이 검은 갑각에 덮인 소대장. 날렵한 군인의 몸
   aev_hero: { frame: {}, build: evan, moves: evanMoves, tall: 10.1,
-    shape: evanShape, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
+    shape: evanShape, habit: { run: [0.3, 0.1] }, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
   // 그리트: 어깨가 아주 넓고 목이 짧은 정비공. 주황색 고철 갑옷을 껴입고 큰 렌치를 두 손으로 쓴다
   agrt_hero: { frame: {}, build: grit, moves: gritMoves, tall: 10.2,
     shape: gritShape, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
