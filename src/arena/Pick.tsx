@@ -4,7 +4,6 @@ import type { ArenaLog } from '../engine/types';
 import { Badge, HeroTasks, MasteryBar } from './Honors';
 import { Show } from './motion';
 import { LogMark, Records } from './Records';
-import { SyncRow } from './SyncBox';
 import { CHALLENGES, doneIds, masteryOf, type Mastery } from './mastery';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
@@ -18,18 +17,17 @@ import { passiveOf } from './passive';
 import { PassiveIcon } from './PassiveBits';
 import { readFavs, recentHeroes, shownHeroes, toggleFav, writeFavs, type RosterView } from './roster';
 import { MAPS, type MapId } from './map';
-import { mouseAim, usePc } from './pc';
+import { usePc } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { ORIGINAL_MARK, originalOf } from './originals';
 import { LEVELS, type Level } from './rules';
-import { GRADE_NOTE, BuySetting, GradeSetting } from './GradeBits';
+import { GRADE_NOTE } from './GradeBits';
 import { growWords } from './gradeinfo';
 import { RULES, type RuleKey } from './modes';
 import { ANY, Setup, WAYS, type MapPick, type Way } from './Setup';
 import { arenaTally } from '../store/arenaRecords';
 import { FACE_X } from './faces';
 import { Sure } from './DrillPanel';
-import { GfxSetting } from './GfxSetting';
 import { readArenaLogs, syncArena } from './record';
 import { dropRun, findRun } from './resume';
 import { ResumeCard } from './ResumeCard';
@@ -39,7 +37,8 @@ import { loadRun } from './gates';
 import { GateCard } from './GateRoom';
 import { goalOf } from './words';
 import { fetchField, FIELD_FILES, OLD_MODELS } from './fetchfield';
-import { CutSwitch, GuideSwitch, AimSwitch, Volume } from './Settings';
+import { Panel } from './Panel';
+import { Settings } from './Settings';
 
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
@@ -72,7 +71,6 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const [news, setNews] = useState(false);
   const [setup, setSetup] = useState(false);
   const [snd, setSnd] = useState(false);
-  const [aim, setAim] = useState(mouseAim);
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   // 다른 기기에서 한 판도 보이게 들어올 때, 다른 기기나 앱에서 돌아올 때, 인터넷이 다시 이어질 때 맞춘다
   useEffect(() => {
@@ -130,15 +128,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       </div>
       {pc && <footer>오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R, 귀환은 B, 상점은 P입니다.</footer>}
       <Show>{list && <Records onClose={() => { setList(false); setLogs(readArenaLogs()); }} />}</Show>
-      <Show>{snd && (
-        <div className="ar-modal" onClick={() => setSnd(false)}><div className="ar-prefs" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
-          <h2>설정</h2><GfxSetting /><Volume />
-          <GradeSetting /><BuySetting /><CutSwitch /><GuideSwitch played={all.n} />
-          {pc && <AimSwitch on={aim} set={setAim} />}
-          <SyncRow onDone={() => setLogs(readArenaLogs())} />
-          <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
-        </div></div>
-      )}</Show>
+      <Show>{snd && <Panel title="설정" width={820} onClose={() => setSnd(false)}><Settings pc={live} onSync={() => setLogs(readArenaLogs())} /></Panel>}</Show>
       <Show>{setup && <Setup way={way} setWay={setWay} map={any ? 'any' : map} setMap={setMap} rule={rule} setRule={setRule} level={level} setLevel={setLevel} onClose={() => setSetup(false)} />}</Show>
       <Show>{news && (
         <div className="ar-modal" onClick={() => setNews(false)}><div className="ar-result ar-news" role="dialog" aria-label="업데이트 기록" onClick={(e) => e.stopPropagation()}>

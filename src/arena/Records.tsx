@@ -1,5 +1,5 @@
 /** 전적 창: 요약, 지난 판의 표, 기기 연동. 영웅 고르는 화면, 멈춤 창, 판이 끝난 화면에서 연다 */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { ArenaLog } from '../engine/types';
 import { sfx } from '../audio/sfx';
 import { isGateLog } from '../store/arenaRecords';
@@ -8,6 +8,7 @@ import { Honors } from './Honors';
 import { MAPS, MAP_IDS } from './map';
 import { RULES, type RuleKey } from './modes';
 import { Show } from './motion';
+import { useEsc } from './Panel';
 import { face } from './pics';
 import { readArenaLogs } from './record';
 import { PastReview } from './ReviewView';
@@ -56,8 +57,7 @@ function Table({ logs, onSee }: { logs: ArenaLog[]; onSee: (l: ArenaLog) => void
 export function Records({ onClose }: { onClose: () => void }) {
   const [logs, setLogs] = useState(readArenaLogs), [past, setPast] = useState<ArenaLog | null>(null), [fresh] = useState(() => () => setLogs(readArenaLogs()));
   const shut = () => { sfx.ui('back'); if (past) setPast(null); else onClose(); };
-  // Esc 는 맨 위의 창만 닫는다. 멈춤 창까지 닫혀 판이 다시 흐르지 않게 먼저 받는다
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.code !== 'Escape' || document.querySelector('.sy')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) shut(); }; window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true); });
+  useEsc(shut);
   return (
     <>
       <Honors logs={logs} face={face} onClose={shut} top={<Brief logs={logs} />} table={<Table logs={logs} onSee={setPast} />} foot={<SyncRow auto onDone={fresh} />} />

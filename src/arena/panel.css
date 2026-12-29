@@ -60,10 +60,9 @@
 
 .ar-vol { display: grid; grid-template-columns: 56px 1fr 34px; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; } .ar-vol b { text-align: right; font-variant-numeric: tabular-nums; }
 .ar-vol input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
-.ar-sight { display: grid; align-items: center; font-size: 15px; grid-template-columns: 56px repeat(3, 1fr); gap: 6px; } .ar-match .ar-sight button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-sight button.on { background: var(--ink); color: var(--bg); }
+.ar-sight { display: grid; align-items: center; font-size: 15px; grid-template-columns: 56px repeat(3, 1fr); gap: 6px; } .st .ar-sight button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .st .ar-sight button.on { background: var(--ink); color: var(--bg); }
 
-.ar-keys { margin: 0; display: grid; gap: 4px; font-size: 14px; text-align: left; }
-.ar-keys-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-mid); }
+.ar-keys { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; font-size: 14px; text-align: left; }
 .ar-keys div { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; } .ar-keys dt { color: var(--ink-dim); } .ar-keys dd { margin: 0; font-weight: 600; text-align: right; }
 /* 켬·끔 스위치 (설정) */
 .ar-pick .ar-switch, .ar-match .ar-switch { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 6px 0; text-align: left; }
@@ -77,8 +76,6 @@
 .ar-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ar-match .ar-tabs button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-tabs button.on { background: var(--ink); color: var(--bg); }
 .ar-pane { min-height: 384px; display: flex; flex-direction: column; gap: 12px; }
-.ar-set { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; align-items: start; } .ar-set > div { display: grid; gap: 10px; }
-.ar-set .ar-keys { gap: 8px; font-size: 15px; }
 .ar-own { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .ar-own .ar-class { grid-template-columns: 44px 1fr; align-items: start; } .ar-own img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; } .ar-own .ar-mark { margin-top: 6px; }
 .ar-kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
@@ -99,3 +96,12 @@
 @media (prefers-reduced-motion: reduce) { .ar-btn:active, .ar-act button:active, .ar-card:active, .ar-tile:active, .ar-pad .ar-atk:active { transform: none !important; } }
 /* 한 번 더 눌러야 하는 단추 */
 .ar-btn.ar-btn.sure, .ar-match .ar-drill .ar-drill-again.sure { background: var(--threat); color: #fff; }
+
+/* 창의 틀 (Panel.tsx). 너비는 --pn-w 로 받는다. 내용만 밀리고 제목과 단추 줄은 늘 보인다 */
+.ar-modal > .pn { width: min(var(--pn-w), calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; word-break: keep-all; }
+.pn > * { flex: none; } .pn > h2 { margin: 0; font-size: 24px; } .pn > h2 small { margin-left: 12px; font-size: 13px; font-weight: 500; color: var(--ink-mid); }
+.pn > .pn-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.pn-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; } .pn-side { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+/* 설정 (Settings.tsx) */
+.st { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 36px; align-items: start; } .st > div { display: grid; gap: 18px; }
+.st section { min-width: 0; display: grid; gap: 8px; } .st > .wide { grid-column: 1 / -1; } .st h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink-mid); }

@@ -5,6 +5,7 @@ import { sfx } from '../audio/sfx';
 import { TOKEN_CREATE_URL } from '../store/cloudSync';
 import { Sure } from './DrillPanel';
 import { Show } from './motion';
+import { useEsc } from './Panel';
 import { syncArena } from './record';
 import { linkSync, unlinkSync } from './synclink';
 import { syncLook, whenWord, type SyncLook } from './syncnote';
@@ -39,8 +40,7 @@ export function SyncRow({ auto, onDone }: { auto?: boolean; onDone?: () => void 
 
 function SyncBox({ look, busy, onMatch, onLink, onOff, onClose }: { look: SyncLook; busy: Busy; onMatch: () => void; onLink: (token: string) => Promise<string | null>; onOff: () => void; onClose: () => void }) {
   const [token, setToken] = useState(''), [bad, setBad] = useState('');
-  // Esc 는 이 창만 닫는다. 밑의 창과 멈춘 판에는 닿지 않는다
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.code !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) onClose(); }; window.addEventListener('keydown', f, true); return () => window.removeEventListener('keydown', f, true); }, [onClose]);
+  useEsc(onClose);
   const link = async () => { if (busy || !token.trim()) return; sfx.ui('confirm'); setBad(''); const t = token; setToken(''); setBad(await onLink(t) ?? ''); };
   return (
     <div className="ar-modal sy" onClick={(e) => { e.stopPropagation(); onClose(); }}><div role="dialog" aria-label="기기 연동" onClick={(e) => e.stopPropagation()}>

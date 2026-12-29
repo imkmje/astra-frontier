@@ -43,7 +43,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: 
         <h2>상점</h2><span className="gold"><Pop v={h.gold} up={24} down={24}>{Math.floor(h.gold)} 골드</Pop></span>
         {!open && <p className="ar-shop-note" role="note">지금은 구경만 됩니다. 본진 쉼터에 있거나 쓰러져 있을 때 살 수 있습니다.</p>}
         {h.uid === null && Number.isFinite(h.respawnAt) && <span className="ar-shop-wait">{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}초 뒤 나옴</span>}
-        <button className="sh-auto" role="switch" aria-checked={auto} onClick={flip}>추천 자동 구매<i /></button>
+        <button className="sh-auto" role="switch" aria-checked={auto} onClick={flip}>추천 아이템 자동 구매<i /></button>
         {pc && <button className="ar-btn" onClick={onClose}>닫기</button>}
       </header>
       <section className="sh-plan" aria-label="추천 순서"><h3>추천 순서{plan.why && <small>{plan.why}</small>}</h3>

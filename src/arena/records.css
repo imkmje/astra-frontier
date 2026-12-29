@@ -30,8 +30,6 @@
 .ar-honors > .ar-row { align-items: center; }
 .gt-room > footer .rc-btn { margin-right: auto; }
 .ar-honors .ar-btn { border: 0; color: inherit; } .ar-honors .ar-btn.main { color: var(--accent-ink); }
-.ar-modal > .ar-prefs { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; }
 
 /* 설정 창의 화질 */
 .ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--ink-mid, #c9c3b2); }
-.ar-prefs .ar-sight button { min-height: 44px; border: 0; border-radius: 6px; background: var(--panel-hi); color: inherit; font-size: 15px; font-weight: 600; } .ar-prefs .ar-sight button.on { background: var(--ink); color: var(--bg); }

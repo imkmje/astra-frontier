@@ -32,7 +32,7 @@ import { Pick } from './Pick';
 import { Cover } from './Cover';
 import { Stick, Pad, TopBar, Mini, Allies, Signals, Errand, Siege, Me, Low, Notes, Dead } from './Hud';
 import { Menu } from './PauseMenu';
-import { Result } from './Result';
+import { Result, type Next } from './Result';
 
 const vars = (o: Record<string, string>) => o as CSSProperties;
 
@@ -80,23 +80,32 @@ export function ArenaApp() {
   const goOn = (): boolean => { const r = loadRun(); if (!r) return false; setHero(r.hero); if (r.stage !== 'play') { setGame(null); setRoom(true); return true; } const o = openRun('.gate'); fight(r, o && mineIs(r, o.a) ? { a: o.a, id: o.head.id } : undefined); return true; };
   const climb = (h: HeroKey, l: Level, day?: string) => { quitRun(); dropRun('.gate'); saveRun(newRun(h, l, day ? daySeed(day) : Math.floor(Math.random() * 1e9), day)); setGame(null); setRoom(false); setTimeout(() => setRoom(true)); };
   const toRoom = useCallback(() => { setGame(null); setRoom(true); }, []), toPick = useCallback(() => setRoom(false), []);
+  /** 한 판 더. next 로 영웅과 난이도를 바꿀 수 있고, 바꾼 것은 첫 화면에도 남는다. 관문은 도전 하나에 묶여 있어 바꾸지 않는다 */
+  const again = (g: Game, next: Next = {}) => {
+    const to = g.gate ? g : { ...g, ...next }; if (to.hero !== g.hero) setHero(to.hero); if (to.level !== g.level) setLevel(to.level);
+    setGame({ ...to, run: undefined, map: g.practice || g.gate ? g.map : spend(g.any ? draw : g.map) }); setRound((n) => n + 1);
+  };
   if (room && !game) return <GateRoom onFight={fight} onAgain={(r) => climb(r.hero, r.level, r.day)} onLeave={toPick} />;
   return game
-    ? <Match key={round} {...game} onGate={toRoom} onAgain={() => { setGame({ ...game, run: undefined, map: game.practice || game.gate ? game.map : spend(game.any ? draw : game.map) }); setRound((n) => n + 1); }} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
+    ? <Match key={round} {...game} onGate={toRoom} onAgain={(next) => again(game, next)} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
     : <Pick way={way} setWay={setWay} onGate={goOn} hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} any={pickedMap === 'any'} setMap={setMap} rule={rule} setRule={setRule} onBack={back} onStart={(m) => { sfx.ui('confirm'); if (m === 'real' && way !== 'one') climb(hero, level, way === 'today' ? today() : undefined); else setGame({ hero, level, map: m === 'drill' ? map : spend(map), rule, practice: m === 'drill', any: m !== 'drill' && pickedMap === 'any' }); }} />;
 }
 
 /* ───────────── 한 판 ───────────── */
 
-function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, onBack, onLeave }: Game & { /** 관문이 끝났다 */ onGate: () => void; onAgain: () => void; /** 적어 둔 판을 다시 연다 */ onBack: () => boolean; onLeave: () => void }) {
+function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, onBack, onLeave }: Game & { /** 관문이 끝났다 */ onGate: () => void; onAgain: (next?: Next) => void; /** 적어 둔 판을 다시 연다 */ onBack: () => boolean; onLeave: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null); useTwoHands(box);
   const [view, setView] = useState<ArenaView | null>(null);
-  const [stage, setStage] = useState<'load' | 'play' | 'nogl' | 'fail'>('load');
+  const [stage, setStage] = useState<'load' | 'ready' | 'play' | 'nogl' | 'fail'>('load'); // ready: 다 불러왔고, 판은 멈춘 채 「들어가기」를 기다린다
   const [menu, setMenu] = useState(false), [grip, letGo] = useReducer((n: number) => n + 1, 0); // grip: 쥐고 있던 손을 모두 놓은 횟수
   const keep = useRef<Keeper | null>(null), [from] = useState(run?.a.b.time);
   const [team, setTeam] = useState<Array<{ k: HeroKey; foe: boolean; me: boolean }>>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [guide, setGuideNow] = useState<Guide | null>(() => (!practice && !gate && !(run && run.a.b.time > 120) && guideOn(readArenaLogs().length) ? new Guide() : null)), tick = useRef(guide); tick.current = guide;
+
+  // 다 불러온 뒤 전장으로 들어간다. 판의 시계는 이때부터 흐른다. 기다리는 사이에 다른 앱에 다녀와 멈춤 창이 떠 있으면 멈춘 채로 연다
+  const ready = useRef(false), held = useRef(false); held.current = menu;
+  const enter = useCallback((v: ArenaView) => { if (!ready.current) return; ready.current = false; v.paused = held.current; setStage('play'); sfx.startMusic(); }, []);
 
   useEffect(() => {
     if (!canUse3D()) { setStage('nogl'); return; }
@@ -111,17 +120,20 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
       if (!live || !cv.current) return;
       const v = new ArenaView(field, cv.current);
       if (q.has('debug')) Object.assign(window, { __arena: v });
-      v.onLost = () => { setStage('fail'); setTimeout(() => keep.current?.save()); }; // 그리던 손을 다 놓은 뒤에 적는다
+      v.onLost = () => { ready.current = false; setStage('fail'); setTimeout(() => keep.current?.save()); }; // 그리던 손을 다 놓은 뒤에 적는다
       const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } keep.current?.watch(v.fps); redraw(); });
       const ro = new ResizeObserver(() => v.resize());
       ro.observe(cv.current);
       const hide = () => { if (document.hidden) letGo(); /* 다른 앱으로 가면 '손 뗌'이 오지 않을 때가 있다 */ if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); keep.current?.save(); } }, gone = () => { keep.current?.save(); };
       document.addEventListener('visibilitychange', hide); window.addEventListener('pagehide', gone);
       undo = () => { off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', gone); v.stop(); };
-      return v.start(() => live).then(() => { if (!live) return; if (!practice) keep.current = new Keeper(field, run?.id); if (run) { v.paused = true; setMenu(true); } setView(v); setStage('play'); sfx.startMusic(); }); // 이어서 하는 판은 멈춘 채로 열어 손을 준비할 틈을 준다
+      return v.start(() => live).then(() => { if (!live) return; if (!practice) keep.current = new Keeper(field, run?.id); v.paused = true; ready.current = true; setView(v);
+        // 이어서 하는 판은 멈춤 창을 띄운 채로 연다. 연습 판과 컴퓨터가 대신 두는 시험판은 기다리지 않는다. 나머지는 「들어가기」를 기다린다 (Cover 가 5초 뒤 저절로 누른다)
+        if (run) { held.current = true; setMenu(true); } if (run || practice || q.has('auto')) enter(v); else setStage('ready');
+      });
     }).catch(fail);
     return () => { live = false; undo(); sfx.stopMusic(); };
-  }, [hero, level, practice, map, rule, run, gate]);
+  }, [hero, level, practice, map, rule, run, gate, enter]);
 
   const again = () => { if (keep.current) keep.current.drop(); else if (!practice) dropRun(); onAgain(); }, leave = () => { keep.current?.save(); onLeave(); }; // 나가면 남기고, 처음부터 다시 하면 버린다
   const giveUp = () => { const f = view?.a; if (!f || f.winner) return; f.winner = 'enemy'; f.b.outcome = 'defeat'; keep.current?.settle(); onGate(); }; // 포기한 관문은 진 것으로 친다
@@ -131,12 +143,12 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   const a = view?.a, pc = usePc();
   const flip = useCallback(() => { setCard(null); setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }); }, []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
   const open = useCallback((h: HeroSt) => { sfx.ui('open'); setBoard(false); setCard(h); }, []), shut = useCallback(() => { sfx.ui('back'); setCard(null); }, []);
-  usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });
+  usePcPlay(stage === 'play' ? view : null, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });
 
   return (
     <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
-      <Show ms={300}>{stage === 'load' && <Cover gate={gate} rule={rule} map={practice ? drillMap(map) : map} hero={hero} team={team} practice={practice} pc={pc} />}</Show>
+      <Show ms={300}>{(stage === 'load' || stage === 'ready') && <Cover onEnter={stage === 'ready' && view ? () => enter(view) : undefined} gate={gate} rule={rule} map={practice ? drillMap(map) : map} hero={hero} team={team} practice={practice} pc={pc} />}</Show>
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
           <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 열면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>
@@ -153,7 +165,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Mini a={a} view={view} />
           <Allies a={a} view={view} />
           {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} view={view} />}
-          {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
+          {a.drill && !shop && <DrillPanel a={a} onAgain={() => onAgain()} />}
           {guide && !shop && !menu && !board && !card && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
@@ -163,7 +175,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Notes a={a} view={view} />
           {!card && <Dead h={a.heroes[0]} a={a} pc={pc} onFoe={open} />}
           <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
-          <Show>{menu && !a.winner && <Menu pc={pc} view={view} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
+          <Show>{menu && !a.winner && <Menu pc={pc} view={view} onGuide={(on) => setGuideNow(on && !practice && !gate ? new Guide() : null)} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
           {a.gate && a.winner && view.endedFor >= 0 && <GateEnd a={a} late={view.endedFor > 2.2} onDone={onGate} />}
           {!a.gate && a.winner && view.endedFor >= 0 && <Finale win={a.winner === 'player'} goal={goalMet(a)} />}
           {!a.gate && view.endedFor > 2.2 && <Result a={a} keeper={keep.current} onBook={() => { sfx.ui('open'); setBook(true); }} onAgain={onAgain} onLeave={onLeave} />}

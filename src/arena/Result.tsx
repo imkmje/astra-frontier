@@ -5,10 +5,11 @@ import { Count } from './motion';
 import { LogMark } from './Records';
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
+import type { HeroKey } from './heroes';
 import { SkillIcon } from '../ui/SkillIcon';
 import { ARENA_MISSION } from './map';
 import { itemById } from './items';
-import { LEVELS, type ArenaState, type HeroSt } from './rules';
+import { type Level, LEVELS, type ArenaState, type HeroSt } from './rules';
 import { RULES } from './modes';
 import { useCalm } from './calm';
 import { DiaryCopy } from './DiaryCopy';
@@ -21,7 +22,10 @@ import { clock, goalMet } from './words';
 
 const ICON = 86;
 
-export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper: Keeper | null; onBook: () => void; onAgain: () => void; onLeave: () => void }) {
+/** 다음 판에서 바꿀 것. 적지 않은 것은 방금 한 판과 같다 */
+export interface Next { hero?: HeroKey; level?: Level }
+
+export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper: Keeper | null; onBook: () => void; /** 한 판 더. 영웅이나 난이도를 바꾸려면 next 에 담는다 */ onAgain: (next?: Next) => void; onLeave: () => void }) {
   const win = a.winner === 'player';
   const [saved, setSaved] = useState(''), [told, tell] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
   const calm = useCalm(), done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
@@ -43,7 +47,7 @@ export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState;
       {won && <Gain before={won.before} log={won.log} />}
       {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}
-      <div className={`ar-row ${calm}`}><span className="ar-saved" role="status">{told || saved}</span>{a.diary && <DiaryCopy text={() => diaryText(a)} say={tell} />}<button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
+      <div className={`ar-row ${calm}`}><span className="ar-saved" role="status">{told || saved}</span>{a.diary && <DiaryCopy text={() => diaryText(a)} say={tell} />}<button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button><button className="ar-btn main" onClick={() => onAgain()}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>
   );
 }

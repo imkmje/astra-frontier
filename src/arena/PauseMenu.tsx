@@ -1,22 +1,19 @@
-/** 잠시 멈춤 창: 설정과 조작, 내 영웅, 적 알기, 낱말 풀이 */
+/** 잠시 멈춤 창: 설정, 내 영웅, 적 알기, 도움말(조작과 낱말 풀이) */
 import { LogMark } from './Records';
-import { SyncRow } from './SyncBox';
 import { useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { HEROES } from './heroes';
 import { lastFoe } from './mystate';
 import { FoeBook, HeroPowers, Mark } from './HeroCard';
-import { KEY_HELP, mouseAim } from './pc';
+import { KEY_HELP } from './pc';
 import { BEASTS } from './rules';
-import { BuySetting, CoachSetting, GradeSetting } from './GradeBits';
 import type { ArenaView } from './view';
-import { SIGHTS, savedSight, type Sight } from './sight';
 import { Sure } from './DrillPanel';
 import { sortWords } from './wordorder';
 import { Boons } from './GateRoom';
 import { clock, WORDS, TOUCH_HELP } from './words';
-import { CutSwitch, AimSwitch, Volume } from './Settings';
+import { Settings } from './Settings';
 import { BUFF } from './Hud';
 
 const vars = (o: Record<string, string>) => o as CSSProperties;
@@ -25,38 +22,25 @@ const vars = (o: Record<string, string>) => o as CSSProperties;
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
-const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['foe', '적 알기'], ['words', '낱말 풀이']] as const;
+const TABS = [['set', '설정'], ['hero', '내 영웅'], ['foe', '적 알기'], ['help', '도움말']] as const;
 
-export function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: boolean; /** 전적 창을 연다 */ onBook: () => void; view: ArenaView; /** 되살린 판을 막 열었다 */ back: boolean; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
-  const [sight, setSight] = useState<Sight>(savedSight);
+export function Menu({ pc, view, back, onGuide, onBook, onResume, onAgain, onLeave }: { pc: boolean; /** 「첫판 안내」를 켜거나 껐다 */ onGuide: (on: boolean) => void; /** 전적 창을 연다 */ onBook: () => void; view: ArenaView; /** 되살린 판을 막 열었다 */ back: boolean; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('set');
-  const [aim, setAim] = useState(mouseAim);
   const h = view.a.heroes[0], d = h.def;
   return (
     <div className="ar-modal"><div className="ar-pause" role="dialog" aria-label="잠시 멈춤" style={vars({ '--hero': d.color })}>
       <h2>{back ? `하던 판을 ${clock(view.a.b.time)}부터 이어 합니다` : '잠시 멈춤'}</h2>
       <div className="ar-tabs" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={k === tab} className={k === tab ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>
       <div className="ar-pane" role="tabpanel">
-        {tab === 'set' && <div className="ar-set">
-          <div>
-            <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
-            <Volume />
-            <GradeSetting h={h} />
-            <BuySetting h={h} />
-            <CoachSetting />
-          </div>
-          <div>
-            {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <Touches />}
-            <CutSwitch />
-          </div>
-          <SyncRow />
-        </div>}
+        {tab === 'set' && <Settings pc={pc} view={view} onGuide={onGuide} />}
         {tab === 'hero' && <>
           {view.a.gate && view.a.gate.boons.length > 0 && <><h3>지닌 축복</h3><Boons list={view.a.gate.boons} /></>}
           <HeroPowers d={d} mine={h} />
         </>}
         {tab === 'foe' && <FoeBook a={view.a} first={h.uid === null ? lastFoe(view.a, h) : null} />}
-        {tab === 'words' && <>
+        {tab === 'help' && <>
+          <h3>조작</h3>
+          {pc ? <Keys /> : <Touches />}
           <h3>전장의 이름 옆에 뜨는 글자</h3>
           <dl className="ar-words">{sortWords(WORDS, Object.values(HEROES).map((x) => x.name), view.a.heroes.map((x) => x.def.name)).map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{t}</dd></div>)}</dl>
           <h3>병과마다 지닌 힘</h3>

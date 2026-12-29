@@ -24,6 +24,10 @@
 .ar-cover p { margin: 6px 0 16px; color: var(--ink-dim); font-size: 16px; }
 .ar-cover i { display: block; height: 3px; width: 100%; background: linear-gradient(90deg, transparent, var(--hero), transparent) 0 0 / 40% 100% no-repeat; animation: ar-load 1.4s ease-in-out infinite alternate; }
 @keyframes ar-load { to { background-position: 100% 0; } }
+/* 다 불러온 뒤: 띠가 차오르는 동안 기다리고, 「들어가기」는 오른쪽 아래 */
+.ar-cover.ready > div { padding-right: 264px; } .ar-cover.ready i { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 100% no-repeat rgba(235, 229, 213, 0.12); transform-origin: 0 50%; animation: cv-wait var(--wait) linear both; }
+@keyframes cv-wait { from { transform: scaleX(0); } }
+.ar-match .cv-go { position: absolute; right: calc(40px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); width: 200px; min-height: 56px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 700; } .ar-match .cv-go:active { filter: brightness(1.2); }
 .ar-cover.plain { align-items: center; }
 .ar-cover.plain > div { background: none; padding: 40px; max-width: 640px; }
 
