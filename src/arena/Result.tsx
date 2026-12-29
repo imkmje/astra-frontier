@@ -3,7 +3,6 @@ import type { ArenaLog } from '../engine/types';
 import { josa } from '../engine/josa';
 import { Gain } from './Honors';
 import { Count } from './motion';
-import { LogMark } from './Records';
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
@@ -52,17 +51,17 @@ export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState;
       top={<>
         <p>{goal ? `${win ? '우리 편' : '적'}이 먼저 ${goal}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, <Count to={won?.log.t ?? Math.floor(a.b.time)} say={clock} /></p>
         {won && <Gain before={won.before} log={won.log} />}
-        {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
+        {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className="one" onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       </>}
-      side={<><button className="ar-btn" onClick={onLeave}>영웅 고르기로</button><button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button><span className="ar-saved" role="status">{saved}</span></>}
+      side={<><button className="ar-btn low" onClick={onLeave}>영웅 고르기로</button><button className="ar-btn low" onClick={onBook}>전적</button><span className="ar-saved" role="status">{saved}</span></>}
       main={<button className="ar-btn main" onClick={() => onAgain({ ...(hero !== me ? { hero } : {}), ...(level !== a.level ? { level } : {}) })}>{a.drill ? `${again} 다시 연습` : `${again} 한 판 더`}</button>}>
       <div className="rs-view" key={tab}>
         {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}
         {a.diary && (tab === 'look' || !look) && <DiaryCopy text={() => (won && diaryOfLog(won.log, HEROES[me].name, ARENA_MISSION.name)) ?? diaryText(a)} note={told} say={tell} />}
       </div>
       <div className="rs-next" role="group" aria-label="다음 판">
-        {faces.length > 1 && <div role="radiogroup" aria-label="다음 판의 영웅"><span>영웅</span>{faces.map((k) => <button key={k} role="radio" aria-checked={hero === k} aria-label={HEROES[k].name} onClick={() => { sfx.ui('select'); setHero(k); }}><img src={face(k)} alt="" draggable={false} /><small>{HEROES[k].name}</small></button>)}</div>}
-        <div role="radiogroup" aria-label="다음 판의 난이도" className="lv"><span>난이도</span>{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={level === l} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
+        {faces.length > 1 && <div role="radiogroup" aria-label="다음 판의 영웅"><span>영웅</span>{faces.map((k) => <button key={k} className="one" role="radio" aria-checked={hero === k} aria-label={HEROES[k].name} onClick={() => { sfx.ui('select'); setHero(k); }}><img src={face(k)} alt="" draggable={false} /><small>{HEROES[k].name}</small></button>)}</div>}
+        <div role="radiogroup" aria-label="다음 판의 난이도" className="lv"><span>난이도</span>{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={level === l} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
       </div>
     </Panel>
   );

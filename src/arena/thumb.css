@@ -10,7 +10,7 @@
 /* 상점: 오른쪽 아래에 붙이고, 사기와 닫기를 맨 아래 한 줄에 둔다 */
 .ar-match:not(.pc) .ar-modal.ar-shopbg { place-items: end; padding: 8px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
 .ar-match:not(.pc) .ar-modal > .ar-shop { width: min(920px, 100%); max-height: calc(100vh - 20px - env(safe-area-inset-bottom)); }
-.ar-shop-wait { margin-left: auto; font-size: 15px; color: #ff9f8a; font-variant-numeric: tabular-nums; }
+.ar-shop-wait { margin-left: auto; font-size: 15px; color: var(--dusk-text); font-variant-numeric: tabular-nums; }
 .ar-buy { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .ar-match .ar-buy .ar-btn { min-height: 56px; }
 

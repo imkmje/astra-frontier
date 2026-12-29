@@ -95,7 +95,7 @@ import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 /** 작은 글: 괴수와 포탑, 불려 나온 것들의 이름표 */
-const FILM = [['rgba(10,12,14,0.85)', 3]] as const, LIGHTS = new Map<string, Lettering>();
+const FILM = [['rgba(10,17,32,0.85)', 3]] as const, LIGHTS = new Map<string, Lettering>();
 /** 땅이 이보다 낮으면 허공이다. 고리와 겨눔 자리는 절벽을 따라 꺼지지 않고 바닥 높이로 잇는다 */
 const PIT = -1.5;
 const small = (weight: number, px: number, fill: string): Lettering => { const k = `${weight}${px}${fill}`; let L = LIGHTS.get(k); if (!L) LIGHTS.set(k, L = { weight, px, fill, rings: FILM }); return L; };
@@ -665,7 +665,7 @@ export class ArenaView {
     const rings = [['rgba(8,10,20,0.88)', 4]] as const, A: Lettering = { weight: 700, px: 16, fill: w.color, rings }, B: Lettering = { weight: 600, px: 14, fill: '#f3eee0', rings }, dpr = this.vp.dpr, half = Math.max(this.letters.width(w.name, A, dpr), this.letters.width(w.text, B, dpr)) / 2 + 4;
     const o = put({ x0: s.x - half, x1: s.x + half, y0: s.y - 30, y1: s.y + 11 }); if (!o.free) return; // 놓을 데가 없으면 쓰지 않는다. 장치가 깨어 있는지는 작은 지도에도 보인다
     this.boxes.push({ x0: s.x - half + o.dx, x1: s.x + half + o.dx, y0: s.y - 30 + o.dy, y1: s.y + 11 + o.dy }); // 뜨는 숫자가 이 글을 덮지 않게
-    if (back) { const g = this.top; g.fillStyle = 'rgba(16,13,22,0.66)'; g.beginPath(); g.roundRect(s.x - half - 6 + o.dx, s.y - 36 + o.dy, half * 2 + 12, 46, 6); g.fill(); } // 줄무늬 차양 위에 놓여도 읽히게
+    if (back) { const g = this.top; g.fillStyle = 'rgba(10,17,32,0.66)'; g.beginPath(); g.rect(s.x - half - 6 + o.dx, s.y - 36 + o.dy, half * 2 + 12, 46); g.fill(); } // 줄무늬 차양 위에 놓여도 읽히게
     this.letters.put(this.top, w.name, A, dpr, s.x + o.dx, s.y - 18 + o.dy); this.letters.put(this.top, w.text, B, dpr, s.x + o.dx, s.y + o.dy);
   }
   /** 머리 위 작은 이름표 */
@@ -832,7 +832,7 @@ export class ArenaView {
   }
   private drawPlight(): void {
     const g = this.top, W = this.woe; if (!W) return; const { p, more, x, box: b } = W, w = b.x1 - b.x0, color = p.hard ? '#ffd15c' : '#a9dcff';
-    g.fillStyle = 'rgba(10,12,14,0.92)'; g.beginPath(); g.roundRect(b.x0, b.y0, w, b.y1 - b.y0, 6); g.fill(); if (p.hard) { g.strokeStyle = color; g.lineWidth = 2; g.stroke(); }
+    g.fillStyle = 'rgba(10,17,32,0.92)'; g.beginPath(); g.rect(b.x0, b.y0, w, b.y1 - b.y0); g.fill(); if (p.hard) { g.strokeStyle = color; g.lineWidth = 2; g.stroke(); }
     g.font = `700 ${p.hard ? 18 : 14}px 'Pretendard Variable', Pretendard, sans-serif`; g.textAlign = 'center'; g.fillStyle = color; g.fillText(`${p.word} ${Math.max(0.1, p.left).toFixed(1)}초`, x, b.y0 + (b.y1 - b.y0 - (more ? 26 : 6)) / 2 + 1);
     if (more) { g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.fillStyle = '#f3eee0'; g.fillText('스킬을 쓸 수 없습니다', x, b.y0 + 35); }
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(b.x0 + 8, b.y1 - 8, w - 16, 4); g.fillStyle = color; g.fillRect(b.x0 + 8, b.y1 - 8, (w - 16) * p.k, 4);
@@ -861,7 +861,7 @@ export class ArenaView {
     if (k === 'hero' && h) {
       const o = this.tags.get(u.uid), fx = foot.x + (o?.dx ?? 0), w = 92, x = fx - w / 2, y = Math.max(8, Math.max(24, topY - 20) + (o?.dy ?? 0)), sky = inSky(a, u);
       g.globalAlpha = sky ? (h.me ? 0.8 : 0.5) : 1;
-      g.fillStyle = 'rgba(10,12,14,0.88)'; g.beginPath(); g.roundRect(x - 22, y - 3, w + 25, 18, 3); g.fill();
+      g.fillStyle = 'rgba(10,17,32,0.88)'; g.beginPath(); g.rect(x - 22, y - 3, w + 25, 18); g.fill();
       if (h.me || prey) { g.strokeStyle = h.me ? color : '#ffe08a'; g.lineWidth = 2; g.stroke(); } // 노리는 적은 발밑 고리와 같은 노란 테
       this.fill(u, x, y, w, 12, r, color);
       // 고치: 남은 만큼 막대 위에 진줏빛 줄
@@ -872,21 +872,21 @@ export class ArenaView {
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
       const t = this.title.get(u.uid), L = small(600, 13, t?.told ? '#ffd15c' : '#f3eee0');
-      if (t?.told) { const q = this.letters.width(t.name, L, this.vp.dpr) / 2 + 5; g.fillStyle = 'rgba(16,13,22,0.62)'; g.beginPath(); g.roundRect(fx - 9 - q, y - 21, q * 2, 18, 3); g.fill(); } // 상태가 붙은 이름: 밝은 땅과 효과 위에서도 읽히게 옅은 바탕을 깐다
+      if (t?.told) { const q = this.letters.width(t.name, L, this.vp.dpr) / 2 + 5; g.fillStyle = 'rgba(10,17,32,0.62)'; g.beginPath(); g.rect(fx - 9 - q, y - 21, q * 2, 18); g.fill(); } // 상태가 붙은 이름: 밝은 땅과 효과 위에서도 읽히게 옅은 바탕을 깐다
       if (t) this.letters.put(g, t.name, L, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;
       return;
     }
     if (k === 'tower' || k === 'core') {
       const core = k === 'core', w = core ? 190 : 96, lock = this.shut(u), y = this.workBox(u, foot, topY).y;
-      g.fillStyle = 'rgba(10,12,14,0.85)'; g.beginPath(); g.roundRect(foot.x - w / 2 - 3, y - 3, w + 6, 14, 3); g.fill();
+      g.fillStyle = 'rgba(10,17,32,0.85)'; g.beginPath(); g.rect(foot.x - w / 2 - 3, y - 3, w + 6, 14); g.fill();
       this.fill(u, foot.x - w / 2, y, w, 8, r, lock ? '#8a8577' : color);
       g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금
       if (core) {
-        g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 4;
+        g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,17,32,0.85)'; g.lineWidth = 4;
         g.strokeText(BASE_NAME[u.side], foot.x, y - 16); g.fillText(BASE_NAME[u.side], foot.x, y - 16);
       }
-      if (lock) { if (core) { g.fillStyle = 'rgba(16,13,22,0.72)'; g.beginPath(); g.roundRect(foot.x - 66, y + 13, 132, 19, 3); g.fill(); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
+      if (lock) { if (core) { g.fillStyle = 'rgba(10,17,32,0.72)'; g.beginPath(); g.rect(foot.x - 66, y + 13, 132, 19); g.fill(); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
       return;
     }
     const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
@@ -901,14 +901,14 @@ export class ArenaView {
       if (named) { const o = inView(box(), W, H); tx += o.dx; by += o.dy; const m = Math.max(0, half - w / 2 - 4); bx = Math.max(tx - m, Math.min(tx + m, bx)); }
       const o = shy(box(), this.card, H * 0.6); tx += o.dx; bx += o.dx; by += o.dy;
     }
-    g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(bx - w / 2 - 1, by - 7, w + 2, 6);
+    g.fillStyle = 'rgba(10,17,32,0.75)'; g.fillRect(bx - w / 2 - 1, by - 7, w + 2, 6);
     this.fill(u, bx - w / 2, by - 6, w, 4, r, color);
     if (u.side === 'enemy') { const H0 = this.a.heroes[0], me = bodyOf(this.a, H0); if (me && me.hp > 0 && dist(me.pos, u.pos) < me.stats.attackRange + me.radius + u.radius + FINISH.near && finishing(this.a, H0, me, u)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.strokeRect(bx - w / 2 - 2.5, by - 8.5, w + 5, 9); } } // 막타감: 금빛 테
     if (named) {
       const base = g.globalAlpha; let seat: { name: number; gain: number } | undefined = this.fade.get(u.uid); if (!seat) this.fade.set(u.uid, seat = { name: 1, gain: 1 });
       // 밝은 땅과 곁에 선 짝의 체력 띠 위에서도 읽히게 옅은 바탕을 깐다
       const many = CAMPS[info!.camp!] && BEASTS[CAMPS[info!.camp!].kind].n > 1 ? 7 : 0, wide = Math.max(this.letters.width(named.name, A, dpr), this.letters.width(gain, B, dpr)) / 2 + 6;
-      g.globalAlpha = base * Math.min(seat.name, seat.gain); g.fillStyle = 'rgba(16,13,22,0.5)'; g.beginPath(); g.roundRect(tx - wide, by - 38 - many, wide * 2, 35, 6); g.fill(); g.globalAlpha = base;
+      g.globalAlpha = base * Math.min(seat.name, seat.gain); g.fillStyle = 'rgba(10,17,32,0.5)'; g.beginPath(); g.rect(tx - wide, by - 38 - many, wide * 2, 35); g.fill(); g.globalAlpha = base;
       let clear = true; // 이름이 가리면 설명도 함께 물러난다 (누구 이야기인지 모르게 되지 않게)
       for (const [key, t, L, y] of [['name', named.name, A, by - 28 - many], ['gain', gain, B, by - 12 - many]] as const) {
         const q = this.letters.width(t, L, dpr) / 2, free = clear = clear && !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); // 영웅과 포탑의 이름표, 위쪽 알림 줄 밑에 깔리는 줄은 옅어지며 물러난다

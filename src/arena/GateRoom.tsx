@@ -21,7 +21,7 @@ import { Gain } from './Honors';
 import { MAPS } from './map';
 import { Show } from './motion';
 import { readArenaLogs, syncArena } from './record';
-import { LogMark, Records } from './Records';
+import { Records } from './Records';
 import { Roads } from './Roads';
 import { LEVELS, bodyOf, type ArenaState } from './rules';
 import './gate.css';
@@ -106,7 +106,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
         </div>
       )}
       <footer className={r.log.length ? calm : ''}>{over
-        ? <><button className="ar-btn rc-btn" onClick={() => { sfx.ui('open'); setBook(true); }}><LogMark size={20} />전적</button><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
+        ? <><button className="ar-btn rc-btn" onClick={() => { sfx.ui('open'); setBook(true); }}>전적</button><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
         : <><small>나가도 여기서 이어할 수 있습니다</small><button className="ar-btn" onClick={() => { sfx.ui('back'); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" disabled={r.stage === 'pick' && !pick} onClick={go}>{r.stage === 'pick' ? (pick ? `이 축복을 받고 ${n}관문으로` : '축복을 먼저 고르세요') : `${n}관문 ${last && !last.w ? '다시 ' : ''}시작`}</button></>}</footer>
       <Show>{book && <Records onClose={() => setBook(false)} />}</Show>
     </main>

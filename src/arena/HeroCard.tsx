@@ -38,7 +38,7 @@ export function HeroPowers({ d, mine }: { d: ArenaHero; mine?: HeroSt }) {
 
 /** 초상을 눌러 영웅을 바꾼다 */
 const Faces = ({ list, now, pick, names }: { list: HeroSt[]; now: HeroSt; pick: (h: HeroSt) => void; /** 이름도 함께 적는다 */ names?: boolean }) => (
-  <div className={names ? 'hc-faces wide' : 'hc-faces'} role="group" aria-label="영웅 바꿔 보기">{list.map((h) => <button key={h.id} aria-pressed={h === now} aria-label={`${h.side === 'player' ? '아군' : '적군'} ${h.def.name}`} className={`${h.side === 'player' ? 'us' : 'them'}${h === now ? ' on' : ''}`} onClick={() => { if (h !== now) sfx.ui('select'); pick(h); }}><img src={face(h.def.key)} alt="" draggable={false} />{names && <span><b>{h.def.name}</b><small><Mark k={h.def.cls} size={15} />{h.def.role}</small></span>}</button>)}</div>
+  <div className={names ? 'hc-faces wide' : 'hc-faces'} role="group" aria-label="영웅 바꿔 보기">{list.map((h) => <button key={h.id} aria-pressed={h === now} aria-label={`${h.side === 'player' ? '아군' : '적군'} ${h.def.name}`} className={`${h.side === 'player' ? 'us' : 'them'} one`} onClick={() => { if (h !== now) sfx.ui('select'); pick(h); }}><img src={face(h.def.key)} alt="" draggable={false} />{names && <span><b>{h.def.name}</b><small><Mark k={h.def.cls} size={15} />{h.def.role}</small></span>}</button>)}</div>
 );
 
 /** 멈춤 창의 「적 알기」: 적 영웅을 바꿔 가며 본다 */
@@ -72,7 +72,7 @@ export function HeroCard({ a, h, pick, onClose }: { a: ArenaState; h: HeroSt; pi
         {back >= 0 && Number.isFinite(back) && <p className="hc-back"><b>{back}</b>초 뒤 나옴</p>}
         <Faces list={a.heroes} now={h} pick={pick} />
       </header>
-      <div className="hc-parts" role="group" aria-label="골라 읽기">{parts.map((p) => <button key={p.id} aria-pressed={p === now} onClick={() => { sfx.ui('select'); setSel(p.id); }}>{p.pic}<small>{p.name}</small></button>)}</div>
+      <div className="hc-parts" role="group" aria-label="골라 읽기">{parts.map((p) => <button key={p.id} className="one" aria-pressed={p === now} onClick={() => { sfx.ui('select'); setSel(p.id); }}>{p.pic}<small>{p.name}</small></button>)}</div>
       <footer>
         <div className="hc-pane" ref={pane}>{now.id !== 'tip' && <h3>{now.name}{now.note && <small>{now.note}</small>}</h3>}<p className={now.id === 'tip' ? 'tip' : undefined}>{now.text}</p></div>
         <button className="ar-btn" onClick={onClose}>닫기</button>

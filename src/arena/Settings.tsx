@@ -13,7 +13,7 @@ import type { ArenaView } from './view';
 
 function SightSetting({ view }: { view?: ArenaView }) {
   const [sight, set] = useState<Sight>(savedSight);
-  return <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); set(s); saveSight(s); view?.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>;
+  return <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className="one" onClick={() => { sfx.ui('select'); set(s); saveSight(s); view?.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>;
 }
 function CutSwitch() {
   const [on, set] = useState(ultCut);

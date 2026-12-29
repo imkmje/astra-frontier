@@ -10,7 +10,7 @@ export function GfxSetting({ play }: { play?: boolean }) {
   const [q, set] = useState(loadGfx);
   return (
     <div className="ar-gfx">
-      <div className="ar-sight" role="radiogroup" aria-label="화질"><span>화질</span>{(['high', 'normal', 'saver'] as const).map((k) => <button key={k} role="radio" aria-checked={k === q} className={k === q ? 'on' : ''} onClick={() => { sfx.ui('select'); saveGfx(k); set(k); }}>{GFX_LABEL[k]}</button>)}</div>
+      <div className="ar-sight" role="radiogroup" aria-label="화질"><span>화질</span>{(['high', 'normal', 'saver'] as const).map((k) => <button key={k} role="radio" aria-checked={k === q} className="one" onClick={() => { sfx.ui('select'); saveGfx(k); set(k); }}>{GFX_LABEL[k]}</button>)}</div>
       <small>{NOTE[q]} {play ? '이 판을 나갔다 이어하면 바뀝니다.' : '다음에 여는 판부터 바뀝니다.'}</small>
     </div>
   );

@@ -11,6 +11,7 @@
 | Vitest | 자동 점검 | MIT | https://vitest.dev |
 | three.js | 3D 전장 (2.3.0~, 시안 포함) | MIT | https://threejs.org · npm `three` |
 | Pretendard | 게임 전체 글꼴(2.1.0~) | SIL Open Font License 1.1 | https://github.com/orioncactus/pretendard · npm `pretendard` |
+| Hahmlet (함렡) 800 | 아레나의 제목 글꼴. 아레나에 나오는 글자만 추림 (`scripts/arena/titlefont.py`) | SIL Open Font License 1.1 | https://github.com/hyper-type/hahmlet · npm `@fontsource/hahmlet` |
 
 ## 그림·소리
 - 0.13.0 기준 외부 그림·소리 파일은 **없다**. 유닛·지형·빛 번짐·그을음은 모두 게임 코드가 직접 그린다.

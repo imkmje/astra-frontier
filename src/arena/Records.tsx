@@ -25,9 +25,6 @@ const fill = (p: number) => ({ '--p': p / 100 }) as CSSProperties;
 /** 표에 한 번에 보이는 판 수 */
 const PAGE = 50;
 
-/** 전적을 여는 단추의 그림: 막대 셋 */
-export const LogMark = ({ size = 22 }: { size?: number }) => <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M5 20v-6M12 20V4M19 20v-10" /></svg>;
-
 /** who: 골라 본 영웅. 많이 쓴 영웅 셋은 표를 그 영웅만으로 거르는 단추다 */
 function Brief({ logs, who, pick }: { logs: ArenaLog[]; who: string; pick: (c: string) => void }) {
   const s = summaryOf(logs); if (!s) return null;

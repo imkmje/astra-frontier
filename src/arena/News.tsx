@@ -13,7 +13,7 @@ export function News({ onClose }: { onClose: () => void }) {
     <Panel title="업데이트 기록" width={820} className="nw" onClose={onClose}>
       {ARENA_CHANGELOG.map((v) => { const on = open.has(v.version); return (
         <section key={v.version}>
-          <h3><button aria-expanded={on} onClick={() => flip(v.version)}><b>{v.version}</b><span>{v.title}</span><small>{v.date}</small><i aria-hidden /></button></h3>
+          <h3><button aria-expanded={on} onClick={() => flip(v.version)}><b>{v.version}</b><span>{v.title}</span><small>{v.date}</small></button></h3>
           {on && <ul>{v.changes.map((c) => <li key={c.text}><b>{c.category}</b> {c.text}</li>)}</ul>}
         </section>
       ); })}

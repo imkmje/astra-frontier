@@ -37,12 +37,12 @@
 .ulc-mine.wide .ulc-text { right: calc(15% + var(--h) * 1.6 + 28px); }
 .ulc-text small { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: 0.24em; color: #f4efe2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
 .ulc-text small::before { content: ''; width: 34px; height: 3px; background: var(--hero); box-shadow: 0 0 10px var(--hero); }
-.ulc-text small em { font-style: normal; font-size: 13px; letter-spacing: 0.1em; padding: 1px 8px; border-radius: 3px; background: var(--hero); color: #0b0c0f; text-shadow: none; }
+.ulc-text small em { font-style: normal; font-size: 13px; letter-spacing: 0.1em; padding: 1px 8px; background: var(--hero); color: #0b0c0f; text-shadow: none; }
 .ulc-text b { font-size: 48px; line-height: 1.16; font-weight: 900; letter-spacing: 0.04em; color: #fff; white-space: nowrap; text-shadow: 0 0 26px var(--hero), 0 0 8px var(--hero), 0 3px 0 rgba(0, 0, 0, 0.6); }
 .ulc-text u { display: block; width: 100%; height: 4px; margin-top: 2px; background: linear-gradient(to right, var(--hero), #fff 40%, var(--hero) 70%, transparent); transform-origin: 0 50%; animation: ulc-rule 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
 
 /* 작은 띠: 우리 편은 왼쪽(연습 판에서는 연습 도구 옆), 적은 오른쪽 위 */
-.ulc-side { position: absolute; top: calc(86px + var(--mini-h) + env(safe-area-inset-top) + var(--row) * 72px); left: 0; display: flex; align-items: center; gap: 14px; height: 62px; min-width: 232px; padding: 0 44px 0 calc(8px + env(safe-area-inset-left)); box-sizing: border-box; --side: #58b7ff;
+.ulc-side { position: absolute; top: calc(86px + var(--mini-h) + env(safe-area-inset-top) + var(--row) * 72px); left: 0; display: flex; align-items: center; gap: 14px; height: 62px; min-width: 232px; padding: 0 44px 0 calc(8px + env(safe-area-inset-left)); box-sizing: border-box; --side: var(--day);
   background: linear-gradient(to right, rgba(10, 11, 14, 0.94) 55%, rgba(10, 11, 14, 0.82)); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); animation: ulc-side 1s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
 .ulc-side.drill { left: calc(12px + var(--mini-w) + env(safe-area-inset-left)); padding-left: 14px; }
 .ulc-side.them { --side: #ff4d3a; top: calc(74px + env(safe-area-inset-top) + var(--row) * 72px); left: auto; right: 0; flex-direction: row-reverse; text-align: right; padding: 0 calc(8px + env(safe-area-inset-right)) 0 44px; clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); animation-name: ulc-side-r;

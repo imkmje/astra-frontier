@@ -24,13 +24,14 @@ export const drawMap = (last: MapId | null, r = Math.random()): MapId => { const
 export function Setup({ way, setWay, rule, setRule, start, onClose }: { way: Way; setWay: (w: Way) => void; rule: RuleKey; setRule: (r: RuleKey) => void; start: ReactNode; onClose: () => void }) {
   const say = (f: () => void) => () => { sfx.ui('select'); f(); };
   return (
-    <Panel title="판 고르기" width={820} className="ar-setup" main={start} onClose={onClose}>
+    <Panel title="방식과 규칙" width={600} className="ar-setup" main={start} onClose={onClose}>
       <h3 id="su-way">방식</h3>
-      <div className="ar-opts three" role="radiogroup" aria-labelledby="su-way">{(Object.keys(WAYS) as Way[]).map((w) => <button key={w} role="radio" aria-checked={w === way} onClick={say(() => setWay(w))}><b>{WAYS[w].name}</b><small>{WAYS[w].note}</small></button>)}</div>
+      <div className="su-row" role="radiogroup" aria-labelledby="su-way">{(Object.keys(WAYS) as Way[]).map((w) => <button key={w} className="one" role="radio" aria-checked={w === way} onClick={say(() => setWay(w))}>{WAYS[w].name}</button>)}</div>
+      <p className="su-note">{WAYS[way].note}.</p>
       {way !== 'one' && <GateAbout key={way} day={way === 'today'} />}
       {way === 'one' && <><h3 id="su-rule">규칙</h3>
-        <div className="ar-opts two" role="radiogroup" aria-labelledby="su-rule">{RULE_KEYS.map((r) => <button key={r} role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}><b>{RULES[r].name}</b><small>{RULES[r].note}</small></button>)}</div>
-        <p className="ar-setup-note">정규전이 아닌 판은 숙련 점수를 7할만 주고, 도전 과제는 「규칙이 바뀌어도」만 셉니다.</p></>}
+        <div className="su-row" role="radiogroup" aria-labelledby="su-rule">{RULE_KEYS.map((r) => <button key={r} className="one" role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}>{RULES[r].name}</button>)}</div>
+        <p className="su-note">{RULES[rule].note}.{rule !== 'std' && ' 숙련 점수를 7할만 주고, 도전 과제는 「규칙이 바뀌어도」만 셉니다.'}</p></>}
     </Panel>
   );
 }

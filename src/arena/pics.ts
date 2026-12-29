@@ -4,3 +4,5 @@
 export const face = (k: string): string => `./portraits/small/${k}.webp`;
 /** 원본 400x500. 화면을 크게 차지하는 곳에만 */
 export const bust = (k: string): string => `./portraits/${k}.webp`;
+/** 전장의 풍경 240x320 (게임을 찍어 자른 사진. scripts/arena/scenes.cjs) */
+export const scene = (map: string): string => `./arena/${map}.webp`;

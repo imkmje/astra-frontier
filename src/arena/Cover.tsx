@@ -21,7 +21,7 @@ const WAIT = 5;
 function Enter({ onGo }: { onGo: () => void }) {
   const [left, set] = useState(WAIT), go = useRef(onGo); go.current = onGo;
   useEffect(() => { if (left <= 0) { go.current(); return; } const t = setTimeout(() => set(left - 1), 1000); return () => clearTimeout(t); }, [left]);
-  return <><p>준비가 끝났습니다. {Math.max(1, left)}초 뒤 저절로 들어갑니다</p><i style={vars({ '--wait': `${WAIT}s` })} /><button className="cv-go" autoFocus onClick={() => { sfx.ui('confirm'); go.current(); }}>들어가기</button></>;
+  return <><p>준비가 끝났습니다. {Math.max(1, left)}초 뒤 저절로 들어갑니다</p><i style={vars({ '--wait': `${WAIT}s` })} /><button className="ar-btn main cv-go" autoFocus onClick={() => { sfx.ui('confirm'); go.current(); }}>들어가기</button></>;
 }
 
 export function Cover({ onEnter, gate, map, rule, hero, team, practice, pc }: { /** 다 불러왔다. 부르면 전장으로 들어간다 */ onEnter?: () => void; gate?: GateRun; map: MapId; rule: RuleKey; hero: HeroKey; team: Array<{ k: HeroKey; foe: boolean; me: boolean }>; practice: boolean; pc: boolean }) {

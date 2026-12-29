@@ -51,7 +51,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: 
       </section>
       <div className="ar-goods">
         <h3>재료</h3><div className="sh-raw">{ITEMS.filter((x) => !x.from).map(tile)}</div>
-        <div className="sh-sort" role="group" aria-label="쓰임새로 골라 보기"><h3>완성품</h3>{([null, ...SORT_KEYS] as const).map((k) => <button key={k ?? 'all'} aria-pressed={sort === k} onClick={() => { sfx.ui('select'); setSort(k); }}>{k ? SORTS[k] : '모두'}</button>)}</div>
+        <div className="sh-sort" role="group" aria-label="쓰임새로 골라 보기"><h3>완성품</h3>{([null, ...SORT_KEYS] as const).map((k) => <button key={k ?? 'all'} className="one" aria-pressed={sort === k} onClick={() => { sfx.ui('select'); setSort(k); }}>{k ? SORTS[k] : '모두'}</button>)}</div>
         <div className="sh-whole">{wares.map(tile)}</div>
       </div>
       <aside>
