@@ -3,6 +3,18 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.22.1', date: '2026-12-30', title: '문과 문 사이',
+    changes: [
+      { category: '변경', text: '관문에서 잠시 멈추면 이기는 조건을 얼마나 채웠는지 보여 줍니다.' },
+      { category: '변경', text: '하던 관문이 지난 날의 것이면 며칠 관문인지 적고, 깬 관문에는 걸린 시간을 「3분 22초 만에 돌파」처럼 적습니다.' },
+      { category: '변경', text: '축복 「뒤늦은 폭발」의 설명에 피해량을 적었습니다.' },
+      { category: '수정', text: '연습 판에서 가만히 선 허수아비를 두고 물러나라고 하던 것을 고쳤습니다.' },
+      { category: '수정', text: '첫 화면을 켜 둔 채 자정을 넘기면 어제의 관문이 보이던 것을 고쳤습니다.' },
+      { category: '수정', text: '싸우던 관문을 되살릴 수 없으면, 말없이 다시 시작하지 않고 그 관문 앞에서 까닭을 알려 줍니다.' },
+      { category: '수정', text: '관문 돌파를 많이 하면 돌아볼 수 있는 판이 20판보다 적게 남던 것을 고쳤습니다. 돌아볼 판이 없으면 없다고 알려 줍니다.' },
+    ],
+  },
+  {
     version: '1.22.0', date: '2026-12-29', title: '첫걸음',
     changes: [
       { category: '신규', text: '처음 오신 분을 위해 병과마다 하나씩 「처음에 좋은 영웅」 여섯을 까닭과 함께 보여 줍니다. 세 판을 치르면 사라집니다.' },

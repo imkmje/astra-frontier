@@ -40,7 +40,7 @@ export const BOONS: Record<BoonId, Boon> = {
   frost: { name: '서리 손길', icon: 'ska_chase', desc: `내 평타에 맞은 적이 ${B.frost.sec}초 동안 ${pc(B.frost.by)} 느려집니다.`, fit: (k) => strikes(k) && k !== 'ursha' && k !== 'halvar' },
   quick: { name: '쉬지 않는 손', icon: 'rs3_rapidCycle', desc: `평타로 적 영웅을 때릴 때마다 모든 스킬의 대기 시간이 ${B.quick.cd}초씩 줄어듭니다.`, fit: (k) => strikes(k) && longs(k) >= 2 },
   execute: { name: '숨통 끊기', icon: 'ksh_rend', desc: `체력이 ${pc(B.execute.below)} 아래인 적 영웅을 평타로 때리면 바로 쓰러뜨립니다.`, fit: strikes },
-  burst: { name: '뒤늦은 폭발', icon: 'ign_overheat', desc: `내 스킬에 맞은 적 영웅은 ${B.burst.wait}초 뒤 터져 둘레의 적까지 피해를 입습니다. 한 적에게 ${B.burst.again}초마다 한 번 일어납니다.`, fit: (k) => arts(k) >= 2 },
+  burst: { name: '뒤늦은 폭발', icon: 'ign_overheat', desc: `내 스킬에 맞은 적 영웅은 ${B.burst.wait}초 뒤 터져, 둘레의 적과 함께 ${B.burst.dmg}에 레벨마다 ${B.burst.up}을 더한 피해를 입습니다. 한 적에게 ${B.burst.again}초마다 한 번 일어납니다.`, fit: (k) => arts(k) >= 2 },
   third: { name: '셋째 박자', icon: 'boon_third', desc: `스킬을 세 번 쓸 때마다 그 셋째 스킬의 대기 시간이 ${pc(B.third.cut)} 짧아집니다.`, fit: (k) => longs(k) >= 2 },
   encore: { name: '다시 한 곡', icon: 'tn_crescendo', desc: '궁극기를 쓰면 나머지 스킬 셋을 바로 다시 쓸 수 있습니다.', fit: (k) => longs(k) >= 2 },
   hunter: { name: '사냥의 기억', icon: 'ksh_bloodScent', desc: `적 영웅을 쓰러뜨리거나 도우면 궁극기의 남은 대기 시간이 ${pc(B.hunter.cut)} 줄어듭니다.`, fit: () => true },

@@ -104,6 +104,7 @@ describe('전적에 남기기', () => {
   const v = packReview(base), log = (n: number, more: Partial<ArenaLog> = {}): ArenaLog => ({ at: new Date(1.8e12 + n * 1000).toISOString(), m: HZ, c: 'velo', w: true, t: 600, k: 3, d: 2, s: 4, l: 9, ...more });
   it('최근 판에만 남고, 깨진 돌아보기는 그것만 버린다', () => {
     const all = mergeArenaLogs(Array.from({ length: 50 }, (_, i) => log(i, { v }))); expect(all).toHaveLength(50); expect(all.filter((l) => l.v)).toHaveLength(ARENA_REVIEWS); expect(all[0].v).toBe(v); expect('v' in all[49]).toBe(false);
+    const mix = mergeArenaLogs(Array.from({ length: 60 }, (_, i) => log(i, i % 2 ? { v } : { r: 'gate' }))); expect(mix.filter((l) => l.v)).toHaveLength(ARENA_REVIEWS); // 돌아보기가 없는 관문 줄은 세지 않는다
     expect(sanitizeArenaLog([log(1, { v: 5 as unknown as string }), log(2, { v: 'x'.repeat(5000) }), log(3)])).toEqual([log(3), log(2), log(1)]);
   });
   it('한 기기에만 돌아보기가 있으면 어느 쪽에서 합쳐도 남는다', () => { const a = [log(1, { v })], b = [log(1)]; expect(mergeArenaLogs(a, b)).toEqual(a); expect(mergeArenaLogs(b, a)).toEqual(a); });
