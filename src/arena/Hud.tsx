@@ -23,6 +23,7 @@ import { gateOpen } from './outpost';
 import { canSwap, doubleOf } from './orbit';
 import { FACES, canRecall, nextFace, planted } from './rove';
 import { Spoils } from './Spoils';
+import { DuskBar } from './DuskBar';
 import { Crossing } from './Crossing';
 import { canPoint, dialOf } from './errand';
 import { STAR, starsOf } from './fate';
@@ -326,6 +327,7 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
       {buffs.length > 0 && <ul className="ar-buffs">{buffs.map((k) => <li key={k}><button aria-label={`${BUFF[k].word}, ${BEASTS[k].buff}`} {...hintOn(k)}><SkillIcon id={BUFF[k].icon} size={30} /><span>{BUFF[k].word} <b>{Math.ceil(h.buffs[k] - now)}초</b></span></button></li>)}</ul>}
       <Spoils a={a} />
       <Crossing a={a} />
+      <DuskBar a={a} />
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">

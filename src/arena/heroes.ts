@@ -13,9 +13,10 @@
  * 라엘·리코의 별자리와 패·주사위 규칙은 fate.ts 에 있다.
  * 도하는 원작에 없는 아레나 오리지널이다. 신상과 이야기는 originals/doha.ts, 전리품과 사냥 규칙은 hunt.ts 에 있다.
  * 메이든 아레도 오리지널이다. 신상은 originals/arae.ts, 선과 넘은 자·결투장 규칙은 bound.ts 에 있다.
+ * 베스페르도 아레나 오리지널이다. 신상과 이야기는 originals/vesper.ts, 노을과 일몰의 규칙은 dusk.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'tamar';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -795,6 +796,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'partstone', icon: 'ar_stone', name: '가름돌', desc: '0.55초 뒤 고른 자리에 돌기둥이 떨어져 둘레 95 안의 적이 다칩니다. 「넘은 자」는 0.9초 동안 묶입니다.', aim: 'point', range: 330, size: 95, cd: 9, dmg: 159 },
       { id: 'standback', use: 'hold', icon: 'ar_push', name: '물러서라', desc: '낮은 돌벽이 앞으로 230만큼 미끄러지며 닿은 적을 다치게 하고 끝까지 밀어냅니다. 괴수와 건물은 다치기만 합니다. 밀려서 선을 넘어도 「넘은 자」가 됩니다.', aim: 'dir', range: 230, size: 176, cd: 13, dmg: 102 },
       { id: 'duelring', use: 'kill', icon: 'ult_arae', name: '결투장', desc: '0.45초 뒤 아레와 고른 자리 사이에 둘레 190의 벽이 솟아 적 영웅 하나와 아레만 3.5초 동안 남기고 모두 밀어냅니다. 갇힌 적은 다치며 「넘은 자」가 되고, 끝까지 남으면 1.4배로 한 번 더 다칩니다. 벽 너머로 오가는 피해는 절반입니다. 기둥 하나를 세 번 치거나, 뛰어서 나가면 벽이 걷힙니다. 아무도 없으면 대기가 절반입니다.', aim: 'point', range: 300, size: 190, cd: 95, dmg: 199, hits: 2 },
+    ],
+  },
+  vesper: {
+    key: 'vesper', unitId: 'avsp_hero', born: { style: 'tracer', speed: 0 }, name: '베스페르', role: '거울 도시의 저녁지기', cls: 'vanguard', color: '#e0713c',
+    blurb: '거울 방패로 길을 열고 곁의 우리 편에게 빛을 나눠 두르는 앞줄 기사. 「노을」: 적을 맞히거나 맞으면 갑옷의 빛이 차오르고, 싸움이 5초 멎으면 천천히 집니다. 가득 차면 다음 보통 스킬 하나가 더 크고 거친 모습으로 나가고 노을이 비워집니다.',
+    melee: true, hp: 1325, hpUp: 148, atk: 80, atkUp: 7.1, armor: 41, armorUp: 4.7, speed: 126, range: 84, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    skills: [
+      { id: 'mirrorcharge', use: 'dash', icon: 'vp_charge', name: '거울 돌진', desc: '거울 방패를 앞세워 내달립니다. 닿은 적은 다치고 1.2초 동안 35% 느려지며, 처음 부딪힌 적 영웅은 밀려나고 돌진이 멈춥니다. 노을: 60 더 멀리 가고, 멈춘 자리에서 방패가 번쩍여 앞쪽의 적이 70%를 더 다치고 0.7초 동안 묶입니다.', aim: 'dir', range: 230, size: 60, cd: 10, dmg: 108 },
+      { id: 'dusksweep', icon: 'vp_sweep', name: '저녁 훑기', desc: '0.22초 뒤 앞을 낮고 넓게 훑습니다. 맞은 적 영웅 하나마다 최대 체력의 4%를 되찾습니다. 노을: 한 바퀴를 모두 훑고, 노을빛 물결이 둘레 250까지 번져 60%를 더 주고 1.5초 동안 35% 느리게 합니다.', aim: 'dir', range: 150, size: 78, cone: true, cd: 6, dmg: 122 },
+      { id: 'lastlight', use: 'aid', icon: 'mech_vesper', name: '마지막 빛', desc: '3.5초 동안 자신과 곁의 우리 영웅에게 빛의 보호막을 두릅니다. 끝나거나 깨지면 두른 이마다 둘레 115의 적을 다치게 하고, 남은 보호막의 40%는 체력이 됩니다. 노을: 둘레 290까지 두르고 보호막이 35% 두꺼우며, 2.5초 동안 20% 빨라지고 둘레 150까지 터집니다.', aim: 'self', range: 200, size: 200, cd: 14, dmg: 156 },
+      { id: 'sunset', use: 'mass', icon: 'ult_vesper', name: '일몰', desc: '0.6초 뒤 고른 자리에 저녁이 내리고 지는 해가 2.4초 동안 머뭅니다. 그동안 안의 적은 가운데로 끌리며 0.4초마다 조금씩 데고, 해가 지는 순간 크게 다치며 1.2초 동안 40% 느려집니다. 가운데에서 140보다 멀면 40% 덜 아픕니다. 쓰는 즉시 노을이 가득 찹니다.', aim: 'point', range: 330, size: 240, cd: 80, dmg: 260, hits: 7 },
     ],
   },
   tamar: {
