@@ -66,11 +66,11 @@ export function paveGrid(cell: number, rim: number): { pos: number[]; pave: numb
 
 /** 전장마다 다른 돌빛과 덮이는 것. worn: 경계석이 빠진 비율, bury: 가장자리가 묻히는 정도, cover: 덮인 것의 색, thick: 덮인 양 */
 const LOOK: Record<MapId, { stone: number; curb: string; cover: string; thick: number; worn: number; bury: number; sun: [number, number]; day: string; night: string }> = {
-  horizon: { stone: 0xd8b498, curb: 'vec3(0.50, 0.33, 0.22)', cover: 'vec3(0.40, 0.19, 0.10)', thick: 0.75, worn: 0.3, bury: 0.9, sun: [-150, 34], day: 'vec3(0.40, 0.325, 0.265)', night: 'vec3(0.115, 0.085, 0.085)' },
-  sylvan: { stone: 0xa2a892, curb: 'vec3(0.25, 0.27, 0.20)', cover: 'vec3(0.075, 0.125, 0.035)', thick: 0.85, worn: 0.34, bury: 0.9, sun: [-90, 60], day: 'vec3(0.29, 0.31, 0.255)', night: 'vec3(0.07, 0.075, 0.065)' },
+  horizon: { stone: 0xd8b498, curb: 'vec3(0.50, 0.33, 0.22)', cover: 'vec3(0.40, 0.19, 0.10)', thick: 0.75, worn: 0.3, bury: 0.9, sun: [-150, 34], day: 'vec3(0.295, 0.235, 0.185)', night: 'vec3(0.115, 0.085, 0.085)' },
+  sylvan: { stone: 0xa2a892, curb: 'vec3(0.25, 0.27, 0.20)', cover: 'vec3(0.075, 0.125, 0.035)', thick: 0.85, worn: 0.34, bury: 0.9, sun: [-90, 60], day: 'vec3(0.215, 0.235, 0.18)', night: 'vec3(0.07, 0.075, 0.065)' },
   glacia: { stone: 0xdce2e8, curb: 'vec3(0.36, 0.41, 0.48)', cover: 'vec3(0.60, 0.68, 0.78)', thick: 0.9, worn: 0.24, bury: 0.8, sun: [-130, 60], day: 'vec3(0.42, 0.45, 0.50)', night: 'vec3(0.10, 0.105, 0.13)' },
   stellar: { stone: 0xeadcc0, curb: 'vec3(0.44, 0.38, 0.29)', cover: 'vec3(0.20, 0.19, 0.26)', thick: 0.5, worn: 0.16, bury: 0.45, sun: [-120, 60], day: 'vec3(0.26, 0.255, 0.275)', night: 'vec3(0.075, 0.06, 0.07)' },
-  solis: { stone: 0xe6c690, curb: 'vec3(0.62, 0.46, 0.26)', cover: 'vec3(0.62, 0.45, 0.25)', thick: 0.45, worn: 0.05, bury: 0.2, sun: [-130, 58], day: 'vec3(0.50, 0.43, 0.32)', night: 'vec3(0.12, 0.085, 0.07)' },
+  solis: { stone: 0xe6c690, curb: 'vec3(0.62, 0.46, 0.26)', cover: 'vec3(0.62, 0.45, 0.25)', thick: 0.45, worn: 0.05, bury: 0.2, sun: [-130, 58], day: 'vec3(0.42, 0.355, 0.26)', night: 'vec3(0.12, 0.085, 0.07)' },
 };
 
 const HEAD = `varying vec4 vPave; varying vec2 vXZ; uniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear;

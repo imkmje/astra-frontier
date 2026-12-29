@@ -6,6 +6,7 @@
 import type { Biome } from '../engine/types';
 import type { DressDef } from './field/dress';
 import type { GroundLook } from './terrain3d';
+import { type GroundPaint, airOut } from './field/outland';
 
 export interface BiomeDef {
   fog: number; fogK: number;
@@ -49,6 +50,8 @@ export interface BiomeDef {
   dress?: DressDef;
   /** 외전 아레나의 바닥: 넓은 얼룩과 큰 판석 (terrain3d 의 GroundLook). 본편 지형에는 없다 */
   ground?: GroundLook;
+  /** 외전 아레나의 땅 빛깔 (field/outland.ts). 본편 지형에는 없다 */
+  paint?: GroundPaint;
 }
 
 const BASE: BiomeDef = {
@@ -144,7 +147,7 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 160, size: 0.12, fall: 0.06, drift: 0.7 },
   } },
   // 외전 아레나의 거울 도시 광장: 해가 꺼진 뒤의 어스름. 바닥 판석은 바랜 금빛이고, 그늘은 푸르다
-  plaza: { ...BASE, ground: { wide: 0.22, warm: [1.1, 1.02, 0.86], cool: [0.92, 0.95, 1.06], slab: { size: [9, 6.5], tone: 0.16, bond: true } }, grade: { cool: 1, lo: [0.94, 0.94, 1.1], hi: [1.14, 1.03, 0.82], sat: 1.03, con: 1.03 }, city: true, dusk: 0.42, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2c2a3c, fogK: 0.75, sun: { color: 0xffc884, k: 3.5, dir: [-130, 60, 58] }, hemi: { sky: 0x8496e0, ground: 0x4a3a34, k: 0.56 }, exposure: 0.8, env: 0.32, sand: 0.02, rock: -0.1, burn: 0.03, tint: [1.12, 0.95, 0.62], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
+  plaza: { ...BASE, ground: { wide: 0.22, warm: [1.1, 1.02, 0.86], cool: [0.92, 0.95, 1.06], slab: { size: [5.6, 4], tone: 0.16, bond: true } }, grade: { cool: 1, lo: [0.94, 0.94, 1.1], hi: [1.14, 1.03, 0.82], sat: 1.03, con: 1.03 }, city: true, dusk: 0.42, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2c2a3c, fogK: 0.75, sun: { color: 0xffc884, k: 3.5, dir: [-130, 60, 58] }, hemi: { sky: 0x8496e0, ground: 0x4a3a34, k: 0.56 }, exposure: 0.8, env: 0.32, sand: 0.02, rock: -0.1, burn: 0.03, tint: [1.12, 0.95, 0.62], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
     rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [1.3, 1.1, 0.78], cap: [0.3, 0.25, 0.16], capK: 0.5, soft: 0.2,
     trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 150, size: 0.12, fall: 0.06, drift: 0.7 },
   } },
@@ -177,3 +180,5 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     trail: { tint: [0.92, 0.88, 0.84], slot: 2 }, motes: { color: 0xd8d4d0, count: 300, size: 0.15, fall: 0.8, drift: 1.2 },
   } },
 };
+// 외전 아레나의 숲·빙원·협곡은 빛과 공기를 outland.ts 에서 다시 맞춘다 (본편 지형은 그대로)
+airOut(BIOMES);
