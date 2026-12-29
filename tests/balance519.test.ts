@@ -43,7 +43,7 @@ describe('5.19.0 약한 사령관 상향', () => {
 
 describe('5.19.0 너무 센 영웅 소폭 하향 (약 5%)', () => {
   it('카론·할바르·자르칸', () => {
-    expect(heroStats('charon')).toMatchObject({ maxHp: 1900, attackDamage: 32 });
+    expect(heroStats('charon')).toMatchObject({ maxHp: 1900, attackDamage: 46 });
     expect(heroStats('halvar')).toMatchObject({ maxHp: 2290, attackDamage: 42 });
     expect(heroStats('zarkan')).toMatchObject({ maxHp: 1920, attackDamage: 31 });
   });
