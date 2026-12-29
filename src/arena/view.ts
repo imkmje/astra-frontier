@@ -506,9 +506,9 @@ export class ArenaView {
       if (this.orbit && shots.length) b.projectiles = b.projectiles.filter((p) => !this.orbit!.takes(p)); // 아스테르와 리엔의 탄은 orbitfx 가 그린다
       if (this.phase) b.projectiles = this.phase.take(b.projectiles); // 나머지 영웅의 탄은 무기 끝에서 나가게 phasefx 가 그린다
       const lit = this.phase ? b.units.filter((u) => u.muzzleFlash > 0 && this.phase!.armed(u)).map((u) => [u, u.muzzleFlash] as const) : []; for (const [u] of lit) u.muzzleFlash = 0; // 그 번쩍임은 제 포구에서 난다
-      const fxs = b.effects, bits = b.particles; if (this.sign) { const q = this.sign.keep(a); b.effects = q.effects; b.particles = q.particles; } // 초기 영웅들의 스킬은 signfx 가 그린다
+      const fxs = b.effects, bits = b.particles, forge = b.forgeFx; if (this.sign) { const q = this.sign.keep(a); b.effects = q.effects; b.particles = q.particles; if (q.forge !== forge) b.forgeFx = q.forge; } // 초기 영웅들의 스킬은 signfx 가 그린다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.effects = fxs; b.particles = bits; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.effects = fxs; b.particles = bits; if (forge) b.forgeFx = forge; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }
       this.draw();
       this.fails = 0;
     } catch (e) {

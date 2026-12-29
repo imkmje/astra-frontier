@@ -20,8 +20,8 @@ import { band, bell, board, bone, crack, deed, edge, fan, egg, fang, floor, hem,
 const PI = Math.PI, TAU = PI * 2, C01 = (x: number) => Math.min(1, Math.max(0, x)), S = (a: number, b: number, x: number) => { const t = C01((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }, fr = (x: number) => x - Math.floor(x), out3 = (t: number) => 1 - (1 - C01(t)) ** 3;
 const FOE = 0xff4a34, WHITE = 0xffffff, DUST = 0x9a8a76, ASH = 0x6a6470;
-/** 벨로 쇳물 · 레녹스 반응로 · 카론 넋 · 케일 서리 · 이온 틈 · 테레스 뼈 · 자르칸 피 · 엑스마키나 빛 · 브란 쇳불 · 스카디 눈 · 세실리아 거울 · 발키리 펄스 · 크쉬르 피 · 오르 시간 · 카논 율법 · 루엔 덩굴 · 베스파 살 · 녹스 가둔 해 · 실라 명주 · 오드라 굴흙 · 아이언클래드 포화 · 로코 김 · 에반 결정 · 셀린 광기 · 모르간 과전류 · 하겐 훈장 */
-const HUE = { velo: 0xff8a24, lennox: 0x3fe0d0, charon: 0x9a6cff, halvar: 0x58a8ff, ion: 0x30d2ff, teres: 0xe8d8a8, zarkan: 0xff2c40, exmachina: 0xffbe3c, bran: 0xff9a30, skadi: 0x7cd0ff, cecilia: 0x9cc4ff, valkyrie07: 0x2fd0f4, kshir: 0xe01c30, orr: 0x38dcc8, canon: 0xf2b83a, ruen: 0x7ac832, vespa: 0xff4f96, nox: 0xffa02c, silla: 0xf4ead0, odra: 0xd8b44a, ironclad: 0xff9c3a, loco: 0xffd9a4, evan: 0xffa83c, selin: 0xb878ff, morgan: 0x7ee08a, hagen: 0xffc850 } as const;
+/** 벨로 쇳물 · 레녹스 반응로 · 카론 넋 · 케일 서리 · 이온 틈 · 테레스 뼈 · 자르칸 피 · 엑스마키나 빛 · 브란 쇳불 · 스카디 눈 · 세실리아 거울 · 발키리 펄스 · 크쉬르 피 · 오르 시간 · 카논 율법 · 루엔 덩굴 · 베스파 살 · 녹스 가둔 해 · 실라 명주 · 오드라 굴흙 · 아이언클래드 포화 · 로코 김 · 에반 결정 · 셀린 광기 · 모르간 과전류 · 하겐 훈장 · 포르낙스 쇳물 */
+const HUE = { velo: 0xff8a24, lennox: 0x3fe0d0, charon: 0x9a6cff, halvar: 0x58a8ff, ion: 0x30d2ff, teres: 0xe8d8a8, zarkan: 0xff2c40, exmachina: 0xffbe3c, bran: 0xff9a30, skadi: 0x7cd0ff, cecilia: 0x9cc4ff, valkyrie07: 0x2fd0f4, kshir: 0xe01c30, orr: 0x38dcc8, canon: 0xf2b83a, ruen: 0x7ac832, vespa: 0xff4f96, nox: 0xffa02c, silla: 0xf4ead0, odra: 0xd8b44a, ironclad: 0xff9c3a, loco: 0xffd9a4, evan: 0xffa83c, selin: 0xb878ff, morgan: 0x7ee08a, hagen: 0xffc850, fornax: 0xff8f38 } as const;
 
 /** 맡은 원작 효과: 스킬 그림 이름 → 그리는 법 */
 const WAVES = { vlo_wave: 'emberwave', ion_slash: 'rift', zrk_palm: 'palm', ska_frostVolley: 'volley', cc_flare: 'prism' } as const;
@@ -30,9 +30,9 @@ const DROPS = { vlo_leap: 'slam', lnx_dive: 'thrust', lnx_swarm: 'rocket', cha_t
 const CASTS = { mech_halvar: 'charge', mech_ion: 'phase', zrk_stomp: 'throw', exm_sanctum: 'sanctum', mech_exmachina: 'descent', tr_harpoon: 'harpoon', tr_scatter: 'scatter', ska_chase: 'skid', ru_compost: 'compost', mech_ruen: 'sow', mech_orr: 'rewind', mech_evan: 'crystal' } as const;
 /** 몸에 걸려 있는 동안 이어지는 것 */
 const AURAS = { boil: 'zarkan', polish: 'cecilia', overdrive: 'bran', haste: 'orr', sign: 'canon', sanctum: 'exmachina', chase: 'skadi', feast: 'vespa', frenzy: 'selin', overclock: 'morgan', 'charge-call': 'hagen' } as const;
-type Kind = (typeof WAVES)[keyof typeof WAVES] | (typeof DROPS)[keyof typeof DROPS] | (typeof CASTS)[keyof typeof CASTS] | 'beam' | 'fold0';
+type Kind = (typeof WAVES)[keyof typeof WAVES] | (typeof DROPS)[keyof typeof DROPS] | (typeof CASTS)[keyof typeof CASTS] | 'beam' | 'fold0' | 'nova';
 /** 끝난 뒤 더 그리는 시간(초) */
-const TAIL: Partial<Record<Kind, number>> = { emberwave: 0.8, rift: 0.75, palm: 0.4, volley: 1.1, prism: 0.6, beam: 0.35, toll: 1, chains: 1.35, ash: 1.3, sweep: 1.15, verdict: 0.95, jaws: 0.75, slam: 1.1, thrust: 0.9, rocket: 0.8, stomp: 1.1, pulse: 0.5, fold: 0.6, vines: 1.25, spore: 0.9, sac: 1.1, sunspot: 1.1, web: 1.3, burrow: 1.1, shell: 1.05, tremor: 1.3, orbital: 1.1, hail: 0.95, whistle: 0.85, fruit: 0.7 };
+const TAIL: Partial<Record<Kind, number>> = { emberwave: 0.8, rift: 0.75, palm: 0.4, volley: 1.1, prism: 0.6, beam: 0.35, toll: 1, chains: 1.35, ash: 1.3, sweep: 1.15, verdict: 0.95, jaws: 0.75, slam: 1.1, thrust: 0.9, rocket: 0.8, stomp: 1.1, pulse: 0.5, fold: 0.6, vines: 1.25, spore: 0.9, sac: 1.1, sunspot: 1.1, web: 1.3, burrow: 1.1, shell: 1.05, tremor: 1.3, orbital: 1.1, hail: 0.95, whistle: 0.85, fruit: 0.7, nova: 1.3 };
 
 /** 맞은 몸을 기억해 두고 그 몸에 이어 그리는 것 */
 const HOLDS = new Set<Kind>(['chains', 'vines', 'web', 'tremor']);
@@ -40,6 +40,9 @@ const HOLDS = new Set<Kind>(['chains', 'vines', 'web', 'tremor']);
 export interface Sign { kind: Kind; key: keyof typeof HUE; side: Side; pos: Vec2; from: Vec2; dir: number; /** 판정 반지름이나 띠의 폭 */ r: number; len: number; born: number; /** 맞는 때 */ at: number; until: number; hero: number; uid: number; seed: number; /** 사슬에 묶이거나 끌려온 몸 */ held: number[]; to: Vec2; /** 메어쳐진 몸이 떨어진 자리 */ to2?: Vec2; ended: boolean }
 const keyOf = (a: ArenaState, i: number) => a.heroes[i].def.key as keyof typeof HUE;
 
+/** 포르낙스의 초신성: 원작의 벼림 그림 가운데 이보다 큰 것. 가까운 화면에서는 흰 공이 되어 전장을 덮으므로 여기서 따로 그린다 */
+type Forged = NonNullable<ArenaState['b']['forgeFx']>[number];
+const NOVA = 150, bigForge = (f: Forged): boolean => (f.kind === 'core' || f.kind === 'hammer') && f.r >= NOVA;
 /** 이 원작 효과를 여기서 그리는가 */
 export function signOf(e: Pick<ActiveEffectState, 'sourceSkillId' | 'effect'>): Kind | null {
   const id = e.sourceSkillId ?? '', k = e.effect.kind;
@@ -116,7 +119,7 @@ export class SignFx {
 
   /* ───────────── 규칙 읽기 ───────────── */
   /** 원작 그림에게 넘길 것: 여기서 맡은 효과와, 그 자리에서 허옇게 번지는 번쩍임은 뺀다 */
-  keep(a: ArenaState): { effects: ActiveEffectState[]; particles: ParticleState[] } { const b = a.b; return { effects: b.effects.some((e) => signOf(e) || parent(e)) ? b.effects.filter((e) => !signOf(e) && !parent(e)) : b.effects, particles: b.particles.some((p) => this.mute.has(p)) ? b.particles.filter((p) => !this.mute.has(p)) : b.particles }; }
+  keep(a: ArenaState): { effects: ActiveEffectState[]; particles: ParticleState[]; forge: Forged[] | undefined } { const b = a.b; return { forge: b.forgeFx?.some(bigForge) ? b.forgeFx.filter((f) => !bigForge(f)) : b.forgeFx, effects: b.effects.some((e) => signOf(e) || parent(e)) ? b.effects.filter((e) => !signOf(e) && !parent(e)) : b.effects, particles: b.particles.some((p) => this.mute.has(p)) ? b.particles.filter((p) => !this.mute.has(p)) : b.particles }; }
   private hush(a: ArenaState, p: Vec2, near: number, kinds: string): void { for (const q of a.b.particles) if (kinds.includes(q.kind) && q.life > q.maxLife - 0.12 && Math.hypot(q.pos.x - p.x, q.pos.y - p.y) < near) this.mute.add(q); }
   private read(a: ArenaState): void {
     const now = a.b.time, met = new Set<number>();
@@ -132,6 +135,10 @@ export class SignFx {
     for (const [id, s] of this.live) if (!met.has(id)) { // 맞았거나 끊겼다
       this.live.delete(id); s.ended = true; if (s.kind === 'beam' || now < s.at - 0.1) { s.at = Math.min(s.at, now); s.until = s.at + (TAIL[s.kind] ?? 0.4); } if (s.kind !== 'beam' && !s.len) this.hush(a, s.pos, 6, 'flash smoke');
       if (HOLDS.has(s.kind)) for (const u of a.b.units) if (u.side !== s.side && u.hp > 0 && s.held.length < 5 && Math.hypot(u.pos.x - s.pos.x, u.pos.y - s.pos.y) < s.r + u.radius) s.held.push(u.uid);
+    }
+    for (const f of a.b.forgeFx ?? []) { // 초신성이 터졌다
+      if (f.kind !== 'core' || f.r < NOVA || now - f.at > 0.2 || this.signs.some((s) => s.kind === 'nova' && s.born === f.at && s.pos.x === f.x)) continue; const h = a.heroes.find((q) => { const u = q.def.key === 'fornax' ? bodyOf(a, q) : null; return !!u && Math.hypot(u.pos.x - f.x, u.pos.y - f.y) < 60; }); if (!h) continue;
+      const p = { x: f.x, y: f.y }; this.signs.push({ kind: 'nova', key: 'fornax', side: h.side, pos: p, from: { ...p }, dir: 0, r: f.r, len: 0, born: f.at, at: f.at, until: f.at + TAIL.nova!, hero: h.id, uid: h.uid ?? 0, seed: Math.floor(f.at * 7) % 97, held: [], to: { ...p }, ended: true }); this.hush(a, p, 6, 'flash smoke');
     }
     for (const h of a.heroes) {
       const u = bodyOf(a, h); if (!u?.cast) continue; const was = this.casts.get(h.id); if (was === u.cast.at) continue; this.casts.set(h.id, u.cast.at); if (now - u.cast.at > 0.2) continue;
@@ -439,6 +446,14 @@ export class SignFx {
     if (e < 0) { const h = 38 * (1 - (t / late) ** 1.8); const X = x + lx * h, Z = z + lz * h, l = 7.5; this.stand(G.ice, X + lx * l, y + h + l, Z + lz * l, -lx, -1, -lz, 6.4, l, tint); this.seg(X + lx * (l + 11), y + h + l + 11, Z + lz * (l + 11), X + lx * l, y + h + l, Z + lz * l, 1, c); this.seg(X + lx * (l + 6), y + h + l + 6, Z + lz * (l + 6), X + lx * l, y + h + l, Z + lz * l, 0.4, WHITE); return; }
     const k = S(0, 0.07, e) * (1 - S(0.5, 0.92, e)), g = out3(e / 0.22), n = this.lite ? 4 : 6; this.lay(G.pool, x, z, R * 0.8 * g, R * 0.8 * g, 0.5 * (1 - S(0.4, 0.95, e)), 0xc8e6fa, 0, 0.13); this.lay(G.crack, x, z, R * 0.9 * g, R * 0.9 * g, 0.9 * (1 - S(0.3, 0.95, e)), 0xe8f6ff, s.seed); this.lay(G.wave, x, z, R * g, R * g, 0.7 * (1 - S(0.08, 0.36, e)), c); this.stand(G.ice, x + lx, y - 0.4, z, lx, 1, lz, 4.6 * k, 6 * k, tint);
     for (let i = 0; i < n; i++) { const w = i / n * TAU + s.seed, d = R * (0.3 + 0.35 * rnd(i + s.seed)); this.frost(x + Math.cos(w) * d, y, z + Math.sin(w) * d, Math.cos(w) * 0.7, Math.sin(w) * 0.7, 2 + 1.7 * rnd(i + 3), S(0.02 * i, 0.08 + 0.02 * i, e) * (1 - S(0.5, 0.92, e)), foe); if (e < 0.5) { this.puff(x + Math.cos(w) * R * 0.7 * g, y + 0.8 + 3 * e, z + Math.sin(w) * R * 0.7 * g, 1 + 2.4 * g, 0.3 * (1 - e / 0.5), 0xe8f4fc, i); const u = 13 + 9 * rnd(i), Y = y + 1 + u * e - 42 * e * e, D = R * (1 + rnd(i + 5)) * e; if (Y > y) this.seg(x + Math.cos(w + 0.4) * D, Y, z + Math.sin(w + 0.4) * D, x + Math.cos(w + 0.4) * (D + 0.9), Y + 0.8, z + Math.sin(w + 0.4) * (D + 0.9), 0.5, i % 2 ? c : WHITE); } } if (e < 0.12) this.orb(x, y + 1.6, z, R * 0.5 * (1 - e / 0.12), c);
+  }
+
+  /** 초신성 단조: 쇳물의 별이 터진다. 불길의 고리가 판정 끝까지 번지고 여덟 갈래 빛살과 불똥이 흩어진다. 가운데는 비워 영웅이 보인다 */
+  protected do_nova(_a: ArenaState, s: Sign, x: number, y: number, z: number, t: number, _e: number, c: number): void {
+    const U = this.st.unit, R = s.r * U, G = this.G, k = 1 - S(0.5, 1.3, t), g = out3(t / 0.42), n = this.lite ? 14 : 26; this.rim(s, x, z, s.r, 0.9 * (1 - S(0.3, 0.8, t)), c); this.lay(G.crack, x, z, R * 0.96 * g, R * 0.96 * g, 0.9 * k, 0x180a04, s.seed); this.lay(G.crack, x, z, R * 0.92 * g, R * 0.92 * g, k, c, s.seed, 0.24); this.lay(G.crack, x, z, R * 0.55 * g, R * 0.55 * g, 1 - S(0.2, 0.8, t), 0xffe6b0, s.seed + 1, 0.28);
+    for (let i = 0; i < n; i++) { const w = i / n * TAU + 0.15 * rnd(i), r = R * (0.12 + 0.84 * g), X = x + Math.cos(w) * r, Z = z + Math.sin(w) * r, Y = this.y(X / U, Z / U), f = S(0, 0.06, t) * (1 - S(0.3, 0.75, t)), h = (5 + 4.5 * rnd(i + 3)) * f; if (h > 0.1) G.fire.put(X, Y, Z, h * 0.62, h, 1, LEAN * 0.4, 0, -0.4 * Math.cos(w), WHITE); if (i % 2) this.puff(X, Y + 2 + 6 * t, Z, 2 + 3.4 * t, 0.5 * S(0.12, 0.3, t) * (1 - S(0.6, 1.25, t)), 0x5c5048, i); }
+    for (let j = 0; j < 3; j++) { const v = (t - j * 0.11) / 0.5; if (v > 0 && v < 1) this.lay(G.wave, x, z, R * out3(v), R * out3(v), 0.9 * (1 - v), j === 1 ? 0xffe8b8 : c); } const b = 1 - S(0, 0.4, t); if (b > 0.02) { for (let i = 0; i < 8; i++) { const w = i / 8 * TAU + 0.2, a = R * (0.1 + 0.5 * g), d = R * (0.35 + 0.65 * g); this.glint([x + Math.cos(w) * a, y + 3, z + Math.sin(w) * a], [x + Math.cos(w) * d, y + 1.2, z + Math.sin(w) * d], (i % 2 ? 1.6 : 2.6) * b, c); } this.orb(x, y + 5, z, 7 * b, 0xffb060); this.strip(G.ray, x, y + 40, z, x, y, z, 5 * b, b, c); }
+    for (let i = 0; i < (this.lite ? 14 : 26); i++) { const w = i * 2.4 + s.seed, sp = R * (0.7 + 0.9 * rnd(i)), u = 16 + 18 * rnd(i + 5), Y = y + 2 + u * t - 30 * t * t, X = x + Math.cos(w) * sp * t, Z = z + Math.sin(w) * sp * t; if (Y > y && t < 1.1) this.seg(X - Math.cos(w) * 1.5, Y - (u - 60 * t) * 0.05, Z - Math.sin(w) * 1.5, X, Y, Z, 0.8 * (1 - S(0.7, 1.1, t)), i % 3 ? c : 0xfff0c8); }
   }
 
   /* ───────────── 로코 · 루엔 · 오르 · 에반 ───────────── */

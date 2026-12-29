@@ -203,11 +203,11 @@ export class ElementsFx {
         return;
       }
       case 'light': {
-        const f = this.mark(id, (put) => { put(G.pole, light(0xffd27a, 0, 2.6)); put(G.pole, light(0xfffbe8, 0, 3)); }), k = C01(1 - t / 0.75), on = S(0, 0.06, t); this.lay(f.root, e.pos, 0.2); f.root.children[0].scale.set(R * (0.5 + 0.35 * k), 44, R * (0.5 + 0.35 * k)); f.root.children[1].scale.set(R * 0.38 * k + 0.05, 44, R * 0.38 * k + 0.05); f.mats[0].opacity = 0.95 * k * on; f.mats[1].opacity = k * on; this.wave(`${id}w`, e.pos, e.r * 1.8, 0xffe6ae, t, 0.55);
+        const f = this.mark(id, (put) => { put(G.pole, light(0xffd27a, 0, 2.6)); put(G.pole, light(0xfffbe8, 0, 3)); }), k = C01(1 - t / 0.75), on = S(0, 0.06, t); this.lay(f.root, e.pos, 0.2); f.root.children[0].scale.set(R * (0.34 + 0.2 * k), 44, R * (0.34 + 0.2 * k)); f.root.children[1].scale.set(R * 0.2 * k + 0.05, 44, R * 0.2 * k + 0.05); f.mats[0].opacity = 0.42 * k * on; f.mats[1].opacity = k * on; this.wave(`${id}w`, e.pos, e.r * 1.8, 0xffe6ae, t, 0.55, 0.3);
         for (let i = 0; i < 12; i++) { const v = C01(t / 0.7 - rnd(i) * 0.25), w = i * 2.4; if (v > 0) G.snow.put(x + Math.cos(w) * R * (0.3 + v), y + 1 + 14 * v * rnd(i + 5), z + Math.sin(w) * R * (0.3 + v), 2.6 * (1 - v), 0.55, 1, 0, 0, PI / 2, 0xfff0c0); }
         return;
       }
-      case 'verdict': this.wave(`${id}w`, e.pos, e.r, 0xffe2a0, t, 0.9); this.wave(`${id}v`, e.pos, e.r * 0.8, 0xfff6dc, t - 0.12, 0.7); return;
+      case 'verdict': this.wave(`${id}w`, e.pos, e.r, 0xffe2a0, t, 0.9, 0.22); this.wave(`${id}v`, e.pos, e.r * 0.8, 0xfff6dc, t - 0.12, 0.7, 0.15); return;
       case 'spear': {
         this.spot(`${id}s`, e.pos, e.r, e.side, ICE, t < 0 ? 0.95 : 0.8 * C01(1 - t), t < 0 ? 0.4 * wait : 0.6 * C01(1 - t));
         const k = R / 9, o = this.prop(id, () => { const p = iceSpear(mine ? 0x9adfff : 0xb9d2ff, SPEAR * k); return { root: p.root, dispose: p.dispose, tick: p.update }; }); this.lay(o.root, e.pos, 0.1); o.tick(real, t < 0 ? wait : 1, C01(t / ICEFALL.late * 0.5));
