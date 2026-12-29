@@ -10,7 +10,7 @@ import { bust, face } from './pics';
 import './ultcut.css';
 
 /** 가로로 넓은 초상(public/portraits/wide)이 있는 영웅. 없으면 세로 초상을 쓴다 */
-const WIDE = new Set(['tamar', 'lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan', 'marta', 'volkova', 'arche', 'veil', 'echo', 'evan', 'grit', 'linnea', 'maren', 'magna', 'aster', 'rien', 'kaya', 'muyoung', 'sigur', 'viator', 'nadir', 'velken', 'lethe', 'hagen', 'ivar', 'meridia', 'nubi', 'rael', 'riko', 'doha', 'arae']);
+const WIDE = new Set(['vesper', 'tamar', 'lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan', 'marta', 'volkova', 'arche', 'veil', 'echo', 'evan', 'grit', 'linnea', 'maren', 'magna', 'aster', 'rien', 'kaya', 'muyoung', 'sigur', 'viator', 'nadir', 'velken', 'lethe', 'hagen', 'ivar', 'meridia', 'nubi', 'rael', 'riko', 'doha', 'arae']);
 /** 가로 초상에서 얼굴이 위쪽에 있는 영웅. 정수리가 띠에 잘리지 않게 그림을 조금 내린다 */
 const HIGH = new Set(['kaya', 'muyoung', 'sigur', 'viator', 'nadir', 'velken', 'lethe', 'hagen', 'ivar', 'meridia', 'nubi', 'rael', 'riko', 'doha', 'arae']);
 const wide = (k: string) => `./portraits/wide/${k}.webp`;

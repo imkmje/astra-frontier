@@ -17,6 +17,7 @@ export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
       { category: '변경', text: '관문 방에 적 영웅 셋의 조심할 점을 적었습니다.' },
       { category: '변경', text: '첫판 안내는 8초 뒤 한 줄로 줄어들고, 싸움 조언은 위쪽 알림 줄에 나옵니다. 이름 곁의 상태 글자에 바탕을 깔고, 작은 지도의 내 표시를 키웠습니다.' },
       { category: '변경', text: '업데이트 기록은 최근 셋만 펼쳐 보입니다. 새 판이 나오면 단추에 파란 점이 찍힙니다.' },
+      { category: '변경', text: '베스페르의 궁극기 컷신에 거울 도시의 저녁을 그린 가로 그림이 생겼습니다.' },
     ],
   },
   {
