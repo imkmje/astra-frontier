@@ -1,17 +1,24 @@
-/** 처음 하는 사람의 손: 바위에 걸리지 않고 걷기, 눌러도 안 되는 까닭, 결과 화면을 못 보고 넘기지 않기 */
+/** 처음 하는 사람의 손: 바위에 걸리지 않고 걷기, 눌러도 안 되는 까닭, 처음에 좋은 영웅, 신호의 뜻, 결과 화면을 못 보고 넘기지 않기 */
 import { describe, expect, it } from 'vitest';
 import { HomeWatch, homeBlock, strikeVoid } from '../src/arena/castwhy';
+import { CLASS_KEYS } from '../src/arena/classes';
+import { FIRSTS, FIRST_KEYS, heroFor, isNew } from '../src/arena/firsts';
 import { Guide } from '../src/arena/guide';
+import { HEROES, HERO_KEYS, type HeroKey } from '../src/arena/heroes';
 import { ARENA_MISSION, MAP_H, MAP_IDS, MAP_W, TOWER_POS } from '../src/arena/map';
 import { deadTip } from '../src/arena/mystate';
+import { originalOf } from '../src/arena/originals';
 import { SETTLE, settle } from '../src/arena/Result';
 import { bodyOf, deathReport, look, recall } from '../src/arena/rules';
 import { alikes } from '../src/arena/shoptalk';
 import { ITEMS, itemById } from '../src/arena/items';
 import { inView } from '../src/arena/shy';
 import { createArena, stepArena } from '../src/arena/sim';
+import { SIGNALS, SIGNAL_KEYS } from '../src/arena/signals';
 import { Skirter } from '../src/arena/skirt';
 import { blockedAt, navOf } from '../src/engine/nav';
+import { edgeRails } from '../src/render3d/field/plaza';
+import { S } from '../src/render3d/terrain3d';
 
 const quiet = (map: (typeof MAP_IDS)[number] = 'horizon') => { const a = createArena({ hero: 'velo', seed: 4, map }); a.nextWave = 1e9; for (const h of a.heroes) h.ai = false; stepArena(a); const h = a.heroes[0]; return { a, h, u: bodyOf(a, h)! }; };
 
@@ -69,4 +76,31 @@ describe('안내와 결과', () => {
   });
   it('완성품마다 비슷한 물건이 셋은 있고, 저 자신은 없다', () => { for (const x of ITEMS.filter((i) => i.from)) { const l = alikes(x); expect(l.length, x.name).toBeGreaterThanOrEqual(3); expect(l).not.toContain(x); } expect(alikes(itemById.get('bloodsaw')!).every((x) => !!x.from)).toBe(true); });
   it('괴수 글이 신호 단추 밑에 깔리지 않는다', () => { const W = 1376, H = 1032, r = { x0: 1120, x1: 1366, y0: 640, y1: 680 }, o = inView(r, W, H); expect(r.x1 + o.dx).toBeLessThanOrEqual(1270); expect(inView({ ...r, y0: 300, y1: 340 }, W, H).dx).toBe(0); });
+});
+
+describe('처음에 좋은 영웅', () => {
+  it('병과마다 하나씩 여섯이고, 모두 원작 사령관이다', () => {
+    expect(FIRST_KEYS.length).toBe(CLASS_KEYS.length); for (const c of CLASS_KEYS) { expect(HEROES[FIRSTS[c].hero].cls, c).toBe(c); expect(originalOf(FIRSTS[c].hero)).toBeUndefined(); }
+  });
+  it('까닭에 적은 말이 실제와 맞다', () => {
+    const self = (k: HeroKey) => HEROES[k].skills.filter((s) => s.aim === 'self').length; expect(FIRSTS.vanguard.why).toContain('넷 가운데 셋'); expect(self('fornax')).toBe(3); expect(FIRSTS.bulwark.why).toContain('스킬 셋'); expect(self('bran')).toBe(3);
+    expect(Math.max(...HERO_KEYS.map((k) => HEROES[k].hp))).toBe(HEROES.bran.hp); expect(HEROES.bran.range).toBeGreaterThan(150); expect(HEROES.charon.skills[3].aim).toBe('self');
+    expect(HEROES.lennox.skills.find((s) => s.name === '추진 강하')?.use).toBe('dash'); expect(HEROES.orr.skills.some((s) => s.name === '되감기')).toBe(true); expect(HEROES.skadi.range).toBeGreaterThan(200);
+  });
+  it('처음이면 그 여섯 가운데 하나가 골라져 있고, 해 본 사람은 마지막에 쓴 영웅이다. 세 판을 하면 갈래가 사라진다', () => {
+    expect(FIRST_KEYS).toContain(heroFor([], HERO_KEYS)); expect(heroFor([{ at: '2026-01-01', c: 'ion' }, { at: '2026-01-02', c: 'velo' }], HERO_KEYS)).toBe('velo');
+    expect([0, 1, 2, 3, 40].map(isNew)).toEqual([true, true, true, false, false]);
+  });
+});
+describe('솔리스 스퀘어의 가장자리', () => {
+  it('걸을 수 없는 가장자리에 난간이 서고, 걸을 수 있는 땅에는 서지 않는다', () => {
+    quiet('solis'); const nav = navOf(ARENA_MISSION)!, polys = ARENA_MISSION.map.terrain.blockers.map((p) => ({ a: Math.min(...p.map((v) => v.x)) * S, b: Math.max(...p.map((v) => v.x)) * S, n: Math.min(...p.map((v) => v.y)) <= 0, s: Math.max(...p.map((v) => v.y)) >= MAP_H }));
+    const w = MAP_W * S, d = MAP_H * S, R = edgeRails(w, d, w / 2, polys); expect(R.length).toBeGreaterThan(60);
+    for (const r of R) { expect(r.x1 / S < 30 || r.x0 / S > MAP_W - 30 || r.z1 / S < 40 || r.z0 / S > MAP_H - 40, JSON.stringify(r)).toBe(true); }
+    // 아래쪽 끝에서 걸어 닿는 자리마다 바로 아래가 난간이거나 막힌 구역이다
+    for (let x = 40; x < MAP_W - 40; x += 20) if (!blockedAt(nav, { x, y: MAP_H - 50 })) expect(R.some((r) => r.z0 > d - 3 && r.x0 <= x * S && r.x1 >= x * S) || polys.some((q) => q.s && q.a <= x * S && q.b >= x * S), String(x)).toBe(true);
+  });
+});
+describe('신호의 뜻', () => {
+  it('신호마다 동료가 하는 일이 짧게 적혀 있다', () => { for (const k of SIGNAL_KEYS) { const n = SIGNALS[k].note; expect(n.length, n).toBeLessThanOrEqual(20); expect(n).toMatch(/니다$/); } });
 });

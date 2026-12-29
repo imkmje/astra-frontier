@@ -8,12 +8,12 @@ import { bodyOf, say, type ArenaState, type HeroSt } from './rules';
 export type SignalKind = 'here' | 'gather' | 'push' | 'back' | 'giant';
 export interface Order { kind: SignalKind; at: number; until: number; pos: Vec2; road: number; /** 따르기로 한 영웅 id */ who: number[] }
 
-/** name 단추 이름 · key 글쇠 · word 동료 머리 위에 뜨는 말 · sec 이어지는 시간 */
+/** name 단추 이름 · note 동료가 실제로 하는 일 (ai.ts 의 obey, 펼친 단추의 이름 아래에 뜬다) · key 글쇠 · word 동료 머리 위에 뜨는 말 · sec 이어지는 시간 */
 export const SIGNALS: Record<SignalKind, { name: string; key: string; note: string; word: string; sec: number }> = {
-  here: { name: '여기로', key: 'G', note: '지도나 땅에서 고른 자리로 갑니다', word: '가는 중', sec: 18 },
-  gather: { name: '모이자', key: 'Z', note: '동료가 내 곁으로 옵니다', word: '모이는 중', sec: 14 },
-  push: { name: '밀자', key: 'X', note: '내가 있는 길로 와서 함께 밉니다', word: '미는 중', sec: 25 },
-  back: { name: '물러나자', key: 'C', note: '싸움을 멈추고 우리 포탑 쪽으로 빠집니다', word: '물러나는 중', sec: 7 },
+  here: { name: '여기로', key: 'G', note: '고른 자리로 가서 지킵니다', word: '가는 중', sec: 18 },
+  gather: { name: '모이자', key: 'Z', note: '내 곁에 모여 함께 싸웁니다', word: '모이는 중', sec: 14 },
+  push: { name: '밀자', key: 'X', note: '내 길에서 더 과감하게 싸웁니다', word: '미는 중', sec: 25 },
+  back: { name: '물러나자', key: 'C', note: '싸우지 않고 우리 포탑 뒤로 갑니다', word: '물러나는 중', sec: 7 },
   giant: { name: '거수 잡자', key: 'V', note: '대턱 거수를 함께 사냥합니다', word: '거수 사냥', sec: 35 },
 };
 export const SIGNAL_KEYS = Object.keys(SIGNALS) as SignalKind[];

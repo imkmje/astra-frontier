@@ -271,7 +271,7 @@ export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
 export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: ArenaView }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
   const box = useRef<HTMLDivElement>(null); useTapOut(box, () => { sfx.ui('back'); setOpen(false); }, open);
-  useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
+  useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 8000); return () => clearTimeout(id); }, [open]);
   const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 10000); return () => clearTimeout(id); }, [pointing, view]);
   useEffect(() => () => { view.pointing = false; }, [view]);
   const send = (e: PE<HTMLDivElement>) => {
@@ -284,7 +284,7 @@ export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: Are
     {pointing && <div className="ar-point" onPointerDown={send} onContextMenu={(e) => e.preventDefault()}><p>동료를 보낼 자리를 누르세요. 왼쪽 위 지도를 눌러도 됩니다. <button onPointerDown={(e) => e.stopPropagation()} onClick={() => { sfx.ui('back'); view.pointing = false; }}>그만두기</button></p></div>}
     <div className="ar-sign" ref={box}>
       <button className={open ? 'ar-iron on' : 'ar-iron'} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>신호</button>
-      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
+      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}><b>{SIGNALS[k].name}</b>{pc && <kbd>{SIGNALS[k].key}</kbd>}<small>{SIGNALS[k].note}</small></button>)}</div>}
     </div>
     </>
   );

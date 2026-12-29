@@ -70,7 +70,6 @@
 @keyframes ar-need { 50% { box-shadow: 0 0 0 4px var(--heal), 0 0 10px 5px rgba(143, 217, 160, 0.6); } }
 @media (prefers-reduced-motion: reduce) { .ar-match .ar-errand.need, .ar-act button.need { animation: none; box-shadow: 0 0 0 4px var(--heal); } }
 @keyframes ar-pop { from { transform: scale(0.6); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ar-match .ar-siege { animation: none; } }
-.ar-match:not(.pc) .ar-sign > div { display: grid; grid-template-columns: 1fr 1fr; } .ar-match:not(.pc) .ar-sign > div button { min-width: 92px; height: 54px; }
 .ar-match .ar-errand { position: absolute; right: calc(258px + env(safe-area-inset-right)); bottom: calc(190px + env(safe-area-inset-bottom)); display: grid; justify-items: center; align-content: center; gap: 1px; padding: 0; background: rgba(var(--night-rgb), 0.92); color: var(--bone); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; z-index: 5; } .ar-errand.shop { font-size: 16px !important; }
 .ar-errand.rich::before { border-color: #a08a63 #d3b57e #fff0cc #d3b57e; } .ar-match .ar-errand.go, .ar-match .ar-errand.shop.rich { background: var(--bone); color: var(--night); }
 
@@ -107,13 +106,12 @@
 .ar-sign > button { width: 56px; height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; position: relative; background: rgba(var(--night-rgb), 0.92); color: var(--bone); font-size: 16px; font-weight: 600; }
 .ar-match.pc .ar-sign > button::before { display: none; } .ar-match.pc .ar-sign:has(> div) { z-index: 5; } /* 펼친 신호가 가운데 알림에 덮이지 않게 */
 .ar-sign > button.on { background: var(--bone); color: var(--night); } .ar-sign > button:disabled { opacity: 0.5; }
-.ar-sign > div { display: flex; gap: 6px; padding: 6px 6px 6px 14px; background: linear-gradient(#cfc5ae, #8f8876) 0 0 / 100% 2px no-repeat, rgba(var(--night-rgb), 0.92); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
+.ar-sign > div { display: grid; padding: 4px 4px 2px 12px; background: linear-gradient(#cfc5ae, #8f8876) 0 0 / 100% 2px no-repeat, rgba(var(--night-rgb), 0.92); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
 .ar-point { position: absolute; inset: 0; z-index: 6; touch-action: none; cursor: crosshair; background: rgba(var(--night-rgb), 0.18); }
 .ar-point p { position: absolute; top: calc(92px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; background: rgba(var(--night-rgb), 0.92); color: var(--bone); font-size: 16px; font-weight: 600; white-space: nowrap; }
 .ar-point p button { height: 44px; padding: 0 14px; color: var(--bone); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
 .ar-match:has(.ar-point) .ar-mini { box-shadow: 0 0 0 2px #ffe08a; }
-.ar-match:not(.pc) .ar-sign > div button:first-child { grid-column: 1 / -1; }
-.ar-sign > div button { min-width: 76px; height: 48px; padding: 0 10px; color: var(--bone); font-size: 15px; font-weight: 600; white-space: nowrap; } .ar-sign > div button:active { background: var(--bone) !important; color: var(--night); }
+.ar-sign > div button { height: 46px; padding: 0 10px 0 4px; display: grid; grid-template-columns: 1fr auto; align-content: center; text-align: left; color: var(--bone); line-height: 18px; white-space: nowrap; } .ar-sign > div b { font-size: 15px; font-weight: 700; } .ar-sign > div small { grid-column: 1 / -1; font-size: 13px; font-weight: 500; line-height: 17px; color: var(--bone-2); } .ar-sign > div button:active small { color: inherit; } /* 이름 아래에 동료가 하는 일. 한 줄로 세워 싸움터를 좁게 가린다 */ .ar-sign > div button:active { background: var(--bone) !important; color: var(--night); }
 .ar-allies li { position: relative; width: 52px; }
 .ar-allies img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 15%; display: block; }
 .ar-allies b { position: absolute; left: 0; top: 0; min-width: 18px; padding: 0 4px; background: rgba(var(--night-rgb), 0.85); font-size: 14px; font-weight: 700; line-height: 18px; text-align: center; }
