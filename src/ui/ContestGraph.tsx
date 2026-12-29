@@ -7,15 +7,16 @@
 import { useState, type CSSProperties } from 'react';
 import type { TimelineSample } from '../engine/types';
 import { fmtTime } from './TopBar';
+import { useWidth } from './useWidth';
 
 const ALLY = '#3fa9e0';
 const FOE = '#e8704a';
-const W = 500;
-const H = 130;
-const PAD = { l: 44, r: 64, t: 10, b: 20 };
+const H = 140;
+const PAD = { l: 46, r: 64, t: 10, b: 22 };
 
 export function ContestGraph({ data, goal }: { data: TimelineSample[]; goal?: number }) {
   const [hover, setHover] = useState<number | null>(null);
+  const [box, W] = useWidth<SVGSVGElement>(500, 240);
   const tug = data.some((d) => d.tug !== undefined), race = data.some((d) => d.score);
   if (data.length < 2 || (!tug && !race)) return null;
   const tMax = data[data.length - 1].t || 1;
@@ -50,7 +51,7 @@ export function ContestGraph({ data, goal }: { data: TimelineSample[]; goal?: nu
           </span>
         )}
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', touchAction: 'none', display: 'block' }}
+      <svg ref={box} viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: H, touchAction: 'none', display: 'block' }}
         role="img" aria-label={tug ? `수레는 마지막에 ${pct(last.tug ?? 0.5)} 자리에 있었고, 가장 밀렸을 때는 ${pct(low)}였습니다` : `마지막 점수는 우리 ${val(last, 'mine')}점, 상대 ${val(last, 'theirs')}점입니다`}
         onPointerDown={(e) => pick(e.clientX, e.currentTarget)} onPointerMove={(e) => pick(e.clientX, e.currentTarget)}
         onPointerLeave={() => setHover(null)}>
@@ -61,24 +62,24 @@ export function ContestGraph({ data, goal }: { data: TimelineSample[]; goal?: nu
         {(tug ? [0, 0.5, 1] : [0, top / 2, top]).map((v) => (
           <g key={v}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke={tug && v === 0.5 ? 'var(--ink-dim)' : 'var(--line)'} strokeWidth={1} />
-            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={11} fill="var(--ink-dim)">{tug ? (v === 0 ? '우리 문' : v === 1 ? '상대 문' : '가운데') : Math.round(v)}</text>
+            <text x={PAD.l - 6} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--ink-dim)">{tug ? (v === 0 ? '우리 문' : v === 1 ? '상대 문' : '가운데') : Math.round(v)}</text>
           </g>
         ))}
-        <text x={PAD.l} y={H - 4} fontSize={11} fill="var(--ink-dim)">0:00</text>
-        <text x={W - PAD.r} y={H - 4} fontSize={11} fill="var(--ink-dim)" textAnchor="end">{fmtTime(tMax)}</text>
+        <text x={PAD.l} y={H - 4} fontSize={12} fill="var(--ink-dim)">0:00</text>
+        <text x={W - PAD.r} y={H - 4} fontSize={12} fill="var(--ink-dim)" textAnchor="end">{fmtTime(tMax)}</text>
         {tug ? (
           <>
             <path d={area} fill={ALLY} opacity={0.22} clipPath="url(#cg-up)" />
             <path d={area} fill={FOE} opacity={0.22} clipPath="url(#cg-down)" />
             <path d={path('tug')} fill="none" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" />
-            <text x={x(last.t) + 6} y={Math.max(PAD.t + 10, Math.min(H - PAD.b, y(last.tug ?? 0.5) + 4))} fontSize={12} fill="var(--ink)">수레 {pct(last.tug ?? 0.5)}</text>
+            <text x={x(last.t) + 6} y={Math.max(PAD.t + 10, Math.min(H - PAD.b, y(last.tug ?? 0.5) + 4))} fontSize={13} fill="var(--ink)">수레 {pct(last.tug ?? 0.5)}</text>
           </>
         ) : (
           <>
             <path d={path('theirs')} fill="none" stroke={FOE} strokeWidth={2} strokeLinejoin="round" />
             <path d={path('mine')} fill="none" stroke={ALLY} strokeWidth={2} strokeLinejoin="round" />
-            <text x={x(last.t) + 6} y={ya} fontSize={12} fill="var(--ink)">우리 {val(last, 'mine')}</text>
-            <text x={x(last.t) + 6} y={yf} fontSize={12} fill="var(--ink)">상대 {val(last, 'theirs')}</text>
+            <text x={x(last.t) + 6} y={ya} fontSize={13} fill="var(--ink)">우리 {val(last, 'mine')}</text>
+            <text x={x(last.t) + 6} y={yf} fontSize={13} fill="var(--ink)">상대 {val(last, 'theirs')}</text>
           </>
         )}
         {h && (

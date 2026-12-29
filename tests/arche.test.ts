@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
-import { liveNests, mechanicTargetValid, mstate, nestCreepRadius, tryDropProduced, useMechanicAt } from '../src/engine/mechanics';
+import { homeRaided, liveNests, mechanicTargetValid, mstate, nestCreepRadius, tryDropProduced, useMechanicAt } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
 import { damageUnit } from '../src/engine/combat';
 import { missions, commanders, unitById } from '../src/data/registry';
@@ -90,6 +90,20 @@ describe('아르케 산란 둥지 (3.32)', () => {
     expect(tryDropProduced(s, 'arc_hornbug')).toBe(true);
     const born = s.units[before];
     expect(Math.hypot(born.pos.x - spot.x, born.pos.y - spot.y)).toBeLessThan(60);
+  });
+
+  it('5.197.2 기지가 습격받는 동안 새 병력은 앞쪽 둥지가 아니라 기지에서 태어난다', () => {
+    const { s, ctx, at } = setup();
+    const home = { x: at.x - 420, y: at.y };
+    s.mechanic.charge = 1;
+    useMechanicAt(s, ctx, { x: at.x + 60, y: at.y });
+    expect(liveNests(s)).toHaveLength(1);
+    for (let i = 0; i < 2; i++) spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: home.x + 80, y: home.y + i * 20 });
+    expect(homeRaided(s, home)).toBe(false);
+    expect(tryDropProduced(s, 'arc_hornbug', 'player', home)).toBe(true); // 둘까지는 평소대로 둥지에서
+    spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: home.x + 80, y: home.y + 60 });
+    expect(homeRaided(s, home)).toBe(true);
+    expect(tryDropProduced(s, 'arc_hornbug', 'player', home)).toBe(false); // false = 기지에서 나온다
   });
 
   it('운반수가 쓰러지면 새끼 산란충 4마리가 쏟아진다', () => {

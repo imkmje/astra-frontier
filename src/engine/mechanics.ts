@@ -1051,7 +1051,7 @@ export function clearBeacon(s: BattleState, who: MechanicOwner = 'player'): void
 export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner = 'player', home?: Vec2): boolean {
   const m = mechanicOf(s, who);
   const def = unitById.get(unitId);
-  if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who);
+  if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who, home);
   if (m?.type === 'burrowNet') return emergeProduced(s, unitId, who, home);
   if (m?.type === 'railway') return ferryProduced(s, unitId, who, home, trackOf(s, who)); // 로코 「수송 열차」 교리
   if (m?.type === 'titanCannon' && who === 'player' && forwardDeploy(s, unitId, home)) return true; // 로건 「전진 거점」 교리
@@ -1873,10 +1873,22 @@ export function liveNests(s: BattleState, who: MechanicOwner = 'player'): number
   return alive;
 }
 
-/** 새로 뽑은 생체 병력을 가장 새 둥지에서 태어나게 한다. 둥지가 없으면 false (기지에서 나온다) */
-function hatchAtNest(s: BattleState, unitId: Id, who: MechanicOwner): boolean {
-  const ids = liveNests(s, who);
-  const nest = ids.length ? s.units.find((u) => u.uid === ids[ids.length - 1]) : undefined;
+/** 5.197.2 기지가 습격받는 중인가: 기지 곁 420 안에 적이 3기 이상 */
+const HOME_RAID = { radius: 420, count: 3 };
+export function homeRaided(s: BattleState, home: Vec2): boolean {
+  let n = 0;
+  for (const u of s.units) if (u.side === 'enemy' && u.hp > 0 && dist2(u.pos, home) <= HOME_RAID.radius ** 2 && ++n >= HOME_RAID.count) return true;
+  return false;
+}
+
+/**
+ * 새로 뽑은 생체 병력을 가장 새 둥지에서 태어나게 한다. 둥지가 없으면 false (기지에서 나온다).
+ * 5.197.2: 기지가 습격받는 동안에는 기지 곁 둥지에서, 그런 둥지가 없으면 기지에서 태어난다.
+ */
+function hatchAtNest(s: BattleState, unitId: Id, who: MechanicOwner, home?: Vec2): boolean {
+  const ids = liveNests(s, who), of = (id: number) => s.units.find((u) => u.uid === id);
+  const near = home && homeRaided(s, home) ? home : undefined;
+  const nest = near ? ids.map(of).reverse().find((u) => u && dist2(u.pos, near) <= HOME_RAID.radius ** 2) : ids.length ? of(ids[ids.length - 1]) : undefined;
   if (!nest) return false;
   const a = randRange(s, 0, Math.PI * 2);
   const u = spawnUnit(s, unitId, 'player', who, { x: nest.pos.x + Math.cos(a) * (nest.radius + 16), y: nest.pos.y + Math.sin(a) * (nest.radius + 16) });
