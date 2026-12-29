@@ -222,9 +222,9 @@
 .ar-match .ar-drill .ar-drill-top { display: flex; justify-content: space-between; align-items: center; padding: 0; font-weight: 700; } .ar-drill-top span { font-size: 13px; font-weight: 400; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
 .ar-drill dl { margin: 0 0 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ar-drill dt { font-size: 13px; color: var(--ink-mid); } .ar-drill dd { margin: 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ar-drill-do { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.ar-match .ar-drill-do button { padding: 0 4px; font-size: 14px; font-weight: 600; text-align: left; } .ar-drill-do button:active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } .ar-drill-do button:disabled { opacity: 0.4; }
+.ar-match .ar-drill-do button { padding: 0; font-size: 14px; font-weight: 600; text-align: left; } .ar-drill-do button:active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; } .ar-drill-do button:disabled { opacity: 0.4; }
 .ar-match .ar-drill .ar-drill-sw { display: flex; justify-content: space-between; align-items: center; padding: 0; text-align: left; }
-.ar-match .ar-drill .ar-drill-again { margin-top: 4px; padding: 0 4px; font-size: 14px; font-weight: 600; text-align: left; } .ar-match .ar-drill .ar-drill-again.sure { color: var(--dusk-text); }
+.ar-match .ar-drill .ar-drill-again { margin-top: 4px; padding: 0; font-size: 14px; font-weight: 600; text-align: left; } .ar-match .ar-drill .ar-drill-again.sure { color: var(--dusk-text); }
 
 /* 첫판 안내: 오른쪽 위 카드와, 눌러야 할 자리의 빛.
    왼쪽에 두지 않는다: 본진과 내 영웅의 체력 칸, 걷기 시작하는 자리를 가린다. 멈춤 단추와 적 궁극기 띠 한 줄은 비워 둔다 */

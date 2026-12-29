@@ -245,7 +245,7 @@ export function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
 }
 
 /** 이름표가 비켜 설 칸과 단추 */
-const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege, .sb, .hc';
+const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-band, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege, .sb, .hc';
 export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   const el = useRef<HTMLUListElement>(null);
   // 화면에 놓인 칸과 단추의 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다. 단추는 손과 설정에 따라 자리가 바뀌므로 1초마다 다시 잰다

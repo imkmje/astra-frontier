@@ -43,7 +43,7 @@
 .ar-btn.ar-btn.main.sure { color: #fff; background: linear-gradient(#dcd2bb, #a89d86) 0 0 / 100% 7px no-repeat, radial-gradient(ellipse 60% 100% at 50% 112%, #ff9c7c, #c33f2b 55%, #6d1f1c); }
 .ar-btn.ar-btn.main:disabled { opacity: 1; color: var(--bone-2); background: linear-gradient(#7f7b72, #615f5a) 0 0 / 100% 7px no-repeat, linear-gradient(90deg, #1b2338, #28324a 24% 76%, #1b2338); }
 /* 3. 고르는 것: 고르지 않은 것은 어둡고, 고른 것은 밝고 밑에 해가 뜬다. 여럿 가운데 하나를 고르는 곳은 어디나 이것 하나다 (.one 을 단다) */
-.one.one { position: relative; min-width: 44px; min-height: 44px; font-weight: 600; color: var(--bone-3); }
+:where(button).one.one { position: relative; min-width: 44px; min-height: 44px; font-weight: 600; color: var(--bone-3); }
 .one img { filter: brightness(0.78) saturate(0.85); }
 .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) { color: var(--bone); } .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) img { filter: none; }
 .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'])::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; pointer-events: none; background: radial-gradient(ellipse 13px 7px at 50% 100%, #fff6e0 92%, transparent), linear-gradient(#fff6e0, #fff6e0) 0 100% / 100% 2px no-repeat; }
