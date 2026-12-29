@@ -44,7 +44,6 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: 
         {!open && <p className="ar-shop-note" role="note">지금은 구경만 됩니다. 본진 쉼터에 있거나 쓰러져 있을 때 살 수 있습니다.</p>}
         {h.uid === null && Number.isFinite(h.respawnAt) && <span className="ar-shop-wait">{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}초 뒤 나옴</span>}
         <button className="sh-auto" role="switch" aria-checked={auto} onClick={flip}>추천 아이템 자동 구매<i /></button>
-        {pc && <button className="ar-btn" onClick={onClose}>닫기</button>}
       </header>
       <section className="sh-plan" aria-label="추천 순서"><h3>추천 순서{plan.why && <small>{plan.why}</small>}</h3>
         <ol>{plan.list.map((id) => { const x = itemById.get(id)!, has = h.items.includes(id), next = x === goal; return (
@@ -67,7 +66,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: 
         <div className="ar-mybag"><div className="sh-bag"><h3>가방</h3>{back && open && !auto && <button onClick={() => { if (unbuy(a, h)) { sfx.ui('back'); setMine(null); setPick(back.id); } }}>{back.sold ? '판 것' : '산 것'} 되돌리기</button>}</div>
           <div className="ar-bag big">{Array.from({ length: SLOTS }, (_, k) => { const x = itemById.get(h.items[k] ?? ''); return <button key={k} disabled={!x} className={mine === k ? 'on' : ''} aria-label={x ? x.name : '빈 칸'} onClick={() => { sfx.ui('select'); setMine(k); }}>{x && <Pic it={x} />}</button>; })}</div></div>
         {!held && why && <p className="sh-why">{why}</p>}
-        {pc ? deal : <div className="ar-buy"><button className="ar-btn" onClick={onClose}>닫기</button>{deal}</div>}
+        <div className="ar-buy"><button className="ar-btn" onClick={onClose}>닫기</button>{deal}</div>
       </aside>
     </div></div>
   );

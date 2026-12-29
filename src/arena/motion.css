@@ -13,7 +13,7 @@
   .ar-show.out > .ar-modal > div { animation: mo-sink 0.15s ease-in forwards; }
   .ar-show.out > .ar-cover { animation-duration: 0.3s; }
   .sb { animation: mo-in 0.14s ease-out backwards; }
-  .sb table { animation: mo-drop 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  .sb-sides { animation: mo-drop 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
   /* 화면이 바뀔 때, 갈래를 바꿀 때 */
   .ar-pick, .gt-room { animation: mo-in 0.25s ease-out backwards; }
   .ar-pause .st, .ar-pause .ar-own, .ar-pause .ar-kit, .ar-pause .ar-words, .rv, .ar-honors .ar-scroll > * { animation: mo-in 0.18s ease-out backwards; }

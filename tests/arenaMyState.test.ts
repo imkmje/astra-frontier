@@ -56,10 +56,10 @@ describe('아레나: 내 영웅에게 생긴 일', () => {
     expect(crowded(a, u)).toBe(false); p.pos = { x: u.pos.x + 60, y: u.pos.y }; expect(crowded(a, u)).toBe(false); q.pos = { x: u.pos.x, y: u.pos.y + 60 }; expect(crowded(a, u)).toBe(true);
   });
   it('골드가 모인 것은 싸움터에서 싸움이 멎었을 때 한 번만 알린다', () => {
-    const { a, h, u } = make(), w = new PurseWatch(), said = () => a.popups.filter((p) => p.text.includes('골드가 모였습니다')).length;
+    const { a, h, u } = make(), w = new PurseWatch(), said = () => a.feed.filter((p) => p.text.includes('골드가 모였습니다')).length;
     u.pos = { x: 1500, y: 620 }; for (const o of a.heroes.slice(3)) bodyOf(a, o)!.pos = { x: 4000, y: 620 };
     h.gold = 0; w.step(a); h.gold = 5000; h.lastHurt = a.b.time; w.step(a); expect(said()).toBe(0);
-    h.lastHurt = -99; h.lastHit = -99; w.step(a); expect(said()).toBe(1); a.popups = [];
+    h.lastHurt = -99; h.lastHit = -99; w.step(a); expect(said()).toBe(1); a.feed = [];
     h.gold = 0; w.step(a); h.gold = 5000; w.step(a); expect(said()).toBe(0); a.b.time += PURSE.gap; w.step(a); expect(said()).toBe(1);
   });
 });
