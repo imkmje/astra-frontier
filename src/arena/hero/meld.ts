@@ -46,7 +46,8 @@ export function regroup(g: THREE.BufferGeometry, sets: number[][]): THREE.Buffer
     }
     if (at !== ix.count) return null; for (const k of Object.keys(g.attributes)) q.setAttribute(k, g.attributes[k]); q.setAttribute('aSlot', new THREE.BufferAttribute(slot, 1)); q.setIndex(new THREE.BufferAttribute(all, 1)); q.boundingSphere = g.boundingSphere; q.boundingBox = g.boundingBox; return q;
   };
-  const q = make(); L.set(name, q); if (q) g.addEventListener('dispose', () => { q.dispose(); L!.delete(name); }); return q;
+  const q = make(); L.set(name, q); // 한 번 치우면 듣기도 뗀다. 남겨 두면 계속 쓰는 모형에 판마다 하나씩 쌓여 지난 판의 그물을 붙든다
+  if (q) g.addEventListener('dispose', function off() { g.removeEventListener('dispose', off); q.dispose(); L!.delete(name); }); return q;
 }
 
 /** 표 한 줄: 색 · 거칠기 | 빛 · 쇠 느낌 | 무늬 숫자들 */

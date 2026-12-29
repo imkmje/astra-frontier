@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Actor } from '../src/arena/hero/actor';
 import { DESIGNS, tailor } from '../src/arena/hero/index';
-import { slotted } from '../src/arena/hero/meld';
+import { regroup, slotted } from '../src/arena/hero/meld';
 import { readRig } from '../src/arena/hero/rig';
 
 const b = readFileSync('public/assets3d/arena/rig.bin'), R = readRig(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
@@ -34,5 +34,11 @@ describe('아레나: 영웅의 몸을 적은 횟수로 그린다', () => {
   });
   it('무늬 숫자를 표의 제 칸에서 읽는다', () => {
     const t = slotted('void main() {}', 'uniform float uLit[6];\nuniform vec3 diffuse;\nvoid main() { float a=uLit[0]+uLit[5]; }', 6); expect(t.frag).toContain('gSlot[0][0]+gSlot[1][1]'); expect(t.frag).toContain('gSlot[1]=texelFetch(uSlots,ivec2(3,vSlot),0)');
+  });
+  it('판마다 모형을 치우고 다시 세워도 지난 판의 그물을 붙들지 않는다', () => {
+    const g = tailor(R, 'grd_hero', 0.3).geo, n = g.groups.length, sets = [Array.from({ length: n }, (_, i) => i)];
+    const flat = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)); flat.setIndex([0, 1, 2, 3, 4, 5]); flat.addGroup(0, 3, 0); flat.addGroup(3, 3, 1);
+    const held = (q: THREE.BufferGeometry) => ((q as unknown as { _listeners?: { dispose?: unknown[] } })._listeners?.dispose ?? []).length;
+    for (const [q, by] of [[flat, [[0, 1]]], [g, sets]] as const) { const was = held(q); let last: THREE.BufferGeometry | null = null; for (let k = 0; k < 5; k++) { const cut = regroup(q, by as number[][]); if (q === flat) expect(cut).not.toBeNull(); if (cut) expect(cut).not.toBe(last); last = cut; q.dispose(); } expect(held(q)).toBeLessThanOrEqual(was); }
   });
 });

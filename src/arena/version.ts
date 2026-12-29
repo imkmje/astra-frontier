@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.20.1', date: '2026-12-29', title: '가벼운 화면',
+    changes: [
+      { category: '변경', text: '싸우는 동안 단추와 정보 칸을 다시 그리는 일을 크게 줄였습니다. 보이는 모습은 그대로입니다.' },
+      { category: '수정', text: '여러 판을 이어 하면 지난 판의 영웅 모형 자료가 메모리에 조금씩 쌓이던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '1.20.0', date: '2026-12-29', title: '허리를 펴고',
     changes: [
       { category: '변경', text: '스킬 설명의 「다칩니다」, 「아픕니다」를 모두 「피해를 입습니다」, 「피해를 더 줍니다」로 고쳐 썼습니다. 뜻과 수치는 그대로입니다.' },
