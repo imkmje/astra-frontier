@@ -1,9 +1,11 @@
 /** 화면의 작은 움직임: 창이 사라질 때, 숫자가 바뀔 때, 결과의 숫자가 차오를 때. 「움직임 줄이기」를 켠 기기에서는 곧바로 바뀐다 */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import './motion.css';
 
 export const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** 이미 닫혀 흐려지는 중인가. 그런 창은 Esc 를 받지 않는다 (받으면 다음 창을 여닫는 Esc 가 헛눌린다) */
+export const Leaving = createContext(false);
 /** 안의 것이 없어지면 잠깐 남겨 두고 흐려지게 한다. 사라지는 동안에는 손가락과 마우스가 그대로 지나간다 (motion.css 의 .out) */
 export function Show({ children, ms = 150 }: { children: ReactNode; ms?: number }) {
   const on = !!children, last = useRef<ReactNode>(null), [gone, setGone] = useState(true);
@@ -14,7 +16,7 @@ export function Show({ children, ms = 150 }: { children: ReactNode; ms?: number 
     return () => clearTimeout(t);
   }, [on, ms]);
   if (!on && gone) return null;
-  return <div className={on ? 'ar-show' : 'ar-show out'} aria-hidden={!on || undefined}>{last.current}</div>;
+  return <div className={on ? 'ar-show' : 'ar-show out'} aria-hidden={!on || undefined}><Leaving.Provider value={!on}>{last.current}</Leaving.Provider></div>;
 }
 
 /** 숫자가 up 보다 많이 늘거나 down 보다 많이 줄면 한 번 튄다 */

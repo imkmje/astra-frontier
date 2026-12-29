@@ -4,7 +4,7 @@
 .rv-flow { margin: 0; min-width: 0; } .rv-flow > svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .rv-flow text { fill: var(--bone-3); font-size: 12px; font-variant-numeric: tabular-nums; } .rv-flow .rv-side { fill: var(--bone-2); font-size: 13px; } .rv-flow .rv-when { fill: var(--bone); font: 800 14px var(--title); }
 .rv-us { stop-color: var(--day); stop-opacity: 0.62; } .rv-foe { stop-color: var(--dusk); stop-opacity: 0.62; } .rv-us.low, .rv-foe.low { stop-opacity: 0.1; }
-.rv-line { fill: none; stroke: var(--bone); stroke-width: 2; stroke-linejoin: round; } .rv-zero { stroke: var(--line-strong); } .rv-at { stroke: var(--bone); stroke-width: 1.5; } .rv-beat { fill: none; stroke: rgba(237, 229, 211, 0.42); }
+.rv-line { fill: none; stroke: var(--bone); stroke-width: 2; stroke-linejoin: round; } .rv-zero { stroke: var(--line); } .rv-at { stroke: var(--bone); stroke-width: 1.5; } .rv-beat { fill: none; stroke: rgba(237, 229, 211, 0.42); }
 .rv-mark { fill: var(--day); } .rv-mark.foe { fill: var(--dusk); }
 .rv-flow figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--bone-3); white-space: nowrap; }
 .rv-keys { display: flex; flex-wrap: wrap; gap: 2px 14px; } .rv-keys span { display: flex; align-items: center; gap: 5px; } .rv-keys path { fill: var(--bone-2); } .rv-flow output { color: var(--bone-2); font-variant-numeric: tabular-nums; }

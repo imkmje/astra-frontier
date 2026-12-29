@@ -19,8 +19,9 @@ const vars = (o: Record<string, string>) => o as CSSProperties;
 const WAIT = 5;
 /** 「들어가기」. 급하면 바로 누르고, 가만히 두면 저절로 들어간다 */
 function Enter({ onGo }: { onGo: () => void }) {
-  const [left, set] = useState(WAIT), go = useRef(onGo); go.current = onGo;
-  useEffect(() => { if (left <= 0) { go.current(); return; } const t = setTimeout(() => set(left - 1), 1000); return () => clearTimeout(t); }, [left]);
+  const [left, set] = useState(WAIT), go = useRef(onGo), end = useRef(0); go.current = onGo; end.current ||= performance.now() + WAIT * 1000;
+  // 남은 때는 시계로 잰다. 한 초씩 세면 기기가 느릴 때 늦어져, 지평선의 해가 먼저 끝에 닿아 멈춰 있다
+  useEffect(() => { if (left <= 0) { go.current(); return; } const t = setTimeout(() => set(Math.min(left - 1, Math.ceil((end.current - performance.now()) / 1000 - 0.05))), Math.max(0, end.current - performance.now() - (left - 1) * 1000)); return () => clearTimeout(t); }, [left]);
   return <><p>{Math.max(1, left)}초 뒤 저절로 들어갑니다</p><button className="ar-btn main cv-go" autoFocus onClick={() => { sfx.ui('confirm'); go.current(); }}>들어가기</button></>;
 }
 
@@ -39,7 +40,7 @@ export function Cover({ onEnter, gate, map, rule, team, practice, pc }: { /** �
         <p className="ar-goal">{practice ? '허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : plan ? <>{gate.n}관문. {GATES[plan.kind].goal}<small>{GATES[plan.kind].note}</small></> : <>{goalOf(map, rule)}{rule !== 'std' && !RULES[rule].kills && <small>{RULES[rule].name}. {RULES[rule].note}.</small>}</>}</p>
       </header>
       {/* 내 영웅이 적과 가장 가까운 안쪽에 선다 */}
-      <div className="cv-face"><Ranks list={of(false).reverse()} me={me} /><Ranks foe list={of(true)} chief={plan?.kind === 'chief' ? plan.foes[plan.pick % 3] : null} under={(k) => FOE_TIPS[k].watch} /><i className="cv-sill" /><p className="cv-tip">{tip}</p></div>
+      {team.length > 0 && <div className="cv-face"><Ranks list={of(false).reverse()} me={me} /><Ranks foe list={of(true)} chief={plan?.kind === 'chief' ? plan.foes[plan.pick % 3] : null} under={(k) => FOE_TIPS[k].watch} /><i className="cv-sill" /><p className="cv-tip">{tip}</p></div>}
       <footer>{onEnter ? <Enter onGo={onEnter} /> : <p>불러오는 중</p>}</footer>
     </div>
   );

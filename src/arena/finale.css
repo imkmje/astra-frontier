@@ -12,6 +12,8 @@
 .fin-mid { position: absolute; left: 0; right: 0; top: 34%; transform: translateY(-50%); display: grid; justify-items: center; gap: 6px; padding: 34px 0; background: radial-gradient(ellipse 34% 50% at 50% 50%, rgba(var(--night-rgb), 0.82), rgba(var(--night-rgb), 0.5) 55%, transparent); animation: fin-in 0.5s 0.2s ease-out backwards; }
 .fin-mid b { font: 800 48px/1.2 var(--title); letter-spacing: 0.14em; margin-right: -0.14em; color: var(--dawn-hi); } .fin.lose .fin-mid b { color: var(--dusk-text); }
 .fin-mid span { font-size: 18px; color: var(--bone); text-shadow: 0 1px 4px var(--night); }
+/* 끝나는 순간에는 싸움 단추와 내 정보가 물러난다. 해 위에 단추만 떠 있지 않게 */
+.ar-match.over > :is(.ar-pad, .ar-stick, .ar-ring, .ar-me, .ar-low, .ar-mini, .ar-allies, .ar-score, .ar-menu, .ar-notes, .ar-dead, .gt-bar, .ar-band, .ar-drill) { opacity: 0 !important; transition: opacity 0.35s; pointer-events: none; }
 @keyframes fin-in { from { opacity: 0; } }
 @keyframes fin-rise { from { transform: translateY(100%); } }
 @keyframes fin-set { to { transform: translateY(94%); } }

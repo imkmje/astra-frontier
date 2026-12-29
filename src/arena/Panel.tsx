@@ -1,6 +1,7 @@
 /** 창 하나의 틀: 제목, 내용, 아래 단추 줄. 새 창은 모두 이것으로 만든다. 닫는 말은 「닫기」, 자리는 오른쪽 아래, 창 밖을 누르거나 Esc 를 눌러도 닫힌다 (Panel 은 panel.css 의 .pn) */
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
+import { Leaving } from './motion';
 
 /** 지금 떠 있는 창들. Esc 는 맨 나중에 뜬 것만 닫고, 밑의 창과 판의 글쇠(pc.ts)에는 닿지 않는다 */
 const open: Array<{ shut: () => void }> = [];
@@ -10,7 +11,7 @@ const key = (e: KeyboardEvent) => {
 };
 /** 이 창이 떠 있는 동안 Esc 를 받는다. on 이 아니면 받지 않는다. Panel 을 쓰지 않는 창도 이것으로 맞춘다 */
 export function useEsc(shut: () => void, on = true): void {
-  const me = useRef({ shut }); me.current.shut = shut;
+  const me = useRef({ shut }); me.current.shut = shut; if (useContext(Leaving)) on = false;
   useEffect(() => {
     if (!on) return; const m = me.current;
     if (!open.length) window.addEventListener('keydown', key, true);

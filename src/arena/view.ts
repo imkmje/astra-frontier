@@ -851,7 +851,7 @@ export class ArenaView {
     const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
     const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u), errandWord(a, u), fateWord(a, u), huntWord(a, u), duskWord(a, u), annalWord(a, u), gustWord(a, u), cheerWord(a, h), boundWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
     const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name;
-    t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(600, 13, told ? '#ffd15c' : '#f3eee0'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
+    t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(700, 14, told ? '#ffd15c' : '#ffffff'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
   }
 
   /** 괴수 글 두 줄의 짙기 */ private fade = new Map<number, { name: number; gain: number }>();
@@ -873,7 +873,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const t = this.title.get(u.uid), L = small(600, 13, t?.told ? '#ffd15c' : '#f3eee0');
+      const t = this.title.get(u.uid), L = small(700, 14, t?.told ? '#ffd15c' : '#ffffff');
       if (t?.told) { const q = this.letters.width(t.name, L, this.vp.dpr) / 2 + 5; g.fillStyle = 'rgba(10,17,32,0.62)'; g.beginPath(); g.rect(fx - 9 - q, y - 21, q * 2, 18); g.fill(); } // 상태가 붙은 이름: 밝은 땅과 효과 위에서도 읽히게 옅은 바탕을 깐다
       if (t) this.letters.put(g, t.name, L, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;

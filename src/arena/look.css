@@ -16,10 +16,10 @@
   /* 싸움터 위에 글을 놓을 때의 바닥 */
   --ground: rgba(var(--night-rgb), 0.84);
   --title: 'Arena Title', 'Pretendard Variable', Pretendard, serif;
-  /* 본편 이름으로 적힌 곳(함께 쓰는 부품)도 같은 색을 본다 */
-  --bg: var(--night); --panel: #111a2e; --panel-hi: var(--night-2); --line: rgba(185, 199, 226, 0.16); --line-strong: rgba(185, 199, 226, 0.34);
-  --ink: var(--bone); --ink-mid: var(--bone-2); --ink-dim: var(--bone-3); --accent: var(--dawn); --accent-ink: #231402;
-  --ally: var(--day); --threat: var(--dusk); --good: var(--heal);
+  /* 가는 선: 싸움 화면 밖의 표와 막대에만 */
+  --line: rgba(185, 199, 226, 0.34);
+  /* 본편과 함께 쓰는 바탕 규칙(index.css 의 body, 초점 테)이 보는 이름. 아레나 css 에서는 쓰지 않는다 */
+  --bg: var(--night); --ink: var(--bone); --accent: var(--dawn);
 }
 .ar-pick, .ar-match { position: absolute; inset: 0; overflow: hidden; --mini-w: clamp(210px, 20vw, 320px); --mini-h: calc(var(--mini-w) * 52 / 210); /* 작은 지도 */ }
 :where(.ar-pick, .ar-match, .gt-room, .pn) button { border: 0; padding: 0; background: none; color: inherit; }
@@ -56,7 +56,7 @@
 :is(.ar-switch, .ar-drill-sw, .sh-auto)[aria-checked='true'] > i { color: var(--bone); font-weight: 700; } :is(.ar-switch, .ar-drill-sw, .sh-auto)[aria-checked='true'] > i::after { content: '켬'; }
 .ar-switch:active > i, .ar-drill-sw:active > i, .sh-auto:active > i { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 /* 크기를 미는 줄 */
-.ar-vol input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 2px no-repeat; }
+.ar-vol input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--line), var(--line)) 0 50% / 100% 2px no-repeat; }
 .ar-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 26px; background: var(--bone); clip-path: polygon(4px 0, 14px 0, 100% 100%, 0 100%); } .ar-vol input:disabled { opacity: 0.4; }
 
 /* 갈래 */
@@ -69,6 +69,8 @@
 .pn::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--lean) + 4px); background: linear-gradient(#c9bfa8, #6d6f78 55%, #39415a); clip-path: polygon(var(--lean) 0, 100% 0, 4px 100%, 0 100%); }
 .pn > * { flex: none; } .pn > h2 { margin: 0; font-size: 30px; line-height: 1.2; } .pn > h2 small { margin-left: 14px; font: 500 14px var(--font); color: var(--bone-2); }
 .pn > .pn-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+/* 아래에 글이 더 있으면 끝이 흐려진다. 끝까지 밀면 마지막 줄은 흐린 자리 위에 있다 */
+.pn > .pn-body:not(:has(> .ar-scroll, > .sh-goods)), .pn .ar-scroll { box-sizing: border-box; padding-bottom: 22px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
 .pn-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: -16px; } .pn-side { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0; }
 .pn .ar-btn { flex: none; }
 /* 문서 바로 아래에 붙여 띄운 창(기기 연동, 영웅 과제, 판 기록)은 다른 창보다 위에 선다 */
@@ -76,7 +78,7 @@ body > .ar-modal, body > .ar-show > .ar-modal { position: fixed; z-index: 40; }
 
 /* ── 싸움터 위 ──────────────────────────── */
 /* 띠: 내 정보 칸 바로 위에 뜨는 영웅의 한 줄 (전리품, 경계선, 노을…). 새 띠는 ar-band 를 달고 속만 꾸민다. 양 끝이 스러져 상자로 보이지 않는다 */
-.ar-band { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); box-sizing: border-box; margin: 0; padding: 5px 30px; list-style: none; display: flex; align-items: center; gap: 4px; background: linear-gradient(90deg, transparent, var(--ground) 26px calc(100% - 26px), transparent); font-size: 12px; line-height: 1.2; color: var(--bone-2); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ar-band { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); box-sizing: border-box; margin: 0; padding: 5px 30px; list-style: none; display: flex; align-items: center; gap: 4px; background: linear-gradient(90deg, transparent, var(--ground) 26px calc(100% - 26px), transparent); font-size: 13px; line-height: 1.2; color: var(--bone-2); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
 .ar-buffs ~ .ar-band { bottom: calc(100% + 56px); } /* 얻은 힘이 있으면 그 위로 한 줄 올라간다 */
 .ar-band li { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 64px; } .ar-band li > :first-child { width: 26px; height: 26px; }
 /* 쇠테를 두른 둥근 단추: 테는 단추 밖으로 4px. lit 이면 아래에서 빛을 받는다 */

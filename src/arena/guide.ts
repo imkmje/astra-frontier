@@ -23,6 +23,7 @@ export interface Step {
   /** 이때가 되어야 보여 준다 */ when?: (a: ArenaState, g: Guide) => boolean;
   /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다. done 과 sec 가 다 있으면 그동안 안 해도 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
   sec?: number;
+  /** 읽을거리인데 이때가 되면 곧바로 거둔다 */ gone?: (a: ArenaState) => boolean;
 }
 const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = buyNext(a, h); return !!n && h.gold >= priceOf(h.items, n).cost; };
 const me = (a: ArenaState) => bodyOf(a, a.heroes[0]);
@@ -37,7 +38,7 @@ export const STEPS: Step[] = [
   { id: 'fight', title: '적 병사 쓰러뜨리기', spot: 'attack', when: (a) => { for (const u of living(a, 'enemy')) { const k = kindOf(a, u); if ((k === 'melee' || k === 'ranged') && near(a, u.pos, 520)) return true; } return false; }, done: (a) => a.heroes[0].cs > 0,
     text: (pc) => `${pc ? '왼쪽 클릭이나 스페이스를 누르고 있으면' : '오른쪽 아래 큰 단추를 누르고 있으면'} 계속 공격합니다. 직접 쓰러뜨리면 골드를 더 많이 받습니다.` },
   { id: 'skill', title: '스킬 쓰기', spot: 'skill', when: (a, g) => g.did('fight') && a.heroes[0].cds[0] <= 0, done: (a) => a.heroes[0].cds.some((c) => c > 0),
-    text: (pc) => (pc ? 'Q를 누르면 알아서 적을 노립니다. 단추에 마우스를 올리면 설명이 나옵니다.' : '노란 테두리가 켜진 스킬을 짧게 누르면 알아서 적을 노립니다. 누른 채 끌면 직접 겨눕니다.') },
+    text: (pc) => (pc ? 'Q를 누르면 알아서 적을 노립니다. 단추에 마우스를 올리면 설명이 나옵니다.' : '금빛 테두리가 켜진 스킬을 짧게 누르면 알아서 적을 노립니다. 누른 채 끌면 직접 겨눕니다.') },
   { id: 'level', title: '레벨 올리기', when: (_, g) => g.did('skill'), done: (a) => a.heroes[0].level >= 2,
     text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다. 레벨 ${POINTS_AT[0]}부터는 스킬을 하나씩 골라 강화합니다.` },
   { id: 'grade', title: '스킬 강화하기', spot: 'grade', when: (a) => !a.heroes[0].auto && pointsLeft(a.heroes[0]) > 0, done: (a) => a.heroes[0].picks.length > 0,
@@ -46,7 +47,7 @@ export const STEPS: Step[] = [
     text: () => '포탑은 같은 영웅을 이어 때릴수록 아파집니다. 우리 병사가 앞에 설 때 치세요. 혼자 치면 피해가 거의 들어가지 않습니다.' },
   { id: 'home', title: '쉼터로 돌아가기', spot: 'home', when: (a) => { const u = me(a); return !!u && !atFountain(a, a.heroes[0]) && a.heroes[0].level >= 2 && (rich(a) || u.hp < u.stats.maxHp * 0.4); }, done: (_, g) => g.recalled,
     text: (pc) => `체력이 줄었거나 골드가 모이면 ${pc ? 'B로' : '귀환을 눌러'} 돌아갑니다. ${RECALL}초 동안 가만히 서 있어야 하니 적에게서 물러난 뒤에 누르세요.` },
-  { id: 'dead', title: '쓰러졌을 때', when: (a) => a.heroes[0].uid === null, sec: 7,
+  { id: 'dead', title: '쓰러졌을 때', when: (a) => a.heroes[0].uid === null, sec: 7, gone: (a) => a.heroes[0].uid !== null,
     text: (pc) => `잠시 뒤 본진 쉼터에서 다시 나옵니다. 기다리는 동안에도 ${pc ? 'P로 ' : ''}상점을 열 수 있습니다.`, spot: 'shop' },
   { id: 'bush', title: '수풀에 숨기', when: (a) => { const u = me(a); return !!u && bushAt(u.pos) >= 0; }, sec: 8,
     text: () => '수풀 안에 있으면 적에게 보이지 않습니다. 공격하거나 스킬을 쓰면 잠깐 드러납니다.' },
@@ -91,7 +92,7 @@ export class Guide {
     const s = this.now;
     if (s) {
       const ok = !!s.done?.(a, this);
-      if (ok || (!s.done || s.sec) && t - this.at >= (s.sec ?? 8)) { this.past.add(s.id); this.now = null; if (ok) { this.cheer = s; this.cheerAt = t; return; } }
+      if (ok || s.gone?.(a) || (!s.done || s.sec) && t - this.at >= (s.sec ?? 8)) { this.past.add(s.id); this.now = null; if (ok) { this.cheer = s; this.cheerAt = t; return; } }
       else if (s.done && s.when && t - this.at > 3 && !s.when(a, this)) this.now = null; // 때가 지나갔으면 거두고, 다시 때가 되면 보여 준다
       else if (t - this.at < PATIENT) return;
       else this.rest.set(s.id, t + REST);

@@ -54,7 +54,7 @@ function Next({ r, p, n, lead }: { r: GateRun; p: GatePlan; n: number; /** 앞�
     <section className="gt-next" aria-label={`${n}관문`}>
       <h2>{G.goal}</h2>
       <p>{chief ? `이번 적장은 「${HEROES[chief].name}」입니다. ` : ''}{G.note} {n}관문은 {MAPS[p.map].mission.name}에서 {long(G.limit)} 동안 싸웁니다.</p>
-      <div className="gt-face"><Ranks list={[...r.mates, r.hero]} me={r.hero} />{lead && <p className="gt-lead">{lead}</p>}<Ranks foe list={p.foes} chief={chief} under={(k) => <>{FOE_TIPS[k].watch}<em>{FOE_TIPS[k].counter}</em></>} /></div>
+      <div className="gt-face"><Ranks list={[...r.mates].reverse().concat(r.hero)} me={r.hero} />{lead && <p className="gt-lead">{lead}</p>}<Ranks foe list={p.foes} chief={chief} under={(k) => <>{FOE_TIPS[k].watch}<em>{FOE_TIPS[k].counter}</em></>} /></div>
     </section>
   );
 }
@@ -153,7 +153,7 @@ export function GateLogs({ logs }: { logs: ArenaLog[] }) {
   const [n, more] = useState(PAGE), l = logs.filter((x) => x.r === 'gate' && x.q), b = bestOf(logs), d = bestOf(logs, today());
   // 축복 그림을 누르면 그 이름과 풀이를 표 위에 적는다 (손가락으로는 마우스처럼 올려 볼 수 없다)
   const [told, tell] = useState<BoonId | null>(null);
-  if (!l.length) return <p>아직 치른 관문이 없습니다. 첫 화면의 「방식과 규칙」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
+  if (!l.length) return <p className="rc-none">아직 치른 관문이 없습니다. 첫 화면의 「방식과 규칙」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
   return (
     <div className="gt-logs">
       <Tell list={[['최고 기록', bestWord(b)], ['오늘의 관문', bestWord(d)], ['도전', `${b.runs}번`]]} />

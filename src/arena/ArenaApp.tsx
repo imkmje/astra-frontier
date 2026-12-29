@@ -3,6 +3,8 @@ import { Records } from './Records';
 import { BoardTap, ScoreBoard } from './ScoreBoard';
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
+import { paintedIcon } from '../ui/SkillIcon';
+import { ITEMS } from './items';
 import { canUse3D } from '../store/gfx';
 import { HERO_KEYS, type HeroKey } from './heroes';
 import { HeroCard } from './HeroCard';
@@ -138,6 +140,8 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   }, [hero, level, practice, map, rule, run, gate, enter]);
 
   const again = () => { if (keep.current) keep.current.drop(); else if (!practice) dropRun(); onAgain(); }, leave = () => { keep.current?.save(); onLeave(); }; // 나가면 남기고, 처음부터 다시 하면 버린다
+  // 상점을 처음 열 때 물건 그림이 빈 칸으로 보였다 뜨지 않게, 문턱에 서 있는 동안 받아 둔다
+  useEffect(() => { if (stage === 'ready') for (const x of ITEMS) { const src = paintedIcon(x.icon); if (src) new Image().src = src; } }, [stage]);
   const giveUp = () => { const f = view?.a; if (!f || f.winner) return; f.winner = 'enemy'; f.b.outcome = 'defeat'; keep.current?.settle(); onGate(); }; // 포기한 관문은 진 것으로 친다
   const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false), [card, setCard] = useState<HeroSt | null>(null);
   const flipBoard = () => { sfx.ui(board ? 'back' : 'open'); setBoard(!board); setCard(null); };
@@ -148,7 +152,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   usePcPlay(stage === 'play' ? view : null, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });
 
   return (
-    <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
+    <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${a?.winner && view && view.endedFor >= 0 ? ' over' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
       <Show ms={300}>{(stage === 'load' || stage === 'ready') && <Cover onEnter={stage === 'ready' && view ? () => enter(view) : undefined} gate={gate} rule={rule} map={practice ? drillMap(map) : map} team={team} practice={practice} pc={pc} />}</Show>
       {(stage === 'nogl' || stage === 'fail') && (
