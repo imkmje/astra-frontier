@@ -2,9 +2,12 @@
 /* 영웅 고르기 */
 .ar-pick { display: flex; flex-direction: column; gap: 18px; padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left)); overflow-y: auto; touch-action: pan-y; }
 .ar-pick h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
-.ar-pick header p, .ar-pick footer { margin: 6px 0 0; color: var(--ink-dim); font-size: 16px; line-height: 1.5; }
-.ar-pick footer { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ar-pick .ar-map b { color: var(--accent); font-size: 18px; margin-right: 8px; }
+.ar-pick footer { margin: 0; color: var(--ink-dim); font-size: 13px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 위쪽 줄: 이름과 회색 단추 셋. 첫 판 전에만 이기는 법을 한 줄 적는다 */
+.ar-pick > .ar-head.ar-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .ar-head h1 { flex: 1; white-space: nowrap; }
+.ar-head > p { flex: 1 0 100%; margin: 0; color: var(--ink-mid); font-size: 15px; line-height: 1.5; }
+.ar-pick .ar-tool { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 6px; background: var(--panel); font-size: 15px; white-space: nowrap; transition: transform 0.08s ease-out, filter 0.08s ease-out; } .ar-pick .ar-tool:active { transform: scale(0.96); filter: brightness(1.3); }
+.ar-tool b { font-weight: 600; } .ar-tool small { font-size: 13px; color: var(--ink-mid); font-variant-numeric: tabular-nums; } .ar-tool svg { color: var(--ink-mid); } .ar-tool > .ar-dot { position: absolute; right: 6px; top: 6px; }
 .ar-pick > header, .ar-pick > footer { flex: none; }
 .ar-pick-body { flex: 1; min-height: 440px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(360px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 24px; }
 /* 왼쪽: 영웅 목록. 병과마다 한 줄, 한 화면에 다 보인다 */
@@ -15,15 +18,16 @@
 .ar-pick .ar-sift .ar-lucky, .ar-pick .ar-none .ar-lucky { box-shadow: inset 0 0 0 1px var(--ink-dim); color: var(--ink); }
 .ar-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #7fd4ff; } .ar-fav-mark { color: var(--accent); font-size: 14px; line-height: 1; }
 .ar-sift .on .ar-fav-mark { color: #8a5a00; } .ar-sift .on .ar-dot { background: #1c6f9c; }
-.ar-cards { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(6, minmax(96px, 1fr)); grid-auto-rows: minmax(96px, 1fr); align-content: start; gap: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; margin: -4px; padding: 4px; }
+.ar-cards { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(6, minmax(min-content, 1fr)); grid-auto-rows: minmax(min-content, 1fr); align-content: start; gap: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; margin: -4px; padding: 4px; }
 .ar-cards::-webkit-scrollbar { display: none; }
-.ar-kind { min-height: 0; max-height: 172px; display: flex; flex-direction: column; gap: 4px; }
+.ar-kind { display: flex; flex-direction: column; gap: 4px; }
 .ar-kind h3 { flex: none; margin: 0; display: flex; align-items: center; gap: 6px; height: 20px; font-size: 14px; font-weight: 700; white-space: nowrap; } .ar-kind h3 small { margin-left: 4px; font-size: 13px; font-weight: 400; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
-.ar-tiles { flex: 1; min-height: 0; display: flex; gap: 4px; } .ar-gap { flex: 1 1 0; }
-.ar-pick .ar-card { flex: 1 1 0; display: flex; flex-direction: column; padding: 0; text-align: center; }
+/* 칸은 46px 보다 좁아지지 않고 한 줄에 열둘을 넘지 않는다. 넘치면 그 병과만 다음 줄로 접히고, 그래도 모자라면 목록을 민다 */
+.ar-tiles { --gap: 4px; flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(46px, calc((100% - 11 * var(--gap)) / 12.01)), 1fr)); grid-auto-rows: minmax(68px, 1fr); gap: var(--gap); }
+.ar-pick .ar-card { min-width: 0; display: flex; flex-direction: column; padding: 0; text-align: center; }
 .ar-face { flex: 1; min-height: 44px; position: relative; overflow: hidden; border-radius: 6px; background: var(--panel); }
 .ar-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; filter: saturate(0.7) brightness(0.74); transition: filter 0.2s; }
-.ar-card b { flex: none; height: 18px; padding: 0 1px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; letter-spacing: -0.03em; color: var(--ink-mid); }
+.ar-card b { flex: none; display: flex; justify-content: center; /* 긴 이름은 양옆으로 고루 넘친다 */ height: 18px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; letter-spacing: -0.03em; color: var(--ink-mid); }
 .ar-card.on img { filter: none; } .ar-card.on b { color: #fff; font-weight: 700; }
 .ar-card.on .ar-face { box-shadow: 0 0 14px color-mix(in srgb, var(--hero) 70%, transparent); }
 .ar-card.on .ar-face::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--hero); border-radius: 6px; pointer-events: none; }
@@ -33,7 +37,7 @@
 .ar-face > .ar-dot { position: absolute; right: 5px; bottom: 5px; box-shadow: 0 0 0 2px rgba(8, 10, 12, 0.86); }
 .ar-none { grid-row: 1 / 4; place-self: center; max-width: 420px; display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; text-wrap: balance; } .ar-none p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink-mid); }
 /* 오른쪽: 고른 영웅. 가로 초상, 힘 여섯, 판 설정과 시작 단추 */
-.ar-info > .ar-podium { flex: 0 1 38%; min-height: 172px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 10px; overflow: hidden; background: var(--panel); }
+.ar-info > .ar-podium { flex: 0 1 30%; min-height: 172px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 10px; overflow: hidden; background: var(--panel); }
 .ar-art { position: absolute; inset: 0; }
 .ar-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(14, 16, 19, 0.6) 62%, rgba(14, 16, 19, 0.94)), linear-gradient(90deg, rgba(14, 16, 19, 0.6), transparent 55%); }
 .ar-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x) 15%; opacity: 0; transition: opacity 0.22s; }
@@ -48,7 +52,7 @@
 .ar-info { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
 .ar-info > * { flex: none; }
 .ar-intro { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-mid); }
-.ar-info > .ar-powers { flex: 1 1 0; min-height: 236px; display: flex; flex-direction: column; gap: 10px; }
+.ar-info > .ar-powers { flex: 1 1 0; min-height: 262px; display: flex; flex-direction: column; gap: 10px; }
 .ar-chips { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .ar-pick .ar-chips button { display: grid; justify-items: center; gap: 3px; min-width: 44px; padding: 0; color: var(--ink-dim); }
 .ar-chips button > span { position: relative; display: grid; place-items: center; width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--panel); }
@@ -64,46 +68,49 @@
 .ar-pick .ar-start { min-height: 56px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 700; }
 
 .ar-orig { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 3px; background: #d8a03c; color: #1a1206; font-style: normal; font-size: 13px; font-weight: 700; white-space: nowrap; }
-/* 고르기 화면의 난이도·버전 */
-.ar-level { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; } .ar-level span { grid-column: 1 / -1; color: var(--ink-mid); font-size: 14px; line-height: 1.3; white-space: nowrap; }
-.ar-maps { grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
-.ar-pick .ar-level button { min-height: 44px; padding: 0 16px; border-radius: 6px; background: var(--panel); font-size: 15px; font-weight: 600; white-space: nowrap; } .ar-pick .ar-level button.on { background: var(--ink); color: var(--bg); }
-.ar-pick .ar-ver { margin-left: 10px; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--ink-dim); text-decoration: underline; text-underline-offset: 4px; vertical-align: middle; letter-spacing: 0; }
-.ar-news h3 { margin: 14px 0 6px; font-size: 18px; } .ar-news small { color: var(--ink-dim); font-size: 13px; font-weight: 500; } .ar-news ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.6; } .ar-news li b { color: var(--accent); }
-@media (min-width: 1300px) { .ar-card b { font-size: 13px; } .ar-tiles { gap: 6px; } .ar-say p { font-size: 16px; } .ar-chips button > span { max-width: 72px; } .ar-chips small { font-size: 13px; } }
-@media (max-width: 1100px) { .ar-pick { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } .ar-pick-body { gap: 16px; } .ar-pick .ar-sift button { padding: 0 14px; } .ar-kind h3 small { font-size: 12px; } }
+/* 난이도와 전장: 자주 바꾸는 것이라 바로 꺼내 둔다. 고른 것은 흰 바탕이나 흰 테 (금색은 시작 단추 하나뿐) */
+.ar-lv { display: grid; gap: 6px; } .ar-lv > div { display: grid; grid-template-columns: 1fr 1fr 1.25fr 1fr; gap: 2px; border-radius: 6px; overflow: hidden; } .ar-lv > small { font-size: 13px; line-height: 1.3; color: var(--ink-mid); white-space: nowrap; }
+.ar-pick .ar-lv button { min-height: 44px; padding: 0 4px; background: var(--panel); font-size: 15px; font-weight: 600; color: var(--ink-mid); white-space: nowrap; } .ar-pick .ar-lv button[aria-checked='true'] { background: var(--ink); color: #14161a; }
+.ar-fields, .ar-five { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.ar-pick .ar-fields button { position: relative; min-width: 44px; height: 44px; padding: 0; border-radius: 6px; overflow: hidden; background: var(--panel); font-size: 20px; font-weight: 700; color: var(--ink-mid); } .ar-fields svg { display: block; width: 100%; height: 100%; opacity: 0.62; }
+.ar-fields button[aria-checked='true'] svg { opacity: 1; } .ar-pick .ar-fields button[aria-checked='true'] { color: var(--ink); } .ar-fields button[aria-checked='true']::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 6px; }
+.ar-five { list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(5, minmax(0, 1fr)); } .ar-five li { min-height: 44px; display: grid; place-items: center; padding: 0 4px; border-radius: 6px; background: var(--panel); font-size: 13px; line-height: 1.25; text-align: center; color: var(--ink-mid); }
+.ar-five.none { display: flex; align-items: center; min-height: 44px; font-size: 14px; color: var(--ink-mid); }
+.ar-what { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; } .ar-what p { margin: 0; display: grid; gap: 2px; } .ar-what p b { font-size: 16px; } .ar-what p small { font-size: 13px; line-height: 1.35; color: var(--ink-mid); }
+.ar-pick .ar-rules { display: grid; align-content: center; gap: 1px; min-height: 56px; padding: 0 16px; border-radius: 6px; background: var(--panel); text-align: left; white-space: nowrap; } .ar-rules b { font-size: 15px; font-weight: 600; } .ar-rules small { font-size: 13px; color: var(--ink-mid); }
+@media (min-width: 1300px) { .ar-card b { font-size: 13px; } .ar-tiles { --gap: 6px; } .ar-say p { font-size: 16px; } .ar-chips button > span { max-width: 72px; } .ar-chips small { font-size: 13px; } }
+@media (max-width: 1100px) { .ar-pick { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } .ar-pick-body { gap: 16px; grid-template-columns: minmax(0, 1fr) 360px; } .ar-what p small { display: none; } .ar-pick .ar-rules { padding: 0 12px; } .ar-pick .ar-train { padding: 0 10px; } .ar-pick .ar-train ~ .ar-train { max-width: 112px; } .ar-info > .ar-podium { min-height: 122px !important; } .ar-info > .ar-powers { min-height: 178px !important; } .ar-pick .ar-sift button { padding: 0 14px; } .ar-kind h3 small { font-size: 12px; } }
 @media (max-height: 860px) {
   .ar-pick { gap: 12px; padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .ar-pick h1 { font-size: 24px; }
-  .ar-pick header:not(.first) > p:not(.ar-map), .ar-pick header.first > p.ar-map { display: none; } /* 낮은 화면에서는 한 줄만: 첫 판 전에는 이기는 법, 그 뒤로는 전장 소개 */
-  .ar-pick header p { margin-top: 0; }
   .ar-pick-body { min-height: 330px; }
-  .ar-roster { gap: 8px; } .ar-cards { gap: 6px; grid-template-rows: repeat(6, minmax(88px, 1fr)); grid-auto-rows: minmax(88px, 1fr); }
-  .ar-info { gap: 10px; } .ar-info > .ar-podium { min-height: 150px; flex-basis: 24%; } .ar-info > .ar-powers { min-height: 212px; gap: 8px; }
+  .ar-roster { gap: 8px; } .ar-cards { gap: 6px; } .ar-tiles { grid-auto-rows: minmax(62px, 1fr); }
+  .ar-info { gap: 10px; } .ar-info > .ar-podium { min-height: 142px; flex-basis: 20%; } .ar-info > .ar-powers { min-height: 190px; gap: 8px; }
   .ar-podium h2 { font-size: 24px; } .ar-intro { font-size: 14px; }
   .ar-chips button > span { max-width: 56px; }
   .ar-say { padding: 10px 12px; gap: 2px; } .ar-say h3 { font-size: 16px; } .ar-say p { font-size: 14px; margin: 2px 0; }
 }
-/* 연습 판 */
-.ar-go { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.ar-pick .ar-train { min-height: 56px; padding: 0 20px; border-radius: 6px; background: var(--panel); font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--ink-dim); }
-/* 판 고르기 (0.27.0) */
-.ar-pick .ar-rules { flex: none; min-height: 56px; margin-bottom: 8px; padding: 6px 14px; border-radius: 6px; background: var(--panel); display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 10px; align-items: center; text-align: left; }
-.ar-rules span { min-width: 0; display: grid; } .ar-rules b { font-size: 15px; font-weight: 600; white-space: nowrap; } .ar-rules small { font-size: 13px; color: var(--ink-dim); } .ar-rules u { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
-.ar-modal > .ar-setup { width: min(940px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; grid-template-rows: auto minmax(0, 1fr) auto; }
-.ar-setup .ar-scroll { max-height: none; min-height: 0; } .ar-setup h3 { margin: 14px 0 8px; font-size: 16px; } .ar-setup h3:first-child { margin-top: 0; }
-.ar-opts { display: grid; gap: 8px; } .ar-opts.three { grid-template-columns: repeat(3, 1fr); } .ar-opts.four { grid-template-columns: repeat(4, 1fr); } .ar-opts.five { grid-template-columns: repeat(5, 1fr); } :is(.ar-opts.four, .ar-opts.five) button { padding: 10px 12px; } .ar-opts.two { grid-template-columns: repeat(2, 1fr); }
-.ar-opts button { min-height: 56px; padding: 10px 14px; border-radius: 6px; background: var(--bg); display: grid; gap: 3px; align-content: start; text-align: left; box-shadow: inset 0 0 0 1px transparent; }
-.ar-opts button[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--accent); } .ar-opts b { font-size: 16px; font-weight: 600; } .ar-opts small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
-.ar-any { width: 100%; margin-bottom: 8px; min-height: 64px; padding: 8px 14px 8px 8px; border-radius: 6px; background: var(--bg); display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-content: center; text-align: left; } .ar-any[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--accent); } .ar-any > span { grid-row: 1 / 3; display: grid; grid-template-columns: repeat(5, 48px); gap: 2px; } .ar-any svg { width: 48px; height: 24px; border-radius: 3px; } .ar-any b { font-size: 16px; font-weight: 600; align-self: end; } .ar-any small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
-.ar-opts svg { width: 100%; height: 96px; margin-bottom: 4px; border-radius: 3px; } .ar-setup-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-mid); }
-
-/* 하던 판 이어하기 (ResumeCard.tsx) */
-.ar-back { flex: none; display: flex; align-items: center; gap: 18px; padding: 8px 12px 8px 8px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 2px var(--accent); }
-.ar-back.old { box-shadow: inset 0 0 0 1px var(--ink-dim); }
-.ar-back img { flex: none; width: 56px; height: 56px; border-radius: 6px; object-fit: cover; object-position: 50% 20%; }
-.ar-back p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; } .ar-back b { font-size: 18px; } .ar-back span { font-size: 15px; color: var(--ink-mid); word-break: keep-all; }
-.ar-back dl { flex: none; display: flex; gap: 22px; margin: 0; } .ar-back dt { font-size: 13px; color: var(--ink-dim); white-space: nowrap; } .ar-back dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ar-pick .ar-back .ar-btn { flex: none; white-space: nowrap; } .ar-pick .ar-back .ar-btn:not(.main) { background: var(--panel-hi); } .ar-pick .ar-back .ar-btn.main { background: var(--accent); }
+/* 맨 아래 줄. 앞으로 가는 금색 단추는 오른쪽 끝, 나머지는 그 왼쪽의 회색 */
+.ar-go { display: flex; gap: 8px; } .ar-go > .ar-start { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+.ar-pick .ar-train { flex: 0 1 auto; min-width: 84px; max-width: 168px; min-height: 56px; padding: 0 14px; border-radius: 6px; background: var(--panel); font-size: 15px; font-weight: 600; line-height: 1.3; } .ar-pick .ar-train.sure { background: var(--threat); color: #fff; font-size: 14px; }
 .ar-pick .ar-start.sure { background: var(--threat); color: #fff; }
-@media (max-width: 1100px) { .ar-back { gap: 14px; } .ar-back dl { gap: 16px; } .ar-back img { width: 48px; height: 48px; } }
+/* 판 고르기 창 (Setup.tsx) */
+.ar-setup h3 { margin: 18px 0 8px; font-size: 16px; } .ar-setup h3:first-child { margin-top: 0; }
+.ar-opts { display: grid; gap: 8px; } .ar-opts.three { grid-template-columns: repeat(3, 1fr); } .ar-opts.two { grid-template-columns: repeat(2, 1fr); }
+.ar-opts button { min-height: 56px; padding: 10px 14px; border-radius: 6px; background: var(--bg); display: grid; gap: 3px; align-content: start; text-align: left; }
+.ar-pick .ar-opts button { background: var(--bg); } .ar-opts button[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); } .ar-opts b { font-size: 16px; font-weight: 600; } .ar-opts small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
+.ar-setup-note { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-mid); }
+
+/* 하던 판과 하던 관문 (ResumeCard.tsx): 시작 단추 바로 위의 한 줄 */
+.bk { display: grid; gap: 8px; } .bk.two { grid-template-columns: 1fr 1fr; }
+.bk section { min-width: 0; display: flex; align-items: stretch; border-radius: 6px; background: var(--panel); overflow: hidden; }
+.ar-pick .bk .bk-say { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 4px; text-align: left; border-radius: 6px; } .bk-say[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.bk-say:not(:has(img)) { padding-left: 14px !important; } .bk img { flex: none; width: 40px; height: 40px; border-radius: 3px; object-fit: cover; object-position: 50% 20%; }
+.bk span { min-width: 0; display: grid; } .bk b { font-size: 15px; font-weight: 600; white-space: nowrap; } .bk small { font-size: 13px; line-height: 1.3; color: var(--ink-mid); font-variant-numeric: tabular-nums; } .bk small i { font-style: normal; } .bk.two small i { display: none; }
+.ar-pick .bk .bk-drop { flex: none; min-width: 72px; padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--ink-mid); white-space: nowrap; } .ar-pick .bk .bk-drop.sure { background: var(--threat); color: #fff; } .bk.two img { display: none; } .bk.two .bk-say { padding-left: 12px !important; } .ar-pick .bk.two .bk-drop { min-width: 64px; padding: 0 8px; }
+
+/* 업데이트 기록 (News.tsx) */
+.nw section + section { border-top: 1px solid var(--line); } .nw h3 { margin: 0; }
+.ar-pick .nw h3 button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 6px; text-align: left; font-size: 16px; } .nw h3 b { min-width: 52px; font-weight: 700; font-variant-numeric: tabular-nums; } .nw h3 span { font-weight: 600; } .nw h3 small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.nw h3 i { flex: none; width: 8px; height: 8px; margin: 0 6px; border: solid var(--ink-mid); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); } .nw h3 [aria-expanded='true'] i { transform: translateY(2px) rotate(-135deg); }
+.nw ul { margin: 0 0 14px; padding: 0 12px 0 24px; font-size: 15px; line-height: 1.6; } .nw li b { margin-right: 4px; font-weight: 600; color: var(--ink-dim); }

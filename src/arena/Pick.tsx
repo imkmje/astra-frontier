@@ -1,10 +1,9 @@
 /** 첫 화면: 영웅을 고르고 판을 시작한다. 설정·업데이트 기록·전적·판 고르기 창도 여기서 연다 */
-import { josa } from '../engine/josa';
 import type { ArenaLog } from '../engine/types';
 import { Badge, HeroTasks, MasteryBar } from './Honors';
 import { Show } from './motion';
 import { LogMark, Records } from './Records';
-import { CHALLENGES, doneIds, masteryOf, type Mastery } from './mastery';
+import { masteryOf, type Mastery } from './mastery';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { canUse3D } from '../store/gfx';
@@ -16,9 +15,13 @@ import { AIM_WORD, Mark } from './HeroCard';
 import { passiveOf } from './passive';
 import { PassiveIcon } from './PassiveBits';
 import { readFavs, recentHeroes, shownHeroes, toggleFav, writeFavs, type RosterView } from './roster';
-import { MAPS, type MapId } from './map';
+import { MAPS, MAP_IDS, type MapId } from './map';
 import { usePc } from './pc';
-import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
+import { ARENA_VERSION } from './version';
+import { News } from './News';
+import { freshNews, goPlan, lastKind, noteKind, sawNews, type Kind } from './picker';
+import { Roads } from './Roads';
+import { GATES } from './gate';
 import { ORIGINAL_MARK, originalOf } from './originals';
 import { LEVELS, type Level } from './rules';
 import { GRADE_NOTE } from './GradeBits';
@@ -30,11 +33,10 @@ import { FACE_X } from './faces';
 import { Sure } from './DrillPanel';
 import { readArenaLogs, syncArena } from './record';
 import { dropRun, findRun } from './resume';
-import { ResumeCard } from './ResumeCard';
+import { Unfinished } from './ResumeCard';
 import { bust, face } from './pics';
 import { quitRun } from './gatekeep';
-import { loadRun } from './gates';
-import { GateCard } from './GateRoom';
+import { daySeed, loadRun, plansOf, today } from './gates';
 import { goalOf } from './words';
 import { fetchField, FIELD_FILES, OLD_MODELS } from './fetchfield';
 import { Panel } from './Panel';
@@ -56,9 +58,8 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const [logs, setLogs] = useState(readArenaLogs);
   const [view, setView] = useState<RosterView>('all'), [favs, setFavs] = useState(() => readFavs(HERO_KEYS));
   const recent = recentHeroes(logs, HERO_KEYS), shown = shownHeroes(view, HERO_KEYS, recent, favs);
-  // 병과마다 한 줄. 줄마다 칸 수를 맞춰 타일의 너비가 같게 한다
+  // 병과마다 한 줄. 칸이 44px 보다 좁아지거나 열둘을 넘으면 그 병과만 두 줄로 접힌다 (pick.css)
   const rows = CLASS_KEYS.map((c) => [c, shown.filter((k) => HEROES[k].cls === c)] as const).filter(([, keys]) => keys.length);
-  const slots = Math.max(...CLASS_KEYS.map((c) => HERO_KEYS.filter((k) => HEROES[k].cls === c).length));
   /** 보이는 영웅 가운데 아무나 (지금 고른 영웅은 빼고) */
   const lucky = () => { const pool = (shown.length ? shown : HERO_KEYS).filter((k) => k !== hero); if (!pool.length) return; sfx.ui('select'); setHero(pool[Math.floor(Math.random() * pool.length)]); };
   // 고른 영웅이 가려져 있으면 보이는 자리로 목록을 민다 (화면이 낮아 목록이 넘칠 때)
@@ -68,6 +69,12 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const [run, setRun] = useState(findRun), forget = () => { dropRun(); setRun(null); };
   const [climb, setClimb] = useState(loadRun), gated = way !== 'one', quit = () => { quitRun(); dropRun('.gate'); setClimb(null); setLogs(readArenaLogs()); };
   useEffect(() => { if (climb && (climb.stage === 'over' || climb.stage === 'clear')) quit(); }, []); // 결과를 다 보기 전에 닫은 도전
+  const [want, setWant] = useState<Kind | null>(null), old = !!run?.old;
+  const go = goPlan({ way, hero, name: h.name, run: run && !old ? run.head.hero : null, climb: climb?.hero ?? null, last: lastKind(), want });
+  const start = () => { noteKind(gated ? 'gate' : 'one'); if (!gated) forget(); onStart('real'); };
+  /** 하던 것을 잇는다. 되살리지 못하면 그 안내를 거둔다 */
+  const resume = (k: Kind) => { noteKind(k); if (k === 'gate' ? onGate() : onBack()) sfx.ui('confirm'); else if (k === 'gate') setClimb(null); else setRun(null); };
+  const begin = (cls: string, label: string) => (go.ask ? <Sure key="ask" className={cls} label={label} ask={go.ask} onYes={start} /> : <button className={cls} onClick={start}>{label}</button>);
   const [news, setNews] = useState(false);
   const [setup, setSetup] = useState(false);
   const [snd, setSnd] = useState(false);
@@ -79,19 +86,16 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
     go(); document.addEventListener('visibilitychange', go); window.addEventListener('online', go);
     return () => { on = false; document.removeEventListener('visibilitychange', go); window.removeEventListener('online', go); };
   }, []);
-  const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero);
+  const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero), [fresh, setFresh] = useState(() => freshNews(ARENA_VERSION, all.n > 0));
   return (
     <main className="ar-pick">
-      <header className={all.n ? undefined : 'first'}>
-        <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>설정</button></h1>
-        <p>3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>
-        <p className="ar-map"><b>{gated ? WAYS[way].name : any ? ANY.name : MAPS[map].mission.name}</b> {gated ? (way === 'today' ? '하루 동안 같은 관문이 나옵니다' : '시작할 때마다 관문을 새로 뽑습니다') : any ? ANY.note : MAPS[map].mission.briefing}</p>
-        <button className="rc-open" onClick={() => { sfx.ui('open'); setList(true); }}><LogMark size={28} /><b>전적</b><small>{all.n ? `${all.n}판 ${all.w}승, ` : ''}과제 {doneIds(logs).size}/{CHALLENGES.length}</small></button>
+      <header className="ar-head">
+        <h1>포르타 아스트라: 아레나</h1>
+        <button className="ar-tool" onClick={() => { sfx.ui('open'); setList(true); }}><LogMark size={20} /><b>전적</b>{all.n > 0 && <small>{all.n}판 {all.w}승</small>}</button>
+        <button className="ar-tool" aria-label={fresh ? '업데이트 기록, 새 판이 나왔습니다' : undefined} onClick={() => { sfx.ui('open'); setNews(true); setFresh(false); sawNews(ARENA_VERSION); }}><b>업데이트 기록</b><small>{ARENA_VERSION}</small>{fresh && <i className="ar-dot" aria-hidden />}</button>
+        <button className="ar-tool" onClick={() => { sfx.ui('open'); setSnd(true); }}><b>설정</b></button>
+        {!all.n && <p>3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>}
       </header>
-      {(run || climb) && <div className={run && climb ? 'ar-backs two' : 'ar-backs'}>
-        {climb && <GateCard r={climb} onDrop={quit} onGo={() => { if (onGate()) sfx.ui('confirm'); else setClimb(null); }} />}
-        {run && <ResumeCard run={run} onDrop={forget} onGo={() => { if (onBack()) sfx.ui('confirm'); else setRun(null); }} />}
-      </div>}
       <div className="ar-pick-body">
         <section className="ar-roster" aria-label="영웅 목록">
           <div className="ar-sift">
@@ -111,7 +115,6 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
                       <b>{HEROES[k].name}</b>
                     </button>
                   ); })}
-                  {Array.from({ length: slots - keys.length }, (_, i) => <i key={i} className="ar-gap" aria-hidden />)}
                 </div>
               </div>
             ))}
@@ -122,21 +125,20 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
           <Podium hero={hero} own={one} mastery={masteryOf(logs, hero)} logs={logs} fav={favs.includes(hero)} onFav={() => { sfx.ui('select'); const next = toggleFav(favs, hero); setFavs(next); writeFavs(next); }} />
           <p className="ar-intro" key={`intro-${hero}`}>{passiveOf(h).intro}</p>
           <Kit key={hero} h={h} />
-          <button className="ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}>{gated ? <><span><b>{WAYS[way].name}</b><small>방식</small></span><span><b>관문 다섯</b><small>길이</small></span></> : <><span><b>{any ? ANY.name : MAPS[map].mission.name}</b><small>전장</small></span><span><b>{RULES[rule].name}</b><small>규칙</small></span></>}<span><b>{LEVELS[level].name}</b><small>난이도</small></span><u>바꾸기</u></button>
-          <div className="ar-go">{gated ? (climb ? <Sure className="ar-start" label={`${josa(h.name, '으로/로')} 관문 시작`} ask="하던 도전을 끝내고 시작할까요?" onYes={() => onStart('real')} /> : <button className="ar-start" onClick={() => onStart('real')}>{josa(h.name, '으로/로')} 관문 시작</button>) : run && !run.old ? <Sure className="ar-start" label={`${josa(h.name, '으로/로')} 시작`} ask="하던 판을 버리고 시작할까요?" onYes={() => { forget(); onStart('real'); }} /> : <button className="ar-start" onClick={() => { forget(); onStart('real'); }}>{josa(h.name, '으로/로')} 시작</button>}<button className="ar-train" onClick={() => onStart('drill')}>연습 판</button></div>
+          <div className="ar-lv"><div role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div><small>{LEVELS[level].note}</small></div>
+          {way === 'one' ? <div className="ar-fields" role="radiogroup" aria-label="전장">{MAP_IDS.map((m) => <button key={m} role="radio" aria-checked={!any && m === map} aria-label={MAPS[m].mission.name} onClick={() => { sfx.ui('select'); setMap(m); }}><Roads m={MAPS[m]} /></button>)}<button role="radio" aria-checked={any} aria-label={ANY.name} className="any" onClick={() => { sfx.ui('select'); setMap('any'); }}>?</button></div>
+            : way === 'today' ? <ol className="ar-five" aria-label="오늘의 관문 다섯">{plansOf(daySeed(today())).map((p, i) => <li key={i}>{GATES[p.kind].name}</li>)}</ol> : <p className="ar-five none">시작할 때마다 관문을 새로 뽑습니다</p>}
+          <div className="ar-what"><p><b>{gated ? '관문 다섯' : any ? ANY.name : MAPS[map].mission.name}</b><small>{gated ? (way === 'today' ? '하루 동안 같은 관문이 나옵니다' : '관문을 깰 때마다 축복을 하나 고릅니다') : any ? '판마다 다섯 가운데 하나를 뽑습니다' : MAPS[map].mission.briefing}</small></p>
+            <button className="ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}><b>{gated ? WAYS[way].name : `${WAYS.one.name}, ${RULES[rule].name}`}</b><small>방식과 규칙 바꾸기</small></button></div>
+          {(run || climb) && <Unfinished run={run} climb={climb} back={go.back} onPick={setWant} onDropRun={forget} onDropClimb={quit} />}
+          <div className="ar-go"><button className="ar-train" onClick={() => onStart('drill')}>연습 판</button>{go.back ? <>{begin('ar-train', go.label)}<button className="ar-start" onClick={() => resume(go.back!)}>{go.back === 'gate' ? '관문 이어하기' : '하던 판 이어하기'}</button></> : begin('ar-start', go.label)}</div>
         </section>
       </div>
       {pc && <footer>오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R, 귀환은 B, 상점은 P입니다.</footer>}
       <Show>{list && <Records onClose={() => { setList(false); setLogs(readArenaLogs()); }} />}</Show>
       <Show>{snd && <Panel title="설정" width={820} onClose={() => setSnd(false)}><Settings pc={live} onSync={() => setLogs(readArenaLogs())} /></Panel>}</Show>
-      <Show>{setup && <Setup way={way} setWay={setWay} map={any ? 'any' : map} setMap={setMap} rule={rule} setRule={setRule} level={level} setLevel={setLevel} onClose={() => setSetup(false)} />}</Show>
-      <Show>{news && (
-        <div className="ar-modal" onClick={() => setNews(false)}><div className="ar-result ar-news" role="dialog" aria-label="업데이트 기록" onClick={(e) => e.stopPropagation()}>
-          <h2>업데이트 기록</h2>
-          <div className="ar-scroll">{ARENA_CHANGELOG.map((v) => <section key={v.version}><h3>{v.version} {v.title} <small>{v.date}</small></h3><ul>{v.changes.map((c) => <li key={c.text}><b>{c.category}</b> {c.text}</li>)}</ul></section>)}</div>
-          <div className="ar-row"><button className="ar-btn main" onClick={() => setNews(false)}>닫기</button></div>
-        </div></div>
-      )}</Show>
+      <Show>{setup && <Setup way={way} setWay={setWay} rule={rule} setRule={setRule} start={begin('ar-btn main', '이대로 시작')} onClose={() => setSetup(false)} />}</Show>
+      <Show>{news && <News onClose={() => setNews(false)} />}</Show>
     </main>
   );
 }

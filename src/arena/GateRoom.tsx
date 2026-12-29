@@ -1,4 +1,4 @@
-/** 관문 돌파의 화면: 관문 사이(축복 고르기, 다음 관문 알림, 지닌 축복), 도전의 끝, 싸우는 동안의 위쪽 띠, 고르기 화면의 카드 */
+/** 관문 돌파의 화면: 관문 사이(축복 고르기, 다음 관문 알림, 지닌 축복), 도전의 끝, 싸우는 동안의 위쪽 띠, 판 고르기 창의 소개 */
 import { useEffect, useState, type ReactNode } from 'react';
 import { josa } from '../engine/josa';
 import { sfx } from '../audio/sfx';
@@ -6,15 +6,17 @@ import { SkillIcon } from '../ui/SkillIcon';
 import { bust, face } from './pics';
 import { BOONS, type BoonId } from './boons';
 import { useCalm } from './calm';
+import { CLASSES } from './classes';
 import { DiaryCopy } from './DiaryCopy';
 import { lastDiary } from './diarytext';
-import { Sure } from './DrillPanel';
+import { FOE_TIPS } from './foetips';
 import { GATES, LAST_FALLS, type GatePlan } from './gate';
 import { gainRun } from './gatekeep';
 import { giantWord, whyOf, whyText } from './gatewhy';
 import { GATE_FALLS, bestOf, choose, cleared, loadRun, planNow, plansOf, daySeed, saveRun, today, type GateBest, type GateRun } from './gates';
 import type { ArenaLog } from '../engine/types';
 import { HEROES, type HeroKey } from './heroes';
+import { Mark } from './HeroCard';
 import { Gain } from './Honors';
 import { MAPS } from './map';
 import { Show } from './motion';
@@ -43,8 +45,12 @@ function Track({ r }: { r: GateRun }) {
     })}</ol>
   );
 }
-const Faces = ({ title, list, foe, me }: { title: string; list: HeroKey[]; foe?: boolean; me?: HeroKey }) => (
-  <div className={foe ? 'gt-team them' : 'gt-team us'}><h4>{title}</h4>{list.map((k) => <span key={k}><img src={bust(k)} alt="" draggable={false} /><b>{HEROES[k].name}{k === me ? ' (나)' : ''}</b></span>)}</div>
+const Faces = ({ list }: { list: HeroKey[] }) => (
+  <div className="gt-team"><h4>아군</h4>{list.map((k, i) => <span key={k}><img src={bust(k)} alt="" draggable={false} /><b>{HEROES[k].name}{i ? '' : ' (나)'}</b></span>)}</div>
+);
+/** 적 셋과 저마다 조심할 점. counter: 대처까지 (화면이 높을 때만 보인다) */
+const Foes = ({ list, chief, counter }: { list: HeroKey[]; chief: HeroKey | null; counter?: boolean }) => (
+  <ul className="gt-foes" aria-label="적군">{list.map((k) => <li key={k}><img src={bust(k)} alt="" draggable={false} /><div><b>{HEROES[k].name}<small><Mark k={HEROES[k].cls} size={15} />{CLASSES[HEROES[k].cls].name}{k === chief ? ', 적장' : ''}</small></b><p>{FOE_TIPS[k].watch}</p>{counter && <p className="how">{FOE_TIPS[k].counter}</p>}</div></li>)}</ul>
 );
 /** 다음 관문 알림 */
 function Next({ r, p, n, small }: { r: GateRun; p: GatePlan; n: number; small?: boolean }) {
@@ -53,7 +59,8 @@ function Next({ r, p, n, small }: { r: GateRun; p: GatePlan; n: number; small?: 
     <section className={small ? 'gt-next small' : 'gt-next'} aria-label={`${n}관문`}>
       <Roads m={MAPS[p.map]} />
       <div className="gt-say"><small>{n}관문, {MAPS[p.map].mission.name}, {G.limit % 60 ? long(G.limit) : `${G.limit / 60}분`}</small><h3>{G.goal}</h3><p>{chief ? `이번 적장은 「${HEROES[chief].name}」입니다. ` : ''}{G.note}</p></div>
-      <div className="gt-teams">{!small && <Faces title="아군" list={[r.hero, ...r.mates]} me={r.hero} />}<Faces title="적군" list={p.foes} foe /></div>
+      {!small && <Faces list={[r.hero, ...r.mates]} />}
+      <div className="gt-them"><h4>적군과 조심할 점</h4><Foes list={p.foes} chief={chief} counter={!small} /></div>
     </section>
   );
 }
@@ -82,8 +89,8 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
       </header>
       <Track r={r} />
       {over ? <End r={r} /> : (
-        <div className="gt-body">
-          <div className="gt-main">
+        <div className={r.stage === 'pick' && r.boons.length ? 'gt-body' : 'gt-body one'}>
+          <div className={r.stage === 'ready' && r.boons.length ? 'gt-main held' : 'gt-main'}>
             {r.stage === 'pick' ? <>
               <h2>{r.n}관문을 깼습니다</h2><p className="gt-lead">축복을 하나 고르세요. 남은 관문 내내 갑니다.</p>
               <div className="gt-cards" role="radiogroup" aria-label="축복 고르기">{r.offer.map((b) => <button key={b} role="radio" aria-checked={pick === b} onClick={() => { sfx.ui('select'); setPick(b); }}><SkillIcon id={BOONS[b].icon} size={88} /><b>{BOONS[b].name}</b><span>{BOONS[b].desc}</span></button>)}</div>
@@ -92,14 +99,15 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
               <h2>{last && !last.w ? `${n}관문에 다시 도전합니다` : `${n}관문`}</h2>
               <p className="gt-lead">{last && !last.w ? `앞에서 ${long(last.t)} 만에 졌습니다. ${lostWhy(r, last)} 가진 아이템과 골드는 관문에 들어가기 전으로 돌아갔습니다.` : r.log.length ? '준비가 되면 들어가세요.' : '관문을 깰 때마다 축복을 하나 고릅니다. 산 아이템과 남은 골드는 다음 관문으로 이어집니다.'}</p>
               <Next r={r} p={planNow(r)} n={n} />
+              {r.boons.length > 0 && <section className="gt-held" aria-label="지닌 축복"><h3>지닌 축복</h3><Boons list={r.boons} /></section>}
             </>}
           </div>
-          <aside><h3>지닌 축복</h3><Boons list={r.boons} empty="아직 없습니다. 관문을 깨면 하나씩 늘어납니다." /></aside>
+          {r.stage === 'pick' && r.boons.length > 0 && <aside><h3>지닌 축복</h3><Boons list={r.boons} /></aside>}
         </div>
       )}
       <footer className={r.log.length ? calm : ''}>{over
         ? <><button className="ar-btn rc-btn" onClick={() => { sfx.ui('open'); setBook(true); }}><LogMark size={20} />전적</button><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
-        : <><button className="ar-btn" onClick={() => { sfx.ui('back'); onLeave(); }}>나갔다가 나중에 이어하기</button><button className="ar-btn main" disabled={r.stage === 'pick' && !pick} onClick={go}>{r.stage === 'pick' ? (pick ? `이 축복을 받고 ${n}관문으로` : '축복을 먼저 고르세요') : `${n}관문 ${last && !last.w ? '다시 ' : ''}시작`}</button></>}</footer>
+        : <><small>나가도 여기서 이어할 수 있습니다</small><button className="ar-btn" onClick={() => { sfx.ui('back'); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" disabled={r.stage === 'pick' && !pick} onClick={go}>{r.stage === 'pick' ? (pick ? `이 축복을 받고 ${n}관문으로` : '축복을 먼저 고르세요') : `${n}관문 ${last && !last.w ? '다시 ' : ''}시작`}</button></>}</footer>
       <Show>{book && <Records onClose={() => setBook(false)} />}</Show>
     </main>
   );
@@ -139,18 +147,6 @@ const bestWord = (b: GateBest): string => (b.t !== null ? `다 깸, ${clock(b.t)
 
 /* ───────────── 고르기 화면 ───────────── */
 
-/** 하던 도전 */
-export function GateCard({ r, onGo, onDrop }: { r: GateRun; onGo: () => void; onDrop: () => void }) {
-  const p = r.plans[r.stage === 'pick' ? r.n : r.n - 1], n = r.stage === 'pick' ? r.n + 1 : r.n;
-  return (
-    <section className="ar-back" aria-label="하던 관문 돌파">
-      <img src={face(r.hero)} alt="" draggable={false} />
-      <p><b>{gateTitle(r)} 도중입니다</b><span>{HEROES[r.hero].name}, {n}관문 {GATES[p.kind].name}, {LEVELS[r.level].name}</span></p>
-      <dl><div><dt>깬 관문</dt><dd>{cleared(r)} / {r.plans.length}</dd></div><div><dt>축복</dt><dd>{r.boons.length}개</dd></div><div><dt>더 질 수 있는 횟수</dt><dd>{GATE_FALLS - 1 - r.falls}번</dd></div></dl>
-      <Sure className="ar-btn" label="그만두기" ask="여기서 끝낼까요?" onYes={() => { sfx.ui('back'); onDrop(); }} /><button className="ar-btn main" onClick={onGo}>관문 이어하기</button>
-    </section>
-  );
-}
 /** 판 고르기 창에서 관문 돌파를 골랐을 때: 어떤 도전인지와 지난 기록 */
 export function GateAbout({ day }: { day: boolean }) {
   const t = today(), [logs] = useState(readArenaLogs), b = bestOf(logs, day ? t : undefined);
@@ -170,7 +166,7 @@ export function GateLogs({ logs }: { logs: ArenaLog[] }) {
   const [n, more] = useState(PAGE), l = logs.filter((x) => x.r === 'gate' && x.q), b = bestOf(logs), d = bestOf(logs, today());
   // 축복 그림을 누르면 그 이름과 풀이를 표 위에 적는다 (손가락으로는 마우스처럼 올려 볼 수 없다)
   const [told, tell] = useState<BoonId | null>(null);
-  if (!l.length) return <p>아직 치른 관문이 없습니다. 「판 고르기」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
+  if (!l.length) return <p>아직 치른 관문이 없습니다. 첫 화면의 「방식과 규칙 바꾸기」에서 관문 돌파를 고르면 시작할 수 있습니다.</p>;
   return (
     <div className="gt-logs">
       <dl className="gt-sum"><div><dt>최고 기록</dt><dd>{bestWord(b)}</dd></div><div><dt>오늘의 관문</dt><dd>{bestWord(d)}</dd></div><div><dt>도전</dt><dd>{b.runs}번</dd></div></dl>
