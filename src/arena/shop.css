@@ -11,7 +11,7 @@
 .sh-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px 4px; } .sh-row.rest { align-content: start; min-height: calc((var(--pic) + 46px) * 2 + 2px); }
 .ar-shop { --pic: 70px; }
 .ar-shop .sh-it { min-width: 0; padding-bottom: 8px; display: grid; justify-items: center; align-content: start; text-align: center; touch-action: manipulation; }
-.ar-shop .sh-it img { width: var(--pic) !important; height: var(--pic) !important; filter: none !important; opacity: 0.42; } .ar-shop .sh-it:is(.can, .got, [aria-pressed='true']) img { opacity: 1; }
+.ar-shop .sh-it img { width: var(--pic) !important; height: var(--pic) !important; filter: none !important; opacity: 0.6; } .ar-shop .sh-it:is(.can, .got, [aria-pressed='true']) img { opacity: 1; }
 .sh-it b { margin-top: 2px; font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; letter-spacing: -0.04em; color: var(--bone-2); } .sh-it small { font-size: 13px; font-weight: 500; line-height: 17px; color: var(--bone-3); font-variant-numeric: tabular-nums; white-space: nowrap; } .sh-it small i { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--heal); }
 .sh-it.can b, .sh-it[aria-pressed='true'] b { color: var(--bone); } .sh-it.can small { color: var(--coin); font-weight: 700; } .sh-it.got small { color: var(--heal); }
 /* 해는 그림 너비만큼만 뜬다 */

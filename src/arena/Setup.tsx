@@ -37,7 +37,7 @@ export function Setup({ way, setWay, rule, setRule, map, start, onClose }: { way
       <p className="su-note">{WAYS[way].note}.</p>
       {way === 'one' ? <>
         <div className="su-row" role="radiogroup" aria-label="규칙">{RULE_KEYS.map((r) => <button key={r} className="one" role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}>{RULES[r].name}</button>)}</div>
-        <Facts rows={ruleRows(rule)} />
+        <Facts rows={ruleRows(rule).filter((r, i) => !i || r[2])} />
         {rule !== 'std' && <p className="su-note">도전 과제는 「규칙이 바뀌어도」만 셉니다.</p>}
       </> : <GateFacts key={way} day={way === 'today'} />}
     </Panel>
