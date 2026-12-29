@@ -259,7 +259,7 @@ ${MAP_IDS.map((k) => `<h3>${e(MAPS[k].mission.name)}</h3><p>${e(MAPS[k].mission.
 ${gates()}
 <section class="v" id="mastery"><h2>숙련도와 도전 과제</h2><p>판을 마치면 그 영웅의 숙련 점수가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p>${flat(['이름', '단계', '드는 점수'], TIERS.map((t) => [t.name, `${t.from}단계부터`, `${STEPS_AT[t.from - 1].toLocaleString()}`]))}
 <h3>도전 과제 ${CHALLENGES.length}개</h3>${flat(['이름', '이루는 법'], CHALLENGES.map((c) => [c.name, c.note]))}
-<h3>영웅 과제</h3><p>영웅마다 과제가 넷 있습니다. 앞의 둘은 모든 영웅이 같고, 뒤의 둘은 병과에 따라 다릅니다. 그 영웅으로 끝까지 치른 정규전만 셉니다. 넷을 모두 이루면 숙련도 이름 곁에 별이 붙습니다. 힘은 세지지 않습니다.</p>${flat(['병과', '이름', '이루는 법'], CLASS_KEYS.flatMap((c) => { const k = HERO_KEYS.find((h) => HEROES[h].cls === c)!; return tasksOf(k).map((t, i) => [i < 2 ? '모두' : CLASSES[c].name, t.name, t.note]).slice(c === CLASS_KEYS[0] ? 0 : 2); }))}</section>
+<h3>영웅 과제</h3><p>영웅마다 과제가 넷 있습니다. 앞의 둘은 모든 영웅이 같고, 뒤의 둘은 병과에 따라 다릅니다. 그 영웅으로 끝까지 치른 정규전만 셉니다. 넷을 모두 이루면 숙련도 이름이 금빛이 됩니다. 힘은 세지지 않습니다.</p>${flat(['병과', '이름', '이루는 법'], CLASS_KEYS.flatMap((c) => { const k = HERO_KEYS.find((h) => HEROES[h].cls === c)!; return tasksOf(k).map((t, i) => [i < 2 ? '모두' : CLASSES[c].name, t.name, t.note]).slice(c === CLASS_KEYS[0] ? 0 : 2); }))}</section>
 <section class="v log" id="log"><h2>업데이트</h2>${ARENA_CHANGELOG.map((v, i) => `<details${i ? '' : ' open'}><summary><b>${v.version}</b><span>${e(v.title)}</span><small>${v.date}</small></summary><ul>${v.changes.map((c) => `<li><b>${c.category}</b><span>${e(c.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>
 </main>
 <footer><div class="w">게임하기: <a href="https://imkmje.github.io/astra-frontier/arena.html">imkmje.github.io/astra-frontier/arena.html</a></div></footer><script>${JS}</script></body></html>`;

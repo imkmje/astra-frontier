@@ -9,7 +9,7 @@ export function Spoils({ a }: { a: ArenaState }) {
   const h = a.heroes[0]; if (h.def.key !== 'doha' || h.respawnAt > a.b.time) return null; // 쓰러져 있으면 다시 나오는 때를 적은 칸에 자리를 내준다
   const left = trail(a, h), next = nextMade(h), now = a.b.time;
   return (
-    <ul className="ar-spoils" aria-label="전리품">
+    <ul className="ar-band ar-spoils" aria-label="전리품">
       {TROPHIES.map((k) => {
         const t = TROPHY[k], own = has(h, k), way = left.find((w) => w.kind === k), fresh = own && now - (h.hunt.got.find((g) => g.kind === k)?.at ?? -99) < 3;
         const note = own ? SHORT[k] : k === 'spring' ? '쇳조각' : way?.up ? `${PREY[k]} 있음` : `${PREY[k]} ${Number.isFinite(way?.wait) ? Math.ceil(way!.wait) : '-'}초`;

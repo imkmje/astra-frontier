@@ -8,46 +8,37 @@
 @media (prefers-reduced-motion: no-preference) {
   /* 창 */
   .ar-modal { animation: mo-in 0.16s ease-out backwards; }
-  .ar-modal > div:not(.ar-result) { animation: mo-rise 0.22s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  .ar-modal > .pn { animation: mo-wall 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
   .ar-show.out > * { animation: mo-out 0.15s ease-in forwards; }
-  .ar-show.out > .ar-modal > div { animation: mo-sink 0.15s ease-in forwards; }
+  .ar-show.out > .ar-modal > .pn { animation: mo-wall-out 0.15s ease-in forwards; }
   .ar-show.out > .ar-cover { animation-duration: 0.3s; }
   .sb { animation: mo-in 0.14s ease-out backwards; }
   .sb-sides { animation: mo-drop 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
   /* 화면이 바뀔 때, 갈래를 바꿀 때 */
   .ar-pick, .gt-room { animation: mo-in 0.25s ease-out backwards; }
   .ar-pause .st, .ar-pause .ar-own, .ar-pause .ar-kit, .ar-pause .ar-words, .rv, .ar-honors .ar-scroll > * { animation: mo-in 0.18s ease-out backwards; }
-  /* 영웅을 바꿀 때: 초상은 옆에서, 이름은 아래에서. 설명은 흐렸다가 */
-  .ar-art img { translate: 18px 0; transition: opacity 0.22s, translate 0.3s cubic-bezier(0.2, 0.9, 0.25, 1); } .ar-art img.up { translate: none; }
-  .ar-title { animation: mo-lift 0.24s ease-out backwards; }
-  .ar-intro, .ar-say { animation: mo-in 0.2s ease-out backwards; }
   /* 전장: 알림, 아이템, 레벨, 스킬 */
   .ar-feed li { animation: mo-drop 0.2s ease-out backwards; }
   .ar-dead { animation: mo-in 0.25s ease-out backwards; }
   .ar-tip, .ar-sign > div { animation: mo-in 0.12s ease-out backwards; }
-  .ar-me .ar-bag > span > *, .ar-bag.big button > * { animation: mo-item 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; }
+  .ar-me .ar-bag > span > * { animation: mo-item 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; }
   .ar-skill:has(> u) img { animation: mo-ready 0.32s ease-out; }
   .ar-lvup { opacity: 0; animation: mo-level 0.35s ease-out; }
   /* 막대가 차오른다 */
-  .rc-rate i { animation: mo-grow 0.35s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
-  .rc-ten li { animation: mo-in 0.18s ease-out backwards; } .rc-ten li:nth-child(n + 4) { animation-delay: 0.05s; } .rc-ten li:nth-child(n + 8) { animation-delay: 0.1s; }
   .ar-gain .ar-mastery em i { transform-origin: 0 50%; animation: mo-bar 0.35s 0.15s ease-out backwards; }
-  /* 눌림 모양이 빠져 있던 단추 */
-  .ar-rules, .ar-tabs button, .ar-opts button, .ar-sign button, .ar-skill, .rc-open, .rc-see, .rc-more { transition: transform 0.08s ease-out; }
-  .ar-rules:active, .ar-tabs button:active, .ar-opts button:active, .ar-sign button:active:not(:disabled), .ar-skill:active, .rc-open:active, .rc-see:active, .rc-more:active { transform: scale(0.96); }
+  .ar-sign > div button, .ar-skill { transition: transform 0.08s ease-out; } .ar-skill:active { transform: scale(0.96); }
 }
 @media (prefers-reduced-motion: reduce) { .ar-lvup { display: none; } }
-/* 레벨이 오르면 내 정보 칸의 테두리가 한 번 빛난다 */
-.ar-lvup { position: absolute; inset: 0; border-radius: 10px; box-shadow: inset 0 0 0 3px #ffd15c; pointer-events: none; text-decoration: none; }
+/* 레벨이 오르면 내 정보 칸의 문턱 위로 해가 한 번 뜬다 */
+.ar-lvup { position: absolute; left: -6px; right: -6px; bottom: 100%; height: 26px; background: radial-gradient(ellipse 50% 100% at 50% 100%, #fff6e0, var(--dawn) 34%, transparent 72%); pointer-events: none; text-decoration: none; }
 
 @keyframes mo-in { from { opacity: 0; } }
 @keyframes mo-out { to { opacity: 0; } }
-@keyframes mo-rise { from { transform: translateY(12px) scale(0.985); } }
-@keyframes mo-sink { to { transform: translateY(8px) scale(0.985); } }
+@keyframes mo-wall { from { transform: translateX(70px); } }
+@keyframes mo-wall-out { to { transform: translateX(50px); } }
 @keyframes mo-drop { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes mo-lift { from { opacity: 0; transform: translateY(8px); } }
 @keyframes mo-item { from { opacity: 0; transform: scale(1.5); } }
 @keyframes mo-ready { 40% { transform: scale(1.16); } }
 @keyframes mo-level { 25% { opacity: 1; } }
-@keyframes mo-grow { from { transform: scaleX(0); } }
 @keyframes mo-bar { from { transform: scaleX(var(--from, 0)); } }

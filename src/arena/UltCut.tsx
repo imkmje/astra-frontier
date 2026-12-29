@@ -25,7 +25,7 @@ export function UltCut({ view }: { view: ArenaView }) {
   const small = (c: Cut) => { const h = a.heroes[c.hero]; return (
     <div key={c.key} className={`ulc-side ${c.kind}${a.drill && c.kind === 'us' ? ' drill' : ''}`} style={vars({ '--hero': h.def.color, '--row': c.row })}>
       <span className="ulc-pic"><img src={face(h.def.key)} alt="" draggable={false} /></span>
-      <p><small>{h.def.name} · {h.me ? '내 궁극기' : TAG[c.kind]}</small><b>{c.text}</b></p>
+      <p><small>{h.me ? '내 궁극기' : `${TAG[c.kind]}, ${h.def.name}`}</small><b>{c.text}</b></p>
     </div>); };
   const big = (c: Cut) => { const h = a.heroes[c.hero], w = WIDE.has(h.def.key); return (
     <div key={c.key} className={`ulc-mine${w ? ' wide' : ''}`}>
@@ -34,10 +34,10 @@ export function UltCut({ view }: { view: ArenaView }) {
         <i className="ulc-bg" /><i className="ulc-lines" />
         <div className="ulc-face"><img src={w ? wide(h.def.key) : bust(h.def.key)} style={HIGH.has(h.def.key) ? { top: '-3%' } : undefined} alt="" draggable={false} /></div>
         <i className="ulc-edge top" /><i className="ulc-edge bot" />
-        <p className="ulc-text"><small>{h.def.name}<em>{TAG.mine}</em></small><b>{c.text}</b><u /></p>
+        <p className="ulc-text"><small>{h.def.name}의 궁극기</small><b>{c.text}</b><u /></p>
       </div>
     </div>); };
   return <div className="ulc" role="status" style={vars({ '--hero': (mine ? a.heroes[mine.hero] : note ? a.heroes[note.hero] : me).def.color })}>{mine && big(mine)}{side.map(small)}
-    {note && !mine && <div key={note.key} className="ulc-note"><i className="ulc-rim" /><p><small>{a.heroes[note.hero].def.name} · 궁극기</small><b>{note.text}</b><u /></p></div>}
+    {note && !mine && <div key={note.key} className="ulc-note"><i className="ulc-rim" /><p><small>{a.heroes[note.hero].def.name}의 궁극기</small><b>{note.text}</b><u /></p></div>}
   </div>;
 }

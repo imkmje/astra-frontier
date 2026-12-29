@@ -27,7 +27,7 @@ import { forgeScale, forgeStage } from '../engine/forge';
 const FLY_BASE: Record<string, number> = { en_wraith: 10, en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { cx_tower: 3.4, dr_gate: 3.7, rh_hero: 1.3, rh_hero_dash: 1.3, sg_hero: 1.5, sg_hero_bare: 1.5, mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
+const HERO_FOOT: Record<string, number> = { ms_hero: 2.3, cx_tower: 3.4, dr_gate: 3.7, rh_hero: 1.3, rh_hero_dash: 1.3, sg_hero: 1.5, sg_hero_bare: 1.5, mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
@@ -125,6 +125,7 @@ export const LIVERIES: Record<string, Livery> = {
   sigur: { id: 'sigur', hull: 0x6d5a48, dark: 0x2c3a3c, accent: 0x9fe0ea },   // 얼음숲 나무꾼: 언 나무껍질, 짙은 침엽수, 얼음 날
   muyoung: { id: 'muyoung', hull: 0xe6dcc6, dark: 0x3b2f52, accent: 0xe8503f },   // 탈춤꾼: 흰 소매, 보랏빛 어둠, 붉은 띠
   kaya: { id: 'kaya', hull: 0x9a5a34, dark: 0x3a2c26, accent: 0xffc45c },      // 현상금 사냥꾼: 붉은 흙빛 줄무늬 망토, 금빛 조준경
+  mos: { id: 'mos', hull: 0xc9c5b8, dark: 0x5c5a50, accent: 0xffd27a },    // 바깥문지기: 흰 회색 돌 · 이끼, 금빛 문틈
   calix: { id: 'calix', hull: 0xcfc7b0, dark: 0x5f5a4c, accent: 0xffd27a },    // 기록지기: 누런 흰 돌 · 짙은 새김, 금빛 글줄
   dor: { id: 'dor', hull: 0xc4c0b2, dark: 0x6d6a60, accent: 0xffc864 },        // 대열장: 흰 돌 · 짙은 이음매, 금빛 문양
   rahun: { id: 'rahun', hull: 0xcf9352, dark: 0x3a3f46, accent: 0x8fd8ff },    // 전령: 밝은 구리 · 회청색 옷, 전기

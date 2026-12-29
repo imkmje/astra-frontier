@@ -1,9 +1,10 @@
+import fs from 'fs';
 import { describe, expect, it } from 'vitest';
-import { drawMap } from '../src/arena/Setup';
+import { drawMap, ruleRows } from '../src/arena/Setup';
 import { ITEMS, SLOTS, itemById } from '../src/arena/items';
 import { MAP_IDS } from '../src/arena/map';
 import { buy, canShop, heroAtk, sell, unbuy } from '../src/arena/rules';
-import { FOR, SORT_KEYS, changes, makes, sortsOf, whyNot } from '../src/arena/shoptalk';
+import { FOR, SORT_KEYS, changes, gains, makes, sortsOf, whyNot } from '../src/arena/shoptalk';
 import { createArena, stepArena } from '../src/arena/sim';
 
 const start = (gold: number) => { const a = createArena({ hero: 'velo', seed: 5 }), h = a.heroes[0]; stepArena(a); h.gold = gold; return { a, h }; };
@@ -30,4 +31,20 @@ describe('상점', () => {
 });
 describe('무작위 전장', () => {
   it('바로 앞 전장은 나오지 않고 나머지는 고루 나온다', () => { for (const last of MAP_IDS) { const got = new Set(Array.from({ length: 30 }, (_, i) => drawMap(last, i / 30))); expect(got.has(last)).toBe(false); expect(got.size).toBe(MAP_IDS.length - 1); } expect(drawMap(null, 1)).toBe(MAP_IDS[MAP_IDS.length - 1]); });
+  it('물건의 몫과 달라지는 내 능력치를 한 줄에 적고, 가진 것은 몫만 적는다', () => {
+    const { h } = start(0), saw = itemById.get('bloodsaw')!, rows = gains(h, saw);
+    expect(rows.slice(0, 3).map((r) => `${r.name} ${r.add}`)).toEqual(['공격력 +24', '흡혈 +10%', '체력 +180']); expect(rows.every((r) => r.next && r.up)).toBe(true);
+    expect(gains(h, saw, true).map((r) => r.next)).toEqual(['', '', '']);
+    for (const x of ITEMS) for (const c of changes(h, x)) expect(gains(h, x).some((r) => r.name === c.name && r.next === c.next), `${x.id} ${c.name}`).toBe(true);
+  });
+  it('쓰임새로 걸러도 완성품이 두 줄(열둘)을 넘지 않는다', () => { for (const k of SORT_KEYS) expect(ITEMS.filter((x) => x.from && sortsOf(x).includes(k)).length, k).toBeLessThanOrEqual(12); });
+});
+describe('규칙 표', () => {
+  it('정규전은 모두 보통이고, 다른 규칙은 달라지는 줄만 밝다. 줄 수는 늘 같다', () => {
+    expect(ruleRows('std').some((r) => r[2])).toBe(false);
+    const on = (k: Parameters<typeof ruleRows>[0]) => Object.fromEntries(ruleRows(k).filter((r) => r[2]).map(([a, b]) => [a, b]));
+    expect(on('blitz')).toEqual({ 시작: '레벨 3, 골드 700 더', '골드와 경험치': '2배', '건물이 받는 피해': '3배', '병사의 힘': '1.7배', '숙련 점수': '보통의 70%' });
+    expect(on('storm')['스킬 대기 시간']).toBe('절반'); expect(on('duel')['이기는 길']).toContain('15번'); expect(ruleRows('duel').length).toBe(ruleRows('std').length);
+  });
+  it('전장마다 가로로 넓은 풍경이 있다', () => { for (const m of MAP_IDS) expect(fs.existsSync(`public/arena/${m}-strip.webp`), m).toBe(true); });
 });

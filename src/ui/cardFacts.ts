@@ -65,6 +65,9 @@ function effectFacts(e: Effect, scale: number): Array<[label: string, value: str
     case 'javelin': return [['피해', k(e.damage)], ['길이', n0(e.length)]];
     case 'boltStep': return [['피해', k(e.damage)], ['거리', n0(e.reach)]];
     case 'goodNews': return [['공격 속도', `+${Math.round(e.haste * 100)}%`], ['반경', n0(e.radius)]];
+    case 'comeHere': return [['반경', n0(e.radius)], ['지속', `${e.sec}초`]];
+    case 'boulder': return [['피해', k(e.damage)], ['반경', n0(e.radius)]];
+    case 'gatherUp': return [['회복', `${Math.round(e.heal * 100)}%`], ['반경', n0(e.radius)]];
     case 'rubbing': return [['피해', `${k(e.damage)} · 익힌 적 ${k(e.known)}`], ['반경', n0(e.radius)]];
     case 'notate': return [['받는 피해', `+${Math.round(e.vuln * 100)}%`], ['같은 종류', n0(e.spread)]];
     case 'slabs': return [['보호막', `${Math.round(e.shield * 100)}%`], ['반경', n0(e.radius)]];

@@ -1,5 +1,4 @@
 /** 잠시 멈춤 창: 이 판(어디까지 왔는지와 여섯 영웅), 설정, 도움말(조작과 낱말 풀이) */
-import { LogMark } from './Records';
 import { useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { CLASSES, CLASS_KEYS } from './classes';
@@ -43,7 +42,7 @@ function Where({ a }: { a: ArenaState }) {
 function Now({ a }: { a: ArenaState }) {
   const me = a.heroes[0], [at, setAt] = useState<HeroSt>(() => (me.uid === null ? lastFoe(a, me) : null) ?? me), d = at.def;
   const faces = (side: 'player' | 'enemy') => a.heroes.filter((h) => h.side === side).map((h) => (
-    <button key={h.id} aria-pressed={h === at} className={side === 'player' ? 'us' : 'them'} aria-label={`${side === 'player' ? '아군' : '적군'} ${h.def.name}, 레벨 ${h.level}, 처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`} onClick={() => { if (h !== at) sfx.ui('select'); setAt(h); }}>
+    <button key={h.id} aria-pressed={h === at} className={side === 'player' ? 'one us' : 'one them'} aria-label={`${side === 'player' ? '아군' : '적군'} ${h.def.name}, 레벨 ${h.level}, 처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`} onClick={() => { if (h !== at) sfx.ui('select'); setAt(h); }}>
       <img src={face(h.def.key)} alt="" draggable={false} /><b>{h.def.name}</b><small>{h.uid === null ? '쓰러져 있음' : `${h.kills} / ${h.deaths} / ${h.assists}`}</small>
     </button>
   ));
@@ -85,8 +84,8 @@ export function Menu({ pc, view, back, onGuide, onBook, onResume, onAgain, onLea
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('now'), a = view.a;
   return (
     <Panel still title="잠시 멈춤" note={back ? `하던 판을 ${clock(a.b.time)}부터 이어 합니다` : undefined} width={820} className="ar-pause" onClose={onResume}
-      top={<div className="ar-tabs" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={k === tab} className={k === tab ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
-      side={<><Sure className="ar-btn" label="영웅 고르기로" ask={a.drill ? '나갈까요? 이 판은 사라집니다' : '나갈까요? 이어할 수 있습니다'} onYes={onLeave} />{a.gate ? <Sure className="ar-btn" label="이 관문 포기하기" ask="포기할까요? 진 것으로 칩니다" onYes={onAgain} /> : <Sure className="ar-btn" label="처음부터 다시" ask="정말 처음부터 다시 할까요?" onYes={onAgain} />}<button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button></>}
+      top={<div className="ar-tabs" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={k === tab} className="one" onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
+      side={<><Sure className="ar-btn low" label="영웅 고르기로" ask={a.drill ? '나갈까요? 이 판은 사라집니다' : '나갈까요? 이어할 수 있습니다'} onYes={onLeave} />{a.gate ? <Sure className="ar-btn low" label="이 관문 포기하기" ask="포기할까요? 진 것으로 칩니다" onYes={onAgain} /> : <Sure className="ar-btn low" label="처음부터 다시" ask="정말 처음부터 다시 할까요?" onYes={onAgain} />}<button className="ar-btn low" onClick={onBook}>전적</button></>}
       main={<button className="ar-btn main" onClick={onResume}>계속하기</button>}>
       <div className="ar-pane" role="tabpanel" key={tab}>{/* 갈래를 바꾸면 맨 위부터 보인다 */}
         {tab === 'now' && <Now a={a} />}

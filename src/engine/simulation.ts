@@ -524,7 +524,8 @@ export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether
 export function heroBoundSlot(s: BattleState, slotIndex: number): boolean {
   const slot = s.skills[slotIndex];
   if (!slot || slot.source !== 'main' || !heroDefOf(s)) return false;
-  return skillById.get(slot.skillId)?.targeting.type !== 'global';
+  const sk = skillById.get(slot.skillId);
+  return sk?.targeting.type !== 'global' && !sk?.anywhere;
 }
 
 export function canCast(s: BattleState, slotIndex: number): CastResult {
@@ -534,7 +535,7 @@ export function canCast(s: BattleState, slotIndex: number): CastResult {
   if (slot.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
   if (s.resources.ether < skillEtherCost(s, slotIndex)) return { ok: false, reason: 'ether' };
   // 사령관 곁에서만 쓰는 스킬, 또는 사령관 몸에서 나가는 스킬(4.47 회전 베기 등): 사령관이 쓰러져 있으면 못 쓴다
-  if ((heroBoundSlot(s, slotIndex) || (skill.fromHero && slot.source === 'main' && heroDefOf(s))) && heroCastCheck(s, { x: -1e9, y: -1e9 }) === 'hero') return { ok: false, reason: 'hero' };
+  if ((heroBoundSlot(s, slotIndex) || ((skill.fromHero || skill.anywhere) && slot.source === 'main' && heroDefOf(s))) && heroCastCheck(s, { x: -1e9, y: -1e9 }) === 'hero') return { ok: false, reason: 'hero' };
   return { ok: true };
 }
 

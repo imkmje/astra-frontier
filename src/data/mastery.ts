@@ -230,6 +230,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '따가운 옷자락', describe: (n) => `질주하며 스친 적에게 주는 피해 +${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'boltDash' ? { ...m, graze: m.graze * (1 + 0.02 * n) } : m) },
   },
+  mos: {
+    troops: { name: '작은 돌들의 걸음', describe: (n) => `모스의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ms_small', 'ms_slinger', 'ms_lamp'] } }] },
+    command: { name: '재빠른 교대', describe: (n) => `자리 바꾸기를 다시 쓰기까지 걸리는 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '묵직한 도착', describe: (n) => `자리를 바꾼 모스가 주변에 주는 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, damage: m.damage * (1 + 0.04 * n) } : m) },
+  },
   calix: {
     troops: { name: '깊이 새긴 글', describe: (n) => `칼릭스의 병력 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['cx_stele', 'cx_ray', 'cx_tower'] } }] },

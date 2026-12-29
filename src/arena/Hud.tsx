@@ -139,14 +139,14 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   };
   return (
     <div className="ar-pad">
-      <div ref={nix} className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>취소</div>
+      <div ref={nix} className={`ar-iron ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}>취소</div>
       <PassiveSlot h={h.def} pc={pc} />
       {h.def.key === 'riko' && h.uid !== null && <HandStrip a={a} h={h} />}
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
       {h.def.skills.map((s, i) => {
         const cd = h.cds[i], ready = usable(i) && cd <= 0;
         return (
-          <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}${open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 ? ' new' : ''}`} aria-label={s.name}
+          <button key={s.id} className={`ar-iron ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}${open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 ? ' new' : ''}`} aria-label={s.name}
             onPointerDown={(e) => press(e, i, usable(i))}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !e.buttons) setTip(i); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !hold.current) setTip(null); }}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
@@ -174,10 +174,10 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
       })}
       <GradeMarks a={a} h={h} hide={!!aiming} pc={pc} />
       {/* disabled 를 쓰지 않는다: 누른 채 쓰러졌을 때 '손 뗌'을 놓칠 여지를 없앤다 (브라우저마다 꺼진 단추를 다르게 다룬다) */}
-      <button className="ar-atk" aria-label="공격" aria-disabled={!u}
+      <button className="ar-iron lit ar-atk" aria-label="공격" aria-disabled={!u}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); view.pressAttack(true); }}
         onPointerUp={() => view.pressAttack(false)} onPointerCancel={() => view.pressAttack(false)} onLostPointerCapture={() => view.pressAttack(false)}>
-        <svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 10l20 20M38 10L18 30M10 10h6M10 10v6M38 10h-6M38 10v6M26 34l8-8M22 34l-8-8M32 32l6 6M16 32l-6 6" /></svg>
+        <svg viewBox="0 0 48 48" width="56" height="56" fill="currentColor" aria-hidden><path d="M43 5l-3 13-17 17-10-10L30 8zM9 24l15 15-3 3L6 27zM11 34l3 3-7 7-3-3z" /><path d="M37 11L20 28" stroke="#1a2338" strokeWidth="2" /></svg>
         <kbd>스페이스</kbd>
       </button>
     </div>
@@ -196,7 +196,7 @@ export function TopBar({ a, onMenu, board, onBoard }: { a: ArenaState; onMenu: (
         <span className={board ? 'sb-mid on' : 'sb-mid'}><time>{clock(end.current ?? a.b.time)}</time><BoardHint /></span>
         <span className="them"><small>남은 포탑 {towersLeft(a, 'enemy')}</small><b><Pop v={k('enemy')} up={0}>{k('enemy')}</Pop>{goal}</b> 적군</span>
       </div>}
-      <button className="ar-menu" onClick={onMenu} aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg><kbd>Esc</kbd></button>
+      <button className="ar-menu" onClick={onMenu} aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden><path d="M6 5h4l1 14H5zM14 5h4l1 14h-6z" /></svg><kbd>Esc</kbd></button>
     </>
   );
 }
@@ -246,7 +246,7 @@ export function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
 }
 
 /** 이름표가 비켜 설 칸과 단추 */
-const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege, .sb, .hc';
+const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-band, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege, .sb, .hc';
 export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   const el = useRef<HTMLUListElement>(null);
   // 화면에 놓인 칸과 단추의 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다. 단추는 손과 설정에 따라 자리가 바뀌므로 1초마다 다시 잰다
@@ -281,7 +281,7 @@ export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: Are
     <>
     {pointing && <div className="ar-point" onPointerDown={send} onContextMenu={(e) => e.preventDefault()}><p>동료를 보낼 자리를 누르세요. 왼쪽 위 지도를 눌러도 됩니다. <button onPointerDown={(e) => e.stopPropagation()} onClick={() => { sfx.ui('back'); view.pointing = false; }}>그만두기</button></p></div>}
     <div className="ar-sign" ref={box}>
-      <button className={open ? 'on' : ''} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" /></svg>신호</button>
+      <button className={open ? 'ar-iron on' : 'ar-iron'} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>신호</button>
       {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
     </div>
     </>
@@ -293,8 +293,8 @@ export function Errand({ a, onShop, onHome }: { a: ArenaState; onShop: () => voi
   const h = a.heroes[0], u = bodyOf(a, h), open = canShop(a, h) && (!u || atFountain(a, h)), rich = !!buyable(a, h);
   if (!open && !u) return null;
   return (
-    <button className={`ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}${!open && coachOn() && homeWise(a, h) ? ' need' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={open ? 'M5 8h14l-1 12H6L5 8zM9 10V7a3 3 0 016 0v3' : 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6'} /></svg>
+    <button className={`ar-iron ar-errand${open ? ' shop' : ''}${rich ? ' rich' : ''}${h.recallAt ? ' go' : ''}${!open && coachOn() && homeWise(a, h) ? ' need' : ''}`} aria-label={open ? '상점' : '귀환'} onClick={open ? onShop : onHome}>
+      {!open && <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden><path d="M2 3h20v3.5H2zM4.5 8h3L9 21H3zM16.5 8h3L21 21h-6zM9.8 21a2.2 2.2 0 014.4 0z" /></svg>}
       {h.recallAt ? `${Math.ceil(h.recallAt - a.b.time)}초` : open ? '상점' : '귀환'}
     </button>
   );
@@ -305,8 +305,8 @@ export function Siege({ a, view }: { a: ArenaState; view: ArenaView }) {
   const t = view.work; if (!t || a.winner || !bodyOf(a, a.heroes[0])) return null;
   const name = kindOf(a, t) === 'core' ? '본진' : '포탑';
   return (
-    <button className={`ar-siege${view.siege ? ' on' : ''}`} aria-pressed={view.siege} aria-label={`${name}부터 치기`} onPointerDown={() => { sfx.ui('select'); view.pressSiege(); }}>
-      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 4v3h2V5h2v2h2V5h2v2h2V4M7 7l1 4h8l1-4M8.5 11L7 20h10l-1.5-9M10.5 20v-4h3v4" /></svg>
+    <button className={`ar-iron ar-siege${view.siege ? ' on' : ''}`} aria-pressed={view.siege} aria-label={`${name}부터 치기`} onPointerDown={() => { sfx.ui('select'); view.pressSiege(); }}>
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden><path d="M5 3h3.4v2h2V3h3.2v2h2V3H19v6l-2.5 2L18 21h-4v-4h-4v4H6l1.5-10L5 9z" /></svg>
       {view.siege ? '치는 중' : name}<kbd>T</kbd>
     </button>
   );
@@ -381,7 +381,7 @@ export function Low({ a }: { a: ArenaState }) {
 function Calls({ a }: { a: ArenaState }) {
   const F = ({ h }: { h: HeroSt }) => <img className={h.side === 'player' ? 'us' : 'them'} src={face(h.def.key)} alt={h.def.name} />;
   return <div className="ar-calls" aria-live="polite">{a.calls.filter((c) => c.kind !== 'ult' || (!ultCut() && !a.heroes[c.hero].me)).slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
-    <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${h.def.name} → ${o!.def.name}`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
+    <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${josa(h.def.name, '이/가')} ${josa(o!.def.name, '을/를')} 쓰러뜨림`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
 }
 
 /** 위쪽 가운데 알림들. 크기가 바뀔 때마다 놓인 자리를 화면에 알려 영웅 이름표가 밑에 깔리지 않게 한다 */

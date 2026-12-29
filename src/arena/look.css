@@ -1,0 +1,99 @@
+/* 아레나의 모양 틀. 색, 글꼴, 단추, 고른 표시, 창은 여기에만 적는다. 다른 css 는 이 이름들을 가져다 쓰고 새로 만들지 않는다.
+   생각의 바탕: 이 싸움터는 관문이다. 화면 위쪽은 관문의 들보, 아래쪽은 문턱이고, 옆은 아래로 갈수록 두꺼워지는 돌벽이다.
+   앞으로 가는 단추는 해가 드는 돌문, 고른 것은 그 밑에 뜬 작은 해다 */
+@font-face { font-family: 'Arena Title'; src: url('/fonts/hahmlet-arena.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+
+:root {
+  /* 밤: 바탕과 창 */
+  --night: #0a1120; --night-rgb: 10, 17, 32; --night-2: #16203a;
+  /* 뼈: 글. 셋째부터는 읽지 않아도 되는 것에만 */
+  --bone: #ede5d3; --bone-2: #b9c0cf; --bone-3: #8e98ad;
+  /* 해돋이: 그 화면에서 앞으로 가는 단추와 지금 쓸 수 있는 스킬 */
+  --dawn: #f2ad48; --dawn-hi: #ffe9b8;
+  /* 편: 데이브레이크와 나이트폴. 편을 말할 때만 */
+  --day: #74c5f7; --dusk: #f0694f; --dusk-text: #ff9c86;
+  --coin: #f3d58c; --heal: #8fd9a0;
+  /* 싸움터 위에 글을 놓을 때의 바닥 */
+  --ground: rgba(var(--night-rgb), 0.84);
+  --title: 'Arena Title', 'Pretendard Variable', Pretendard, serif;
+  /* 본편 이름으로 적힌 곳(함께 쓰는 부품)도 같은 색을 본다 */
+  --bg: var(--night); --panel: #111a2e; --panel-hi: var(--night-2); --line: rgba(185, 199, 226, 0.16); --line-strong: rgba(185, 199, 226, 0.34);
+  --ink: var(--bone); --ink-mid: var(--bone-2); --ink-dim: var(--bone-3); --accent: var(--dawn); --accent-ink: #231402;
+  --ally: var(--day); --threat: var(--dusk); --good: var(--heal);
+}
+.ar-pick, .ar-match { position: absolute; inset: 0; overflow: hidden; --mini-w: clamp(210px, 20vw, 320px); --mini-h: calc(var(--mini-w) * 52 / 210); /* 작은 지도 */ }
+:where(.ar-pick, .ar-match, .gt-room, .pn) button { border: 0; padding: 0; background: none; color: inherit; }
+.ar-pick img, .ar-match img { -webkit-user-drag: none; }
+.painted-icon { border-radius: 0 !important; }
+.ar-pick h1, .ar-pick h2, .ar-match h1, .ar-match h2, .pn > h2, .gt-room h1, .gt-room h2 { font-family: var(--title); font-weight: 800; letter-spacing: 0; }
+
+/* ── 단추 ──────────────────────────────── */
+/* 1. 글 단추: 상자 없이 글만. 누르는 동안 밑줄이 그어진다 */
+.ar-btn.ar-btn { position: relative; min-width: 44px; min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 600; color: var(--bone); white-space: nowrap; }
+.ar-btn.ar-btn.low { font-size: 15px; font-weight: 500; color: var(--bone-2); }
+.ar-btn:active:not(:disabled) { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.ar-btn:disabled { opacity: 0.42; }
+/* 한 번 더 눌러야 하는 단추 (DrillPanel.tsx 의 Sure) */
+.ar-btn.ar-btn.sure { color: var(--dusk-text); font-weight: 700; }
+/* 2. 앞으로 가는 단추: 화면에 하나. 들보를 인 돌문 밑으로 해가 든다. 누르면 빛이 차오른다 */
+.ar-btn.ar-btn.main { --lit: 100%; min-height: 60px; padding: 8px 34px 0; font-family: var(--title); font-size: 20px; font-weight: 800; color: #fffaf0; text-shadow: 0 1px 3px #0a0c12, 0 0 8px rgba(10, 12, 18, 0.75);
+  clip-path: polygon(0 0, 100% 0, 100% 7px, calc(100% - 13px) 7px, calc(100% - 4px) 100%, 4px 100%, 13px 7px, 0 7px);
+  background: linear-gradient(#dcd2bb, #a89d86) 0 0 / 100% 7px no-repeat, linear-gradient(rgba(4, 7, 14, 0.8), transparent) 0 7px / 100% 10px no-repeat, radial-gradient(ellipse 46% 78% at 50% 112%, var(--dawn-hi) 12%, var(--dawn) 44%, rgba(214, 122, 44, 0.5) 66%, transparent) 0 0 / 100% var(--lit) no-repeat, linear-gradient(90deg, #232d45, #3c4863 24% 76%, #232d45); }
+.ar-btn.ar-btn.main:active:not(:disabled) { text-decoration: none; filter: brightness(1.28); }
+.ar-btn.ar-btn.main.sure { color: #fff; background: linear-gradient(#dcd2bb, #a89d86) 0 0 / 100% 7px no-repeat, radial-gradient(ellipse 60% 100% at 50% 112%, #ff9c7c, #c33f2b 55%, #6d1f1c); }
+.ar-btn.ar-btn.main:disabled { opacity: 1; color: var(--bone-2); background: linear-gradient(#7f7b72, #615f5a) 0 0 / 100% 7px no-repeat, linear-gradient(90deg, #1b2338, #28324a 24% 76%, #1b2338); }
+/* 3. 고르는 것: 고르지 않은 것은 어둡고, 고른 것은 밝고 밑에 해가 뜬다. 여럿 가운데 하나를 고르는 곳은 어디나 이것 하나다 (.one 을 단다) */
+:where(button).one.one { position: relative; min-width: 44px; min-height: 44px; font-weight: 600; color: var(--bone-3); }
+.one img { filter: brightness(0.78) saturate(0.85); }
+.one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) { color: var(--bone); } .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true']) img { filter: none; }
+.one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'])::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; pointer-events: none; background: radial-gradient(ellipse 13px 7px at 50% 100%, #fff6e0 92%, transparent), linear-gradient(#fff6e0, #fff6e0) 0 100% / 100% 2px no-repeat; }
+.one:active { color: var(--bone); } .one:active img { filter: brightness(1.15); }
+
+/* 켬과 끔: 움직이는 알약 대신 말로 적는다. 줄 전체가 단추다 */
+.ar-switch.ar-switch { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; }
+.ar-switch > span { display: grid; gap: 2px; } .ar-switch b { font-size: 15px; font-weight: 600; } .ar-switch small { font-size: 13px; line-height: 1.45; color: var(--bone-2); }
+:is(.ar-switch, .ar-drill-sw, .sh-auto) > i { flex: none; min-width: 26px; text-align: right; font-style: normal; font-size: 15px; font-weight: 600; color: var(--bone-3); } :is(.ar-switch, .ar-drill-sw, .sh-auto) > i::after { content: '끔'; }
+:is(.ar-switch, .ar-drill-sw, .sh-auto)[aria-checked='true'] > i { color: var(--bone); font-weight: 700; } :is(.ar-switch, .ar-drill-sw, .sh-auto)[aria-checked='true'] > i::after { content: '켬'; }
+.ar-switch:active > i, .ar-drill-sw:active > i, .sh-auto:active > i { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* 크기를 미는 줄 */
+.ar-vol input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(var(--line-strong), var(--line-strong)) 0 50% / 100% 2px no-repeat; }
+.ar-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 26px; background: var(--bone); clip-path: polygon(4px 0, 14px 0, 100% 100%, 0 100%); } .ar-vol input:disabled { opacity: 0.4; }
+
+/* 갈래 */
+.ar-tabs { display: flex; gap: 30px; } .ar-tabs button { font-size: 16px; }
+
+/* ── 창 (Panel.tsx) ─────────────────────── */
+/* 떠 있는 카드가 아니라 오른쪽 가장자리에서 들어온 벽 하나. 위에서 아래까지 이어지고, 왼쪽 모서리는 돌벽처럼 아래로 갈수록 두껍다. 너비는 --pn-w */
+.ar-modal { position: absolute; inset: 0; z-index: 20; display: flex; justify-content: flex-end; background: linear-gradient(90deg, rgba(var(--night-rgb), 0.3), rgba(var(--night-rgb), 0.72) 60%); }
+.ar-modal > .pn { --lean: 30px; position: relative; box-sizing: border-box; width: min(calc(var(--pn-w) + 108px), calc(100vw - 76px)); height: 100%; padding: max(22px, env(safe-area-inset-top)) max(36px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) 62px; display: flex; flex-direction: column; gap: 14px; background: linear-gradient(180deg, #101a30, var(--night) 46%); clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%); word-break: keep-all; }
+.pn::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--lean) + 4px); background: linear-gradient(#c9bfa8, #6d6f78 55%, #39415a); clip-path: polygon(var(--lean) 0, 100% 0, 4px 100%, 0 100%); }
+.pn > * { flex: none; } .pn > h2 { margin: 0; font-size: 30px; line-height: 1.2; } .pn > h2 small { margin-left: 14px; font: 500 14px var(--font); color: var(--bone-2); }
+.pn > .pn-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+.pn-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: -16px; } .pn-side { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0; }
+.pn .ar-btn { flex: none; }
+/* 문서 바로 아래에 붙여 띄운 창(기기 연동, 영웅 과제, 판 기록)은 다른 창보다 위에 선다 */
+body > .ar-modal, body > .ar-show > .ar-modal { position: fixed; z-index: 40; }
+
+/* ── 싸움터 위 ──────────────────────────── */
+/* 띠: 내 정보 칸 바로 위에 뜨는 영웅의 한 줄 (전리품, 경계선, 노을…). 새 띠는 ar-band 를 달고 속만 꾸민다. 양 끝이 스러져 상자로 보이지 않는다 */
+.ar-band { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); box-sizing: border-box; margin: 0; padding: 5px 30px; list-style: none; display: flex; align-items: center; gap: 4px; background: linear-gradient(90deg, transparent, var(--ground) 26px calc(100% - 26px), transparent); font-size: 12px; line-height: 1.2; color: var(--bone-2); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ar-buffs ~ .ar-band { bottom: calc(100% + 56px); } /* 얻은 힘이 있으면 그 위로 한 줄 올라간다 */
+.ar-band li { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 64px; } .ar-band li > :first-child { width: 26px; height: 26px; }
+/* 쇠테를 두른 둥근 단추: 테는 단추 밖으로 4px. lit 이면 아래에서 빛을 받는다 */
+.ar-iron { isolation: isolate; } .ar-iron::before { content: ''; position: absolute; inset: -4px; box-sizing: border-box; border: 4px solid; border-color: #929cb0 #5c667c #303a50 #5c667c; border-radius: 50%; box-shadow: 0 0 0 1px #070b14, inset 0 0 0 1px #070b14; pointer-events: none; } .ar-iron.lit::before { border-color: #a08a63 #d3b57e #fff0cc #d3b57e; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ar-btn, .one { transition: color 0.1s, filter 0.1s; }
+  .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'])::after { animation: lk-rise 0.18s ease-out; }
+}
+@keyframes lk-rise { from { transform: scaleX(0.4); opacity: 0; } }
+
+/* ── 관문·불러오기 갈래 ─────────────────── */
+/* 마주 선 두 편 (Ranks.tsx). 그림은 기운 판이고 서로 딱 붙어 벽 하나가 되며, 바깥쪽은 --edge 만큼 더 나가 화면 끝에 닿는다.
+   그림 줄과 글 줄, 두 줄을 부모와 함께 쓴다(subgrid): 부모가 grid-template-rows 로 그림의 높이를 정한다 */
+.rk { --lean: 24px; --edge: var(--pad, 0px); list-style: none; margin: 0; padding: 0; grid-row: span 2; display: grid; grid-template-rows: subgrid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 4px; } .rk > li { min-width: 0; grid-row: span 2; display: grid; grid-template-rows: subgrid; }
+.rk-pic { position: relative; width: calc(100% + var(--lean)); min-height: 0; clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, var(--lean) 100%); } .rk.them .rk-pic { margin-left: calc(-1 * var(--lean)); clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%); }
+.rk.us > li:first-child .rk-pic { width: calc(100% + var(--lean) + var(--edge)); margin-left: calc(-1 * var(--edge)); clip-path: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, 0 100%); } .rk.them > li:last-child .rk-pic { width: calc(100% + var(--lean) + var(--edge)); clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%); }
+.rk-pic img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; } .rk-pic::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.55) 50%, rgba(var(--night-rgb), 0.92)); }
+.rk h3 { position: absolute; z-index: 1; left: calc(var(--lean) + 10px); bottom: 10px; margin: 0; display: grid; gap: 1px; font: 800 20px/1.3 var(--title); white-space: nowrap; } .rk.them h3 { left: 12px; } .rk.us > li:first-child h3 { left: max(var(--edge), 12px); }
+.rk h3 small { display: flex; align-items: center; gap: 5px; font: 500 13px/20px var(--font); color: var(--bone-2); } .rk-say { grid-row: 2; padding: 10px 10px 0 0; font-size: 14px; line-height: 1.5; } .rk.them > li:nth-child(n + 2) .rk-say { padding-left: 6px; }

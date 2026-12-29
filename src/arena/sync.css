@@ -1,11 +1,9 @@
 /* 기기 연동 (SyncBox.tsx) */
-.sy-row { --bar: var(--line-strong); flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding-left: 14px; box-shadow: inset 3px 0 0 var(--bar); } .sy-row.on { --bar: var(--good); } .sy-row.bad { --bar: var(--threat); }
-.sy-row > p, .ar-result .sy-row > p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.45; color: #c9c3b2; word-break: keep-all; } .sy-row p b { margin-right: 6px; color: var(--ink); }
-.sy-row .ar-btn.ar-btn { flex: none; min-height: 48px; padding: 0 16px; border: 0; color: inherit; font-size: 15px; white-space: nowrap; } .sy-row .ar-btn:disabled, .sy .ar-btn:disabled { opacity: 0.5; }
-.sy > .pn-body { display: grid; gap: 14px; } .sy .sy-row { min-height: 44px; }
-.sy p { margin: 0; font-size: 15px; line-height: 1.5; color: #c9c3b2; word-break: keep-all; }
-.sy ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: #c9c3b2; word-break: keep-all; }
-.sy form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-.sy input { min-width: 0; min-height: 50px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
-.pn a.ar-btn { display: grid; place-items: center; color: inherit; text-decoration: none; }
-.sy .sy-bad { color: #ff9f8a; }
+.sy-row { flex: 1; min-width: 0; display: flex; align-items: center; } .pn-side > .sy-row { margin-left: 16px; }
+.sy-row > p, .ar-result .sy-row > p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.45; color: var(--bone-2); } .sy-row p b { margin-right: 6px; color: var(--bone); } .sy-row.bad p b { color: var(--dusk-text); }
+.st .sy-row .ar-btn.ar-btn { padding: 0 0 0 28px; }
+.sy > .pn-body { display: grid; align-content: start; gap: 22px; }
+.sy p, .sy ol { margin: 0; font-size: 15px; line-height: 1.6; color: var(--bone-2); } .sy ol { padding: 0; list-style-position: inside; display: grid; gap: 14px; } .sy .sy-row > p { font-size: 16px; }
+.sy input { width: 100%; height: 56px; box-sizing: border-box; padding: 0; border: 0; border-bottom: 2px solid var(--bone-3); border-radius: 0; outline: none; background: none; color: var(--bone); font: inherit; font-size: 18px; user-select: text; -webkit-user-select: text; touch-action: manipulation; } .sy input::placeholder { color: var(--bone-3); } .sy input:focus { border-color: #fff6e0; }
+.pn a.ar-btn { display: grid; place-items: center; text-decoration: none; }
+.sy .sy-bad { color: var(--dusk-text); }
