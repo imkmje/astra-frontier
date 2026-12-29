@@ -23,6 +23,7 @@ const BY_KIND: Partial<Record<Effect['kind'], DeputyRole[]>> = {
   heal: ['guard'], barrier: ['guard'], equalize: ['guard'], refuge: ['guard'], shedArea: ['guard'], spring: ['guard'],
   hotKettle: ['guard', 'boost'],
   notate: ['hit', 'boost'],
+  boulder: ['hit', 'hold'],
   drillOrder: ['boost'], spawnUnits: ['boost'], grantResource: ['boost'], ruSeed: ['boost'], mirrorPlace: ['boost'], mark: ['boost'],
 };
 

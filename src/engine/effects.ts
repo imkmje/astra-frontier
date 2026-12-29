@@ -27,6 +27,7 @@ import { leadLight, openSpring, staffFall } from './pilgrim';
 import { boltStep, goodNews, javelin } from './dash';
 import { furrow, snack, stomp } from './phalanx';
 import { notate, rubbing, slabs } from './study';
+import { boulder, comeHere, gatherUp } from './swap';
 import { boltCall, boltWard, rodBurst } from './rod';
 import { harpoonRain, sailUp, twister } from './storm';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
@@ -428,6 +429,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'javelin') javelin(s, ctx, e.drop ? undefined : h, fx.pos, fx.dir, e, fx.scale);
       else if (h && e.kind === 'boltStep') boltStep(s, ctx, h, fx.pos, e, who, fx.scale);
       else if (h && e.kind === 'goodNews') goodNews(s, h, e, who);
+      fx.done = true;
+      return;
+    }
+    case 'comeHere': case 'boulder': case 'gatherUp': {
+      // 5.195 이리 와 · 돌 던지기 · 불러들이기 (모스). 부관의 돌은 하늘에서 떨어진다
+      const h = heroUnit(s, fx.owner ?? 'player'), mos = h?.defId === 'ms_hero' ? h : undefined;
+      if (e.kind === 'boulder') boulder(s, ctx, fx.pos, e, mos, fx.scale);
+      else if (mos && e.kind === 'comeHere') comeHere(s, mos, e);
+      else if (mos && e.kind === 'gatherUp') gatherUp(s, ctx, fx.pos, e, mos, fx.scale);
       fx.done = true;
       return;
     }
