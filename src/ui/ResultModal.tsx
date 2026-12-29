@@ -121,8 +121,10 @@ export interface AbyssResult {
   onEnd?: () => void;
 }
 
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss, frontier, suggest }: {
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onNext, onDone, onEnding, abyss, frontier, suggest }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
+  /** 5.196 이긴 뒤 다음 이야기 작전의 출격 준비로 바로 간다 */
+  onNext?: { name: string; go: () => void };
   abyss?: AbyssResult;
   frontier?: FrontierResult;
   suggest?: DifficultySuggest;
@@ -285,9 +287,12 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
             <button className="rs-retry" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
             <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); frontier.onBack!(); }}>개척 지도로</button>
           </> : <>
+            {onNext && !onEnding && <button className="rs-retry" onClick={() => { sfx.ui('back'); onDone(); }}>정비로</button>}
             {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
             {onEnding && <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onEnding(); }}>결말 보기</button>}
-            <button className={onEnding ? 'rs-retry' : 'cta rs-done'} onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
+            {onNext && !onEnding
+              ? <button className="cta rs-done rs-next" onClick={() => { sfx.ui('confirm'); onNext.go(); }}><span>다음 작전</span><small>{onNext.name}</small></button>
+              : <button className={onEnding ? 'rs-retry' : 'cta rs-done'} onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>}
           </>}
         </footer>
       </div>
