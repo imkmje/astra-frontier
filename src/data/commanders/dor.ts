@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   title: '대열장',
   origin: '파수',
   description: '“선다. 민다. …무. 잘 자랐다.” 천 년 동안 문을 지키다가 이제는 밭을 지키는 돌 파수꾼. 병력을 줄지어 세우고, 어깨를 맞댄 채 적을 밀어냅니다. 함께 모여 있을수록 강합니다.',
-  themeColor: '#c9b27c',
+  themeColor: '#7fc4a8',
   order: 67,
   startingSquad: [{ unitId: 'dr_shield', count: 3 }, { unitId: 'dr_pike', count: 2 }],
   ultimate: {

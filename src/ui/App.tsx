@@ -622,6 +622,8 @@ function soundLoadout(lo: Loadout): Loadout {
   }
 
   const mainCmdr = commanderById.get(save.loadout.mainCommanderId);
+  /* 5.197 화면 전체의 강조색 = 고른 사령관의 색 (look.css 의 --mc) */
+  document.documentElement.style.setProperty('--mc', mainCmdr?.themeColor ?? '#4fd1e8');
   const flags = missionFlags({
     daily: dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null,
     weekly: weeklyActive && weekly ? { rules: weekly.rules, bonus: weeklyBonusPct, done: weeklyDone === weekly.week } : null,
@@ -755,6 +757,7 @@ function soundLoadout(lo: Loadout): Loadout {
         <h1 className="hq-brand" aria-label="포르타 아스트라"><span className="brand-logo">PORTA ASTRA</span></h1>
         <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><CountUp value={save.account.frontierData} />개척 데이터</span>
         <nav className="hq-nav">
+          <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
           <button data-sfx="open" onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
           <button data-sfx="open" onClick={() => setArchive(true)}>보관소</button>
           <button data-sfx="open" onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>
@@ -771,12 +774,12 @@ function soundLoadout(lo: Loadout): Loadout {
         const cmd = commanders.find((c) => c.id === snapshot.setup.loadout.mainCommanderId);
         const t = Math.floor(snapshot.state.time);
         return (
-          <div style={{ ...S.notice, background: '#262219', borderColor: '#e4a83c' }} role="status">
+          <div style={{ ...S.notice, borderColor: 'var(--accent)' }} role="status">
             <span>
               <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'}, {cmd?.name ?? ''}, {Math.floor(t / 60)}분 {t % 60}초 진행
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
-              <button style={{ ...S.btnSm, background: '#e4a83c', color: '#22190a' }} onClick={resumeBattle}>이어 하기</button>
+              <button style={{ ...S.btnSm, background: 'var(--accent)', color: 'var(--accent-ink)' }} onClick={resumeBattle}>이어 하기</button>
               <button style={{ ...S.btnSm, ...(armDiscard ? { borderColor: '#ff6b6b', color: '#ff6b6b' } : {}) }}
                 onClick={() => { if (armDiscard) { setArmDiscard(false); discardSnapshot(); } else { setArmDiscard(true); setTimeout(() => setArmDiscard(false), 2500); } }}>
                 {armDiscard ? '한 번 더 누르면 버림' : '버리기'}
@@ -807,7 +810,6 @@ function soundLoadout(lo: Loadout): Loadout {
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
           return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} medal={medalOf(save.commanders[mainCmdr.id]?.exp ?? 0, progression).tier} abyssBest={save.records?.abyssBestBy?.[mainCmdr.id] ?? 0} />;
         })()}
-        <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
       </div>
 
       {mission && (
@@ -912,7 +914,7 @@ function soundLoadout(lo: Loadout): Loadout {
             commit(reconcileSave(r.data, ctx));
             setNotice('선택한 지점으로 진행을 되돌렸습니다. 되돌리기 직전 상태도 지점으로 남겨 두었습니다.');
           }} />
-          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#3d3c34' }}>
+          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#2c3848' }}>
             <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
               style={{ width: 26, height: 26, accentColor: '#f0c03c' }} />
             <span>
@@ -943,7 +945,7 @@ function RestorePoints({ onRestore }: { onRestore: (i: number) => void }) {
       {list.map((p, i) => (
         <div key={p.at + i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 14 }}>{p.label}<br /><span style={S.dim}>{new Date(p.at).toLocaleString('ko-KR')}</span></span>
-          <button style={{ ...S.btn, minHeight: 48, borderColor: armed === i ? '#f0c03c' : '#3d3c34' }}
+          <button style={{ ...S.btn, minHeight: 48, borderColor: armed === i ? '#f0c03c' : '#2c3848' }}
             onClick={() => { if (armed === i) { setArmed(null); onRestore(i); } else setArmed(i); }}>
             {armed === i ? '한 번 더 눌러 되돌리기' : '되돌리기'}
           </button>
@@ -978,17 +980,17 @@ function ScreenInfo() {
 
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
-  top: { display: 'flex', alignItems: 'center', gap: 18, padding: '8px 18px', borderBottom: '1px solid #2a2a24', background: '#1b1a15' },
+  top: { display: 'flex', alignItems: 'center', gap: 18, padding: '8px 18px', borderBottom: '1px solid #202a38', background: '#121924' },
   main: { flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18, padding: 18, overflow: 'hidden' },
   col: { display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', touchAction: 'pan-y' },
   h3: { margin: '6px 0 2px', fontSize: 16 },
-  dim: { color: '#8f897b', fontSize: 14, fontWeight: 400 },
-  small: { fontSize: 14, color: '#c9c2b0', lineHeight: 1.4 },
-  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 3, font: 'inherit' },
-  btnSm: { minHeight: 48, minWidth: 72, background: '#37362f', color: '#ebe5d5', border: 'none', borderRadius: 3, font: 'inherit' },
-  toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#1a1b17', border: '2px solid', borderRadius: 3, fontSize: 15 },
+  dim: { color: '#8a95a5', fontSize: 14, fontWeight: 400 },
+  small: { fontSize: 14, color: '#c3ccd8', lineHeight: 1.4 },
+  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: 'transparent', color: '#f3f5f8', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 3, font: 'inherit' },
+  btnSm: { minHeight: 48, minWidth: 72, background: 'rgba(255,255,255,0.1)', color: 'var(--ink)', border: 'none', font: 'inherit' },
+  toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#121924', border: '2px solid', borderRadius: 3, fontSize: 15 },
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 6, background: '#ff6b6b' },
-  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 3 },
-  mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#1a1b17', border: '1px solid #32312b', borderRadius: 3 },
-  issues: { display: 'grid', gap: 4, padding: 12, background: '#151612', borderRadius: 3, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
+  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: 'rgba(16,24,36,0.92)', border: '1px solid var(--line-strong)' },
+  mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#121924', border: '1px solid #263141', borderRadius: 3 },
+  issues: { display: 'grid', gap: 4, padding: 12, background: '#101722', borderRadius: 3, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
 } satisfies Record<string, CSSProperties>;

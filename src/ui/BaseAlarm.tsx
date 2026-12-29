@@ -20,7 +20,7 @@ export function BaseAlarm({ state: s, ctx, onLook, onDefend }: { state: BattleSt
         <b>기지 공격받는 중</b>
         <span style={S.hp}>내구 {Math.max(1, Math.round(a.ratio * 100))}%</span>
       </button>
-      <button className="cbtn cut" style={S.defend} onClick={() => onDefend(false)}>전군 방어<KeyHint action="defendBase" style={{ right: 6, bottom: 16 }} /></button>
+      <button className="cbtn cut" data-st="alarm" style={S.defend} onClick={() => onDefend(false)}>전군 방어<KeyHint action="defendBase" style={{ right: 6, bottom: 16 }} /></button>
       <button className="cbtn cut" style={{ ...S.defend, ...S.some }} onClick={() => onDefend(true)}>일부만 방어<KeyHint action="defendSome" style={{ right: 6, bottom: 16 }} /></button>
     </div>
   );
@@ -35,7 +35,7 @@ export function StrikeAlarm({ state: s, onLook, onDodge }: { state: BattleState;
         <b>포격 {Math.ceil(a.left)}초 전</b>
         <span style={S.hp}>위험한 병력 {a.count}기</span>
       </button>
-      <button className="cbtn cut" style={S.defend} onClick={onDodge}>피하기<KeyHint action="dodge" style={{ right: 6, bottom: 16 }} /></button>
+      <button className="cbtn cut" data-st="alarm" style={S.defend} onClick={onDodge}>피하기<KeyHint action="dodge" style={{ right: 6, bottom: 16 }} /></button>
     </div>
   );
 }

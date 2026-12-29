@@ -6,7 +6,7 @@ const SIZES = new Set([12, 13, 14, 15, 16, 18, 20, 22, 24, 30, 32, 48]);
 const RADII = new Set([0, 3, 6, 10]);
 /** 원이나 알약 모양이라 반지름이 높이의 절반인 것 */
 const ROUND = new Set([9, 13, 20, 22, 24]);
-const css = fs.readFileSync('src/index.css', 'utf8');
+const css = fs.readFileSync('src/index.css', 'utf8') + fs.readFileSync('src/look.css', 'utf8');
 const files = (fs.readdirSync('src/ui', { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx'));
 
 describe('화면 규칙', () => {

@@ -290,7 +290,7 @@ const S = {
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
   steps: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
   stepRow: { position: 'relative', display: 'grid', gridTemplateColumns: '28px 1fr', gap: 10, alignItems: 'start' },
-  stepNum: { width: 26, height: 26, borderRadius: 13, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, color: '#111210', zIndex: 1 },
+  stepNum: { width: 26, height: 26, borderRadius: 13, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, color: '#0a0e15', zIndex: 1 },
   stepLine: { position: 'absolute', left: 12, top: 26, bottom: -10, width: 2, background: 'var(--line-strong)' },
   bonusRow: { display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', background: 'var(--bg)', fontSize: 15, flexWrap: 'wrap' },
   pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },

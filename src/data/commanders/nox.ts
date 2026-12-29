@@ -13,7 +13,7 @@ const commander: CommanderDef = {
   title: '일식의 수호자',
   origin: '항성',
   description: '태양족 가운데 그늘을 지키는 자. 궤도의 차광막으로 해를 가려 전장 한 곳을 한낮의 밤으로 만들고, 그 어둠 속에 병력을 숨깁니다.',
-  themeColor: '#ffb04a',
+  themeColor: '#c77dff',
   order: 13,
   startingSquad: [{ unitId: 'nox_orb', count: 4 }, { unitId: 'nox_wall', count: 2 }],
   ultimate: {

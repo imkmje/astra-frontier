@@ -3,6 +3,7 @@
  * - 원정이 없으면: 설명과 "원정 시작" (깬 작전이 3개 이상일 때)
  * - 진행 중이면: 세 작전의 진행, 기지 내구·데려갈 병력, 그리고 보급 고르기 또는 다음 작전 출격
  */
+import { FieldStrip } from './FieldPhoto';
 import { useState, type ReactNode } from 'react';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, supplyChoices } from '../data/expedition';
 import { EXPEDITION_SUPPLY_MUL, sortieSupplyById } from '../data/sortieSupplies';
@@ -42,6 +43,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
     const ready = poolSize >= EXPEDITION_LEN;
     return (
       <section className="hq-exp ops-exp" aria-label="원정">
+        <FieldStrip ids={['siegeRing', 'frostLanding', 'cradleHeart']} />
         <h3>원정 <small>{done ? `완수 ${done}번, ` : ''}{best ? `최고 ${best}/${EXPEDITION_LEN}` : '아직 기록 없음'}</small></h3>
         <p>이미 깬 작전 {EXPEDITION_LEN}개를 무작위로 골라 이어서 치릅니다. 주력 사령관과 난이도는 시작할 때 정한 대로 끝까지 갑니다.</p>
         <ul className="ops-exp-rules">

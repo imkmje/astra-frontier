@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '정원사',
   origin: '공생',
   description: '“땅은 서두르지 않는다.” 공생체와 몸을 나눈 마흔 줄의 정원사. 어깨와 팔을 덮은 생체 갑피 위로 덩굴이 감기고 꽃이 핍니다. 말이 느리고 차분합니다. 싸움터에 씨앗을 심으면 싹이 아군을 회복시키고, 덤불이 적의 발을 붙잡고, 나무가 열매를 던집니다. 가지치기병은 식물 곁에서 더 빨리 치고, 꽃가루 사수는 맞힌 적을 약하게 만들며, 걸어 다니는 고목은 멈춰 서면 뿌리를 내립니다.',
-  themeColor: AMBER,
+  themeColor: '#8fd468',
   order: 47,
   startingSquad: [{ unitId: 'ru_pruner', count: 4 }, { unitId: 'ru_pollen', count: 1 }],
   ultimate: {

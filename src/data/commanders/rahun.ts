@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '멈추지 않는 창',
   origin: '폭풍',
   description: '“소식이요! 아, 싸움 중이었어요?” 배와 배 사이를 밧줄 하나로 뛰어다니던 젊은 전령. 적 사이를 내달리며 스친 적마다 번개를 튀기고, 멈춰 서는 순간 모은 번개를 벼락으로 터뜨립니다.',
-  themeColor: '#d9a05a',
+  themeColor: '#5fc8ff',
   order: 66,
   startingSquad: [{ unitId: 'rh_runner', count: 3 }, { unitId: 'rh_thrower', count: 1 }],
   hero: {

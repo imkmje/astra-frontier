@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '자리를 바꾸는 방패',
   origin: '파수',
   description: '“비켜. ……아니, 네가. 내가 설게.” 고원 성소의 가장 바깥 문을 지키던 커다란 파수꾼. 위험한 아군과 자리를 맞바꾸고, 곁의 아군이 맞을 것을 대신 맞습니다.',
-  themeColor: '#c9b98a',
+  themeColor: '#8fc8c0',
   order: 69,
   startingSquad: [{ unitId: 'ms_small', count: 4 }, { unitId: 'ms_slinger', count: 1 }],
   hero: {

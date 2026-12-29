@@ -33,7 +33,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose, onAuto }: Pro
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용. 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
         <button className="cbtn cut" aria-pressed={!!s.auto.upgrade} onClick={onAuto} aria-label={`자동 업그레이드 ${s.auto.upgrade ? '켜짐' : '꺼짐'}`}
           style={{ marginLeft: 'auto', minWidth: 96, padding: '0 12px', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 700,
-            color: s.auto.upgrade ? '#1a1408' : 'var(--ink)', background: s.auto.upgrade ? 'var(--accent)' : undefined }}>
+            color: s.auto.upgrade ? '#0a0e15' : 'var(--ink)', background: s.auto.upgrade ? 'var(--accent)' : undefined }}>
           자동 {s.auto.upgrade ? '켬' : '끔'}
         </button>
         <button className="cbtn cut" style={{ width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기"><Icon name="close" size={18} /></button>
@@ -104,7 +104,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose, onAuto }: Pro
 }
 
 const S = {
-  panel: { position: 'absolute', left: 8, bottom: 128, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 236px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(18,20,24,0.97)', boxShadow: 'inset 0 0 0 1px rgba(235,229,213,0.1), 0 12px 32px rgba(0,0,0,0.4)', zIndex: 6 },
+  panel: { position: 'absolute', left: 8, bottom: 128, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 236px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(12,18,28,0.97)', boxShadow: 'inset 0 3px 0 var(--accent), 0 12px 32px rgba(0,0,0,0.4)', zIndex: 6 },
   head: { display: 'flex', alignItems: 'center', gap: 12 },
   busy: { display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 6 },
   slot: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '0 10px', background: 'var(--panel-hi)' },

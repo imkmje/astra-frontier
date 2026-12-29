@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   title: '이름을 외우는 교관',
   origin: '강철',
   description: '“번호 말고 이름을 대라. 그래야 내가 외운다.” 신병 훈련소의 늙은 교관. 훈장을 모아 두었다가 병사를 골라 진급시킵니다. 진급한 병사는 체력을 회복하고 계급마다 강해지며, 상사가 되면 주변의 전우까지 빨라집니다.',
-  themeColor: '#d9a94a',
+  themeColor: '#a8c47a',
   order: 57,
   startingSquad: [{ unitId: 'hg_recruit', count: 3 }, { unitId: 'hg_drill', count: 2 }],
   ultimate: {

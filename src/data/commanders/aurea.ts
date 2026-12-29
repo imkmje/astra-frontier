@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   title: '저울지기',
   origin: '천인',
   description: '“모든 빚은 갚아진다. 나는 그 무게를 달 뿐.” 하늘 너머 성소에서 천칭을 맡은 천인. 내 병력이 받은 피해와 아군이 준 피해를 두 접시에 달아 두었다가, 접시가 차면 그 무게를 돌려줍니다. 받은 만큼 아군을 고치고, 준 만큼 가장 무거운 적을 칩니다.',
-  themeColor: GOLD,
+  themeColor: '#d9c8ff',
   order: 36,
   startingSquad: [{ unitId: 'au_scribe', count: 4 }, { unitId: 'au_weight', count: 1 }],
   ultimate: {

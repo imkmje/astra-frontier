@@ -18,7 +18,7 @@ const commander: CommanderDef = {
   title: '잠식된 소대장',
   origin: '공생',
   description: '포자 폭풍에서 홀로 살아 돌아온 정찰 소대장. 몸은 검은 갑각에 덮여 가지만, 감염된 소대원들은 아직 대열을 지키며 총을 쏩니다. 그들의 탄이 박힌 적은 안에서부터 결정으로 굳어 가다가, 에반의 신호 한 번에 한꺼번에 터집니다.',
-  themeColor: AMBER,
+  themeColor: '#a6d86a',
   order: 38,
   startingSquad: [{ unitId: 'ev_rifle', count: 4 }, { unitId: 'ev_charger', count: 2 }],
   ultimate: {

@@ -4,6 +4,7 @@
  * - 지도가 없으면: 규칙 설명과 기록 (시작은 화면 아래 큰 단추)
  * - 진행 중이면: 점령한 지역·남은 보급 신호·모은 이점 (지도 열기는 화면 아래 큰 단추)
  */
+import { FieldStrip } from './FieldPhoto';
 import {
   FRONTIER_COLS, FRONTIER_CONQUEST_BONUS, FRONTIER_DMG_STEP, FRONTIER_HP_STEP, FRONTIER_KINDS, FRONTIER_PER_REGION, FRONTIER_SIGNALS, FRONTIER_UNLOCK_TEXT,
   capturedCount, ownedKinds,
@@ -17,6 +18,7 @@ export function FrontierCard({ save, unlocked, difficulty, poolSize }: { save: S
   if (!run) {
     return (
       <section className="hq-exp ops-exp frontier-card" aria-label="개척 지도">
+        <FieldStrip ids={['siegeRing', 'frostLanding', 'cradleWake', 'thirstTower', 'governorsKey']} />
         <h3>개척 지도 <small>{rec?.frontierRuns ? `지도 ${rec.frontierRuns}번, 정복 ${rec.frontierConquests ?? 0}번, 최다 점령 ${rec.frontierBest ?? 0}곳` : '아직 기록 없음'}</small></h3>
         <p>본진에서 출발해 지역을 하나씩 점령하며 맨 끝 거점까지 나아갑니다. 점령한 지역의 이점이 그 뒤 모든 전투에 붙습니다. 한 번에 다 하지 않아도 됩니다. 지도는 저장되고, 사령관은 전투마다 바꿀 수 있습니다.</p>
         <ul className="ops-exp-rules">
