@@ -573,6 +573,10 @@ export type Effect =
   /** 5.193 도르: 자리 안 병력의 발 구르기 · 길게 솟는 이랑 · 쉬며 회복 */
   | { kind: 'stomp'; radius: number; reach: number; damage: number; per: number; slow: number; sec: number }
   | { kind: 'furrow'; length: number; half: number; damage: number; lift: number; slow: number; sec: number }
+  /** 5.194 탁본 · 주석 달기 · 옛 기록 펼치기 (칼릭스) */
+  | { kind: 'rubbing'; radius: number; damage: number; known: number; slow: number; sec: number }
+  | { kind: 'notate'; pick: number; spread: number; vuln: number; boss: number; sec: number }
+  | { kind: 'slabs'; radius: number; shield: number; haste: number; sec: number }
   | { kind: 'snack'; radius: number; heal: number; sec: number; shield: number }
   | { kind: 'rodBurst'; radius: number; base: number; per: number; stun: number }
   /** 5.192 라훈: 곧게 꿰뚫는 창(drop 이면 가장 가까운 병력에게서 누른 쪽으로) · reach 까지 순식간에 달려가고 길에 번개를 남기기 · 곁의 아군을 빠르게 하고 질주를 charge 만큼 채우기 */
@@ -808,6 +812,7 @@ export type UltRun =
   | { kind: 'twelveCross'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; next: number; every: number; left: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number; hits: Record<number, number>; n: number }
   /** 5.191 하늘이 고른 자리 (이르마): every 초마다 가장 튼튼한 적에게 벼락 하나씩 left 번 */
   /** 5.193 성문이 걷는다 (도르): rise 초 동안 솟고, reach 만큼 걸으며 밀고, 끝에서 닫히며 slam */
+  | { kind: 'openBook'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; vuln: number; slow: number; repay: number; repayBoss: number; kinds: string[] }
   | { kind: 'gateWalk'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; steps: number; shutAt?: number }
   | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
   | { kind: 'stormFront'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; speed: number; damage: number; push: number; stun: number; bolt: number; next: number; hit: number[]; n: number }
@@ -936,6 +941,8 @@ export type UltSpecial =
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
   | { kind: 'twelveCross'; count: number; every: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number }
+  /** 5.194 천 년의 기록 (칼릭스): duration 초 동안 익힌 종류 모두 받는 피해 +vuln, 끝날 때 그동안 받은 피해의 repay 만큼 한 번 더 */
+  | { kind: 'openBook'; duration: number; vuln: number; slow: number; repay: number; repayBoss: number }
   | { kind: 'gateWalk'; reach: number; width: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; shut: number }
   | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
   | { kind: 'stormFront'; reach: number; width: number; speed: number; damage: number; push: number; stun: number; bolt: number }
@@ -1197,6 +1204,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'boltRod'; recharge: number; maxDistance: number; max: number; gather: number; full: number; reach: number; damage: number; blast: number; stun: number; name: string; description: string }
   /** 5.193 어깨 맞대기 (도르): gather 안의 병력 max 까지가 줄지어 duration 초 동안 speed 로 밀고 나간다 */
   | { type: 'phalanx'; recharge: number; maxDistance: number; gather: number; max: number; duration: number; speed: number; dps: number; guard: number; name: string; description: string }
+  /** 5.194 적 익히기 (칼릭스): 누른 적(pickRadius)의 종류를 slots 까지 기억한다. 주는 피해 +give, 받는 피해 -guard. 읽는 순간 gasp 안의 같은 종류가 stun 초 멈칫 */
+  | { type: 'study'; recharge: number; pickRadius: number; slots: number; give: number; guard: number; gasp: number; stun: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
   /** 5.108 순례길 (비아토르): 누른 곳(내 병력에게서 maxDistance 안)에 이정표가 서고 가장 가까운 병력 둘레 gather 의 무리가 걸어간다. 걷는 동안 이동 +speed, 받는 피해 -guard. 닿으면(arrive) heal. 걸음은 step 만큼 걸을 때마다 하나, maxSteps 까지, 하나마다 stepAttack·stepGuard. stay 는 무리가 닿은 뒤 이정표가 남는 시간 */
@@ -1868,6 +1877,8 @@ export interface MechanicState {
   /** 5.192 라훈: 질주한 수 · 한 번에 가장 많이 스친 수 · 달리는 기세(겹 · 모자란 거리 · 지난 자리 · 마지막으로 움직인 때) */
   /** 5.193 어깨 맞대기를 쓴 수 (도르) */
   phalanxes?: number;
+  /** 5.194 적 익히기를 쓴 수 (칼릭스) */
+  studies?: number;
   dashes?: number;
   dashBest?: number;
   pace?: number;
@@ -2591,6 +2602,11 @@ export interface UnitState {
   revealAt?: number;
   /** 은신 병종이 쏜 뒤 드러나 있는 시각 */
   exposedUntil?: number;
+  /** 5.194 칼릭스: 주석(받는 피해가 는다) · 펼친 책이 도는 동안 받은 피해 · 도는 돌판 · 이어 읽기로 맞는 중 */
+  noted?: { until: number; amt: number; main?: boolean };
+  bookBank?: number;
+  slabsUntil?: number;
+  chained?: boolean;
   /** 4.47 결투 중: 상대(partner)에게 받는 피해 × partnerMul, 다른 적에게 받는 피해 × otherMul (until 까지) */
   duel?: { partner: number; until: number; partnerMul: number; otherMul: number };
   /** 4.47 이 시각까지 피해를 받지 않는다 (버티기) */
@@ -2791,6 +2807,9 @@ export interface BoltRod { id: number; who: 'player' | 'allyAI'; x: number; y: n
 export interface Phalanx { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; at: number; goAt: number; backAt: number; until: number; gone: number; slots: Array<{ uid: number; f: number; l: number }>; half: number; doc?: 'wide' | 'wall' | 'plough'; hit: Record<number, number>; pushed: number }
 /** 5.193 파수대 그림: 줄에 드는 병력 · 발 구르기 · 새참 · 성문이 닫힘 */
 export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number; y: number; at: number; r: number; uid?: number; ang?: number }
+/** 5.194 익힌 적 (칼릭스): 종류(오래된 것부터) · 종류마다 쓰러뜨린 수 · 잊은 수 */
+export interface StudyNotes { kinds: string[]; kills: Record<string, number>; forgot: number; at?: number }
+export interface StudyFx { kind: 'read' | 'gasp' | 'press' | 'note' | 'open' | 'chain' | 'shut'; x: number; y: number; at: number; r: number; uid?: number }
 export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst' | 'spear' | 'streak' | 'news'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
 /** 5.109 오로라 장막 (이바르). ang 은 장막이 보는 쪽(적 쪽), half 는 길이의 절반 */
@@ -2918,6 +2937,8 @@ export interface BattleState {
   dashes?: BoltDash[];
   /** 5.193 도르: 밀고 나가는 줄 · 솟은 이랑 · 짧게 남는 그림(계산에는 쓰지 않는다) */
   phalanxes?: Phalanx[];
+  study?: { player?: StudyNotes; allyAI?: StudyNotes };
+  studyFx?: StudyFx[];
   furrows?: Array<{ x: number; y: number; x2: number; y2: number; half: number; at: number; until: number; slow: number }>;
   stoneFx?: StoneFx[];
   boltTrails?: Array<{ x: number; y: number; x2: number; y2: number; r: number; at: number; until: number; next: number; dps: number; slow: number; uid: number }>;

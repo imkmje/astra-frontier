@@ -42,6 +42,7 @@ import { planPilgrimage } from './pilgrim';
 import { planAurora } from './aurora';
 import { planWind } from './storm';
 import { planPhalanx } from './phalanx';
+import { planStudy } from './study';
 import { planDash } from './dash';
 import { planRod } from './rod';
 import { planFlock } from './flock';
@@ -458,6 +459,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     // (5.192) 질주: 둘레에 적이 모이면 달리고, 많이 스친 뒤 적 무리 속에서 멈춘다
     // (5.193) 어깨 맞대기: 병력 넷이 적 셋 이상과 맞붙었을 때 그쪽으로 민다
     case 'phalanx': return planPhalanx(s, who);
+    case 'study': return planStudy(s, who);
     case 'boltDash': return planDash(s, ctx, who);
     // (5.191) 피뢰침: 맞붙은 자리 가까이에 세운다
     case 'boltRod': return planRod(s, ctx, who);

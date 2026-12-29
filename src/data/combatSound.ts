@@ -15,7 +15,7 @@ const BY_ID: Record<string, HitMaterial> = {
   // 결정·얼음·유리
   en_mite: 'crystal', bor_colossus: 'crystal', ev_hulk: 'crystal', cc_statue: 'crystal', rl_orrery: 'crystal', cc_mirror: 'crystal', cc_shield: 'crystal', df_frostSpire: 'crystal', arc_nest: 'flesh',
   // 돌
-  dr_shield: 'stone', dr_pike: 'stone', dr_gate: 'stone', df_standStone: 'stone', df_oldAltar: 'stone', en_shard: 'stone', en_spear: 'stone', en_colossus: 'stone', en_obelisk: 'stone', en_archon: 'stone', en_warden: 'stone',
+  cx_stele: 'stone', cx_ray: 'stone', cx_tower: 'stone', dr_shield: 'stone', dr_pike: 'stone', dr_gate: 'stone', df_standStone: 'stone', df_oldAltar: 'stone', en_shard: 'stone', en_spear: 'stone', en_colossus: 'stone', en_obelisk: 'stone', en_archon: 'stone', en_warden: 'stone',
   en_coldMote: 'stone', en_coldHusk: 'stone', en_sunHand: 'stone', gd_giant: 'stone', tr_stake: 'stone', odr_mouth: 'stone', cd_mouth: 'stone',
   exm_altar: 'stone', df_haloSanctum: 'stone', df_judgmentSpire: 'stone', cha_ossuary: 'stone', cha_bonecaster: 'stone',
   // 나무는 둔탁한 살 쪽이 가깝다

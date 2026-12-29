@@ -43,7 +43,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
 function baseHint(s: BattleState): MechanicHint | null {
   const m = mechanicOf(s);
   // 라엘은 별 하나로는 아직 써 본 것이 아니다: 별자리를 한 번 이을 때까지 알려 준다
-  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'boltDash' ? s.mechanic.dashes : m.type === 'phalanx' ? s.mechanic.phalanxes : m.type === 'boltRod' ? s.mechanic.rodsSet : m.type === 'windCall' ? s.mechanic.windsCalled : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
+  if (!m || ((m.type === 'sporeFlock' ? s.mechanic.deliveries : m.type === 'boltDash' ? s.mechanic.dashes : m.type === 'study' ? s.mechanic.studies : m.type === 'phalanx' ? s.mechanic.phalanxes : m.type === 'boltRod' ? s.mechanic.rodsSet : m.type === 'windCall' ? s.mechanic.windsCalled : m.type === 'aurora' ? s.mechanic.aurorasHung : m.type === 'pilgrimage' ? s.mechanic.wayTrips : m.type === 'medals' ? s.mechanic.medalsGiven : m.type === 'gravity' ? s.mechanic.gravThrown : m.type === 'sundial' ? s.mechanic.dialNoons : m.type === 'lullaby' ? s.mechanic.slept : m.type === 'vents' ? s.mechanic.ventBursts : m.type === 'stars' ? s.mechanic.starLinks : s.mechanic.uses) ?? 0) > 0) return null;
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   switch (m.type) {
     case 'biomass':
@@ -141,6 +141,9 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'boltDash':
       return s.mechanic.charge < 1 ? { key: 'rh-charge', now: false, title: '라훈의 고유 장치: 질주', text: '라훈이 적 사이를 저절로 내달리며 번개를 튀깁니다. 막대가 차면 알려 드립니다' }
         : { key: 'rh-ready', now: true, title: '달려 보세요', text: '적이 가까이 모였을 때 [질주]를 누르세요. 달리는 중에 다시 누르면 멈추면서 벼락이 터집니다' };
+    case 'study':
+      return s.mechanic.charge < 1 ? { key: 'cx-charge', now: false, title: '칼릭스의 고유 장치: 적 익히기', text: '적의 종류를 익혀 두면 칼릭스의 병력이 그 종류에게 더 강해집니다. 막대가 차면 알려 드립니다' }
+        : { key: 'cx-ready', now: true, title: '적을 익혀 보세요', text: '[적 익히기]를 누른 뒤 가장 많이 몰려오는 적을 누르세요. 세 종류까지 기억합니다' };
     case 'phalanx':
       return s.mechanic.charge < 1 ? { key: 'dr-charge', now: false, title: '도르의 고유 장치: 어깨 맞대기', text: '도르의 병력은 모여 있을수록 강합니다. 흩어지지 않게 함께 움직이세요' }
         : { key: 'dr-ready', now: true, title: '줄지어 밀어 보세요', text: '[어깨 맞대기]를 누른 뒤 적이 있는 쪽을 누르세요. 가까운 병력이 줄지어 서서 적을 밀어냅니다' };
