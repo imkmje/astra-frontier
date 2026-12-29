@@ -1,33 +1,30 @@
-/* 전적 창 (Records.tsx). */
-
-.ar-honors h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink-dim); } .ar-honors h3 small { margin-left: 6px; font-size: 12px; font-weight: 400; }
-.rc-sum { display: grid; grid-template-columns: 1fr 1.35fr 0.85fr; gap: 10px 28px; margin-bottom: 10px; padding: 10px 14px; background: var(--bg); word-break: keep-all; }
-.rc-sum > div { min-width: 0; display: grid; gap: 6px; align-content: space-between; } .ar-result .rc-sum p { font-size: 15px; color: var(--ink-mid); }
-.ar-result .rc-sum .rc-big { line-height: 1.2; white-space: nowrap; } .rc-big b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.ar-result .rc-sum .rc-rate { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 14px; } .rc-rate b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.rc-rate em { height: 8px; overflow: hidden; background: rgba(185, 199, 226, 0.14); } .rc-rate i { display: block; height: 100%; background: var(--good); transform: scaleX(var(--p)); transform-origin: 0 50%; }
-.rc-ten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.rc-ten li { height: 28px; display: grid; place-items: center; font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--line); }
-.rc-ten .win { background: var(--good); color: var(--night); box-shadow: none; } .rc-ten .lose { color: var(--dusk-text); background: rgba(224, 100, 74, 0.16); box-shadow: inset 0 0 0 1px var(--threat); }
-.rc-sum dl { margin: 0; display: flex; justify-content: space-between; gap: 8px; } .rc-sum dl > div { display: flex; align-items: baseline; gap: 5px; line-height: 28px; } .rc-sum dt { font-size: 13px; color: var(--ink-dim); white-space: nowrap; } .rc-sum dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rc-sum > .rc-top { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.rc-top button { min-width: 0; min-height: 44px; padding: 4px 12px 4px 4px; background: var(--panel-hi); display: flex; align-items: center; gap: 10px; white-space: nowrap; } .rc-top img { width: 36px; height: 36px; flex: none; object-fit: cover; object-position: 50% 15%; } .rc-top b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; } .rc-top small { margin-left: auto; font-size: 13px; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
-.rc-top button[aria-pressed='true'] { background: var(--ink); color: var(--bg); } .rc-top button[aria-pressed='true'] small { color: inherit; }
-
-/* 표 위: 영웅 하나만 골라 보기 */
-.rc-sift { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14px; } .rc-sift label { font-size: 14px; color: var(--ink-mid); } .rc-sift b { font-variant-numeric: tabular-nums; white-space: nowrap; } .rc-sift > small { margin-left: auto; font-size: 13px; line-height: 1.4; color: var(--ink-mid); text-align: right; }
-.rc-sift select { min-width: 132px; min-height: 44px; margin-left: 8px; padding: 0 12px; border: 0; background: var(--panel-hi); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; }
-.rc-table tr.see { cursor: pointer; } .rc-table tr.see:active td { background: var(--panel-hi); }
-.ar-honors .rc-table .rc-see { padding: 0 6px; background: none; color: var(--accent); }
+/* 전적 창 (Records.tsx, Honors.tsx) */
+.ar-honors h3 { margin: 26px 0 12px; font-size: 15px; font-weight: 600; color: var(--bone-3); } .ar-honors .ar-scroll > h3:first-child, .ar-honors section:first-child > h3 { margin-top: 0; } .ar-honors h3 small { margin-left: 8px; font-size: 13px; font-weight: 400; }
+.ar-honors .ar-scroll > p { font-size: 15px; line-height: 1.55; margin-bottom: 20px; }
 /* 창의 높이는 갈래를 바꿔도 그대로다. 가운데만 밀린다 */
-.ar-honors > .pn-body { flex: 1 1 0; display: flex; } .ar-honors .ar-scroll { flex: 1; min-width: 0; max-height: none; }
-/* 표: 전장 이름만 줄을 바꾼다. 가로로 넘치지 않는다 */
-.ar-honors .ar-scroll { overflow-x: hidden; }
-.ar-result .rc-table th, .ar-result .rc-table td { padding-left: 6px; padding-right: 6px; } .rc-table td { white-space: nowrap; } .rc-table .ar-who span { overflow: hidden; text-overflow: ellipsis; }
-.ar-honors .rc-table td small { display: block; margin: 1px 0 0; font-size: 13px; }
-.ar-honors .rc-see, .ar-honors .rc-more { min-height: 44px; padding: 0 12px; border: 0; background: var(--panel-hi); color: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; } .ar-honors .rc-more { display: block; width: 100%; margin-top: 10px; }
+.ar-honors > .pn-body { display: flex; } .ar-honors .ar-scroll { flex: 1; min-width: 0; overflow: hidden auto; touch-action: pan-y; scrollbar-width: none; padding-top: 4px; }
 
-.gt-room > footer .rc-btn { margin-right: auto; }
+/* 요약: 왼쪽에 승패 한 줄, 오른쪽에 최근 열 판의 지평선 */
+.rc-sum { display: flex; justify-content: space-between; gap: 40px; } .ar-honors .rc-sum p { font-size: 15px; line-height: 1.6; color: var(--bone-2); font-variant-numeric: tabular-nums; } .ar-honors .rc-sum .rc-big { margin-bottom: 6px; font: 800 24px/1.3 var(--title); color: var(--bone); white-space: nowrap; }
+.rc-sum figure { margin: 0; } .rc-sum figcaption { margin-top: 8px; font-size: 12px; color: var(--bone-3); }
+.rc-sky { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 46px); gap: 2px; height: 96px; background: linear-gradient(90deg, #fff6e0, rgba(255, 246, 224, 0.2)) 0 47px / 100% 2px no-repeat; }
+.rc-sky img { display: block; width: 100%; height: 46px; object-fit: cover; object-position: 50% 14%; } .rc-sky .lose { padding-top: 50px; } .rc-sky .lose img { filter: grayscale(0.75) brightness(0.6); }
+
+/* 아직 한 판도 없으면 빈 지평선만 있다 */
+.ar-honors .ar-scroll > .rc-none { margin-top: 110px; padding-top: 18px; font-size: 16px; color: var(--bone-2); background: linear-gradient(90deg, #fff6e0, rgba(255, 246, 224, 0.1)) 0 0 / 100% 2px no-repeat; }
+
+/* 영웅 하나만 골라 보기: 옆으로 밀리는 얼굴 줄 */
+.rc-heroes { display: flex; gap: 6px; margin-top: 18px; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; } .rc-heroes::-webkit-scrollbar { display: none; }
+.pn .rc-hero { flex: none; width: 70px; } .rc-hero img, .rc-hero span { display: block; width: 100%; height: 58px; object-fit: cover; object-position: 50% 15%; font: 800 16px/62px var(--title); } .rc-hero small { display: block; font-size: 12px; font-weight: 500; line-height: 22px; white-space: nowrap; letter-spacing: -0.03em; } .rc-hero.one.one::after { bottom: 22px; }
+.ar-honors .rc-hint { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin: 10px 0 0; font-size: 15px; } .rc-hint b { color: var(--bone); font-variant-numeric: tabular-nums; } .rc-hint small { font-size: 13px; }
+
+/* 표 */
+.ar-honors .rc-table { margin-top: 4px; } .rc-table tr.see { cursor: pointer; } .rc-table tr.see:active td { color: var(--bone); } .rc-table td { white-space: nowrap; } .rc-table .ar-who span { color: var(--bone); font-weight: 600; } .rc-table td .ar-btn.ar-btn { min-height: 44px; padding: 0; font-size: 14px; color: var(--bone-3); } .ar-result .rc-table td { padding-top: 4px; padding-bottom: 4px; }
+.ar-honors .rc-table td small { display: block; margin: 0; font-size: 13px; color: var(--bone-3); } .ar-result .rc-table tr > :last-child { padding-right: 0; }
+.ar-honors .rc-more.rc-more { display: block; margin: 10px auto 0; min-height: 48px; padding: 0 16px; font-size: 16px; font-weight: 600; color: var(--bone); }
 
 /* 설정 창의 화질 */
-.ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--ink-mid, var(--bone-2)); }
+.ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--bone-2); }
+
+/* 관문 방의 아래 줄 (GateRoom.tsx) */
+.gt-room > footer .rc-btn { margin-right: auto; }

@@ -25,8 +25,6 @@
   .ar-skill:has(> u) img { animation: mo-ready 0.32s ease-out; }
   .ar-lvup { opacity: 0; animation: mo-level 0.35s ease-out; }
   /* 막대가 차오른다 */
-  .rc-rate i { animation: mo-grow 0.35s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
-  .rc-ten li { animation: mo-in 0.18s ease-out backwards; } .rc-ten li:nth-child(n + 4) { animation-delay: 0.05s; } .rc-ten li:nth-child(n + 8) { animation-delay: 0.1s; }
   .ar-gain .ar-mastery em i { transform-origin: 0 50%; animation: mo-bar 0.35s 0.15s ease-out backwards; }
   .ar-sign > div button, .ar-skill { transition: transform 0.08s ease-out; } .ar-skill:active { transform: scale(0.96); }
 }
@@ -45,5 +43,4 @@
 @keyframes mo-item { from { opacity: 0; transform: scale(1.5); } }
 @keyframes mo-ready { 40% { transform: scale(1.16); } }
 @keyframes mo-level { 25% { opacity: 1; } }
-@keyframes mo-grow { from { transform: scaleX(0); } }
 @keyframes mo-bar { from { transform: scaleX(var(--from, 0)); } }

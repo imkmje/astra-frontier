@@ -108,6 +108,7 @@ describe('전적에 남기기', () => {
   });
   it('한 기기에만 돌아보기가 있으면 어느 쪽에서 합쳐도 남는다', () => { const a = [log(1, { v })], b = [log(1)]; expect(mergeArenaLogs(a, b)).toEqual(a); expect(mergeArenaLogs(b, a)).toEqual(a); });
   it('읽을 수 없는 글은 null 이다', () => { for (const x of [undefined, '', 'x', '|[]', 'velo|[1]', v.replace('velo', 'nobody'), v.replace('[1,600', '[2,600'), v.slice(0, -3), v.replace('[0,10,-20]', '["a"]')]) expect(unpackReview(x), String(x)).toBe(null); expect(unpackReview(v)).toEqual(base); });
+  it('거울탑이 든 판도 전적에서 다시 열린다', () => { const r: Review = { ...base, marks: [{ t: 60, k: DEED.mirror, s: 0 }] }; expect(unpackReview(packReview(r))).toEqual(r); });
 });
 
 describe('별다리', () => {
