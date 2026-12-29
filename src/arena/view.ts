@@ -871,7 +871,9 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const t = this.title.get(u.uid); if (t) this.letters.put(g, t.name, small(600, 13, t.told ? '#ffd15c' : '#f3eee0'), this.vp.dpr, fx - 9, y - 12);
+      const t = this.title.get(u.uid), L = small(600, 13, t?.told ? '#ffd15c' : '#f3eee0');
+      if (t?.told) { const q = this.letters.width(t.name, L, this.vp.dpr) / 2 + 5; g.fillStyle = 'rgba(16,13,22,0.62)'; g.beginPath(); g.roundRect(fx - 9 - q, y - 21, q * 2, 18, 3); g.fill(); } // 상태가 붙은 이름: 밝은 땅과 효과 위에서도 읽히게 옅은 바탕을 깐다
+      if (t) this.letters.put(g, t.name, L, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;
       return;
     }

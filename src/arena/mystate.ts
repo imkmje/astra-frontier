@@ -4,7 +4,6 @@
  */
 import type { UnitState } from '../engine/types';
 import { josa } from '../engine/josa';
-import { tellMe } from './castwhy';
 import { feared } from './dread';
 import { frozen } from './elements';
 import { tauntOf } from './hatch';
@@ -66,6 +65,12 @@ export const lastFoe = (a: ArenaState, h: HeroSt): HeroSt | null => { const w = 
 /** 다음에 살 만한 물건. 살 돈과 자리가 있을 때만 */
 export const buyable = (a: ArenaState, h: HeroSt): Item | null => { const next = buyNext(a, h); if (!next) return null; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS ? next : null; };
 
+/** 조언은 위쪽 알림 줄에 적는다. 내 영웅 위에 띄우면 싸움과 조준을 가린다. 판의 번호(nextId)는 쓰지 않는다: 조언을 켜고 끄는 것으로 판이 달라지면 안 된다 */
+export function advise(a: ArenaState, text: string): void {
+  if (a.feed.some((f) => f.text === text)) return;
+  a.feed.push({ at: a.b.time, text, side: null, key: Math.min(0, ...a.feed.map((f) => f.key)) - 1, big: true }); if (a.feed.length > 6) a.feed.shift();
+}
+
 /** calm 맞거나 때린 지 이만큼 지나야 · far 보이는 적 영웅이 이보다 멀어야 · gap 알린 뒤 이만큼은 다시 알리지 않는다 */
 export const PURSE = { calm: 4, far: 700, gap: 45 };
 /** 다음 물건을 살 골드가 모인 때를 한 번 알린다. 싸우는 중이면 끝날 때까지 기다린다 */
@@ -76,6 +81,6 @@ export class PurseWatch {
     if (!it || canShop(a, h)) { this.due = false; return; }
     if (!this.due || !u || a.winner || h.recallAt || now - this.told < PURSE.gap || now - Math.max(h.lastHurt, h.lastHit) < PURSE.calm) return;
     if (a.heroes.some((o) => { const v = o.side === h.side ? null : unitOf(a, o.uid); return !!v && seen(a, 'player', v) && dist(v.pos, u.pos) < PURSE.far; })) return;
-    this.due = false; this.told = now; tellMe(a, `${josa(it.name, '을/를')} 살 골드가 모였습니다`);
+    this.due = false; this.told = now; advise(a, `${josa(it.name, '을/를')} 살 골드가 모였습니다`);
   }
 }

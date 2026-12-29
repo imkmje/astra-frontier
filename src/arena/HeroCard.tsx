@@ -9,8 +9,10 @@ import { UNLOCK, type ArenaHero, type ClassKey } from './heroes';
 import { passiveOf } from './passive';
 import { PassiveIcon } from './PassiveBits';
 import { SKILL_KEYS } from './pc';
+import { useEsc } from './Panel';
 import { face } from './pics';
 import type { ArenaState, HeroSt } from './rules';
+import { useTapOut } from './tapout';
 import './herocard.css';
 
 export const AIM_WORD = { self: '제자리', point: '자리 고르기', dir: '방향 고르기' } as const;
@@ -45,19 +47,36 @@ export function FoeBook({ a, first }: { a: ArenaState; /** 먼저 보일 적 */ 
   return <><Faces list={foes} now={at} pick={setAt} names /><div className="hc-book" key={at.id}><FoeTip d={at.def} /><HeroPowers d={at.def} /></div></>;
 }
 
-/** 점수판이나 쓰러진 자리에서 여는 카드. 판은 멈추지 않는다 */
+/** 카드에서 골라 읽는 것 하나 */
+interface Part { id: string; /** 그림 밑의 이름 */ name: string; pic: ReactNode; /** 이름 곁의 작은 글 */ note?: string; text: ReactNode }
+const partsOf = (h: HeroSt): Part[] => {
+  const d = h.def, c = CLASSES[d.cls], own = passiveOf(d), tip = FOE_TIPS[d.key];
+  return [
+    ...(h.side === 'enemy' ? [{ id: 'tip', name: '상대할 때', pic: <svg className="hc-eye" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4l7 2.5v5c0 4.2-2.8 7-7 8.5-4.2-1.5-7-4.3-7-8.5v-5zM12 8.5v4M12 15.5v.01" /></svg>, text: <><strong>{tip.watch}</strong> {tip.counter}</> }] : []),
+    { id: 'own', name: own.name, pic: <PassiveIcon k={d.key} size={44} />, note: '고유 패시브', text: own.text },
+    { id: 'trait', name: c.trait, pic: <span className="hc-trait"><Mark k={d.cls} size={30} /></span>, note: `${c.name}의 고유한 힘`, text: c.desc },
+    ...d.skills.map((s, i) => { const r = h.me ? rankOf(h, i) : 0; return { id: s.id, name: s.name, pic: <SkillIcon id={s.icon} size={44} />, note: `${i === 3 ? '궁극기, ' : ''}레벨 ${UNLOCK[i]}부터, ${AIM_WORD[s.aim]}, 대기 ${s.cd}초${r ? `, 지금 ${r}단계` : ''}`, text: s.desc }; }),
+  ];
+};
+
+/** 점수판이나 쓰러진 자리에서 여는 카드. 판은 멈추지 않으므로 얇게: 적이면 「상대할 때」가 먼저 보이고, 그림을 누르면 그 설명 하나로 바뀐다. 한꺼번에 읽는 자리는 멈춤 창이다 */
 export function HeroCard({ a, h, pick, onClose }: { a: ArenaState; h: HeroSt; pick: (h: HeroSt) => void; onClose: () => void }) {
-  const d = h.def, me = a.heroes[0], back = me.uid === null ? Math.max(0, Math.ceil(me.respawnAt - a.b.time)) : -1, pane = useRef<HTMLDivElement>(null);
-  useEffect(() => { pane.current?.scrollTo(0, 0); }, [h]);
-  const sub: ReactNode = <>{h.side === 'player' ? '아군' : '적군'}, {CLASSES[d.cls].name}, {d.role}</>;
+  const d = h.def, me = a.heroes[0], back = me.uid === null ? Math.max(0, Math.ceil(me.respawnAt - a.b.time)) : -1, pane = useRef<HTMLDivElement>(null), box = useRef<HTMLElement>(null);
+  const parts = partsOf(h), [sel, setSel] = useState(''), now = parts.find((p) => p.id === sel) ?? parts[0];
+  useEffect(() => { pane.current?.scrollTo(0, 0); }, [now.id, h]);
+  useTapOut(box, onClose); useEsc(onClose);
   return (
-    <section className={`hc${back >= 0 ? ' down' : ''}`} role="dialog" aria-label={`${d.name} 알아보기`} style={vars({ '--hero': d.color })}>
+    <section ref={box} className="hc" role="dialog" aria-label={`${d.name} 알아보기`} style={vars({ '--hero': d.color })}>
       <header>
-        <img src={face(d.key)} alt="" draggable={false} /><div><h2>{d.name}{h.me ? ' (나)' : ''}</h2><small>{sub}</small></div>
+        <img src={face(d.key)} alt="" draggable={false} /><div><h2>{d.name}{h.me ? ' (나)' : ''}</h2><small>{h.side === 'player' ? '아군' : '적군'}, {CLASSES[d.cls].name}, {d.role}</small></div>
+        {back >= 0 && Number.isFinite(back) && <p className="hc-back"><b>{back}</b>초 뒤 나옴</p>}
         <Faces list={a.heroes} now={h} pick={pick} />
-        <button className="hc-close" onClick={onClose}>닫기</button>
       </header>
-      <div className="hc-pane" ref={pane}>{back >= 0 && Number.isFinite(back) && <p className="hc-back"><b>{back}</b>초 뒤 다시 나옵니다</p>}{h.side === 'enemy' && <FoeTip d={d} />}<HeroPowers d={d} mine={h.me ? h : undefined} /></div>
+      <div className="hc-parts" role="group" aria-label="골라 읽기">{parts.map((p) => <button key={p.id} aria-pressed={p === now} onClick={() => { sfx.ui('select'); setSel(p.id); }}>{p.pic}<small>{p.name}</small></button>)}</div>
+      <footer>
+        <div className="hc-pane" ref={pane}>{now.id !== 'tip' && <h3>{now.name}{now.note && <small>{now.note}</small>}</h3>}<p className={now.id === 'tip' ? 'tip' : undefined}>{now.text}</p></div>
+        <button className="ar-btn" onClick={onClose}>닫기</button>
+      </footer>
     </section>
   );
 }

@@ -31,7 +31,7 @@ const foeTower = (a: ArenaState, r: number): boolean => a.b.units.some((t) => t.
 
 export const STEPS: Step[] = [
   { id: 'buy', title: '첫 아이템 사기', spot: 'shop', when: (a) => atFountain(a, a.heroes[0]) && rich(a) && !a.heroes[0].items.length, done: (a) => a.heroes[0].items.length > 0,
-    text: (pc) => `${pc ? 'P를 누르거나 아래 상점 단추를' : '아래 상점 단추를'} 눌러 보세요. 영웅에게 맞는 아이템을 골라 둡니다. 본진 뒤쪽 쉼터에서만 살 수 있습니다.` },
+    text: (pc) => `${pc ? 'P를 누르거나 아래 상점 단추를' : '오른쪽의 노란 상점 단추를'} 눌러 보세요. 영웅에게 맞는 아이템을 골라 둡니다. 본진 뒤쪽 쉼터에서만 살 수 있습니다.` },
   { id: 'walk', title: '앞으로 걷기', spot: 'stick', done: (_, g) => g.walked > 420,
     text: (pc) => (pc ? '갈 곳을 오른쪽 클릭하거나 화살표를 누르세요. 적은 오른쪽에 있습니다.' : '화면 왼쪽 아무 데나 누른 채 오른쪽으로 끌어 보세요. 적은 오른쪽에 있습니다.') },
   { id: 'fight', title: '적 병사 쓰러뜨리기', spot: 'attack', when: (a) => { for (const u of living(a, 'enemy')) { const k = kindOf(a, u); if ((k === 'melee' || k === 'ranged') && near(a, u.pos, 520)) return true; } return false; }, done: (a) => a.heroes[0].cs > 0,

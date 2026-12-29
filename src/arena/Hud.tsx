@@ -30,6 +30,7 @@ import { STAR, starsOf } from './fate';
 import { HandStrip } from './HandStrip';
 import { blowNext, canBlow } from './vigil';
 import { canThrow, liftOf } from './trek';
+import { useTapOut } from './tapout';
 import { cdOf, deathReport, heroHp, BEASTS, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt } from './rules';
 import { sieged } from './phase';
 import { coachOn, homeWise } from './coach';
@@ -233,7 +234,10 @@ export function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     for (const u of [...a.b.units, a.cores.player]) { const k = kindOf(a, u); if (u.side !== 'player' || u.hp <= 0 || (k !== 'tower' && k !== 'core') || a.b.time - (u.hurtAt ?? -9) > 1.5) continue; const w = (a.b.time * 2.2) % 1; g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 6 + w * 7, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,96,70,${1 - w})`; g.stroke(); }
     for (const h of [...a.heroes].reverse()) {
       const u = bodyOf(a, h); if (!u || !seen(a, 'player', u)) continue;
-      g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), h.me ? 5.5 : 4.5, 0, 7); g.fillStyle = h.me ? '#7be08a' : h.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fill();
+      const px = x(u.pos.x), py = y(u.pos.y);
+      // 나: 빛깔만으로 가리지 않게 테를 두껍게 하고 위에 꼭지를 단다. 지도 위쪽 끝에서는 꼭지가 잘리므로 아래에 단다
+      if (h.me) { const s = py < 14 ? -1 : 1; g.beginPath(); g.moveTo(px, py - s * 13); g.lineTo(px + 5, py - s * 6); g.lineTo(px - 5, py - s * 6); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = 'rgba(8,10,12,0.9)'; g.stroke(); g.beginPath(); g.arc(px, py, 8, 0, 7); g.fillStyle = 'rgba(8,10,12,0.9)'; g.fill(); g.beginPath(); g.moveTo(px, py - s * 13); g.lineTo(px + 5, py - s * 6); g.lineTo(px - 5, py - s * 6); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); g.beginPath(); g.arc(px, py, 4, 0, 7); g.fillStyle = '#7be08a'; g.fill(); continue; }
+      g.beginPath(); g.arc(px, py, 4.5, 0, 7); g.fillStyle = h.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fill();
       g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
     }
   });
@@ -241,7 +245,7 @@ export function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
 }
 
 /** 이름표가 비켜 설 칸과 단추 */
-const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege';
+const PANES = '.ar-mini, .ar-allies, .ar-me, .ar-dead, .ar-pas, .ar-skill, .ar-atk, .ar-errand, .ar-sign > button, .ar-siege, .sb, .hc';
 export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   const el = useRef<HTMLUListElement>(null);
   // 화면에 놓인 칸과 단추의 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다. 단추는 손과 설정에 따라 자리가 바뀌므로 1초마다 다시 잰다
@@ -263,6 +267,7 @@ export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
 /** 우리 편 신호: 단추(손으로 할 때는 스킬 위, 자판으로 할 때는 초상 옆)를 누르면 다섯 가지가 펼쳐진다. 「여기로」는 지도나 땅에서 자리를 한 번 더 누른다 */
 export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: ArenaView }) {
   const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
+  const box = useRef<HTMLDivElement>(null); useTapOut(box, () => { sfx.ui('back'); setOpen(false); }, open);
   useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
   const pointing = view.pointing; useEffect(() => { if (!pointing) return; const id = setTimeout(() => { view.pointing = false; }, 10000); return () => clearTimeout(id); }, [pointing, view]);
   useEffect(() => () => { view.pointing = false; }, [view]);
@@ -274,7 +279,7 @@ export function Signals({ a, pc, view }: { a: ArenaState; pc: boolean; view: Are
   return (
     <>
     {pointing && <div className="ar-point" onPointerDown={send} onContextMenu={(e) => e.preventDefault()}><p>동료를 보낼 자리를 누르세요. 왼쪽 위 지도를 눌러도 됩니다. <button onPointerDown={(e) => e.stopPropagation()} onClick={() => { sfx.ui('back'); view.pointing = false; }}>그만두기</button></p></div>}
-    <div className="ar-sign">
+    <div className="ar-sign" ref={box}>
       <button className={open ? 'on' : ''} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" /></svg>신호</button>
       {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { if (k === 'here') { sfx.ui('select'); view.pointing = true; } else signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
     </div>
@@ -312,15 +317,16 @@ function Feed({ a }: { a: ArenaState }) {
 
 export const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, acid: { icon: 'urs_acidBog', word: '공격 강화' }, giant: { icon: 'ksh_rend', word: '거수의 힘' } } as const;
 
-/** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템·상점·귀환 */
+/** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템. 상점과 귀환 단추는 자판·마우스로 할 때만 둔다. 손으로 할 때는 엄지 곁의 단추(Errand)가 맡고, 가방 줄을 누르면 상점을 구경한다 */
 export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () => void; onHome: () => void }) {
   const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
   const last = useRef(0); if (u) last.current = u.stats.maxHp; // 쓰러져 있는 동안에도 최대 체력은 보인다
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || heroHp(h));
   const rich = !!buyable(a, h), open = canShop(a, h);
   const buffs = (Object.keys(BUFF) as Array<keyof typeof BUFF>).filter((k) => h.buffs[k] > now);
-  const [hint, hintOn] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
-  const shown = hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
+  const [hint, hintOn, hintOff] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
+  const down = !u; useEffect(() => { if (down) hintOff(); }, [down, hintOff]); // 쓰러지면 설명을 거둔다. 쓰러짐 창과 겹치지 않고, 되살아났을 때 다시 뜨지도 않게
+  const shown = u && hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
   return (
     <div className="ar-me" style={vars({ '--hero': h.def.color })}>
       {shown && <Lore h={h} what={shown.k} on={on} left={shown.k === 'own' ? 0 : Math.ceil(h.buffs[shown.k] - now)} up={buffs.length > 0} end={pc ? '' : shown.pin ? '다른 곳을 누르면 닫힙니다.' : '손을 떼면 닫힙니다.'} />}
@@ -334,12 +340,12 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
         <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
         <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
-        <div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</div>
+        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
       </div>
-      <div className="ar-act">
+      {pc && <div className="ar-act">
         <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
-        {pc && <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>}
-      </div>
+        <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>
+      </div>}
     </div>
   );
 }

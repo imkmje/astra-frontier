@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { COACH, GangWatch, homeWise } from '../src/arena/coach';
 import { MAP_W, laneY } from '../src/arena/map';
+import { advise } from '../src/arena/mystate';
 import { bodyOf, look, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -15,12 +16,17 @@ describe('귀환 권하기', () => {
   it('살 것이 모였으면 덜 다쳤어도 권한다', () => { const h = a.heroes[0], u = put(0, 1700); look(a); u.hp = u.stats.maxHp * 0.45; h.gold = 0; expect(homeWise(a, h)).toBe(false); h.gold = 5000; expect(homeWise(a, h)).toBe(true); });
 });
 describe('몰릴 때 알리기', () => {
-  const said = () => a.popups.filter((p) => p.text.includes('물러나세요')).length;
+  const said = () => a.feed.filter((p) => p.text.includes('물러나세요')).length;
   it('우리 편보다 많은 적이 다가온 순간에 한 번만 알리고, 떨어졌다 다시 몰리면 또 알린다', () => {
     const w = new GangWatch(); put(0, 1700); put(3, 2000); look(a); w.step(a); expect(said()).toBe(0); // 하나면 조용하다
-    put(4, 2050); look(a); w.step(a); expect(said()).toBe(1); a.popups.length = 0;
+    put(4, 2050); look(a); w.step(a); expect(said()).toBe(1); a.feed.length = 0;
     for (let i = 0; i < 20; i++) { a.b.time += 1; w.step(a); } expect(said()).toBe(0);
     a.b.time += COACH.rest; w.step(a); expect(said()).toBe(1);
+  });
+  it('내 영웅 위가 아니라 위쪽 알림 줄에 적고, 판의 번호를 쓰지 않는다', () => {
+    const w = new GangWatch(), id = a.b.nextId, n = a.popups.length; a.feed.push({ at: a.b.time, text: '다른 알림', side: null, key: 7 }); put(0, 1700); put(3, 2000); put(4, 2050); look(a); w.step(a);
+    expect(said()).toBe(1); expect(a.popups.length).toBe(n); expect(a.b.nextId).toBe(id); advise(a, '다른 조언'); expect(new Set(a.feed.map((f) => f.key)).size).toBe(a.feed.length);
+    for (let i = 0; i < 9; i++) advise(a, `조언 ${i}`); expect(a.feed.length).toBe(6);
   });
   it('곁에 우리 편이 있어 수가 맞으면 알리지 않는다', () => { const w = new GangWatch(); put(0, 1700); put(1, 1600); put(3, 2000); put(4, 2050); look(a); w.step(a); expect(said()).toBe(0); });
 });

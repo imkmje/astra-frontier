@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as PE } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as PE } from 'react';
 
 /** 설명 띄우기. 손가락: 누르고 있는 동안 보이고, 짧게 톡 누르면 다른 곳을 누를 때까지 남는다. 마우스: 올려 둔 동안 */
 export function useHint<K extends string>() {
@@ -19,5 +19,7 @@ export function useHint<K extends string>() {
     onFocus: (e: { currentTarget: HTMLElement }) => { if (e.currentTarget.matches(':focus-visible')) setTip({ k, pin: false }); },
     onBlur: () => setTip((t) => (t?.pin ? t : null)),
   });
-  return [tip, on] as const;
+  /** 설명을 거둔다. 아직 누르고 있던 손가락을 떼어도 다시 뜨지 않는다 */
+  const off = useCallback(() => { at.current = -1; setTip(null); }, []);
+  return [tip, on, off] as const;
 }

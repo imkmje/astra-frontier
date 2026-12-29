@@ -1,6 +1,5 @@
 /** 싸우는 동안의 조언: 돌아가 쉴 때와, 홀로 여럿에게 몰릴 때를 알린다. 규칙은 바꾸지 않고 보기만 한다 */
-import { tellMe } from './castwhy';
-import { buyable } from './mystate';
+import { advise, buyable } from './mystate';
 import { atFountain, bodyOf, canShop, dist, seen, unitOf, type ArenaState, type HeroSt } from './rules';
 
 const KEY = 'astra-frontier.arena.coach';
@@ -28,7 +27,7 @@ export class GangWatch {
     const foes = foesNear(a, h, COACH.near); if (foes < 2) return;
     const pals = a.heroes.filter((o) => { const v = o === h || o.side !== h.side ? null : unitOf(a, o.uid); return !!v && dist(v.pos, u.pos) < COACH.pal; }).length;
     if (foes <= pals + 1) return;
-    if (now - this.calm >= COACH.rest) tellMe(a, `적 영웅 ${foes > 2 ? '셋이' : '둘이'} 다가옵니다. 물러나세요`);
+    if (now - this.calm >= COACH.rest) advise(a, `적 영웅 ${foes > 2 ? '셋이' : '둘이'} 다가옵니다. 물러나세요`);
     this.calm = now;
   }
 }
