@@ -46,7 +46,7 @@ describe('포르낙스 (5.33)', () => {
     expect([c.name, c.title, c.origin, c.order]).toEqual(['포르낙스', '별의 대장장이', '항성', 44]);
     expect(c.hero).toBeFalsy();
     expect(c.units.map((u) => u.id)).toEqual(['fx_apprentice', 'fx_ember', 'fx_anvil']);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[440, 20], [250, 23], [1450, 35]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[480, 22], [275, 25], [1450, 35]]);
     expect(c.units.find((u) => u.id === 'fx_ember')!.stats.attackRange).toBe(230);
     const m = c.mechanic!;
     if (m.type !== 'forge') throw new Error('mech');
