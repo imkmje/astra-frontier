@@ -132,7 +132,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: true, hp: 1045, hpUp: 108, atk: 59, atkUp: 5.8, armor: 30, armorUp: 3.7, speed: 138, range: 62, atkCd: 0.62, lifesteal: 0.13, splash: 0, body: 10,
     skills: [
       { id: 'slash', icon: 'ion_slash', name: '위상 베기', desc: '한 방향으로 공간째 그어 길 위의 적을 한꺼번에 벱니다.', aim: 'dir', range: 310, size: 80, cd: 7.5, dmg: 128 },
-      { id: 'phase', use: 'dash', icon: 'mech_ion', name: '위상 돌진', desc: '고른 자리로 건너뛰며 지나온 길의 적을 베고 1.2초 동안 느리게 합니다. 2초 동안 받는 피해가 20% 줄어듭니다.', aim: 'point', range: 290, size: 70, cd: 10, dmg: 100 },
+      { id: 'phase', use: 'dash', icon: 'mech_ion', name: '위상 돌진', desc: '고른 자리로 건너뛰며 지나온 길의 적을 베고 1.2초 동안 느리게 합니다. 2초 동안 받는 피해가 15% 줄고, 내린 곳 300 안의 적 영웅이 둘이면 30%, 셋이면 45% 줄어듭니다.', aim: 'point', range: 290, size: 70, cd: 10, dmg: 100 },
       { id: 'fold', use: 'hold', icon: 'ion_mark', name: '공간 표식', desc: '고른 자리의 공간을 접어 적을 0.9초 동안 멈추고, 펴질 때 다시 벱니다.', aim: 'point', range: 280, size: 100, cd: 14, dmg: 85 },
       { id: 'storm', use: 'mass', icon: 'ult_ion', name: '위상 폭풍', desc: '3초 동안 공간으로 흩어져 둘레의 적 사이를 건너다니며 벱니다. 그동안 공격받지 않습니다.', aim: 'self', range: 230, size: 230, cd: 75, dmg: 64, hits: 12 },
     ],
