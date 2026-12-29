@@ -574,6 +574,10 @@ export type Effect =
   | { kind: 'stomp'; radius: number; reach: number; damage: number; per: number; slow: number; sec: number }
   | { kind: 'furrow'; length: number; half: number; damage: number; lift: number; slow: number; sec: number }
   /** 5.194 탁본 · 주석 달기 · 옛 기록 펼치기 (칼릭스) */
+  /** 5.195 모스: 둘레의 적이 sec 초 모스만 노리게 · 바위를 던지고 남은 바위가 guard 만큼 가려 주기 · 누른 곳의 아군을 모스 곁으로 */
+  | { kind: 'comeHere'; radius: number; sec: number; guard: number }
+  | { kind: 'boulder'; radius: number; damage: number; stun: number; sec: number; guard: number }
+  | { kind: 'gatherUp'; radius: number; heal: number }
   | { kind: 'rubbing'; radius: number; damage: number; known: number; slow: number; sec: number }
   | { kind: 'notate'; pick: number; spread: number; vuln: number; boss: number; sec: number }
   | { kind: 'slabs'; radius: number; shield: number; haste: number; sec: number }
@@ -752,6 +756,8 @@ export interface SkillDef {
   heroLeap?: boolean;
   /** 4.45 사령관 유닛 몸에서 쏜다: 시작점이 사령관 자리, 방향은 사령관 → 누른 곳 (가슴 광선) */
   fromHero?: boolean;
+  /** 5.195 영웅형 주력의 조준 스킬이지만 사령관에게서 먼 곳에도 쓸 수 있다 (불러들이기) */
+  anywhere?: boolean;
 }
 
 /**
@@ -812,6 +818,8 @@ export type UltRun =
   | { kind: 'twelveCross'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; next: number; every: number; left: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number; hits: Record<number, number>; n: number }
   /** 5.191 하늘이 고른 자리 (이르마): every 초마다 가장 튼튼한 적에게 벼락 하나씩 left 번 */
   /** 5.193 성문이 걷는다 (도르): rise 초 동안 솟고, reach 만큼 걸으며 밀고, 끝에서 닫히며 slam */
+  /** 5.195 모두의 앞에 (모스): until 까지 모든 아군의 피해를 uid 가 take 비율로 대신 받고(bank 에 모은다), 끝날 때 radius 안에 give 만큼 돌려준다 */
+  | { kind: 'beforeAll'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; take: number; give: number; min: number; radius: number; bank: number }
   | { kind: 'openBook'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; vuln: number; slow: number; repay: number; repayBoss: number; kinds: string[] }
   | { kind: 'gateWalk'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; steps: number; shutAt?: number }
   | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
@@ -942,6 +950,7 @@ export type UltSpecial =
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
   | { kind: 'twelveCross'; count: number; every: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number }
   /** 5.194 천 년의 기록 (칼릭스): duration 초 동안 익힌 종류 모두 받는 피해 +vuln, 끝날 때 그동안 받은 피해의 repay 만큼 한 번 더 */
+  | { kind: 'beforeAll'; duration: number; heal: number; take: number; give: number; min: number; radius: number }
   | { kind: 'openBook'; duration: number; vuln: number; slow: number; repay: number; repayBoss: number }
   | { kind: 'gateWalk'; reach: number; width: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; shut: number }
   | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
@@ -1205,6 +1214,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.193 어깨 맞대기 (도르): gather 안의 병력 max 까지가 줄지어 duration 초 동안 speed 로 밀고 나간다 */
   | { type: 'phalanx'; recharge: number; maxDistance: number; gather: number; max: number; duration: number; speed: number; dps: number; guard: number; name: string; description: string }
   /** 5.194 적 익히기 (칼릭스): 누른 적(pickRadius)의 종류를 slots 까지 기억한다. 주는 피해 +give, 받는 피해 -guard. 읽는 순간 gasp 안의 같은 종류가 stun 초 멈칫 */
+  /** 5.195 자리 바꾸기 (모스): 누른 곳(pickRadius) 곁의 아군과 자리를 맞바꾼다. 도착한 둘레(radius)의 적은 damage 와 기절 stun 초, 아군은 최대 체력의 heal 만큼 회복 */
+  | { type: 'placeSwap'; recharge: number; pickRadius: number; radius: number; damage: number; stun: number; heal: number; name: string; description: string }
   | { type: 'study'; recharge: number; pickRadius: number; slots: number; give: number; guard: number; gasp: number; stun: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
@@ -1878,6 +1889,10 @@ export interface MechanicState {
   /** 5.193 어깨 맞대기를 쓴 수 (도르) */
   phalanxes?: number;
   /** 5.194 적 익히기를 쓴 수 (칼릭스) */
+  /** 5.195 모스: 자리를 바꾼 수 · 두 번 바꾸기 교리가 모아 둔 것 · 돌아오는 걸음 교리가 돌아갈 때와 자리 */
+  swaps?: number;
+  swapSpare?: number;
+  swapBack?: { at: number; x: number; y: number };
   studies?: number;
   dashes?: number;
   dashBest?: number;
@@ -2604,6 +2619,8 @@ export interface UnitState {
   exposedUntil?: number;
   /** 5.194 칼릭스: 주석(받는 피해가 는다) · 펼친 책이 도는 동안 받은 피해 · 도는 돌판 · 이어 읽기로 맞는 중 */
   noted?: { until: number; amt: number; main?: boolean };
+  /** 5.195 모스가 대신 맞은 줄을 마지막으로 그린 때 */
+  stoodAt?: number;
   bookBank?: number;
   slabsUntil?: number;
   chained?: boolean;
@@ -2809,6 +2826,7 @@ export interface Phalanx { id: number; who: 'player' | 'allyAI'; x: number; y: n
 export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number; y: number; at: number; r: number; uid?: number; ang?: number }
 /** 5.194 익힌 적 (칼릭스): 종류(오래된 것부터) · 종류마다 쓰러뜨린 수 · 잊은 수 */
 export interface StudyNotes { kinds: string[]; kills: Record<string, number>; forgot: number; at?: number }
+export interface SwapFx { kind: 'swap' | 'land' | 'come' | 'rock' | 'gather' | 'take' | 'give'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; uid?: number }
 export interface StudyFx { kind: 'read' | 'gasp' | 'press' | 'note' | 'open' | 'chain' | 'shut'; x: number; y: number; at: number; r: number; uid?: number }
 export interface StormFx { kind: 'arc' | 'harpoon' | 'charge' | 'sail' | 'lift' | 'bolt' | 'feed' | 'burst' | 'spear' | 'streak' | 'news'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; k?: number; uid?: number }
 
@@ -2938,6 +2956,9 @@ export interface BattleState {
   /** 5.193 도르: 밀고 나가는 줄 · 솟은 이랑 · 짧게 남는 그림(계산에는 쓰지 않는다) */
   phalanxes?: Phalanx[];
   study?: { player?: StudyNotes; allyAI?: StudyNotes };
+  /** 5.195 모스: 연출 기록 · 던져서 남은 바위 */
+  swapFx?: SwapFx[];
+  boulders?: Array<{ x: number; y: number; r: number; at: number; until: number; guard: number }>;
   studyFx?: StudyFx[];
   furrows?: Array<{ x: number; y: number; x2: number; y2: number; half: number; at: number; until: number; slow: number }>;
   stoneFx?: StoneFx[];

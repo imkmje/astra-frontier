@@ -113,6 +113,7 @@ import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
 import { callStudy, studyValid, updateStudy } from './study';
+import { swapValid, updateBoulders, updateSwap, useSwap } from './swap';
 import { callPhalanx, phalanxValid, updateStone } from './phalanx';
 import { updateDash, useDash } from './dash';
 import { plantRod, rodValid } from './rod';
@@ -229,7 +230,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'droneSwarm') return 110;
   if (m?.type === 'railway') return 40;
-  if (m?.type === 'verdict' || m?.type === 'study' || m?.type === 'deadeye') return m.pickRadius;
+  if (m?.type === 'verdict' || m?.type === 'study' || m?.type === 'placeSwap' || m?.type === 'deadeye') return m.pickRadius;
   if (m?.type === 'forge') return FORGE_PICK;
   if (m?.type === 'avalanche') return m.startRadius;
   if (m?.type === 'shed') return m.radius;
@@ -337,6 +338,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'boltRod') return rodValid(s, ctx, pos, who);
   if (m?.type === 'phalanx') return phalanxValid(s, pos, who);
   if (m?.type === 'study') return studyValid(s, pos, who);
+  if (m?.type === 'placeSwap') return swapValid(s, pos, who);
   if (m?.type === 'windCall') return windValid(s, ctx, pos, who);
   if (m?.type === 'aurora') return auroraValid(s, ctx, pos, who);
   if (m?.type === 'pilgrimage') return wayValid(s, ctx, pos, who);
@@ -434,6 +436,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'sporeFlock') { const r = sendFlock(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'boltDash') { const r = useDash(s, ctx, who); if (!r.ok) return { ok: false, reason: r.reason }; if (r.did === 'run') { cue(); used(); } return { ok: true }; }
   if (m.type === 'boltRod') { const r = plantRod(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'placeSwap') { const r = useSwap(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'study') { const r = callStudy(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'phalanx') { const r = callPhalanx(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1240,6 +1243,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
     if (m.type === 'boltRod') recharge(m.recharge);
     if (m.type === 'boltDash') updateDash(s, ctx, m, dt, who);
+    if (m.type === 'placeSwap') updateSwap(s, ctx, m, dt, who);
     if (m.type === 'study') recharge(m.recharge);
     if (m.type === 'phalanx' && !s.phalanxes?.some((p) => p.who === who)) recharge(m.recharge);
     if (m.type === 'windCall') recharge(m.recharge);
@@ -1320,6 +1324,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStorm(s, ctx, dt);
   updateStone(s, ctx, dt);
   updateStudy(s);
+  updateBoulders(s);
   updateSpores(s, ctx, dt);
   updateSmokes(s);
   trimBountyFx(s);

@@ -43,6 +43,7 @@ import { planAurora } from './aurora';
 import { planWind } from './storm';
 import { planPhalanx } from './phalanx';
 import { planStudy } from './study';
+import { planSwap } from './swap';
 import { planDash } from './dash';
 import { planRod } from './rod';
 import { planFlock } from './flock';
@@ -460,6 +461,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     // (5.193) 어깨 맞대기: 병력 넷이 적 셋 이상과 맞붙었을 때 그쪽으로 민다
     case 'phalanx': return planPhalanx(s, who);
     case 'study': return planStudy(s, who);
+    case 'placeSwap': return planSwap(s, ctx, who);
     case 'boltDash': return planDash(s, ctx, who);
     // (5.191) 피뢰침: 맞붙은 자리 가까이에 세운다
     case 'boltRod': return planRod(s, ctx, who);

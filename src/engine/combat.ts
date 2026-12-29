@@ -15,6 +15,7 @@ import { auroraMul } from './aurora';
 import { takeVolt, voltArc, voltImpact } from './storm';
 import { wallBack } from './phalanx';
 import { studyMul, studyOnKill } from './study';
+import { standIn } from './swap';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { fieldKill, nameCalled, standFast } from './medal';
 import { bountyOnKill } from './bounty';
@@ -181,6 +182,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.side === 'player' && s.loadout.doctrineId === 'au_docLedger' && s.scalesOn) dmg = shareWeight(s, ctx, u, dmg);
   // 5.33 모루 수호자 (포르낙스): 자신은 덜 맞고, 곁의 아군이 받는 피해 일부를 대신 받는다
   if (s.anvilOn && u.side === 'player') dmg = anvilGuard(s, ctx, u, dmg);
+  // 5.195 앞에 선 이 · 모두의 앞에 (모스): 모스가 아군의 피해를 대신 받는다
+  if (u.side === 'player' && s.heroes) { dmg = standIn(s, ctx, u, dmg); if (dmg <= 0) return; }
   // 세라프 「후방 타격」 교리: 비행 병력이 사거리 긴 적을 더 세게 친다
   if (u.side === 'enemy' && attackerUid !== null && attackerUid >= 0 && s.loadout.doctrineId === 'sr_docCombined') dmg *= rearMul(s, u, attackerUid);
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
