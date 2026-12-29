@@ -20,7 +20,7 @@ import { band, bell, board, bone, crack, deed, edge, fan, egg, fang, floor, hem,
 const PI = Math.PI, TAU = PI * 2, C01 = (x: number) => Math.min(1, Math.max(0, x)), S = (a: number, b: number, x: number) => { const t = C01((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }, fr = (x: number) => x - Math.floor(x), out3 = (t: number) => 1 - (1 - C01(t)) ** 3;
 const FOE = 0xff4a34, WHITE = 0xffffff, DUST = 0x9a8a76, ASH = 0x6a6470;
-/** 벨로 쇳물 · 레녹스 반응로 · 카론 넋 · 케일 서리 · 이온 틈 · 테레스 뼈 · 자르칸 피 · 엑스마키나 빛 · 브란 쇳불 · 스카디 눈 · 세실리아 거울 · 발키리 펄스 · 크쉬르 피 · 오르 시간 · 카논 율법 · 루엔 덩굴 · 베스파 살 · 녹스 가둔 해 · 실라 명주 · 오드라 굴흙 · 아이언클래드 포화 · 로코 김 · 에반 결정 · 셀린 광기 · 모르간 과전류 · 하겐 훈장 · 포르낙스 쇳물 */
+/** 벨로 쇳물 · 레녹스 가슴 불 · 카론 넋 · 케일 서리 · 이온 틈 · 테레스 뼈 · 자르칸 피 · 엑스마키나 빛 · 브란 쇳불 · 스카디 눈 · 세실리아 거울 · 발키리 펄스 · 크쉬르 피 · 오르 시간 · 카논 율법 · 루엔 덩굴 · 베스파 살 · 녹스 가둔 해 · 실라 명주 · 오드라 굴흙 · 아이언클래드 포화 · 로코 김 · 에반 결정 · 셀린 광기 · 모르간 과전류 · 하겐 훈장 · 포르낙스 쇳물 */
 const HUE = { velo: 0xff8a24, lennox: 0x3fe0d0, charon: 0x9a6cff, halvar: 0x58a8ff, ion: 0x30d2ff, teres: 0xe8d8a8, zarkan: 0xff2c40, exmachina: 0xffbe3c, bran: 0xff9a30, skadi: 0x7cd0ff, cecilia: 0x9cc4ff, valkyrie07: 0x2fd0f4, kshir: 0xe01c30, orr: 0x38dcc8, canon: 0xf2b83a, ruen: 0x7ac832, vespa: 0xff4f96, nox: 0xffa02c, silla: 0xf4ead0, odra: 0xd8b44a, ironclad: 0xff9c3a, loco: 0xffd9a4, evan: 0xffa83c, selin: 0xb878ff, morgan: 0x7ee08a, hagen: 0xffc850, fornax: 0xff8f38 } as const;
 
 /** 제 빛깔이 붉은 영웅은 우리 편일 때 가장자리를 하늘빛으로 두른다. 붉은 테는 적의 것이라는 약속을 지키려는 것이다 */
@@ -122,7 +122,7 @@ export class SignFx {
   private chain(a: P3, b: P3, sag: number, c = WHITE, size = 1.5): void { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.min(14, Math.max(1, Math.round(l / (size * 0.82)))), at = (v: number): P3 => [mix(a[0], b[0], v), mix(a[1], b[1], v) - sag * Math.sin(PI * v), mix(a[2], b[2], v)]; for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n); this.along(q[0] - p[0], q[1] - p[1], q[2] - p[2], UP); X1.makeBasis(V1, V2, V4.negate()); X1.multiply(M2.makeRotationX(i % 2 ? PI / 2 : 0)); E1.setFromRotationMatrix(X1); this.G.link.put((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, size, size * 0.8, size * 0.8, E1.x, E1.y, E1.z, c); } }
 
   /* ───────────── 규칙 읽기 ───────────── */
-  /** 원작 그림에게 넘길 것: 여기서 맡은 효과와, 그 자리에서 허옇게 번지는 번쩍임은 뺀다 */
+  /** 원작 그림에게 넘길 것: 여기서 맡은 효과와, 그 자리에서 하얗게 번지는 번쩍임은 뺀다 */
   keep(a: ArenaState): { effects: ActiveEffectState[]; particles: ParticleState[]; forge: Forged[] | undefined } { const b = a.b; return { forge: b.forgeFx?.some(bigForge) ? b.forgeFx.filter((f) => !bigForge(f)) : b.forgeFx, effects: b.effects.some((e) => signOf(e) || parent(e)) ? b.effects.filter((e) => !signOf(e) && !parent(e)) : b.effects, particles: b.particles.some((p) => this.mute.has(p)) ? b.particles.filter((p) => !this.mute.has(p)) : b.particles }; }
   private hush(a: ArenaState, p: Vec2, near: number, kinds: string): void { for (const q of a.b.particles) if (kinds.includes(q.kind) && q.life > q.maxLife - 0.12 && Math.hypot(q.pos.x - p.x, q.pos.y - p.y) < near) this.mute.add(q); }
   private read(a: ArenaState): void {
@@ -172,7 +172,7 @@ export class SignFx {
   }
 
   /* ───────────── 레녹스 ───────────── */
-  /** 가슴 광선: 가슴의 반응로에서 굵은 빛줄기. 폭은 판정 폭과 같다 */
+  /** 가슴 광선: 가슴의 불에서 굵은 빛줄기. 폭은 판정 폭과 같다 */
   protected do_beam(a: ArenaState, s: Sign, _x: number, _y: number, _z: number, t: number, e: number, c: number, real: number): void {
     const on = S(0, 0.1, t) * (1 - S(0, 0.28, e)), far = s.len * out3(t / 0.16), W = s.r * this.st.unit, H = 5.6, p = this.spot(s.pos, s.dir, 9, 0, H), q = this.spot(s.pos, s.dir, far, 0, H - 1), G = this.G; if (on < 0.02) return; const w = W * (0.9 + 0.08 * Math.sin(real * 47)) * (0.35 + 0.65 * on);
     this.road(s, s.pos.x * this.st.unit, s.pos.y * this.st.unit, far * this.st.unit, W, 0.62 * on, c, -s.dir); this.strip(G.ray, ...p, ...q, w, on, c); this.strip(G.ray, ...p, ...q, w * 0.5, on * 0.85, WHITE);
@@ -371,7 +371,7 @@ export class SignFx {
   }
 
   /* ───────────── 루엔 · 베스파 ───────────── */
-  /** 덩굴 그물: 땅속을 기던 뿌리가 가시덩굴로 솟아 안으로 감기고, 걸린 몸을 옭아맨다 */
+  /** 덩굴 그물: 땅속을 기던 뿌리가 가시덩굴로 솟아 안으로 감기고, 걸린 몸을 묶는다 */
   protected do_vines(a: ArenaState, s: Sign, x: number, y: number, z: number, t: number, e: number, c: number, real: number): void {
     const U = this.st.unit, R = s.r * U, late = s.at - s.born, G = this.G, down = S(0.85, 1.2, e); this.warn(s, x, z, t, late, c, 0x101a08); this.lay(G.crack, x, z, R * 0.96 * S(0, 0.8, t / late), R * 0.96 * S(0, 0.8, t / late), 0.9 * (1 - down), 0x2c4a14, s.seed); const n = this.lite ? 12 : 20;
     const grow = (X: number, Z: number, w: number, h: number, lean: number, k: number): void => { if (k < 0.03) return; X1.makeRotationY(PI - w); X1.multiply(M2.makeRotationZ(-lean)); E1.setFromRotationMatrix(X1); G.thorn.put(X, y - 0.3 - 2 * down, Z, h * (0.6 + 0.4 * k), h * k, h * (0.6 + 0.4 * k), E1.x, E1.y, E1.z, s.side === 'player' ? WHITE : 0xffc8b4); };
@@ -467,7 +467,7 @@ export class SignFx {
     for (let j = 0; j < 3; j++) { const v = (e - j * 0.12) / 0.45; if (v <= 0 || v >= 1) continue; const r = R * (0.1 + 0.9 * out3(v)), k = 1 - v, n = this.lite ? 14 : 24; this.lay(G.wave, x, z, r, r, 0.75 * k, j ? 0xf4ece0 : c); for (let i = 0; i < n; i++) { const w = i / n * TAU + j * 0.13, w1 = w + TAU / n, p = r * (i % 2 ? 1 : 0.955), q = r * (i % 2 ? 0.955 : 1), U = this.st.unit, X = x + Math.cos(w) * p, Z = z + Math.sin(w) * p, X1w = x + Math.cos(w1) * q, Z1w = z + Math.sin(w1) * q; this.seg(X, this.y(X / U, Z / U) + 0.6 + 2 * k, Z, X1w, this.y(X1w / U, Z1w / U) + 0.6 + 2 * k, Z1w, 0.6 * k, j === 1 ? c : WHITE); } }
     const f = C01(e / 0.6), n = this.lite ? 10 : 18; if (f < 1) for (let i = 0; i < n; i++) { const w = i / n * TAU + 0.2 * rnd(i), r = R * (0.15 + 0.8 * out3(f)) * (0.86 + 0.14 * rnd(i + 3)); this.puff(x + Math.cos(w) * r, this.y((x + Math.cos(w) * r) / this.st.unit, (z + Math.sin(w) * r) / this.st.unit) + 1 + f, z + Math.sin(w) * r, 1.5 + 2.4 * f, 0.5 * (1 - f), i % 3 ? 0xf0ece4 : 0xcfc4b6, i); }
   }
-  /** 나무가 던진 열매: 호박빛 열매가 포물선으로 떨어져 즙을 튀긴다 */
+  /** 나무가 던진 열매: 호박빛 열매가 포물선으로 떨어져 물을 튀긴다 */
   protected do_fruit(_a: ArenaState, s: Sign, x: number, y: number, z: number, t: number, e: number, _c: number): void {
     const U = this.st.unit, R = s.r * U, late = s.at - s.born, c = 0xffb43a, G = this.G; this.warn(s, x, z, t, late, c, 0x181004); if (e < 0) { const v = C01(t / late), X = mix(s.from.x * U, x, v), Z = mix(s.from.y * U, z, v), Y = mix(this.y(s.from.x, s.from.y) + 13, y + 1, v) + 7 * Math.sin(PI * v); G.rock.put(X, Y, Z, 1.5, 1.6, 1.5, t * 6, t * 4, 0, s.side === 'player' ? 0xff9a20 : 0xf05a30); G.pane.put(X, Y + 1.1, Z, 0.8, 1.3, 1, t * 6, 0, 0.6, 0x8ad040); this.orb(X, Y, Z, 1.7, c); this.seg(X - (x - s.from.x * U) * 0.12, Y + (v < 0.5 ? -1.8 : 1.8), Z - (z - s.from.y * U) * 0.12, X, Y, Z, 0.7, c); return; }
     this.smash(x, y, z, R * 0.9, e, c, s.seed, 0xb08a4c, 0xe08a28); this.lay(G.pool, x, z, R * 0.7, R * 0.7, 0.6 * (1 - S(0.3, 0.7, e)), 0xc06a10, 0, 0.14); for (let i = 0; i < 6; i++) { const w = i * 1.05, d = R * 0.7 * out3(e / 0.3); G.pane.put(x + Math.cos(w) * d, y + 3 * Math.sin(PI * C01(e / 0.7)) + 0.3, z + Math.sin(w) * d, 0.6, 1, 1, e * 9 + i, i, e * 6, 0x9ad84a); }
@@ -516,7 +516,7 @@ export class SignFx {
         for (let i = 0; i < 8; i++) { const w = i / 8 * TAU + real * 3.2; this.seg(x + Math.cos(w) * 3.5, y + 0.4, z + Math.sin(w) * 3.5, x + Math.cos(w + 0.42) * 3.5, y + 0.4, z + Math.sin(w + 0.42) * 3.5, 0.55 * k, i % 4 ? c : WHITE); } for (let j = 0; j < 2; j++) { const q = Math.floor(real * 7 + j * 0.5), w = rnd(q + j * 5) * TAU, h = 2 + 5 * rnd(q + 3), o = 1 - fr(real * 7 + j * 0.5); let p: P3 = [x + Math.cos(w) * 1.6, y + h, z + Math.sin(w) * 1.6]; for (let i = 1; i < 4; i++) { const m: P3 = [x + Math.cos(w + i * 0.3) * (1.6 + i * 0.6), y + h + (i % 2 ? 0.8 : -0.4), z + Math.sin(w + i * 0.3) * (1.6 + i * 0.6)]; this.seg(...p, ...m, 0.4 * o * k, i % 2 ? c : WHITE); p = m; } } if (pop > 0) this.lay(G.rim, x, z, 3.5 + 4 * (1 - pop), 3.5 + 4 * (1 - pop), pop, c); break;
       case 'charge-call': { // 돌격 구령: 발 앞으로 금빛 갈매기 무늬가 차례로 밀려 나간다
         const f = u.facing, C = Math.cos(f), N = Math.sin(f); for (let i = 0; i < 3; i++) { const v = fr(real * 1.6 + i / 3), d = 1.5 + 5 * v, q = Math.sin(PI * v) * k; for (const sd of [-1, 1]) this.seg(x + C * (d - 1.3) - N * sd * 1.9, y + 0.45, z + N * (d - 1.3) + C * sd * 1.9, x + C * d, y + 0.45, z + N * d, 0.62 * q, i ? c : 0xfff0c0); } if (pop > 0) this.lay(G.rim, x, z, 2.5 + 4 * (1 - pop), 2.5 + 4 * (1 - pop), pop, c); break; }
-      case 'feast': // 포식 광란: 발밑에서 겹이빨이 오르내리며 씹고, 핏빛 방울이 몸으로 빨려든다
+      case 'feast': // 포식 광란: 발밑에서 겹이빨이 오르내리며 물고, 핏빛 방울이 몸으로 빨려든다
         for (let i = 0; i < 10; i++) { const w = i / 10 * TAU, up = 0.55 + 0.45 * Math.sin(real * 11 + (i % 2) * PI), H = 2.3 * up * k; X1.makeRotationY(PI - w); X1.multiply(M2.makeRotationZ(-0.35 - 0.3 * up)); E1.setFromRotationMatrix(X1); G.fang.put(x + Math.cos(w) * 3.7, y - 0.2, z + Math.sin(w) * 3.7, H, H, H, E1.x, E1.y, E1.z, 0xffd0dc); } for (let i = 0; i < 9; i++) { const v = fr(real * 1.4 + rnd(i)), w = i * 2.4 + 1.5 * v, d = 6 * (1 - v) + 0.8, Y = y + 1 + 5 * v; this.seg(x + Math.cos(w) * d, Y, z + Math.sin(w) * d, x + Math.cos(w + 0.12) * (d - 0.9), Y + 0.7, z + Math.sin(w + 0.12) * (d - 0.9), 0.6 * Math.sin(PI * v) * k, i % 3 ? c : 0xffc0d8); } this.lay(G.crack, x, z, 4.4 + 4 * pop, 4.4 + 4 * pop, 0.6 * k, c, h.id); if (pop > 0) this.orb(x, y + 5, z, 6 * pop, c); break;
       case 'chase': { // 추격: 발치에 눈바람이 감기고, 움직이면 뒤로 길게 끌린다
         const v0 = Math.hypot(u.vel.x, u.vel.y), f = v0 > 5 ? Math.atan2(u.vel.y, u.vel.x) : u.facing, run = C01(v0 / 90); for (let i = 0; i < (this.lite ? 6 : 10); i++) { const v = fr(real * 1.6 + i / 10), sd = i % 2 ? 1 : -1, d = -(1 + (4 + 7 * run) * v), o = sd * (1.4 + 1.4 * v), X = x + Math.cos(f) * d - Math.sin(f) * o, Z = z + Math.sin(f) * d + Math.cos(f) * o; this.puff(X, y + 0.7 + 2 * v, Z, 0.8 + 1.8 * v, 0.6 * (1 - v) * k, 0xeef7ff, i); this.seg(X - Math.cos(f) * (2 + 4 * run), y + 1.4 + i * 0.7, Z - Math.sin(f) * (2 + 4 * run), X, y + 1.4 + i * 0.7, Z, 0.45 * Math.sin(PI * v) * k, i % 3 ? c : WHITE); } this.lay(G.rim, x, z, 3.2, 3.2, 0.7 * k, c); break; }
