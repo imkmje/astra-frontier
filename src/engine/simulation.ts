@@ -1209,6 +1209,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   // 5.33 벼려지는 중 (포르낙스): 그 자리에 선다. 명령은 그대로 두었다가 다 벼려지면 잇는다
   if (u.forgeUntil !== undefined && s.time < u.forgeUntil) { u.vel.x = 0; u.vel.y = 0; return; }
   let speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
+  if (u.inLine) speed = 0; // 5.193 어깨 맞대기: 자리는 줄이 정한다 (phalanx.ts). 싸우기는 그대로
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적에게 빨리 달려든다
   if (u.targetUid !== null && u.side === 'player') speed *= huntHaste(s, u, units.get(u.targetUid));
   // 5.13 공포 (오연): 공격을 멈추고 근원에서 달아난다. 명령은 그대로 두었다가 풀리면 잇는다 (경로 유닛은 느려지기만 해서 여기 오지 않는다)

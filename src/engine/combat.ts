@@ -13,6 +13,7 @@ import { loopCatch, orrShatter } from './orrDoc';
 import { ionCutKill } from './ionDoc';
 import { auroraMul } from './aurora';
 import { takeVolt, voltArc, voltImpact } from './storm';
+import { wallBack } from './phalanx';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { fieldKill, nameCalled, standFast } from './medal';
 import { bountyOnKill } from './bounty';
@@ -111,6 +112,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
   // 5.37 거울판 (세실리아): 체력 대신 금을 센다 (원거리는 되돌리고, 근접은 눈부시게)
+  if (u.inLine) wallBack(s, ctx, u, raw, attackerUid); // 도르 「돌담」 교리
   if (u.mirror) { mirrorStruck(s, ctx, u, raw, attackerUid); return; }
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;

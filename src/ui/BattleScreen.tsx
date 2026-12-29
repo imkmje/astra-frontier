@@ -679,6 +679,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'deadeye' ? (deadeyeReady(s) ? '겨눌 적을 바로 눌러야 합니다 (카야 곁의 빛 원 안). 카야가 살아 있어야 합니다' : '아직 정조준이 충전되지 않았습니다')
             : mech?.type === 'sporeFlock' ? '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요'
             : mech?.type === 'boltRod' ? (s.mechanic.charge < 1 ? '아직 피뢰침이 준비되지 않았습니다' : '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요')
+            : mech?.type === 'phalanx' ? (s.mechanic.charge < 1 ? '아직 줄을 다시 세울 수 없습니다' : '너무 멉니다. 내 병력 가까운 곳을 누르세요')
             : mech?.type === 'windCall' ? (s.mechanic.charge < 1 ? '아직 바람이 모이지 않았습니다' : '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요')
             : mech?.type === 'aurora' ? (auroraCharges(s) < 1 ? '아직 오로라가 모이지 않았습니다' : '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요')
             : mech?.type === 'pilgrimage' ? (wayCharges(s) < 1 ? '아직 이정표가 없습니다' : '걸어갈 무리가 없습니다. 내 병력에게서 조금 떨어진 땅을 누르세요')
@@ -848,6 +849,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'deadeye' ? (s.mechanic.deadeye?.aim ? '겨누는 중…' : deadeyeOpen(s) ? `한 발 더! 다음 적을 누르세요 (남은 총알 ${s.mechanic.deadeye!.left}, ${Math.max(0, s.mechanic.deadeye!.openUntil - s.time).toFixed(1)}초)` : '쏠 적을 누르세요. 과녁 표시가 뜬 적은 한 발에 쓰러지고, 쓰러뜨리면 이어서 쏠 수 있습니다')
                 : mech.type === 'sporeFlock' ? '홀씨 떼를 보낼 곳을 누르세요. 적 위에서 꽃가루를 모으고, 아군에게 부르면 나눠 줍니다'
                 : mech.type === 'boltRod' ? '피뢰침을 세울 땅을 누르세요. 원 안에서 튄 번개를 모아 벼락을 부릅니다'
+                : mech.type === 'phalanx' ? '밀고 나갈 쪽을 누르세요. 가까운 병력이 줄지어 서서 그쪽으로 적을 밀어냅니다'
                 : mech.type === 'windCall' ? '바람을 보낼 쪽을 누르세요. 가장 가까운 내 병력에게서 그쪽으로 바람길이 열립니다'
                 : mech.type === 'aurora' ? `내 병력과 적 사이를 누르세요. 장막이 자동으로 적 쪽을 가로막습니다 (오로라 ${auroraCharges(s)}개)`
                 : mech.type === 'pilgrimage' ? `걸어갈 곳을 누르세요. 가장 가까운 무리가 싸우지 않고 그곳까지 걸어갑니다 (이정표 ${wayCharges(s)}개)`

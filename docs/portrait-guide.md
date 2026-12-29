@@ -134,6 +134,15 @@
 - **하지 말 것:** 해적 모자·안대·앵무새 같은 해적 놀이 소품, 몸 전체를 두르는 번개, 매끈한 미래 갑옷.
 - **문구:** `weathered human sky-ship sailor, worn leather coat with hand-riveted scratched copper shoulder plates, cream sailcloth mantle, one rust-red cloth, a tiny electric blue light in a copper coil on the chest strap, blurred wooden airship deck above dark storm clouds, ropes and mast, soft side light, cool cloud light mixed with warm lantern glow`
 
+### 파수 (파수대 · 스스로 지킬 것을 고른 돌 파수꾼들, 5.193)
+- **기존:** 도르.
+- **누구:** 살아 있는 돌. 사람과 같은 자리의 눈·코·입이 있지만 모두 돌에 새겨져 있다. 무섭기보다 오래되고 차분한 얼굴.
+- **기원 표식(모두 같게):** 풍화된 **옅은 흰 회색 돌**, 뺨과 이마를 따라 새긴 가는 **금빛 문양**, 깊은 눈구멍 안의 옅은 금빛. 빛은 금색만 쓴다.
+- **배경:** 해 질 녘 고원의 성소. 옅은 돌기둥, 차갑고 가라앉은 저녁빛 + 문양의 따뜻한 금빛.
+- **이미 쓴 머리:** 도르=넓고 네모난 머리·무거운 눈썹·어깨의 흙과 풀·한쪽 어깨의 거친 농부 천 (Canva MAHfEJXAybw)
+- **하지 말 것:** 푸른빛(천인·폭풍과 헷갈림), 매끈한 대리석 조각상, 날개나 후광, 이끼로 뒤덮인 괴물.
+- **문구:** `ancient living stone guardian, weathered pale grey-white stone, fine glowing gold inlaid patterns along the cheeks and brow, faint gold light in deep-set eyes, blurred ancient highland shrine of pale stone pillars at dusk, soft side light, muted cool dusk light with warm gold glow`
+
 ### 천인 (하늘 성소의 집행자, 5.8)
 - **기존:** 엑스마키나·아우레아·카논·세실리아·라엘·비아토르.
 - **반드시:** 승인된 시안(`docs/concepts/exmachina_A.webp`, Canva media `MAHdyqq6xYk`)을 generate-image 의 imageReferences 로 넣어 만든다. 글로만 묘사하면 시안과 다른 인물이 나온다(5.8 첫 시도에서 실패).

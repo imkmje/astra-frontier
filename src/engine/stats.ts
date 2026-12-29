@@ -75,6 +75,7 @@ export function resolveUnitStats(
     revive: apply('revive', b.revive),
     grace: apply('grace', b.grace),
     halo: apply('halo', b.halo),
+    rank: apply('rank', b.rank),
     static: apply('static', b.static),
     dread: apply('dread', b.dread),
     stakeReach: apply('stakeReach', b.stakeReach),

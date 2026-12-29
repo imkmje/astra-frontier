@@ -9,6 +9,7 @@ import { ORIGIN_MATS } from '../defenseModels';
 import { lit, mesh } from '../frontierModels';
 import { gateRing, phaseColumn } from '../originModels';
 import { coil, jar, sailCloth, stormMats } from '../stormKit';
+import { stoneMats } from '../stoneKit';
 import { fieldRng } from './shared';
 
 export interface BaseKit { root: THREE.Group; live?: THREE.Group; pose?(t: number): void }
@@ -259,6 +260,45 @@ function celestialBase(root: THREE.Group): BaseKit {
   return { root, live, pose: (t) => { halo.rotation.y = t * 0.2; halo.rotation.x = 0.16; inner.rotation.x = -0.12; gem.rotation.y = -t * 0.5; live.position.y = 15.4 + Math.sin(t * 0.9) * 0.3; } };
 }
 
+/* ═════════ 파수대: 문을 지키던 돌기둥 성소 (5.193) ═════════ */
+function shrineBase(root: THREE.Group): BaseKit {
+  const m = stoneMats(), r = fieldRng(41), P: Array<[number, number]> = oct(45, 37, 5);
+  root.add(mesh(plate(P, 0.05, 0.5, 0.4), m.stone3), mesh(plate(oct(42, 34, 4.4), 0.42, 0.4), m.stone2));
+  // 바닥 판석: 줄 맞춰 깔고 군데군데 빠진 자리에 이끼
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) { const x = -17.6 + i * 4.4, z = -13.8 + j * 4.6; if (r() < 0.16) { root.add(mesh(cyl(1.5, 1.7, 0.14, 8), m.moss, x, 0.44, z)); continue; } root.add(mesh(box(4.05, 0.16, 4.25), r() < 0.35 ? m.stone2 : m.stone, x, 0.45 + r() * 0.05, z)); }
+  // 본전: 층계 셋, 두 기둥과 들보로 된 큰 문, 문틈의 금빛
+  const hq = add(root, -7, 0.4, -5);
+  for (const [w, y, h] of [[13, 0, 0.9], [11, 0.9, 0.9], [9.2, 1.8, 0.8]] as const) hq.add(mesh(plate(oct(w, w * 0.92, 1.4), y + h, h - 0.2, 0.12), y === 0.9 ? m.stone2 : m.stone));
+  hq.add(mesh(plate(oct(9.5, 8.8, 1.4), 2.66, 0.1, 0.04), m.gold));
+  for (let i = 0; i < 3; i++) hq.add(mesh(box(1.1, 0.8, 4.6), m.stone, 6.2 + i * 0.95, 1.9 - i * 0.75, 0));
+  for (const s of [-1, 1]) {
+    const c = add(hq, 0.6, 2.6, s * 3.1); c.add(mesh(box(2.6, 0.8, 2.4), m.stone2, 0, 0.4, 0), mesh(cyl(0.98, 1.1, 6.6, 8), m.stone, 0, 4.1, 0), mesh(box(2.5, 0.8, 2.3), m.stone2, 0, 7.8, 0)); for (const y of [1.3, 6.8]) c.add(mesh(cyl(1.16, 1.16, 0.34, 8), m.gold, 0, y, 0)); c.add(lit(box(0.1, 3.6, 0.24), m.glow, 1.04, 4.1, 0));
+    const b = add(hq, -3, 2.6, s * 2.7); b.add(mesh(cyl(0.8, 0.95, 5, 8), m.stone2, 0, 2.5, 0), mesh(box(2, 0.5, 2), m.stone, 0, 5.2, 0));
+  }
+  hq.add(mesh(box(6.6, 1.3, 9.4), m.stone, -1, 11.4, 0), mesh(box(6.9, 0.3, 9.7), m.gold, -1, 12.2, 0), mesh(prism([[-5.4, 0], [5.4, 0], [4.4, 1.1], [0, 2.3], [-4.4, 1.1]], 7.4), m.stone2, -1, 12.35, 0));
+  for (const s of [-1, 1]) { const d = mesh(box(0.5, 6.6, 1.9), m.stone, 0.4, 5.9, s * 1.05); hq.add(d, mesh(box(0.56, 0.2, 1.5), m.gold, 0.42, 7.6, s * 1.05), mesh(box(0.56, 0.2, 1.5), m.gold, 0.42, 4.2, s * 1.05)); }
+  hq.add(lit(box(0.62, 6.4, 0.26), m.core, 0.4, 5.8, 0), mesh(cyl(1, 1.1, 0.4, 12).rotateZ(-Math.PI / 2), m.gold, 2.4, 11.4, 0), lit(cyl(0.6, 0.6, 0.2, 12).rotateZ(-Math.PI / 2), m.core, 2.65, 11.4, 0));
+  // 선돌 고리: 빈터 둘레에 선 돌 일곱과 얹힌 돌
+  const ring = add(root, 12, 0.42, -8.5);
+  ring.add(mesh(cyl(5, 5.2, 0.24, 24), m.stone3, 0, 0.1, 0), lit(hoop(3.1, 0.1, 30), m.glow, 0, 0.26, 0), mesh(cyl(1.2, 1.4, 0.7, 8), m.stone, 0, 0.4, 0));
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2, g = add(ring, Math.cos(a) * 4.4, 0.2, Math.sin(a) * 4.4, -a), h = 3.2 + r() * 1.3; g.add(mesh(box(0.8, h, 1.5), i % 2 ? m.stone : m.stone2, 0, h / 2, 0), lit(box(0.06, h * 0.4, 0.14), m.glow, -0.42, h * 0.55, 0)); if (i % 3 === 0) g.add(mesh(cyl(0.5, 0.6, 0.12, 7), m.moss, 0, h + 0.03, 0.2)); }
+  // 이레에게 얻은 호미로 가꾸는 밭: 이랑 넷과 새싹
+  const field = add(root, -13, 0.42, 10.6); field.add(mesh(box(11, 0.3, 7.6), std(0x4a3826, 0.98), 0, 0.12, 0));
+  for (let i = 0; i < 4; i++) { const z = -2.7 + i * 1.8; field.add(mesh(cyl(0.5, 0.75, 10, 6).rotateZ(Math.PI / 2).scale(1, 0.55, 1), std(0x634a30, 0.98), 0, 0.32, z)); for (let j = 0; j < 9; j++) field.add(mesh(new THREE.ConeGeometry(0.26, 0.8 + r() * 0.4, 5), m.moss, -4.4 + j * 1.1, 0.95, z)); }
+  for (const s of [-1, 1]) field.add(mesh(box(11.6, 0.6, 0.5), m.stone2, 0, 0.3, s * 4));
+  // 마당: 문 문양을 새긴 둥근 자리
+  const pad = add(root, 4.5, 0.46, 8.6); pad.add(mesh(cyl(4.9, 5.1, 0.24, 24), m.stone, 0, 0.12, 0), mesh(hoop(4.4, 0.14, 32), m.gold, 0, 0.26, 0));
+  for (const s of [-1, 1]) pad.add(mesh(box(4.2, 0.1, 0.6), m.gold, -0.3, 0.26, s * 1.6)); pad.add(mesh(box(0.7, 0.1, 5), m.gold, 2.1, 0.26, 0), lit(box(3.6, 0.1, 0.26), m.glow, -0.4, 0.27, 0));
+  // 담: 다듬은 돌담과 사이사이 돌기둥
+  around(4.2, (x, z, a, i) => { const g = add(root, x, 0.2, z, a); g.add(mesh(box(4.2, 1.6 + (i % 3) * 0.22, 1), i % 2 ? m.stone : m.stone2, 0, 0.9, 0), mesh(box(4.3, 0.26, 1.24), m.stone3, 0, 1.85 + (i % 3) * 0.1, 0), mesh(cyl(0.55, 0.68, 3.1, 7), m.stone, 2.1, 1.55, 0), mesh(cyl(0.7, 0.7, 0.2, 7), m.gold, 2.1, 2.8, 0)); if (i % 3 === 1) g.add(mesh(cyl(0.8, 0.95, 0.14, 8), m.moss, -0.6, 2.05 + (i % 3) * 0.1, 0)); });
+  const gate = add(root, 20.6, 0.2, 4); for (const s of [-1, 1]) gate.add(mesh(box(1.7, 4.6, 1.5), m.stone, 0, 2.3, s * 3), mesh(box(1.9, 0.26, 1.7), m.gold, 0, 3.9, s * 3), lit(box(0.08, 1.9, 0.18), m.glow, 0.88, 2.3, s * 3)); gate.add(mesh(box(1.8, 1, 8), m.stone2, 0, 5, 0), mesh(box(1.4, 0.5, 6.6), m.stone, 0, 5.7, 0));
+  // 떠 있는 머릿돌 셋: 본전 위를 천천히 돈다
+  const live = new THREE.Group(); live.position.set(-7.6, 17.4, -5); root.add(live);
+  for (let i = 0; i < 3; i++) { const g = add(live, 0, 0, 0, (i / 3) * TAU); g.add(mesh(new THREE.OctahedronGeometry(0.85, 0).scale(1, 1.5, 1), i ? m.stone : m.stone2, 3, 0, 0), mesh(hoop(0.98, 0.1, 12, 5), m.gold, 3, 0, 0)); }
+  live.add(lit(new THREE.OctahedronGeometry(0.8, 0).scale(1, 1.6, 1), m.core));
+  return { root, live, pose: (t) => { live.rotation.y = t * 0.25; live.position.y = 17.4 + Math.sin(t * 0.8) * 0.3; } };
+}
+
 /* ═════════ 항성: 거울 밭과 해 탑 ═════════ */
 function solarBase(root: THREE.Group): BaseKit {
   const m = ORIGIN_MATS.solar(), sand = std(0xcdb98e, 0.85), dark = std(0x6b5436, 0.6, 0.4);
@@ -336,7 +376,7 @@ function stormBase(root: THREE.Group): BaseKit {
   return { root, live, pose: (t) => { for (const [f, o] of [[f1, 0], [f2, 1.7]] as const) f.forEach((q, i) => { q.rotation.y = (i ? 0.32 : 0.2) * Math.sin(t * 3.2 - i * 0.9 + o); }); halo.rotation.set(Math.sin(t * 1.3) * 0.5, t, Math.cos(t * 1.1) * 0.5); halo.scale.setScalar(1 + Math.sin(t * 5) * 0.08); } };
 }
 
-const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase, 폭풍: stormBase };
+const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase, 폭풍: stormBase, 파수: shrineBase };
 export const BASE_ORIGINS = Object.keys(BUILD) as Origin[];
 
 /** 그 기원의 본기지. 강철이나 모르는 기원이면 null (전부터 쓰던 군사 기지를 세운다) */

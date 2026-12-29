@@ -115,7 +115,7 @@ export function reservedKey(code: string): boolean {
 }
 
 const NAMES: Record<string, string> = {
-  Space: '스페이스', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: '←지움', Backquote: '`', Minus: '-', Equal: '=',
+  Space: '스페이스', Escape: 'Esc', Tab: 'Tab', Enter: 'Enter', Backspace: '←지움', Backquote: '~', Minus: '-', Equal: '=',
   BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
 };

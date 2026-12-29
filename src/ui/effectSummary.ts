@@ -29,6 +29,7 @@ const pc = (v: number) => (Math.abs(v) < 0.1 ? +(v * 100).toFixed(1) : Math.roun
 /** 수정자 하나 → "사거리 +12%" */
 export function modText(m: StatModifier): string {
   if (m.stat === 'drone') return `기계 병력마다 드론 +${m.value}`; // 볼코바
+  if (m.stat === 'rank') return `${whoText(m)}대열의 힘 +${pc(m.value)}%p`;
   if (m.stat === 'static') return `${whoText(m)}번개 피해 +${pc(m.value)}%p`;
   if (m.stat === 'nerveLink') return `곁의 병력과 이어질 때마다 받는 피해 -${pc(m.value)}%`; // 실라
   const name = whoText(m) + (STAT[m.stat] ?? m.stat);
@@ -78,6 +79,9 @@ function effectText(e: Effect): string {
     case 'javelin': return `피해 ${e.damage} · 이동 -${Math.round(e.slow * 100)}% ${e.sec}초`;
     case 'boltStep': return `길 위 피해 ${e.damage} · 남은 번개 초당 ${e.dps} · ${e.duration}초`;
     case 'goodNews': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
+    case 'stomp': return `피해 ${e.damage} (겹치면 +${e.per}) · ${e.sec}초 느려짐 ${Math.round(e.slow * 100)}%`;
+    case 'furrow': return `피해 ${e.damage} · ${e.lift}초 뜸 · ${e.sec}초 느려지는 땅`;
+    case 'snack': return `${e.sec}초에 걸쳐 회복 ${Math.round(e.heal * 100)}% · 보호막 ${Math.round(e.shield * 100)}%`;
     case 'boltCall': return `${e.delay}초 뒤 피해 ${e.damage} · 기절 ${e.stun}초`;
     case 'boltWard': return `받는 피해 -${Math.round(e.guard * 100)}% · 붙은 적 초당 ${e.dps} · ${e.duration}초`;
     case 'rodBurst': return `피뢰침마다 ${e.base} + 번개 하나에 ${e.per} · 기절 ${e.stun}초`;

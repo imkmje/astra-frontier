@@ -33,6 +33,7 @@ export const FLIGHT: Readonly<Record<Id, Flight>> = {
   gd_slinger: f('frost', 'ice'), lin_breaker: f('frost', 'ice', 1.3), bor_mortar: f('frost', 'ice', 1.1), bor_colossus: f('frost', 'ice', 1.5), lin_spire: f('frost', 'ice', 1.4),
   // 던지는 물건
   rh_thrower: f('light', undefined, 1.2), // 5.192 번개를 실은 창
+  df_oldAltar: f('stone', undefined, 1.2), // 5.193 돌덩이
   ir_cannon: f('light', undefined, 1.5), // 5.191 전기를 뭉친 구슬
   tm_harpooner: f('chip', 'spear', 0.9), tm_sailcar: f('light', 'bottle', 1.3), df_mastTower: f('chip', 'spear', 0.8), // 5.190 폭풍족: 작살과 번개 병
   rk_dealer: f('chip', 'card'), mta_rivet: f('chip', 'rivet'), mag_crusher: { ...f('stone', 'crate', 1.5), paint: 0x6d7278 }, nb_wagon: f('spore', 'crate', 1.3), kt_thrower: f('stone', 'plate'),
