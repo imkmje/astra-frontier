@@ -33,6 +33,8 @@ export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
 
 /** 천의 길이를 맞추는 셈을 몇 번 되풀이하나. 아주 느린 기기에서만 줄인다 (thrift.ts) */
 export const CARE = { turns: 5 };
+/** 매다는 점의 차례를 뒤집어 왼쪽 끝에서 시작하게 한다. 가로 자리로 줄 세우면 옆구리를 돌아 뒤로 간 점이 앞의 점 사이에 끼어, 천이 꼬이고 걸을 때 틈이 벌어진다 */
+export const fromLeft = (line: Array<[number, number, number]>): Array<[number, number, number]> => (line[0][0] <= line[line.length - 1][0] ? line : line.slice().reverse());
 export class Cloth {
   mesh: THREE.Mesh; private C: number; private R: number; private p: Float32Array; private q: Float32Array; private rest: Float32Array; private hor: number[] = []; private ver: number[] = []; private fresh = true; /** 지난 장면에 매단 뼈가 보던 쪽 */ private face = 0;
   private W: number; private H: number; private cut: number[]; private fold: Float32Array | null = null; private k = 1;

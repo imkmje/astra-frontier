@@ -90,14 +90,16 @@ export const beastsReady = (fine: number, error: number): Promise<unknown> => Pr
   made.set(key, { fig: skeleton(BEAST_LOOKS[id]), geo: uncrate(b.geo), shade: b.shade && uncrate(b.shade), tris: b.tris, looks: b.looks, mats: (live) => b.looks.map((l) => paint(l, live)) });
 }));
 
-interface Foot { now: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; at: number; home: THREE.Vector3; hip: number; knee: number; l1: number; l2: number; d1: THREE.Vector3; d2: THREE.Vector3; side: number; group: number }
+interface Foot { now: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; at: number; home: THREE.Vector3; hip: number; knee: number; l1: number; l2: number; /** 엉덩이에서 발끝까지 가장 가까울 수 있는 거리. 이보다 접으면 두 마디가 엇갈려 다리가 몸속으로 뒤집힌다 */ least: number; d1: THREE.Vector3; d2: THREE.Vector3; side: number; group: number }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _i = new THREE.Matrix4(), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
+/** 무릎은 50도까지만 접힌다. 서 있을 때부터 많이 접은 다리는 그 자세의 8할까지 */
+export const leastOf = (l1: number, l2: number, stand: number): number => Math.min(stand * 0.8, Math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos(0.87)));
 /** 살아 움직이는 괴수 한 마리 */
 export class Creature {
   readonly group = new THREE.Group(); readonly doll: Doll; private lag: (k: number) => void; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
   constructor(id: string, fine: number, private B = BEAST_LOOKS[id]) {
     const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); if (s.shade) shadeOn(this.doll.mesh, s.shade); shareAll(this.group); meld(this.doll.mesh); this.lag = shadeLag(this.doll, this.group);
-    for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
+    for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), least: leastOf(p[0].distanceTo(p[1]), p[1].distanceTo(p[2]), p[0].distanceTo(p[2])), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
   }
   update(u: UnitState | null, p: Place, t: number, o: { flash?: number; dead?: number; out?: number } = {}): void {
     const { B, doll } = this, out = o.out ?? 1, low = out < 1 ? 1 - ease(Math.max(0, out - 0.45) / 0.55) : 0, k = B.k * (out < 1 ? 0.62 + 0.38 * ease(out) : 1), dead = o.dead ?? -1, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, jump = !L || t - L.t > 0.5 || Math.hypot(p.x - L.x, p.z - L.z) > 2 * k; const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0; if (dt > 0 && !jump) this.speed += (d / dt / k - this.speed) * (1 - Math.exp(-dt * 10)); this.last = { x: p.x, z: p.z, t }; this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
@@ -123,7 +125,7 @@ export class Creature {
   }
   /** 두 마디를 접어 발끝을 자리에 놓는다. 무릎은 늘 위·바깥으로 */
   private bend(f: Foot, goal: THREE.Vector3, k: number): void {
-    const B = this.doll.bones, hip = B[f.hip], knee = B[f.knee], h = _c.setFromMatrixPosition(hip.matrixWorld), inv = _i.copy(this.doll.root.matrixWorld).invert(), H = h.applyMatrix4(inv).clone(), G = goal.applyMatrix4(inv).clone(), v = G.clone().sub(H), dist = Math.min(v.length(), (f.l1 + f.l2) * 0.998); void k; v.normalize();
+    const B = this.doll.bones, hip = B[f.hip], knee = B[f.knee], h = _c.setFromMatrixPosition(hip.matrixWorld), inv = _i.copy(this.doll.root.matrixWorld).invert(), H = h.applyMatrix4(inv).clone(), G = goal.applyMatrix4(inv).clone(), v = G.clone().sub(H), dist = Math.max(f.least, Math.min(v.length(), (f.l1 + f.l2) * 0.998)); void k; v.normalize();
     const c = Math.min(1, Math.max(-1, (f.l1 ** 2 + dist ** 2 - f.l2 ** 2) / (2 * f.l1 * dist))), out = new THREE.Vector3(f.side * 0.35, 1, 0).addScaledVector(v, -(f.side * 0.35 * v.x + v.y)).normalize(), K = H.clone().addScaledVector(v, f.l1 * c).addScaledVector(out, f.l1 * Math.sqrt(1 - c * c)), F = H.clone().addScaledVector(v, dist);
     const pq = hip.parent!.quaternion.clone(), q1 = turnTo(f.d1, f.d2, K.clone().sub(H).normalize(), F.clone().sub(K).normalize(), true), q2 = turnTo(f.d2, f.d1, F.clone().sub(K).normalize(), K.clone().sub(H).normalize(), false);
     hip.quaternion.copy(pq.clone().invert().multiply(q1)); knee.quaternion.copy(q1.clone().invert().multiply(q2)); hip.updateMatrixWorld(true);

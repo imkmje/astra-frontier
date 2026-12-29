@@ -87,7 +87,9 @@ export const velkenMoves: Moves = {
   gait: (ph) => ({ up: -0.012 * Math.abs(Math.sin(ph * PI * 2)), bend: { spine_03: [0.07, 0.05 * Math.sin(ph * PI * 2), 0], Head: [-0.05, -0.04 * Math.sin(ph * PI * 2), 0] } }),
   attacks: [
     // 돌주먹을 크게 휘두른다 / 두 주먹을 모아 내리친다
-    { keys: [[0, 'cross', 0], [0.22, 'cross', 0.2], [0.36, 'cross', 0.36], [0.55, 'cross', 0.46], [1.1, 'idle', 0]], hit: 0.34, heat: (t) => 1 + 1.4 * hump(0.34, 0.12, t), sway: (t) => ({ fwd: 0.12 * hump(0.36, 0.14, t), yaw: 0.2 * hump(0.16, 0.12, t) }) },
+    { keys: [[0, 'cross', 0], [0.22, 'cross', 0.2], [0.36, 'cross', 0.36], [0.55, 'cross', 0.46], [1.1, 'idle', 0]], hit: 0.34, heat: (t) => 1 + 1.4 * hump(0.34, 0.12, t), sway: (t) => ({ fwd: 0.12 * hump(0.36, 0.14, t), yaw: 0.2 * hump(0.16, 0.12, t) }),
+      // 권투 자세의 왼주먹이 얼굴을 다 가린다: 턱 아래로 내려 막는다
+      bend: (t) => { const g = ramp(0, 0.1, t) * ramp(1.05, 0.7, t); return { upperarm_l: [0.25 * g, 0, 0], lowerarm_l: [0.6 * g, 0, 0] }; } },
     { keys: [[0, 'chop', 0.05], [0.26, 'chop', 0.3], [0.38, 'chop', 0.52], [0.56, 'chop', 0.56], [1.15, 'idle', 0]], hit: 0.36, heat: (t) => 1 + 1.6 * hump(0.36, 0.12, t), sway: (t) => ({ fwd: 0.1 * hump(0.38, 0.14, t), up: -0.05 * hump(0.4, 0.09, t) }) },
   ],
   death: fall,

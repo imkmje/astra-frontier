@@ -5,7 +5,7 @@
  * 본편의 지형은 이 파일의 어떤 것도 쓰지 않는다.
  */
 
-import type { Biome } from '../../engine/types';
+import type { Biome, TerrainDef, Vec2 } from '../../engine/types';
 import type { BiomeDef } from '../biomes';
 
 /** 땅 재질에 끼워 넣는 조각. body 는 calm(0~1: 돌 무늬 요철을 남기는 정도)을 꼭 정한다 */
@@ -33,6 +33,15 @@ export function outland(biome: string | undefined, x: number, z: number, w: numb
   else if (x < 0 || x > w) low += 6 * ramp(26, 32, out + 4 * Math.sin(z * 0.09));
   return h + (low - h) * ramp(0, 5, out);
 }
+
+/** 풀숲 바로 앞(남쪽)의 언덕은 이만큼만 솟는다 (비율) */
+export const SHY_LIFT = 0.3;
+/** 이 바위 언덕이 숨는 풀숲을 화면에서 가리는가. 내려다보는 각도에서 1m 는 북쪽으로 14px 를 가린다 */
+export const shyHill = (t: Pick<TerrainDef, 'covers'>, poly: Vec2[]): boolean => {
+  if (!t.covers?.length) return false;
+  const xs = poly.map((v) => v.x), top = Math.min(...poly.map((v) => v.y)), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  return t.covers.some((b) => b.x + b.rx > x0 && b.x - b.rx < x1 && b.y < top && top - b.y < 110);
+};
 
 /* ───────────── 땅 빛깔 ───────────── */
 

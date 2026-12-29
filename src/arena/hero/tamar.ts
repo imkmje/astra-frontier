@@ -3,6 +3,7 @@
  * 붉은 목수건과 헤진 삼베 스카프, 넓은 깃의 닳은 가죽 외투, 대갈못 박힌 구리 어깨판, 가슴끈에 단 구리 줄감개.
  * 작살총은 몸에 굽지 않고 따로 움직인다 (harpoonGear). 하늘에서 떨어지는 작살과 바람은 gustfx.ts 가 그린다.
  */
+import { fromLeft } from './cloth';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -217,7 +218,7 @@ const down: Act = { keys: [[0, 'hit', 0.05], [0.2, 'hit', 0.22], [0.6, 'kneel', 
 play(down, { gun: (t, G) => { G.to([-0.22, 0.62, 0.42], [0.02, 0.99, 0.1], hump(0.2, 0.55, 0.9, 1.1, t), [0, -0.08, 1], 0); const d = ramp(0.92, 1.42, t); G.to([-0.42, 0.075, 0.32], [-0.25, 0.012, 0.97], d, [1, 0.06, 0.2], 0, 0); const s = down.sway!(t); G.p.y -= (s.up ?? 0) * d; G.p.z -= (s.fwd ?? 0) * d; } });
 
 /** 외투 자락의 윗줄: 둘레 a0~a1 (앞 0, 왼쪽 +) */
-const skirt = (a0: number, a1: number, n: number): P3[] => Array.from({ length: n }, (_, i): P3 => { const a = mix(a0, a1, i / (n - 1)); return [Math.sin(a) * 0.194, 0.965, -0.004 + Math.cos(a) * (Math.cos(a) > 0 ? 0.168 : 0.175)]; }).sort((p, q) => p[0] - q[0]);
+const skirt = (a0: number, a1: number, n: number): P3[] => fromLeft(Array.from({ length: n }, (_, i): P3 => { const a = mix(a0, a1, i / (n - 1)); return [Math.sin(a) * 0.194, 0.965, -0.004 + Math.cos(a) * (Math.cos(a) > 0 ? 0.168 : 0.175)]; }));
 export const tamarMoves: Moves = {
   // 흔들리는 갑판에 익은 걸음: 보폭이 넓고 발을 눌러 디디며, 어깨는 곧게 선다
   idle: 'idle', calm: 'idle', run: 'walk', stride: 1.72, heft: 0.6, lean: 0.02, poise: 0.9, gear: harpoonGear,

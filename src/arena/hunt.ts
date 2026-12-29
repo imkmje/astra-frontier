@@ -22,7 +22,7 @@ export const TROPHIES = ['shell', 'acid', 'spring', 'giant'] as const satisfies 
 export const TROPHY: Record<Trophy, { name: string; from: string; slot: 0 | 1 | 2 | 3; gives: string }> = {
   shell: { name: '껍질 창날', from: '갑각 수호충', slot: 0, gives: '창을 거두며 한 번 더 긁고 갑옷에 금을 냅니다.' },
   acid: { name: '산 묻은 갈고리', from: '산성 포자충', slot: 1, gives: '닿은 자리에 산이 고여 적이 타고 느려집니다.' },
-  spring: { name: '용수철 창대', from: '쇳조각', slot: 2, gives: '더 멀리 넘고, 내려선 자리의 적이 다치고 느려집니다.' },
+  spring: { name: '용수철 창대', from: '쇳조각', slot: 2, gives: '더 멀리 넘고, 내려선 자리의 적이 피해를 입고 느려집니다.' },
   giant: { name: '거수의 턱', from: '대턱 거수', slot: 3, gives: '내리찍은 자리에서 거대한 턱이 솟아 더 넓게 물고 묶습니다.' },
 };
 /** 전리품: 마지막으로 때리고 이 안에 잡혀야 거든 것 · 쇳조각 몇 개로 하나를 만드나 · 적 영웅 처치나 도움이 주는 조각 · 공성 병사가 주는 조각과 그 거리 · 만드는 차례 */

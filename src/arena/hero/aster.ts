@@ -3,6 +3,7 @@
  * 높이 벌어진 깃과 모난 어깨 덮개, 가슴에는 햇살 표. 손에는 표적을 짚는 육분의 지휘봉을 들었다 (userData.sceptre 가 그 끝).
  * 고리와 지휘봉은 몸에 굽지 않고 따로 움직인다. 하늘의 전함은 warship(), 떨어지는 포탄은 shell(), 수리 드론은 repairDrone().
  */
+import { fromLeft } from './cloth';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, blade, M, ring, sweep, turn } from './bits';
@@ -205,7 +206,7 @@ export const asterMoves: Moves = {
   attacks: [point, decree], casts: { ast_salvo: salvo, ast_concussion: thump, mech_aster: supply, ult: barrage }, death: fall,
   clothLooks: [{ color: 0x14100d, kind: 'cloth', rough: 0.86, freq: 150, bump: 1.6 }, { color: 0x15110e, kind: 'cloth', rough: 0.88, freq: 150, bump: 1.5 }],
   cloth: [{ bone: 'spine_03', look: 0, len: CLOAK_L, rows: 11, flare: 1.75, stiff: 0.12, wind: 0.75, pleat: [7, 0.024], drop: [0, -1, -0.1], top: [[-0.235, 1.4, -0.06], [-0.17, 1.43, -0.118], [-0.105, 1.45, -0.142], [-0.052, 1.455, -0.15], [0, 1.455, -0.152], [0.052, 1.455, -0.15], [0.105, 1.45, -0.142], [0.17, 1.43, -0.118], [0.235, 1.4, -0.06]] },
-    ...[1, -1].map((s) => ({ bone: 'pelvis', look: 1, len: SKIRT_L, rows: 8, flare: 1.6, stiff: 0.5, wind: 0.4, pleat: [3, 0.014] as [number, number], drop: [s * 0.2, -1, 0.02] as P3, hem: (u: number) => 0.9 + 0.1 * (s > 0 ? u : 1 - u), top: ([[0.022, 0.965, 0.142], [0.072, 0.965, 0.134], [0.118, 0.965, 0.104], [0.146, 0.965, 0.056], [0.152, 0.965, -0.008], [0.132, 0.965, -0.072]] as P3[]).map(([x, y, z]): P3 => [s * x, y, z]).sort((a, b) => a[0] - b[0]) }))],
+    ...[1, -1].map((s) => ({ bone: 'pelvis', look: 1, len: SKIRT_L, rows: 8, flare: 1.6, stiff: 0.5, wind: 0.4, pleat: [3, 0.014] as [number, number], drop: [s * 0.2, -1, 0.02] as P3, hem: (u: number) => 0.9 + 0.1 * (s > 0 ? u : 1 - u), top: fromLeft(([[0.022, 0.965, 0.142], [0.072, 0.965, 0.134], [0.118, 0.965, 0.104], [0.146, 0.965, 0.056], [0.152, 0.965, -0.008], [0.132, 0.965, -0.072]] as P3[]).map(([x, y, z]): P3 => [s * x, y, z])) }))],
 };
 /** 귀환 자세 (home.ts): 봉을 곧게 짚고 선 채 하늘을 본다. 전함의 빛기둥이 내려오면 그대로 떠올라 간다 */
 export const asterHome: Act = play({ keys: [[0, 'idle', 0], [7, 'idle', 2.4]], whole: true, heat: (t) => 1 + 1.2 * ramp(1.2, 3.4, t), sway: (t) => ({ up: 1.5 * ramp(3.5, 4.8, t) ** 1.5 }), bend: (t) => { const a = ramp(0.6, 1.8, t); return { spine_03: [-0.06 * a, 0, 0], neck_01: [-0.12 * a, 0, 0], Head: [-0.22 * a, 0, 0] } as Bend; } },

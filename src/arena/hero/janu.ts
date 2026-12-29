@@ -203,6 +203,8 @@ const LAYER: Act = twin({ whole: true, keys: [[0, 'idle', 0.2], [0.72, 'idle', 0
 
 /** 창을 당길 때 두 손을 얼굴 앞에서 가슴 아래로 내린다 */
 const LOW = (w: number): Record<string, P3> => ({ spine_03: [0, 0, 0], upperarm_r: [0.5 * w, 0, -0.12 * w], lowerarm_r: [0.42 * w, 0, 0], upperarm_l: [0.4 * w, 0, 0], lowerarm_l: [0.3 * w, 0, 0] });
+/** 자락을 매다는 점은 몸을 따라 차례로 잇는다. 왼쪽부터 늘어놓는다고 가로 자리로 줄 세우면, 엉덩이를 돌아 뒤로 간 점이 앞의 점 사이에 끼어 천이 꼬이고 걸을 때 틈이 벌어진다 */
+const along = (s: number, line: P3[]): P3[] => (s > 0 ? line : line.slice().reverse());
 export const januMoves: Moves = {
   idle: 'spellIdle', calm: 'idle', run: 'walk', stride: 1.5, lean: 0.05, poise: 0.5, gear: twinGear,
   // 걸음: 머리는 흔들림 없이 떠가고 어깨만 느리게 엇갈린다
@@ -245,9 +247,9 @@ export const januMoves: Moves = {
     // 망토: 머리처럼 등 한가운데가 세로로 갈라져 그 사이로 별빛 안감이 보인다
     ...[-1, 1].map((s) => ({ bone: 'spine_03', look: 0, len: 1.18, rows: 10, flare: 1.4, stiff: 0.26, wind: 0.5, crisp: [0.96, 0.92] as [number, number], pleat: [4, 0.026] as [number, number], drop: [0.05 * s, -1, -0.1] as P3, hem: (u: number) => 0.92 + 0.08 * Math.abs(Math.sin(u * 7.4 + s)), top: ([[0.018 * s, 1.37, -0.185], [0.075 * s, 1.37, -0.182], [0.13 * s, 1.37, -0.165], [0.185 * s, 1.36, -0.125], [0.23 * s, 1.35, -0.06]] as P3[]).sort((p, q) => p[0] - q[0]) })),
     { bone: 'spine_03', look: 1, len: 1.12, rows: 8, flare: 1.6, stiff: 0.3, wind: 0.46, crisp: [0.96, 0.95], pleat: [2, 0.01], drop: [0, -1, -0.06], top: [[-0.07, 1.36, -0.155], [-0.025, 1.36, -0.16], [0.025, 1.36, -0.16], [0.07, 1.36, -0.155]] },
-    // 겉옷 앞자락 둘과 그 사이의 안감
-    ...[-1, 1].map((s) => ({ bone: 'pelvis', look: 0, len: 0.86, rows: 8, flare: 1.3, stiff: 0.5, wind: 0.36, legs: 1.2, cling: 0.5, lap: [s > 0 ? 'thigh_l' : 'thigh_r', 0.85] as [string, number], crisp: [0.93, 0] as [number, number], pleat: [4, 0.022] as [number, number], drop: [0.05 * s, -1, 0.05] as P3, hem: (u: number) => 0.95 + 0.05 * Math.sin(u * 8 + s), top: ([[0.024 * s, 1.0, 0.172], [0.085 * s, 1.0, 0.16], [0.145 * s, 1.0, 0.12], [0.19 * s, 1.0, 0.045], [0.2 * s, 1.0, -0.05], [0.165 * s, 1.0, -0.12]] as P3[]).sort((p, q) => p[0] - q[0]) })),
-    { bone: 'pelvis', look: 1, len: 0.72, rows: 7, flare: 1.4, stiff: 0.6, wind: 0.1, legs: 1.35, cling: 0.5, lap: ['thigh_l', 0.85, 'thigh_r'], crisp: [0.96, 0.95], pleat: [2, 0.008], drop: [0, -1, 0.03], top: [[-0.06, 0.99, 0.15], [-0.02, 0.99, 0.155], [0.02, 0.99, 0.155], [0.06, 0.99, 0.15]] },
+    // 겉옷: 앞섶에서 엉덩이를 돌아 등 한가운데까지 감는 자락 둘과 앞섶 사이의 안감. 앞쪽은 다리를 따라가고 뒤쪽은 허리에 남아, 걸어도 옆이 벌어지지 않는다
+    ...[-1, 1].map((s) => ({ bone: 'pelvis', look: 0, len: 0.86, rows: 8, flare: 1.3, stiff: 0.5, wind: 0.36, legs: 1.2, cling: 0.5, lap: (s > 0 ? ['pelvis', 0.85, 'thigh_l'] : ['thigh_r', 0.85, 'pelvis']) as [string, number, string], crisp: [0.93, 0] as [number, number], pleat: [4, 0.022] as [number, number], drop: [0.05 * s, -1, 0.05] as P3, hem: (u: number) => 0.95 + 0.05 * Math.sin(u * 8 + s), top: along(s, [[0.024 * s, 1.0, 0.172], [0.085 * s, 1.0, 0.16], [0.145 * s, 1.0, 0.12], [0.19 * s, 1.0, 0.045], [0.2 * s, 1.0, -0.05], [0.165 * s, 1.0, -0.12], [0.095 * s, 1.0, -0.16], [0.012 * s, 1.0, -0.172]]) })),
+    { bone: 'pelvis', look: 1, len: 0.72, rows: 7, flare: 1.4, stiff: 0.6, wind: 0.1, legs: 1.35, cling: 0.5, lap: ['thigh_l', 0.85, 'thigh_r'], crisp: [0.96, 0.95], pleat: [2, 0.008], drop: [0, -1, 0.03], top: [[-0.095, 0.99, 0.136], [-0.032, 0.99, 0.15], [0.032, 0.99, 0.15], [0.095, 0.99, 0.136]] },
   ],
 };
 

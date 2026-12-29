@@ -27,9 +27,10 @@ const mission: MissionDef = {
     { id: 'rotW', a: { x: 3050, y: 900 }, b: { x: 900, y: 900 }, radius: 70, travel: 4, side: 'enemy', label: '미친 무리의 굴' },
   ],
   collapses: [
+    // 5.196.1 남쪽과 문 앞은 제 차례가 온 뒤부터 무너진다: 셋이 한꺼번에 솟으면 갈 수 없는 두 곳에 적이 끝없이 쌓였다
     { id: 'cN', pos: 'stoneN', radius: 120, warn: 3, damage: 170, blockFor: 7, at: 40, every: 13, spread: 320, spawnWave: 'holeN', until: 'capN' },
-    { id: 'cS', pos: 'stoneS', radius: 120, warn: 3, damage: 170, blockFor: 7, at: 55, every: 14, spread: 320, spawnWave: 'holeS', until: 'capS' },
-    { id: 'cE', pos: 'stoneE', radius: 130, warn: 3, damage: 180, blockFor: 7, at: 70, every: 12, spread: 340, spawnWave: 'holeE', until: 'capE' },
+    { id: 'cS', pos: 'stoneS', radius: 120, warn: 3, damage: 170, blockFor: 7, after: 'capN', at: 10, every: 14, spread: 320, spawnWave: 'holeS', until: 'capS' },
+    { id: 'cE', pos: 'stoneE', radius: 130, warn: 3, damage: 180, blockFor: 7, after: 'capS', at: 10, every: 12, spread: 340, spawnWave: 'holeE', until: 'capE' },
     { id: 'cMid', pos: 'midHall', radius: 140, warn: 2.5, damage: 150, blockFor: 6, at: 90, every: 17, spread: 600 },
     // 문이 열리는 동안 천장이 크게 흔들린다
     { id: 'cDoor', pos: 'door', radius: 150, warn: 3, damage: 200, blockFor: 8, after: 'capE', at: 8, every: 10, spread: 420 },
