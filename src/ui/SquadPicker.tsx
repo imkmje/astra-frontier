@@ -37,7 +37,7 @@ export function SquadPicker({ save, mainId, onPick }: Props) {
       </button>
       {open && createPortal(
         <div style={S.back} role="presentation" onClick={() => setOpen(null)}>
-          <div style={S.sheet} role="dialog" aria-modal="true" aria-label={open === 'deputy' ? '부관 고르기' : 'AI 아군 사령관 고르기'} onClick={(e) => e.stopPropagation()}>
+          <div className="sq-sheet" style={S.sheet} role="dialog" aria-modal="true" aria-label={open === 'deputy' ? '부관 고르기' : 'AI 아군 사령관 고르기'} onClick={(e) => e.stopPropagation()}>
             <div style={S.head}>
               <h3 style={S.h3}>{open === 'deputy' ? '부관 고르기' : 'AI 아군 사령관 고르기'}</h3>
               <button type="button" style={S.close} onClick={() => setOpen(null)}>이대로 하기</button>

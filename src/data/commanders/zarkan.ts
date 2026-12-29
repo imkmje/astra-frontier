@@ -135,7 +135,7 @@ const commander: CommanderDef = {
     },
     {
       id: 'zrk_spiker',
-      name: '가시 투척꾼',
+      name: '뼈가시 투척꾼',
       description: '팔에 붙은 혹에서 뼈 가시를 뽑아 던지는 투척꾼. 주먹이 닿지 않는 먼 적을 맡습니다.',
       side: 'player',
       tags: ['infantry', 'bio', 'light'],
@@ -279,7 +279,7 @@ const commander: CommanderDef = {
       { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '자르칸 병력 최대 체력 +8%' },
     ] },
     { level: 6, perks: [
-      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['zrk_spiker'] } }, label: '가시 투척꾼 사거리 +10%' },
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['zrk_spiker'] } }, label: '뼈가시 투척꾼 사거리 +10%' },
       { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '자르칸 장갑 +1' },
     ] },
     { level: 7, perks: [

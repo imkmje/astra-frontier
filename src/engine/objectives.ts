@@ -33,9 +33,18 @@ function crowdAt(s: BattleState, p: { pos: { x: number; y: number }; radius: num
     if (u.hp <= 0) continue;
     const r = p.radius + u.radius, dx = u.pos.x - p.pos.x, dy = u.pos.y - p.pos.y;
     if (dx * dx + dy * dy > r * r) continue;
-    if (u.side === 'player') ally++; else enemy++;
+    if (u.side === 'player') { if (!isFixture(u)) ally++; } else enemy++;
   }
   return { ally, enemy };
+}
+
+/**
+ * 5.195.1 자리를 지키는 병력으로 치지 않는 것: 움직이지도 싸우지도 못하는 우리 편 설치물(미로의 덫, 울림 말뚝 등).
+ * 전에는 적이 칠 수 없는 덫 하나 때문에 적이 지점을 빼앗지도 떠나지도 못하고 서 있어 작전이 끝나지 않았다.
+ */
+function isFixture(u: UnitState): boolean {
+  const def = unitById.get(u.defId);
+  return !!def && def.stats.moveSpeed <= 0 && def.stats.attackDamage <= 0;
 }
 
 export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void {
