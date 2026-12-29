@@ -38,7 +38,7 @@ export const zarkanMoves: Moves = {
     { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.5) },
     { keys: [[0, 'cross', 0.02], [0.12, 'cross', 0.2], [0.24, 'cross', 0.4], [0.6, 'cross', 0.95]], hit: 0.13, trail: [[0.04, 0.26]], bend: guard('l', 0.6) },
     { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.5) },
-    { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8 },
+    { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8, bend: (t) => { const g = ramp(0.24, 0.36, t) * ramp(0.7, 0.62, t); return { upperarm_l: [0.34 * g, 0, 0], lowerarm_l: [0.55 * g, 0, 0], upperarm_r: [0.4 * g, 0, 0], lowerarm_r: [0.4 * g, 0, 0] }; } },
   ],
   // 쓰러짐: 울부짖다 무릎이 꺾이고, 버티던 큰 몸이 앞으로 엎어진다
   death: { keys: [[0, 'roar', 0.15], [0.35, 'kneel', 0.5], [0.85, 'kneel', 1], [1.4, 'swim', 0.3], [2.1, 'swim', 0.3]], sway: (t) => ({ up: -0.7 * ramp(0.9, 1.4, t), fwd: 0.3 * ramp(0.9, 1.4, t) }) },
