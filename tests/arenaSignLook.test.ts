@@ -5,20 +5,22 @@ import { HEROES } from '../src/arena/heroes';
 import type { HeroKey } from '../src/arena/heroes';
 import { bodyOf, cast, type ArenaState } from '../src/arena/rules';
 import { SignFx, signOf } from '../src/arena/signfx';
+import { softenGenesis } from '../src/arena/genesislook';
+import { GenesisVfx } from '../src/render3d/genesisVfx';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 초기 영웅들의 스킬 그림: 보이는 크기가 판정과 같고, 맡은 것만 원작 그림에서 빼며, 다 쓰면 치워진다 */
-const DROP: Array<[HeroKey, string]> = [['velo', 'vlo_leap'], ['lennox', 'lnx_dive'], ['charon', 'cha_toll'], ['charon', 'cha_chains'], ['halvar', 'hlv_sweep'], ['ion', 'ion_mark'], ['exmachina', 'exm_verdict'], ['valkyrie07', 'v07_pulseGrenadeField'], ['kshir', 'ksh_lure'], ['bran', 'brn_stomp'], ['ruen', 'ru_vineNet'], ['vespa', 'ves_sporeBurst'], ['vespa', 'ves_broodRain']];
+const DROP: Array<[HeroKey, string]> = [['velo', 'vlo_leap'], ['lennox', 'lnx_dive'], ['charon', 'cha_toll'], ['charon', 'cha_chains'], ['halvar', 'hlv_sweep'], ['ion', 'ion_mark'], ['exmachina', 'exm_verdict'], ['valkyrie07', 'v07_pulseGrenadeField'], ['kshir', 'ksh_lure'], ['bran', 'brn_stomp'], ['ruen', 'ru_vineNet'], ['vespa', 'ves_sporeBurst'], ['vespa', 'ves_broodRain'], ['nox', 'nox_flare'], ['silla', 'sl_webThrow'], ['odra', 'odr_quake'], ['teres', 'tr_tremor'], ['valkyrie07', 'v07_orbitalLaser'], ['loco', 'lc_whistle']];
 const LINE: Array<[HeroKey, string]> = [['velo', 'vlo_wave'], ['ion', 'ion_slash'], ['zarkan', 'zrk_palm'], ['skadi', 'ska_frostVolley'], ['cecilia', 'cc_flare'], ['lennox', 'lnx_unibeam']];
-const REST: Array<[HeroKey, string]> = [['lennox', 'lnx_swarm'], ['charon', 'cha_ashfall'], ['halvar', 'mech_halvar'], ['ion', 'mech_ion'], ['zarkan', 'zrk_stomp'], ['zarkan', 'zrk_boil'], ['exmachina', 'exm_sanctum'], ['exmachina', 'mech_exmachina'], ['teres', 'tr_harpoon'], ['teres', 'tr_scatter'], ['skadi', 'ska_chase'], ['cecilia', 'cc_polish'], ['bran', 'brn_overdrive'], ['orr', 'mech_orr'], ['canon', 'mech_canon'], ['ruen', 'ru_compost'], ['vespa', 'ves_feast']];
+const REST: Array<[HeroKey, string]> = [['lennox', 'lnx_swarm'], ['charon', 'cha_ashfall'], ['halvar', 'mech_halvar'], ['ion', 'mech_ion'], ['zarkan', 'zrk_stomp'], ['zarkan', 'zrk_boil'], ['exmachina', 'exm_sanctum'], ['exmachina', 'mech_exmachina'], ['teres', 'tr_harpoon'], ['teres', 'tr_scatter'], ['skadi', 'ska_chase'], ['cecilia', 'cc_polish'], ['bran', 'brn_overdrive'], ['orr', 'mech_orr'], ['canon', 'mech_canon'], ['ruen', 'ru_compost'], ['vespa', 'ves_feast'], ['skadi', 'ska_shardStorm'], ['ironclad', 'icl_siegeVolley'], ['ruen', 'mech_ruen'], ['evan', 'mech_evan'], ['selin', 'sel_frenzy'], ['morgan', 'mrg_overclock'], ['hagen', 'hg_order']];
 type Kit = Record<string, { mesh: THREE.InstancedMesh }>;
 const stage = () => { const world = new THREE.Group(); return { world, fx: (lite = false) => new SignFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite) }; };
 const slotOf = (k: HeroKey, icon: string): number => HEROES[k].skills.findIndex((s) => s.icon === icon);
 function scene(key: HeroKey, foe: boolean) {
-  const mates: HeroKey[] = ['morgan', 'marta'], other: HeroKey[] = ['odra', 'grit', 'helia'], own = [key, ...mates.filter((m) => m !== key)] as [HeroKey, HeroKey, HeroKey];
+  const mates: HeroKey[] = ['morgan', 'marta', 'tonica'], other: HeroKey[] = ['odra', 'grit', 'helia'], own = [key, ...mates.filter((m) => m !== key)].slice(0, 3) as [HeroKey, HeroKey, HeroKey];
   const a = createArena({ hero: foe ? other[0] : key, seed: 9, map: 'glacia', teams: foe ? { player: other, enemy: own } : { player: own, enemy: other } } as never) as ArenaState; a.nextWave = 1e9;
   for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.level = 10; } for (let i = 0; i < 20; i++) stepArena(a);
-  const h = a.heroes.find((o) => o.def.key === key)!, u = bodyOf(a, h)!, foes = a.heroes.filter((o) => o.side !== h.side).map((o) => bodyOf(a, o)!), home = { ...u.pos }, line = () => { u.pos = { ...home }; foes.forEach((v, i) => { v.pos = { x: home.x + (foe ? -1 : 1) * (70 + i * 30), y: home.y + 20 * (i - 1) }; }); }; for (const v of [u, ...foes]) { v.stats.maxHp = v.hp = 1e7; v.cooldown = 1e9; } line();
+  const h = a.heroes.find((o) => o.def.key === key && o.side === (foe ? 'enemy' : 'player'))!, u = bodyOf(a, h)!, foes = a.heroes.filter((o) => o.side !== h.side).map((o) => bodyOf(a, o)!), home = { ...u.pos }, line = () => { u.pos = { ...home }; foes.forEach((v, i) => { v.pos = { x: home.x + (foe ? -1 : 1) * (70 + i * 30), y: home.y + 20 * (i - 1) }; }); }; for (const v of [u, ...foes]) { v.stats.maxHp = v.hp = 1e7; v.cooldown = 1e9; } line();
   return { a, h, u, foes, line };
 }
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
@@ -55,8 +57,25 @@ describe('초기 영웅들의 스킬 그림', () => {
     }
   }, 240000);
   it('적이 떨어뜨린 원작 스킬에도 붉은 테를 두르고, 우리 것과 스스로 테를 두르는 것은 뺀다', () => {
-    const t = scene('nox', true); t.h.cds.fill(0); cast(t.a, t.h, 0, { ...t.foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(t.a); const z = dangers(t.a, t.foes[0].pos), e = t.a.b.effects.find((o) => o.effect.kind === 'damageArea')!; expect(e).toBeTruthy(); expect(z.some((q) => q.r === (e.effect as { radius: number }).radius)).toBe(true); expect(z.length).toBeLessThanOrEqual(DANGER.cap);
+    const t = scene('nox', true); t.h.cds.fill(0); cast(t.a, t.h, 0, { ...t.foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(t.a); expect(dangers(t.a, t.foes[0].pos).length).toBe(0); /* 이제 스스로 테를 두른다. 맡지 않은 스킬이라고 치면 테가 떠야 한다 */ for (const o of t.a.b.effects) o.sourceSkillId = 'unknown'; const z = dangers(t.a, t.foes[0].pos), e = t.a.b.effects.find((o) => o.effect.kind === 'damageArea')!; expect(e).toBeTruthy(); expect(z.some((q) => q.r === (e.effect as { radius: number }).radius)).toBe(true); expect(z.length).toBeLessThanOrEqual(DANGER.cap);
     const c = scene('charon', true); c.h.cds.fill(0); cast(c.a, c.h, 0, { ...c.foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(c.a); expect(dangers(c.a, c.foes[0].pos).length).toBe(0);
-    const o = scene('nox', false); o.h.cds.fill(0); cast(o.a, o.h, 0, { ...o.foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(o.a); expect(dangers(o.a, o.foes[0].pos).length).toBe(0);
+    const o = scene('nox', false); o.h.cds.fill(0); cast(o.a, o.h, 0, { ...o.foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(o.a); for (const q of o.a.b.effects) q.sourceSkillId = 'unknown'; expect(dangers(o.a, o.foes[0].pos).length).toBe(0);
+  });
+  it('흩뿌리는 스킬은 어미 대신 낱발만 그리고, 낱발마다 제 자리와 반지름을 알린다', () => {
+    for (const [k, icon, n] of [['skadi', 'ska_shardStorm', 10], ['ironclad', 'icl_siegeVolley', 1]] as const) { const { a, h, foes } = scene(k, false), fx = stage().fx(); h.cds.fill(0); cast(a, h, slotOf(k, icon), { ...foes[0].pos }); const met = new Set<number>(); for (let i = 0; i < 60; i++) { stepArena(a); fx.update(a, i / 30); const q = fx.keep(a).effects; expect(q.some((e) => e.sourceSkillId === icon), icon).toBe(false); for (const e of a.b.effects) if (e.sourceSkillId === icon && e.effect.kind === 'damageArea') met.add(e.id); } expect(met.size, icon).toBe(n); fx.dispose(); }
+  });
+  it('초신성의 흰 공은 원작 그림에서 빼고 고리로 그리며, 판 상태는 그대로 둔다', () => {
+    const { a, h, foes } = scene('fornax', false), fx = stage().fx(); h.cds.fill(0); cast(a, h, slotOf('fornax', 'ult_fornax'), { ...foes[0].pos }); let big = 0;
+    for (let i = 0; i < 260; i++) { stepArena(a); fx.update(a, i / 30); const was = JSON.stringify(a.b.forgeFx), q = fx.keep(a); expect(JSON.stringify(a.b.forgeFx)).toBe(was); if (a.b.forgeFx?.some((f) => f.kind === 'core' && f.r >= 150)) { big++; expect(q.forge!.some((f) => f.r >= 150)).toBe(false); } } expect(big).toBeGreaterThan(0); fx.dispose();
+  });
+  it('빛깔이 붉은 영웅의 스킬도 우리 편이면 테가 붉지 않다', () => {
+    for (const foe of [false, true]) { const { a, h, foes } = scene('kshir', foe), fx = stage().fx(), c = new THREE.Color(); h.cds.fill(0); cast(a, h, slotOf('kshir', 'ksh_lure'), { ...foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(a); fx.update(a, 1); fx.update(a, 1.1); const g = (fx as unknown as { kit: Kit }).kit[foe ? 'saw' : 'rim'].mesh, seen: boolean[] = []; for (let i = 0; i < g.count; i++) { g.getMatrixAt(i, M); M.decompose(P, Q, S); g.getColorAt(i, c); if (c.r + c.g + c.b > 0.3) seen.push(c.r > c.b * 2); } expect(seen.length).toBeGreaterThan(0); expect(seen.every((v) => v === foe), String(foe)).toBe(true); fx.dispose(); }
+  });
+  it('기운 땅에서 넓은 테는 땅의 높낮이를 따라 두르고, 바깥선은 판정 반지름을 넘지 않는다', () => {
+    const world = new THREE.Group(), up = (x: number) => 1.6 * Math.sin(x * 0.35), fx = new SignFx({ world, unit: 0.1, heightAt: up } as never), { a, h, foes } = scene('teres', false); h.cds.fill(0); cast(a, h, slotOf('teres', 'tr_tremor'), { ...foes[0].pos }); for (let i = 0; i < 6; i++) stepArena(a); fx.update(a, 1); fx.update(a, 1.1); const e = a.b.effects.find((o) => o.sourceSkillId === 'tr_tremor')!, kit = (fx as unknown as { kit: Kit }).kit; let n = 0;
+    for (let i = 0; i < kit.line.mesh.count; i++) { kit.line.mesh.getMatrixAt(i, M); M.decompose(P, Q, S); const d = Math.hypot(P.x - e.pos.x * 0.1, P.z - e.pos.y * 0.1); if (Math.abs(d - 17) > 0.5) continue; n++; expect(d).toBeLessThan(17.01); expect(Math.abs(P.y - up(P.x) - 0.35)).toBeLessThan(0.5); } expect(n).toBeGreaterThanOrEqual(48); fx.dispose();
+  });
+  it('제네시스의 마무리 반구는 속이 비치는 껍질이고, 물결은 회복이 닿는 400 에서 멈춘다', () => {
+    const g = new GenesisVfx(), x = g as unknown as { finale(...q: unknown[]): void; finales: Array<{ tick(dt: number): boolean; dome: THREE.Mesh; w2: THREE.Mesh }> }; softenGenesis({ genesis: g }); softenGenesis({ genesis: g }); const hero = { uid: 1, side: 'player', hp: 1, pos: { x: 100, y: 100 } }; x.finale({ units: [hero] }, hero, () => 0, false); const f = x.finales[0]; expect((f.dome.material as THREE.Material).customProgramCacheKey()).toBe('arena-genesis-shell'); let top = 0; for (let i = 0; i < 100 && f.tick(0.02); i++) top = Math.max(top, f.w2.scale.x); expect(top).toBeGreaterThan(35); expect(top).toBeLessThanOrEqual(40.1); g.dispose();
   });
 });
