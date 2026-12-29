@@ -825,6 +825,11 @@ describe('아레나', () => {
     // 세실리아: 늘 조금 되돌린다
     d = duo('cecilia'); const foe = d.foes[1], was = foe.hp; hurt(d.a, d.u, 300, { hero: 4, uid: foe.uid, basic: true }); expect(foe.hp).toBeLessThan(was); expect(was - foe.hp).toBeLessThan(300 * 0.1);
   });
+  it('첫판 안내: 쓰러졌을 때의 안내는 다시 나오면 곧바로 거둔다', () => {
+    const a = createArena({ hero: 'velo', seed: 4 }), h = a.heroes[0], g = new Guide(), uid = h.uid; for (const s of STEPS) if (s.id !== 'dead') { g.now = s; g.skip(); }
+    h.uid = null; g.tick(a); expect(g.now?.id).toBe('dead'); a.b.time += 1; g.tick(a); expect(g.now?.id).toBe('dead');
+    h.uid = uid; a.b.time += 0.1; g.tick(a); expect(g.now).toBe(null); expect(g.did('dead')).toBe(true);
+  });
   it('첫판 안내: 할 일을 하나씩 보여 주고, 해내면 넘어가고, 이미 해 본 것은 건너뛴다', () => {
     const a = createArena({ hero: 'velo', seed: 4 }), h = a.heroes[0], g = new Guide(); a.heroes.forEach((q) => { q.ai = false; }); h.gold = 400; run(a, 0.2);
     const go = (sec = 0.1) => { run(a, sec); g.tick(a); }, u = () => bodyOf(a, h)!;

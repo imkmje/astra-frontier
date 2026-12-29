@@ -2,6 +2,7 @@
 import { FRONT, SCENT, STATIC, WIND as GUST } from '../../src/arena/gust';
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
+import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
@@ -101,6 +102,16 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `돛의 보호막은 이미 더 두꺼운 보호막이 있으면 덮어쓰지 않습니다.`,
     `폭풍 벽은 1초에 ${FRONT.speed}만큼 나아갑니다. 같은 적을 두 번 밀지 않습니다. 벼락은 벽에서 앞뒤로 ${FRONT.near} 안의 적에게만 칩니다.`,
     '쓰러지면 쌓은 정전기를 잃습니다. 타마르가 쓰러지면 불러 둔 바람길과 회오리, 폭풍 벽도 함께 멎습니다.',
+  ]],
+  calix: ['적 익히기', [
+    `기록은 적 영웅마다 따로 ${LEARN.full}줄까지 쌓입니다. ${LEARN.sight} 안에서 스킬을 쓰는 것을 보면 ${LEARN.art}줄, 궁극기는 ${LEARN.ult}줄입니다. 한 적에게서 ${LEARN.gap}초에 한 번만 셉니다. 수풀 속이라 보이지 않으면 적지 못합니다.`,
+    `칼릭스와 그 적이 치거나 맞으면 ${LEARN.every}초에 한 줄씩 늡니다. 탁본에 맞아도, 돌판을 깨뜨려도 한 줄씩 늡니다.`,
+    `다 적은 적은 풀리지 않습니다. 칼릭스가 쓰러질 때만 적마다 반(다 적은 적은 ${Math.floor(LEARN.full / 2)}줄)으로 줄어듭니다.`,
+    `익힌 적에게는 ${pc(LEARN.more)} 더 주고 ${pc(LEARN.less)} 덜 받습니다. 평타, 스킬, 아이템 피해를 가리지 않습니다.`,
+    `탁본은 ${SLAB.late}초 뒤에 떨어지고, 익힌 적의 발을 ${SLAB.hold}초 묶습니다. 발이 묶이면 걷거나 뛰어들지 못하지만 공격과 다른 스킬은 쓸 수 있습니다.`,
+    `주석은 병사를 지나쳐 영웅에게만 감깁니다. 익힌 적이 스킬을 쓰면 한 번 죄고 사라지며, 처음 피해의 ${pc(MEMO.more)}를 더 줍니다. 기절은 ${MEMO.stun}초입니다.`,
+    `옛 기록의 돌판은 ${SHELF.n}개이고 한 적은 ${SHELF.gap}초에 하나까지만 깹니다. 여섯이 다 깨지면 바로 끝납니다. 병사와 포탑의 피해는 줄이지 못합니다.`,
+    `천 년의 기록은 칼릭스가 쓰러지면 덮입니다. 빛기둥은 책을 덮기 ${TOME.aim}초 전에 ${TOME.far} 안의 익힌 적이 선 자리로 정해집니다.`,
   ]],
   doha: ['전리품과 쇳조각', [
     `괴수를 마지막으로 때리고 ${SPOIL.sec}초 안에 그 자리가 모두 비면 거든 것으로 칩니다. 막타가 아니어도 됩니다.`,

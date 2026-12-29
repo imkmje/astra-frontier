@@ -37,7 +37,6 @@
 @keyframes mo-wall { from { transform: translateX(70px); } }
 @keyframes mo-wall-out { to { transform: translateX(50px); } }
 @keyframes mo-drop { from { opacity: 0; transform: translateY(-8px); } }
-@keyframes mo-lift { from { opacity: 0; transform: translateY(8px); } }
 @keyframes mo-item { from { opacity: 0; transform: scale(1.5); } }
 @keyframes mo-ready { 40% { transform: scale(1.16); } }
 @keyframes mo-level { 25% { opacity: 1; } }

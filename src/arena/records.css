@@ -6,7 +6,7 @@
 
 /* 요약: 왼쪽에 승패 한 줄, 오른쪽에 최근 열 판의 지평선 */
 .rc-sum { display: flex; justify-content: space-between; gap: 40px; } .ar-honors .rc-sum p { font-size: 15px; line-height: 1.6; color: var(--bone-2); font-variant-numeric: tabular-nums; } .ar-honors .rc-sum .rc-big { margin-bottom: 6px; font: 800 24px/1.3 var(--title); color: var(--bone); white-space: nowrap; }
-.rc-sum figure { margin: 0; } .rc-sum figcaption { margin-top: 8px; font-size: 12px; color: var(--bone-3); }
+.rc-sum figure { margin: 0; } .rc-sum figcaption { margin-top: 8px; font-size: 13px; color: var(--bone-3); }
 .rc-sky { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 46px); gap: 2px; height: 96px; background: linear-gradient(90deg, #fff6e0, rgba(255, 246, 224, 0.2)) 0 47px / 100% 2px no-repeat; }
 .rc-sky img { display: block; width: 100%; height: 46px; object-fit: cover; object-position: 50% 14%; } .rc-sky .lose { padding-top: 50px; } .rc-sky .lose img { filter: grayscale(0.75) brightness(0.6); }
 
@@ -27,4 +27,3 @@
 .ar-gfx { display: grid; gap: 6px; } .ar-gfx small { font-size: 13px; line-height: 1.4; color: var(--bone-2); }
 
 /* 관문 방의 아래 줄 (GateRoom.tsx) */
-.gt-room > footer .rc-btn { margin-right: auto; }

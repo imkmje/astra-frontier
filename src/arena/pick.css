@@ -41,7 +41,7 @@
 .ar-card b, .ar-fields b { text-shadow: 0 1px 2px var(--night), 0 0 5px var(--night); }
 .ar-card b { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; height: 34px; display: flex; justify-content: center; /* 긴 이름은 양옆으로 고루 넘친다 */ align-items: flex-end; padding-bottom: 3px; box-sizing: border-box; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.86)); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; letter-spacing: -0.05em; color: var(--bone); }
 .ar-card.on b { color: #fff; font-weight: 700; } .ar-card.fine b, .ar-mine .fine { color: var(--coin); } /* 공들인 영웅: 명장 이상이거나 과제를 모두 이룸 */
-.ar-mine .ar-star { display: none; }
+
 .ar-none { height: 100%; display: grid; align-content: center; justify-items: start; gap: 6px; max-width: 460px; } .ar-none p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); } .ar-none .ar-btn.ar-btn { padding: 0; }
 
 /* 이번 판: 전장의 풍경 띠, 난이도, 하던 판, 시작 */
@@ -80,7 +80,7 @@
 @media (prefers-reduced-motion: reduce) { .pk-art img { transition: none; } }
 
 /* 방식과 규칙 (Setup.tsx): 방식은 풍경으로, 규칙은 말로 고르고, 그 아래 표가 바뀌는 것을 적는다 */
-.su-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .su-ways button { height: clamp(140px, 24vh, 220px); overflow: hidden; } .su-ways button > :not(.pk-mix) { display: block; } .su-ways button > :first-child { width: 100%; height: 100%; object-fit: cover; } .su-ways .door { object-position: 78% 0; }
+.su-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .su-ways button { height: clamp(140px, 100vh - 568px, 440px); overflow: hidden; } .su-ways button > :not(.pk-mix) { display: block; } .su-ways button > :first-child { width: 100%; height: 100%; object-fit: cover; } .su-ways .door { object-position: 78% 0; }
 .su-ways b { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 0 16px; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.86)); font: 800 22px/1.2 var(--title); color: var(--bone); }
 .su-row { display: flex; flex-wrap: wrap; gap: 4px 36px; margin: 22px 0 10px; } .su-row .one { min-height: 50px; font: 800 20px var(--title); }
 .su-note { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); }

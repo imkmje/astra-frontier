@@ -14,13 +14,13 @@
 .ar-pips > span { width: 6px; height: 6px; background: #4a556e; box-shadow: 0 0 0 1px #05080f; }
 .ar-pips > span.on { background: var(--dawn-hi); }
 /* 강화한 순간의 빛 */
-.ar-lit { position: absolute; width: 78px; height: 78px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 214, 120, 0.55) 55%, transparent 72%); box-shadow: 0 0 0 4px var(--accent); animation: ar-lit 0.65s ease-out both; }
+.ar-lit { position: absolute; width: 78px; height: 78px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 214, 120, 0.55) 55%, transparent 72%); box-shadow: 0 0 0 4px var(--dawn); animation: ar-lit 0.65s ease-out both; }
 .ar-lit.s0 { right: 160px; bottom: 22px; } .ar-lit.s1 { right: 148px; bottom: 112px; } .ar-lit.s2 { right: 66px; bottom: 156px; } .ar-lit.s3 { right: 156px; bottom: 206px; width: 86px; height: 86px; }
 @keyframes ar-lit { from { opacity: 1; transform: scale(0.9); } to { opacity: 0; transform: scale(1.35); } }
 /* 설명 창의 표 */
 .ar-tip dl.ar-grow { display: grid; gap: 4px; margin-bottom: 8px; font-size: 15px; }
 .ar-tip dl.ar-grow div { justify-content: space-between; }
-.ar-grow i { margin: 0 8px; font-style: normal; font-weight: 400; color: var(--ink-mid); } .ar-grow b { color: var(--heal); }
-.ar-tip .ar-grow-end { margin: 0 0 8px; font-size: 14px; color: var(--ink-mid); }
-@media (prefers-reduced-motion: reduce) { .ar-pad .ar-up { animation: none; } .g-grade .ar-pad .ar-up { animation: none; outline: 4px solid var(--accent); } .ar-lit { animation-duration: 0.01s; } }
+.ar-grow i { margin: 0 8px; font-style: normal; font-weight: 400; color: var(--bone-2); } .ar-grow b { color: var(--heal); }
+.ar-tip .ar-grow-end { margin: 0 0 8px; font-size: 14px; color: var(--bone-2); }
+@media (prefers-reduced-motion: reduce) { .ar-pad .ar-up { animation: none; } .g-grade .ar-pad .ar-up { animation: none; outline: 4px solid var(--dawn); } .ar-lit { animation-duration: 0.01s; } }
 .ar-match .ar-drill-do button.wide { grid-column: 1 / -1; }

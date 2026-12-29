@@ -37,6 +37,8 @@ import {
 } from './rules';
 import { dmgOf } from './grade';
 import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pending, postAhead, standing as bounded, type Bound } from './bound';
+import { ANNALS } from './annal';
+import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
 import { dodgeDusk, duskAim } from './duskai';
 import { FRONT, WIND, blowing, charged, frontAt, windAt, type Gust } from './gust';
@@ -357,6 +359,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeDusk(a, h, u, p, hp); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 칼릭스의 돌판이 떨어질 자리와 빛기둥, 날아오는 글자 띠
+  for (const p of a.annals) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeAnnal(a, h, u, p); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   // 타마르의 작살이 쏟아질 자리와 회오리, 다가오는 폭풍 벽
   for (const p of a.gusts) {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeGust(a, h, u, p); if (ang === null) continue;
@@ -615,7 +622,7 @@ const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05,
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
 Object.assign(LATE, { spearthrust: 0.16 });
 Object.assign(LATE, { drawline: 0.15, partstone: 0.35, duelring: 0.4 });
-Object.assign(LATE, { dusksweep: 0.22, sunset: 0.6 });
+Object.assign(LATE, { dusksweep: 0.22, sunset: 0.6, rubbing: 0.5 });
 Object.assign(LATE, { harpoonrain: 0.2, stormfront: 0.4 });
 Object.assign(LATE, { highnoon: 0.2, twelvenoons: 0.3, seedparcel: 0.25, skyreply: 0.25 });
 Object.assign(LATE, { comet: 0.35, raisestake: 0.15, polestar: 0.3, allin: 0.4, playhand: 0.1 });
@@ -850,6 +857,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'playhand') { const l = h.fate.hand, n = kinds(l); if (t.d > s.range * 0.92 || !(n > 2 || broken(l) || n === 2 && (thin < 0.5 || h.cds[1] > 2) || l.length && (thin < 0.25 || fleeing && (l.includes('boots') || l.includes('heart'))))) continue; at = lead(a, t.u, 0.35, K.miss * 0.6); }
     else if (s.id === 'slipcard') { if (fleeing || t.d < 60 || t.d > s.range + 130 || u.hp / u.stats.maxHp < 0.4 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 || staked(a, t.u) ? 1 : 0)) continue; at = toward(Math.max(0.25, Math.min(s.range, t.d - 70) / t.d)); }
     else if (s.id === 'raisestake') { if (t.d > s.range + s.size * 0.4 || !fleeing && staked(a, t.u)) continue; at = lead(a, t.u, STAKE.late, K.miss); }
+    else if (ANNALS.has(s.id)) { const q = annalAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 칼릭스 (annalai.ts)
     else if (DUSKS.has(s.id)) { const q = duskAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 베스페르 (duskai.ts)
     // 도하: 찌르기는 창끝이 닿게, 갈고리는 이길 만한 싸움에 끼어들 때, 넘기는 붙은 적의 옆으로, 사냥은 끝낼 만하거나 함께 싸울 때
     else if (s.id === 'spearthrust') { if (t.d > s.range * 0.98) continue; }

@@ -161,12 +161,15 @@ function Fields({ at, set, rule }: { at: MapPick; set: (m: MapPick) => void; rul
   );
 }
 
-/** 화면 전체에 깔리는 고른 영웅의 가로 그림. 왼쪽에 글이 놓이므로 얼굴을 늘 화면 오른쪽(왼쪽 끝에서 72%쯤)에 세운다 */
+/** 화면 전체에 깔리는 고른 영웅의 가로 그림. 왼쪽에 글이 놓이므로 얼굴을 늘 화면 오른쪽(왼쪽 끝에서 72%쯤)에 세운다.
+ *  새 그림이 다 올 때까지 먼저 그림을 그대로 두고, 오면 그 위로 떠올린다. 영웅을 넘길 때마다 화면이 비었다 켜지지 않게 */
 function Art({ hero }: { hero: HeroKey }) {
-  const [up, setUp] = useState<HeroKey | null>(null), [tall, setTall] = useState<HeroKey | null>(null); // tall: 가로 그림이 아직 없어 세로 초상을 오른쪽에 세운 영웅
+  const [up, setUp] = useState<HeroKey | null>(null), [under, setUnder] = useState<HeroKey | null>(null), [tall, setTall] = useState<HeroKey[]>([]); // up: 다 떠오른 그림, under: 그 밑에서 물러나는 그림, tall: 가로 그림이 아직 없어 세로 초상을 오른쪽에 세운 영웅
+  useEffect(() => { if (!under) return; const t = setTimeout(() => setUnder(null), 400); return () => clearTimeout(t); }, [under, up]);
+  const list = [...new Set([up === hero ? under : up, hero])].filter((k): k is HeroKey => !!k);
   return (
-    <div className="pk-art" aria-hidden style={vars({ '--x': String(FACE_X[hero]) })}>
-      <img key={hero} className={`${up === hero ? 'up' : ''}${tall === hero ? ' tall' : ''}`} src={`./portraits/wide/${hero}.webp`} alt="" draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { setUp(hero); new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; setTall(hero); i.src = bust(hero); }} />
+    <div className="pk-art" aria-hidden>
+      {list.map((k) => <img key={k} className={`${up === k || under === k ? 'up' : ''}${tall.includes(k) ? ' tall' : ''}`} style={vars({ '--x': String(FACE_X[k]) })} src={`./portraits/wide/${k}.webp`} alt="" draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { if (k !== hero || up === k) return; setUnder(up); setUp(k); new Image().src = bust(k); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; setTall((l) => [...l, k]); i.src = bust(k); }} />)}
     </div>
   );
 }

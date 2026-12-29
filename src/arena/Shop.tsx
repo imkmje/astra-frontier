@@ -64,7 +64,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; /** 닫�
         <dl>{gains(h, it, own || !!held).map((r) => <div key={r.name}><dt>{r.name}{r.add && ` ${r.add}`}</dt>{r.next && <dd aria-label={`${r.now}에서 ${r.next}로`}>{r.now} <i>→</i> <b className={r.up ? '' : 'down'}>{r.next}</b></dd>}</div>)}</dl>
         {it.trait && <p>{TRAIT_TEXT[it.trait]}</p>}
         {it.from ? !own && <div className="sh-parts">{parts.map((p, k) => link(p.x, k, p.has ? '가짐' : `${p.x.cost}`, p.has))}</div>
-          : <><h4>이것으로 만드는 것</h4><div className="sh-makes">{makes(it).map((x, k) => <button key={k} aria-label={x.name} onClick={() => see(x.id)}><Pic it={x} /><small>{x.name}</small></button>)}</div></>}
+          : <><h4>이것으로 만드는 것</h4><div className="sh-makes">{makes(it).map((x, k) => <button key={k} aria-label={`${x.name}, ${FOR[x.id]}, ${x.cost} 골드`} onClick={() => see(x.id)}><Pic it={x} /><b>{x.name}</b><i>{x.cost}</i><small>{FOR[x.id]}</small></button>)}</div></>}
         {open && !held && why && <p className="sh-why">{why}</p>}
       </div>
     </Panel>

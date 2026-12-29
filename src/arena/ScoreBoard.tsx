@@ -31,5 +31,5 @@ export function ScoreBoard({ a, onHero, onClose }: { a: ArenaState; /** 영웅 �
     const s = us ? 'player' : 'enemy';
     return <div className={us ? 'us' : 'them'}><h3>{us ? '아군' : '적군'}{a.gate ? '' : `, 남은 포탑 ${towersLeft(a, s)}`}<small>처치 / 쓰러짐 / 도움</small></h3><ul>{a.heroes.filter((h) => h.side === s).map((h) => cell(h, us))}</ul></div>;
   };
-  return <section className="sb" ref={box} aria-label="점수판"><div className="sb-sides">{side(true)}{side(false)}<footer><p>영웅을 누르면 상대하는 법</p><button className="ar-btn" onClick={onClose}>닫기</button></footer></div></section>;
+  return <section className="sb" ref={box} aria-label="점수판"><div className="sb-sides">{side(true)}{side(false)}<footer><p>영웅을 누르면 상대하는 법이 나옵니다</p><button className="ar-btn" onClick={onClose}>닫기</button></footer></div></section>;
 }

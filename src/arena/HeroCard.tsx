@@ -52,7 +52,7 @@ interface Part { id: string; /** 그림 밑의 이름 */ name: string; pic: Reac
 const partsOf = (h: HeroSt): Part[] => {
   const d = h.def, c = CLASSES[d.cls], own = passiveOf(d), tip = FOE_TIPS[d.key];
   return [
-    ...(h.side === 'enemy' ? [{ id: 'tip', name: '상대할 때', pic: <svg className="hc-eye" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4l7 2.5v5c0 4.2-2.8 7-7 8.5-4.2-1.5-7-4.3-7-8.5v-5zM12 8.5v4M12 15.5v.01" /></svg>, text: <><strong>{tip.watch}</strong> {tip.counter}</> }] : []),
+    ...(h.side === 'enemy' ? [{ id: 'tip', name: '상대할 때', pic: <img src={face(d.key)} alt="" draggable={false} />, text: <><strong>{tip.watch}</strong> {tip.counter}</> }] : []),
     { id: 'own', name: own.name, pic: <PassiveIcon k={d.key} size={44} />, note: '고유 패시브', text: own.text },
     { id: 'trait', name: c.trait, pic: <span className="hc-trait"><Mark k={d.cls} size={30} /></span>, note: `${c.name}의 고유한 힘`, text: c.desc },
     ...d.skills.map((s, i) => { const r = h.me ? rankOf(h, i) : 0; return { id: s.id, name: s.name, pic: <SkillIcon id={s.icon} size={44} />, note: `${i === 3 ? '궁극기, ' : ''}레벨 ${UNLOCK[i]}부터, ${AIM_WORD[s.aim]}, 대기 ${s.cd}초${r ? `, 지금 ${r}단계` : ''}`, text: s.desc }; }),
