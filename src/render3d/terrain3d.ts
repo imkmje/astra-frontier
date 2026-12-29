@@ -294,7 +294,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     let sand = smooth(0.55 - look.sand, 0.78 - look.sand * 0.6, fbm(x * 0.02 - 40, z * 0.02 + 9, 3)) * 0.9;
     rock = Math.min(1, rock); sand = Math.min(1, sand) * (1 - rock);
     const dirt = Math.max(0, 1 - rock - sand) + 0.05;
-    const tr = hf.trail[i] * (0.8 + 0.35 * nz); // 길: 넷째 재질(자갈길)이 풀·흙을 밀어낸다
+    const tr = look.ground?.slab ? 0 : hf.trail[i] * (0.8 + 0.35 * nz); // 길: 넷째 재질(자갈길)이 풀·흙을 밀어낸다
     const slot2 = look.dress?.trail?.slot === 2;
     const burn = (slot2 ? 0 : tr * 1.5) + hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
     splat.set([dirt * (1 - tr * 0.8), rock, slot2 ? sand * (1 - tr) + tr * 1.5 : sand * (1 - tr * 0.8), burn], i * 4);
@@ -328,7 +328,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.uniforms.burnGlow = { value: new THREE.Vector3(...(look.glow ?? [0, 0, 0])) };
     sh.uniforms.fieldTime = fieldTime;
     sh.uniforms.texMean = { value: new THREE.Vector4(...tex.mean) };
-    sh.uniforms.trailTint = { value: new THREE.Vector3(...(look.dress?.trail?.tint ?? [1, 1, 1])) };
+    sh.uniforms.trailTint = { value: new THREE.Vector3(...((!look.ground?.slab && look.dress?.trail?.tint) || [1, 1, 1])) };
     // 5.85 큰 얼룩은 아주 완만해서 격자점(2m)마다 읽어도 같다. 점마다 읽던 사진 두 번을 없앤다
     const blot = (i: number, uv: string) => `textureLod(tD${i}, ${uv}, max(0.0, log2(${CELL.toFixed(1)} * length(vec2(textureSize(tD${i}, 0))) * 0.7071 * BLOT))).g`;
     sh.vertexShader = sh.vertexShader
