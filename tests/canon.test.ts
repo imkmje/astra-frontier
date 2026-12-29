@@ -49,7 +49,7 @@ describe('카논 (5.31)', () => {
     const c = commanderById.get('canon')!;
     expect([c.name, c.title, c.origin, c.order]).toEqual(['카논', '율법 서기관', '천인', 42]);
     expect(c.units.map((u) => [u.id, u.cost.alloy, u.cost.ether, u.unlockLevel])).toEqual([
-      ['cn_scribe', 90, 0, 1], ['cn_warden', 150, 10, 1], ['cn_reader', 180, 60, 3]]);
+      ['cn_scribe', 90, 0, 1], ['cn_warden', 150, 10, 1], ['cn_reader', 180, 45, 3]]);
     const m = c.mechanic!;
     if (m.type !== 'verdict') throw new Error('mech');
     expect([m.recharge, m.maxCharges, m.duration, m.vuln, m.pct, m.bossPct, m.evidencePer, m.evidenceMax, m.transferRadius]).toEqual([20, 2, 10, 0.2, 0.25, 0.12, 0.02, 5, 300]);

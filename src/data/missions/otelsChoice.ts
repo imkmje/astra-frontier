@@ -57,7 +57,7 @@ const mission: MissionDef = {
   objectives: [
     { id: 'cap', type: 'capture', pointId: 'cordon', label: '총독파 포위선 뚫기' },
     { id: 'regroup', type: 'holdOut', duration: 130, label: '오텔 부대가 부상자를 추스르는 동안 포위선 지키기' },
-    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 210, need: 38, hero: true },
+    { id: 'out', type: 'escape', label: '오텔 부대와 함께 북동쪽 착륙장으로 빠져나가기', zone: { pos: { x: 2800, y: 280 }, radius: 140 }, timeLimit: 210, need: 34, hero: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 계곡 기지를 지켜라' },
