@@ -128,11 +128,11 @@ export class Land {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: this.time },
       vertexShader: `attribute float pool; varying vec2 u; varying float vP; varying float k; void main() { u = uv; vP = pool; k = instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2]; float s = length(instanceMatrix[0].xyz);
         vec3 base = instanceMatrix[3].xyz, sun = normalize(vec3(-0.74, 0.86, 0.36)), w = normalize(cross(sun, cameraPosition - base));
-        vec3 p = pool > 0.5 ? base + vec3(position.x * 5.4 * s, 0.25, position.y * 3.4 * s) : base + sun * position.y * 27.0 * s + w * position.x * (2.7 + position.y * 1.1) * s;
+        vec3 p = pool > 0.5 ? base + vec3(position.x * 5.4 * s, 0.25, position.y * 3.4 * s) : base + sun * position.y * 27.0 * s + w * position.x * (4.6 + position.y * 2.4) * s;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
       fragmentShader: `varying vec2 u; varying float vP; varying float k; uniform float t; void main() { float a, breath = 0.78 + 0.22 * sin(t * 0.45 + k);
         if (vP > 0.5) { float d = length(u) + 0.12 * sin(atan(u.y, u.x) * 5.0 + k); a = smoothstep(1.0, 0.0, d); a *= a * 0.3; }
-        else { float e = 1.0 - u.x * u.x, rays = 0.55 + 0.3 * sin(u.x * 6.0 + k * 3.0 + t * 0.12) + 0.15 * sin(u.x * 13.0 - k + t * 0.2); a = e * e * rays * smoothstep(1.0, 0.3, u.y) * smoothstep(0.0, 0.3, u.y) * 0.27; }
+        else { float e = 1.0 - u.x * u.x, rays = 0.8 + 0.2 * sin(u.x * 3.4 + k * 3.0 + t * 0.12); a = e * e * rays * smoothstep(1.0, 0.15, u.y) * smoothstep(0.0, 0.42, u.y) * 0.13; }
         gl_FragColor = vec4(vec3(1.0, 0.9, 0.62) * a * breath, 1.0); }` });
     const o = instanced(g, m, at, false); o.receiveShadow = false; o.frustumCulled = false; o.renderOrder = 4; this.root.add(o); this.junk.push(g, m, o);
   }
