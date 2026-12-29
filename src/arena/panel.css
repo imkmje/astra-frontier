@@ -3,7 +3,7 @@
 .ar-mark { display: block; flex: none; } .ar-mark path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 .ar-class { display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start; } .ar-class > .ar-mark { justify-self: center; margin-top: 8px; }
 .ar-class > span { display: grid; gap: 2px; font-size: 14px; line-height: 1.5; } .ar-class b { font-size: 16px; } .ar-class small { font-size: 13px; color: var(--bone-3); }
-.ar-info, .ar-pause, .ar-shop aside { word-break: keep-all; } /* 낱말 가운데에서 줄이 바뀌지 않게 */
+.ar-info, .ar-pause { word-break: keep-all; } /* 낱말 가운데에서 줄이 바뀌지 않게 */
 
 /* 숙련도: 단계 숫자와 가는 막대 */
 .ar-badge { position: relative; flex: none; min-width: 24px; text-align: center; font-family: var(--title); font-size: 22px; line-height: 1; font-weight: 800; font-style: normal; color: var(--tier); } .ar-badge.star::after { content: '★'; position: absolute; right: -6px; top: -8px; color: var(--coin); font-size: 12px; }

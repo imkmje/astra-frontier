@@ -1,50 +1,60 @@
 /* 첫 화면 (Pick.tsx, Setup.tsx, ResumeCard.tsx, News.tsx). 고른 영웅의 그림이 화면 전체에 깔리고, 글은 그 위에 바로 놓인다.
-   왼쪽 위: 영웅의 이름과 힘. 아래: 얼굴 벽. 오른쪽 아래: 이번 판. 상자는 없다 */
-.ar-pick { --pad: 36px; --set: 340px; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) var(--set); grid-template-areas: 'head head' 'info .' 'roster set' 'foot foot'; column-gap: 40px; padding: max(14px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left)); background: var(--night); touch-action: pan-y; word-break: keep-all; }
+   왼쪽 위: 영웅의 이름과 힘. 아래: 얼굴 벽. 오른쪽 아래: 이번 판. 상자는 없다.
+   얼굴과 풍경의 이름은 그림 아래 어둠에 새긴다. 고른 표시는 그 밑에서 뜬다 */
+.ar-pick.ar-pick:has(> footer) { --cut: 5px; } /* 글쇠 안내 줄이 서면 얼굴이 그만큼 자리를 내준다 */
+.ar-pick { --cut: 0px; --pad: 36px; --set: 340px; display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) var(--set); grid-template-areas: 'head head' 'info set' 'roster set' 'foot foot'; column-gap: 40px; padding: max(14px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left)); background: var(--night); touch-action: pan-y; word-break: keep-all; }
 .ar-pick > footer { grid-area: foot; margin-top: 8px; color: var(--bone-3); font-size: 13px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 그림: 너비는 화면과 같고, 얼굴이 72% 자리에 온다. 왼쪽과 아래는 밤에 잠긴다 */
 .pk-art { --w: max(100vw, 124vh); position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 .pk-art img { position: absolute; top: 0; left: max(100vw - var(--w), 72vw - var(--x) * var(--w)); width: var(--w); height: calc(var(--w) * 0.5625); object-fit: cover; opacity: 0; transition: opacity 0.35s; -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); mask-image: linear-gradient(90deg, transparent, #000 32%); }
 .pk-art img.up { opacity: 1; } .pk-art img.tall { left: auto; right: 0; width: calc(var(--w) * 0.5); object-position: 50% 12%; }
-.pk-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(var(--night-rgb), 0.93), rgba(var(--night-rgb), 0.66) 38%, transparent 62%), linear-gradient(rgba(var(--night-rgb), 0.82), rgba(var(--night-rgb), 0.55) 48px, transparent 120px), linear-gradient(transparent 34%, rgba(var(--night-rgb), 0.86) 56%, var(--night) 74%); }
+.pk-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(var(--night-rgb), 0.94), rgba(var(--night-rgb), 0.76) 40%, transparent 63%), linear-gradient(rgba(var(--night-rgb), 0.82), rgba(var(--night-rgb), 0.55) 48px, transparent 120px), linear-gradient(transparent 34%, rgba(var(--night-rgb), 0.86) 56%, var(--night) 74%); }
 .ar-pick > :not(.pk-art, .ar-modal, .ar-show) { position: relative; z-index: 1; }
 
 .pk-head { grid-area: head; display: flex; align-items: center; margin-right: -16px; } .pk-head h1 { flex: 1; margin: 0; font-size: 18px; color: var(--bone-2); white-space: nowrap; }
 .pk-head .ar-btn { text-shadow: 0 1px 4px var(--night), 0 0 10px var(--night); } .pk-new { font-weight: 700; color: var(--bone); }
 
 /* 고른 영웅 */
-.ar-info { grid-area: info; min-height: 0; max-width: 620px; display: flex; flex-direction: column; gap: 8px; } .ar-info > * { flex: none; }
-.ar-podium h2 { margin: 0; font-size: 48px; line-height: 1.16; text-shadow: 0 2px 14px rgba(var(--night-rgb), 0.9); }
+.ar-info { grid-area: info; min-height: 0; max-width: 640px; display: flex; flex-direction: column; gap: 4px; } .ar-info > * { flex: none; } .ar-info, .ar-sift, .pk-lvnote, .bk { text-shadow: 0 1px 3px var(--night), 0 0 8px var(--night); }
+.ar-podium { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 18px; } .ar-podium h2 { margin: 0; font-size: 48px; line-height: 1.16; text-shadow: 0 2px 14px rgba(var(--night-rgb), 0.9); }
 .ar-podium p { margin: 0; } .pk-role { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 600; color: var(--bone); }
-.ar-mine { display: flex; align-items: center; gap: 0 20px; min-height: 44px; font-size: 14px; color: var(--bone-2); white-space: nowrap; font-variant-numeric: tabular-nums; } .ar-mine .ar-btn.ar-btn { min-height: 44px; padding: 0; font-size: 14px; }
+.ar-mine { grid-column: 1 / 3; margin: -6px 0 -4px; display: flex; align-items: center; gap: 0 20px; min-height: 44px; font-size: 14px; color: var(--bone-2); white-space: nowrap; font-variant-numeric: tabular-nums; } .ar-mine .ar-btn.ar-btn { min-height: 44px; padding: 0; font-size: 14px; }
 .ar-intro { margin: 0; font-size: 16px; line-height: 1.5; color: var(--bone-2); }
 .ar-info > .ar-powers { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .ar-chips { flex: none; display: flex; gap: 10px; } .ar-chips button { width: 64px; height: 72px; padding-bottom: 8px; } .ar-chips .ult { margin-left: 10px; } .ar-chips .cls { display: grid; place-items: center; margin-left: 6px; }
 .ar-chips img { width: 64px !important; height: 64px !important; object-fit: cover; object-position: 50% 15%; } .ar-chips .cls .ar-mark { opacity: 0.6; } .ar-chips .cls[aria-selected='true'] .ar-mark { opacity: 1; }
 .ar-say { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
-.ar-say h3 { margin: 0; font: 800 20px/1.35 var(--title); } .ar-say h3 small { margin-left: 12px; font: 500 14px var(--font); color: var(--bone-2); }
+.ar-say h3 { margin: 0; display: flex; align-items: baseline; font: 800 20px/1.35 var(--title); white-space: nowrap; } .ar-say h3 small { margin-left: 12px; font: 500 14px var(--font); color: var(--bone-2); }
 .ar-say p { margin: 4px 0 0; font-size: 16px; line-height: 1.55; }
-.ar-pick .ar-grow { min-height: 44px; font-size: 14px; color: var(--bone-2); text-align: left; } .ar-grow:active { color: var(--bone); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.ar-say .ar-grow.ar-grow { min-height: 44px; margin: -9px 0 -9px 8px; padding: 0 12px; font: 600 14px var(--font); }
 
 /* 얼굴 벽: 병과마다 한 줄, 한 화면에 다 보인다 */
 .ar-roster { grid-area: roster; align-self: end; min-width: 0; }
 .ar-sift { display: flex; justify-content: space-between; } .ar-sift > div { display: flex; gap: 26px; } .ar-sift .one { font-size: 15px; } .ar-sift .ar-btn.ar-btn { min-height: 44px; padding: 0 2px; }
-.ar-cards { height: calc(var(--row) * 6); margin-right: -8px; padding-right: 8px; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } .ar-cards::-webkit-scrollbar { display: none; }
-.ar-pick { --row: 84px; }
-.ar-kind { display: grid; grid-template-columns: 58px minmax(0, 1fr); } .ar-kind h3 { margin: 0; padding-top: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; color: var(--bone-2); }
+.ar-cards { height: calc(var(--row) * 6); margin-right: -8px; padding-right: 8px; margin-top: 4px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } .ar-cards::-webkit-scrollbar { display: none; }
+.ar-pick { --row: calc(88px - var(--cut)); }
+.ar-kind { display: grid; grid-template-columns: 58px minmax(0, 1fr); } .ar-kind h3 { margin: 0; padding-bottom: 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--bone-2); }
 .ar-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - (var(--n) - 1) * 3px) / var(--n) - 0.02px)), 1fr)); gap: 0 3px; }
-.ar-pick .ar-card { min-width: 0; height: var(--row); padding-bottom: 4px; display: flex; flex-direction: column; text-align: center; }
-.ar-card img { width: 100%; height: calc(var(--row) - 24px); object-fit: cover; object-position: 50% 16%; }
-.ar-card b { height: 20px; display: flex; justify-content: center; /* 긴 이름은 양옆으로 고루 넘친다 */ font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; letter-spacing: -0.04em; color: var(--bone-2); } .ar-card.on b { color: #fff; font-weight: 700; }
-.ar-pick .ar-card.on::after { bottom: 24px; }
+.ar-pick .ar-card { min-width: 0; height: var(--row); padding-bottom: 8px; }
+.ar-card img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.ar-card b, .ar-fields b { text-shadow: 0 1px 2px var(--night), 0 0 5px var(--night); }
+.ar-card b { position: absolute; z-index: 1; left: 0; right: 0; bottom: 8px; height: 34px; display: flex; justify-content: center; /* 긴 이름은 양옆으로 고루 넘친다 */ align-items: flex-end; padding-bottom: 3px; box-sizing: border-box; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.86)); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; letter-spacing: -0.05em; color: var(--bone); }
+.ar-card.on b { color: #fff; font-weight: 700; } .ar-card.fine b, .ar-mine .fine { color: var(--coin); } /* 공들인 영웅: 명장 이상이거나 과제를 모두 이룸 */
+.ar-mine .ar-star { display: none; }
 .ar-none { height: 100%; display: grid; align-content: center; justify-items: start; gap: 6px; max-width: 460px; } .ar-none p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); } .ar-none .ar-btn.ar-btn { padding: 0; }
 
 /* 이번 판: 전장의 풍경 띠, 난이도, 하던 판, 시작 */
 .pk-set { grid-area: set; align-self: end; display: grid; }
-.ar-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: 84px; } .ar-fields button { overflow: hidden; } .ar-fields img { display: block; width: 100%; height: 100%; object-fit: cover; } .ar-fields .any { background: rgba(185, 199, 226, 0.1); font-size: 13px; line-height: 1.35; }
-.pk-where { margin: 8px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .pk-where b { font: 800 20px var(--title); white-space: nowrap; } .pk-where small { font-size: 14px; color: var(--bone-2); } .pk-where.gate { display: grid; gap: 4px; } .pk-where.gate small { line-height: 1.5; }
-.ar-lv { margin-top: 8px; display: flex; justify-content: space-between; } .ar-lv button { font-size: 16px; white-space: nowrap; } .pk-lvnote { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--bone-2); }
+.ar-fields { display: grid; grid-template: var(--big) 64px / repeat(5, minmax(0, 1fr)); gap: 3px; }
+.ar-fields button, .ar-fields.gate { overflow: hidden; } .ar-fields :is(img, .pk-mix) { width: 100%; height: 100%; object-fit: cover; } .ar-fields button > :not(.pk-mix) { display: block; }
+.ar-fields b { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 0 4px; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.8)); font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: -0.03em; color: var(--bone); white-space: nowrap; }
+.ar-fields .big { grid-column: 1 / -1; } .ar-fields .big b, .ar-fields.gate b { padding: 30px 14px 14px; text-align: left; font: 800 22px/1.2 var(--title); letter-spacing: 0; } .ar-fields .big b { padding-bottom: 34px; }
+.ar-fields .big small { position: absolute; left: 14px; bottom: 13px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--bone); text-shadow: 0 1px 2px var(--night), 0 0 6px var(--night); }
+.ar-fields.gate { position: relative; grid-template: var(--big) auto / 1fr; } .ar-fields.gate b { bottom: auto; top: calc(var(--big) - 80px); height: 80px; box-sizing: border-box; } .ar-fields.gate small { padding-top: 6px; font-size: 14px; line-height: 1.5; color: var(--bone-2); }
+.pk-mix { display: flex; } .pk-mix img { flex: 1 1 0; min-width: 0; width: 0; height: 100%; object-fit: cover; }
+.ar-pick { --big: 164px; }
+.ar-lv { margin-top: 6px; display: flex; justify-content: space-between; } .ar-lv button { font-size: 16px; white-space: nowrap; } .pk-lvnote { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--bone-2); }
 .ar-go { margin-top: 14px; display: grid; }
 .pk-more { display: flex; justify-content: space-between; margin: 0 -2px; } .pk-more .ar-btn.ar-btn { min-height: 46px; padding: 0 2px; }
 /* 하던 판과 하던 관문 (ResumeCard.tsx). 둘 다 있으면 눌러서 큰 단추가 이을 것을 고른다 */
@@ -52,23 +62,32 @@
 .bk .bk-say { flex: 1; min-width: 0; min-height: 44px; margin: 0; display: flex; align-items: center; gap: 10px; text-align: left; white-space: nowrap; } .bk b { font-size: 15px; font-weight: 700; } .bk small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 500; color: var(--bone-2); font-variant-numeric: tabular-nums; }
 .bk .ar-btn.ar-btn { min-height: 44px; padding: 0 2px; font-size: 14px; }
 
-@media (max-height: 940px) { .ar-pick { --row: 68px; } .ar-fields { height: 72px; } }
+@media (max-height: 940px) {
+  .ar-pick { --row: calc(78px - var(--cut)); --big: 128px; } .ar-info { gap: 0; } .ar-podium { column-gap: 16px; } .ar-podium h2 { font-size: 32px; } .ar-info > .ar-powers { gap: 6px; margin-top: 6px; }
+  .ar-chips button { width: 56px; height: 62px; padding-bottom: 6px; } .ar-chips img { width: 56px !important; height: 56px !important; }
+}
 @media (max-width: 1250px) { .ar-pick { --pad: 28px; --set: 320px; column-gap: 30px; } .ar-kind { grid-template-columns: 50px minmax(0, 1fr); } }
 @media (max-height: 860px) {
-  .ar-pick { --row: 63px; padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .ar-info { gap: 2px; } .ar-podium { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 16px; } .ar-podium h2 { font-size: 32px; } .ar-mine { grid-column: 1 / 3; } .ar-intro { font-size: 15px; } .ar-info > .ar-powers { gap: 6px; margin-top: 4px; }
-  .ar-chips button { width: 52px; height: 58px; padding-bottom: 6px; } .ar-chips img { width: 52px !important; height: 52px !important; } .ar-say h3 { font-size: 18px; } .ar-say p { font-size: 15px; line-height: 1.5; }
-  .ar-fields { height: 56px; } .ar-cards { margin-top: 4px; } .ar-go { margin-top: 8px; }
+  .ar-pick { --row: calc(68px - var(--cut)); --big: 116px; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .ar-mine { margin: -6px 0; } .ar-intro { font-size: 15px; } .ar-info > .ar-powers { gap: 5px; }
+  .ar-chips button { width: 52px; height: 58px; padding-bottom: 6px; } .ar-chips img { width: 52px !important; height: 52px !important; } .ar-say h3 { font-size: 18px; } .ar-say p { font-size: 15px; line-height: 1.5; margin-top: 2px; }
+  .ar-fields { grid-template-rows: var(--big) 54px; } .ar-cards { margin-top: 2px; } .ar-go { margin-top: 8px; }
 }
-@media (max-width: 1100px) { .ar-pick { --pad: 20px; --set: 300px; --row: 60px; column-gap: 22px; } .ar-info { max-width: 560px; } .ar-kind { grid-template-columns: 42px minmax(0, 1fr); } .ar-kind h3 { font-size: 13px; padding-top: 8px; } .ar-lv button { font-size: 15px; } .ar-tiles { gap: 0 2px; } }
+@media (max-width: 1100px) { .ar-pick { --pad: 20px; --set: 300px; --row: calc(61px - var(--cut)); --big: 104px; column-gap: 22px; } .ar-info { max-width: 600px; } .ar-intro, .ar-say p { font-size: 14px; } .ar-kind { grid-template-columns: 42px minmax(0, 1fr); } .ar-kind h3 { font-size: 13px; } .ar-lv button { font-size: 15px; } .ar-tiles { gap: 0 2px; } }
+@media (max-height: 860px) { .ar-pick:has(.bk section + section) { --big: 76px; } } /* 하던 것이 둘이면 풍경이 자리를 내준다 */
+@media (prefers-reduced-motion: no-preference) { .ar-fields .big { animation: pk-near 0.2s ease-out; } .ar-fields button:not(.big) { animation: mo-in 0.2s ease-out; } }
+@keyframes pk-near { from { opacity: 0.2; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { .pk-art img { transition: none; } }
 
-/* 방식과 규칙 (Setup.tsx) */
-.ar-setup h3 { margin: 30px 0 4px; font-size: 15px; font-weight: 600; color: var(--bone-3); } .ar-setup h3:first-child { margin-top: 8px; }
-.su-row { display: flex; flex-wrap: wrap; gap: 4px 34px; } .su-row .one { min-height: 52px; font: 800 22px var(--title); }
-.su-note, .ar-setup-note { margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); }
+/* 방식과 규칙 (Setup.tsx): 방식은 풍경으로, 규칙은 말로 고르고, 그 아래 표가 바뀌는 것을 적는다 */
+.su-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .su-ways button { height: clamp(140px, 24vh, 220px); overflow: hidden; } .su-ways button > :not(.pk-mix) { display: block; } .su-ways button > :first-child { width: 100%; height: 100%; object-fit: cover; } .su-ways .door { object-position: 78% 0; }
+.su-ways b { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 0 16px; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.86)); font: 800 22px/1.2 var(--title); color: var(--bone); }
+.su-row { display: flex; flex-wrap: wrap; gap: 4px 36px; margin: 22px 0 10px; } .su-row .one { min-height: 50px; font: 800 20px var(--title); }
+.su-note { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--bone-2); }
+.su-facts { margin: 14px 0 0; display: grid; gap: 11px; } .su-facts div { display: grid; grid-template-columns: 150px 1fr; font-size: 16px; line-height: 1.45; } .su-facts dt { color: var(--bone-3); } .su-facts dd { margin: 0; color: var(--bone-2); font-variant-numeric: tabular-nums; } .su-facts .on dd { color: var(--bone); font-weight: 700; }
+.su-gates { list-style: none; margin: 20px 0 24px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .su-gates li { display: grid; gap: 1px; } .su-gates img { width: 100%; height: 92px; margin-bottom: 6px; object-fit: cover; } .su-gates b { font-size: 14px; white-space: nowrap; } .su-gates small { font-size: 13px; color: var(--bone-3); white-space: nowrap; }
 
 /* 업데이트 기록 (News.tsx) */
 .nw h3 { margin: 0; } .nw h3 button { display: flex; align-items: baseline; gap: 14px; width: 100%; min-height: 50px; padding: 12px 0; text-align: left; font-size: 16px; color: var(--bone-2); } .nw h3 [aria-expanded='true'] { color: var(--bone); }
 .nw h3 b { min-width: 54px; font: 800 16px var(--title); } .nw h3 span { font-weight: 700; } .nw h3 small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--bone-3); font-variant-numeric: tabular-nums; } .nw h3 button:active span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.nw ul { list-style: none; margin: 0 0 18px; padding: 0 0 0 68px; display: grid; gap: 8px; font-size: 15px; line-height: 1.55; color: var(--bone-2); } .nw li b { margin-right: 6px; font-weight: 700; color: var(--bone); }
+.nw dl { margin: 2px 0 22px 68px; display: grid; gap: 14px; font-size: 15px; line-height: 1.55; color: var(--bone-2); } .nw dl div { display: grid; grid-template-columns: 52px 1fr; } .nw dt { font-weight: 700; color: var(--bone); } .nw dd, .nw p { margin: 0; } .nw p + p { margin-top: 7px; }

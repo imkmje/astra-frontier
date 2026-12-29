@@ -1,36 +1,38 @@
-/* 상점 */
-.ar-shop h2, .ar-shop h3, .ar-shop h4 { margin: 0; }
-.sh-auto { margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-size: 14px; color: var(--ink-mid); background: none; white-space: nowrap; }
-.ar-shop-note + .sh-auto, .ar-shop-wait + .sh-auto { margin-left: 0; }
-/* 추천 순서: 갖춘 것 → 다음 목표 → 남은 것 */
-.sh-plan { grid-column: 1 / -1; display: grid; gap: 6px; min-width: 0; } .sh-plan h3 small { margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--accent); }
-.sh-plan ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
-.sh-plan li { position: relative; min-width: 0; } .sh-plan li + li::before { content: ''; position: absolute; left: -11px; top: 50%; width: 5px; height: 5px; border: solid var(--ink-dim); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
-.ar-match .sh-plan button { position: relative; width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 4px; text-align: left; background: none; }
-.sh-plan img { flex: none; width: 40px !important; height: 40px !important; border-radius: 0 !important; } .sh-plan span { min-width: 0; display: grid; } .sh-plan b { font-size: 13px; font-weight: 600; line-height: 1.2; word-break: keep-all; } .sh-plan li small { font-size: 12px; color: var(--ink-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sh-plan li:not(.has):not(.next) img { opacity: 0.6; } .ar-match .sh-plan .next button { background: rgba(228, 168, 60, 0.16); } .sh-plan .next small { color: var(--coin); }
-.ar-match .sh-plan button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
-.sh-tick { position: absolute; left: 32px; top: 2px; } .sh-tick circle { fill: #5fc46a; } .sh-tick path { fill: none; stroke: #0d1a10; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* 상점 (Shop.tsx). 창의 틀은 look.css 의 .pn 이고, 여기서는 속만 놓는다. 물건은 그림으로 서고, 살 수 있으면 그림이 밝고 값이 금빛이다 */
+.ar-modal > .ar-shop { gap: 10px; }
+.ar-shop h3, .ar-shop h4, .ar-shop p { margin: 0; } .ar-shop h3, .ar-shop h4 { font-size: 14px; font-weight: 600; color: var(--bone-3); }
+/* 제목과 같은 줄: 가진 골드, 지금 살 수 있는지, 자동 구매 */
+.sh-top { display: flex; align-items: center; gap: 18px; min-height: 44px; margin: -50px 0 0 82px; font-size: 14px; } .sh-top .gold { color: var(--coin); font: 800 24px var(--title); font-variant-numeric: tabular-nums; white-space: nowrap; } .sh-top p { min-width: 0; line-height: 1.35; color: var(--bone-2); }
+.sh-auto { margin-left: auto; display: flex; align-items: baseline; gap: 6px; min-height: 44px; align-items: center; color: var(--bone-2); white-space: nowrap; }
+.ar-shop > .pn-body { display: grid; grid-template-columns: minmax(0, 1fr) 256px; gap: 30px; overflow: hidden; }
 /* 물건 */
-.ar-goods { display: grid; gap: 6px; align-content: start; min-height: 0; overflow-y: auto; touch-action: pan-y; }
-.ar-goods > .sh-raw { display: grid; gap: 6px; grid-template-columns: repeat(6, minmax(0, 1fr)); } .ar-goods > .sh-whole { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.sh-sort { display: flex; align-items: center; gap: 6px; } .sh-sort h3 { margin-right: auto; }
-.sh-sort button { padding: 0 12px; font-size: 14px; }
-.ar-match .ar-tile { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 6px 4px; background: rgba(185, 199, 226, 0.05); touch-action: manipulation; }
-.ar-match .ar-tile.whole { grid-template-columns: 48px minmax(0, 1fr); justify-items: start; align-items: center; gap: 8px; padding: 5px; text-align: left; }
-.ar-tile > span { display: grid; justify-items: center; min-width: 0; } .ar-tile.whole > span { justify-items: start; }
-.ar-tile.ar-tile img { width: 40px !important; height: 40px !important; border-radius: 0 !important; } .ar-tile.ar-tile.whole img { width: 48px !important; height: 48px !important; }
-.ar-tile b { font-size: 13px; font-weight: 600; white-space: nowrap; } .ar-tile i { font-style: normal; font-size: 12px; color: var(--ink-mid); white-space: nowrap; } .ar-tile small { font-size: 13px; color: var(--ink-dim); font-variant-numeric: tabular-nums; } .ar-tile s { margin-left: 5px; font-size: 12px; opacity: 0.7; }
-.ar-tile:not(.can):not(.on) img { opacity: 0.55; } .ar-match .ar-tile.can { background: rgba(185, 199, 226, 0.1); } .ar-tile.can small { color: var(--coin); font-weight: 700; } .ar-tile.can s { font-weight: 400; color: var(--ink-dim); }
-.ar-match .ar-tile.on { box-shadow: inset 0 0 0 2px var(--ink); }
-.ar-tile em { position: absolute; left: 0; top: 0; padding: 1px 6px; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 12px; font-weight: 700; } .ar-tile u { position: absolute; right: 5px; top: 4px; text-decoration: none; font-size: 12px; font-weight: 700; color: var(--heal); }
-/* 고른 물건 */
-.ar-shop aside { display: flex; flex-direction: column; gap: 8px; min-height: 0; } .ar-shop aside p { margin: 0; font-size: 14px; line-height: 1.45; } .ar-shop .trait { color: var(--accent); } .ar-shop .sh-why { color: var(--coin); }
-.sh-see { flex: 1 1 0; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 8px; }
-.ar-one { display: flex; align-items: center; gap: 12px; } .ar-shop .ar-one h3 { font-size: 20px; color: var(--ink); } .ar-one small { font-size: 14px; color: var(--ink-mid); } .ar-one img { width: 52px !important; height: 52px !important; border-radius: 0 !important; }
-.sh-diff { margin: 0; padding: 6px 10px; background: rgba(185, 199, 226, 0.06); display: grid; gap: 2px; font-size: 14px; font-variant-numeric: tabular-nums; } .sh-diff div { display: flex; justify-content: space-between; gap: 8px; } .sh-diff dt { color: var(--ink-mid); } .sh-diff dd { margin: 0; } .sh-diff i { font-style: normal; color: var(--ink-dim); } .sh-diff b { color: var(--heal); } .sh-diff b.down { color: var(--dusk-text); }
-.sh-tree { display: grid; gap: 6px; } .sh-tree h4 { font-size: 14px; font-weight: 600; color: var(--ink-dim); } .sh-tree > div { display: flex; gap: 8px; } .sh-tree > .many { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 4px; }
-.ar-match .sh-tree button { position: relative; min-width: 0; min-height: 48px; padding: 2px; display: grid; justify-items: center; gap: 2px; align-content: start; background: none; } .sh-tree > div:not(.many) button { flex: none; width: 76px; } .sh-tree img { width: 40px !important; height: 40px !important; border-radius: 0 !important; } .sh-tree button:not(.has) img { opacity: 0.75; } .sh-tree small { font-size: 12px; line-height: 1.2; color: var(--ink-mid); text-align: center; } .sh-tree .sh-tick { left: auto; right: 6px; top: 0; }
-.ar-shop .ar-btn { padding: 0 14px; min-height: 48px; flex: none; } .ar-shop .ar-btn:disabled { opacity: 0.45; }
-.ar-mybag { flex: none; display: grid; gap: 6px; } .sh-bag { display: flex; align-items: center; justify-content: space-between; min-height: 32px; } .ar-match .sh-bag button { min-height: 44px; margin: -6px 0; padding: 0 10px; font-size: 14px; color: var(--accent); background: none; }
-.ar-match .ar-bag.big button { flex: 1; aspect-ratio: 1; padding: 0; overflow: hidden; background: rgba(185, 199, 226, 0.09); } .ar-match .ar-bag.big button.on { box-shadow: 0 0 0 2px var(--ink); }
+.sh-goods { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; } .sh-goods > * { flex: none; } .sh-goods > :is(h3, .sh-sort):not(:first-child) { margin-top: auto; }
+.sh-goods > h3 { display: flex; align-items: center; min-height: 28px; } .sh-goods > h3 small { margin-left: 12px; font-size: 14px; font-weight: 500; color: var(--bone-2); } .sh-goods > h3 .ar-btn.ar-btn { margin: -8px 0 -8px auto; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.sh-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px 4px; } .sh-row.rest { align-content: start; min-height: calc((var(--pic) + 46px) * 2 + 2px); }
+.ar-shop { --pic: 70px; }
+.ar-shop .sh-it { min-width: 0; padding-bottom: 8px; display: grid; justify-items: center; align-content: start; text-align: center; touch-action: manipulation; }
+.ar-shop .sh-it img { width: var(--pic) !important; height: var(--pic) !important; filter: none !important; opacity: 0.42; } .ar-shop .sh-it:is(.can, .got, [aria-pressed='true']) img { opacity: 1; }
+.sh-it b { margin-top: 2px; font-size: 12px; font-weight: 600; line-height: 17px; white-space: nowrap; letter-spacing: -0.04em; color: var(--bone-2); } .sh-it small { font-size: 13px; font-weight: 500; line-height: 17px; color: var(--bone-3); font-variant-numeric: tabular-nums; white-space: nowrap; } .sh-it small i { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--heal); }
+.sh-it.can b, .sh-it[aria-pressed='true'] b { color: var(--bone); } .sh-it.can small { color: var(--coin); font-weight: 700; } .sh-it.got small { color: var(--heal); }
+/* 해는 그림 너비만큼만 뜬다 */
+.ar-shop .sh-it::after { left: 50%; right: auto; width: var(--pic); margin-left: calc(var(--pic) / -2); }
+/* 고른 것의 재료, 고른 것으로 만드는 것: 해가 없는 줄만 */
+.sh-it.kin::before { content: ''; position: absolute; left: 50%; bottom: 2px; width: var(--pic); height: 2px; margin-left: calc(var(--pic) / -2); background: var(--bone-3); }
+.sh-sort { display: flex; align-items: center; gap: 22px; } .sh-sort h3 { margin-right: auto; } .sh-sort .one { font-size: 14px; }
+/* 고른 것 하나 */
+.sh-see { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.5; } .sh-see > * { flex: none; }
+.sh-head { display: grid; gap: 10px; } .sh-head img { width: 112px !important; height: 112px !important; } .sh-head h3 { font: 800 24px/1.2 var(--title); color: var(--bone); } .sh-head p { margin-top: 2px; color: var(--bone-2); }
+.sh-see dl { margin: 0; display: grid; gap: 4px; font-variant-numeric: tabular-nums; } .sh-see dl div { display: flex; justify-content: space-between; gap: 8px; } .sh-see dd { margin: 0; color: var(--bone-2); white-space: nowrap; } .sh-see dd i { font-style: normal; color: var(--bone-3); } .sh-see dd b { color: var(--heal); } .sh-see dd b.down { color: var(--dusk-text); }
+.sh-parts { display: flex; gap: 40px; } .ar-shop .sh-parts button { position: relative; width: 84px; display: grid; justify-items: center; } .sh-parts button + button::before { content: '+'; position: absolute; left: -26px; top: 12px; font: 800 22px var(--title); color: var(--bone-3); }
+.sh-parts img { width: 56px !important; height: 56px !important; } .sh-parts button:not(.has) img { opacity: 0.42; } .sh-parts b { margin-top: 3px; font-size: 13px; font-weight: 600; } .sh-parts small { font-size: 13px; color: var(--bone-3); } .sh-parts .has small { color: var(--heal); }
+.sh-see h4 { margin-bottom: -6px; } .sh-makes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; } .ar-shop .sh-makes button { min-height: 48px; display: grid; justify-items: center; align-content: start; gap: 2px; } .sh-makes img { width: 44px !important; height: 44px !important; } .sh-makes small { font-size: 12px; line-height: 1.25; color: var(--bone-2); text-align: center; }
+.ar-shop button:active > img { filter: brightness(1.2) !important; } .ar-shop .sh-why { margin-top: auto; color: var(--coin); }
+/* 가방: 빈 칸은 파인 자리 */
+.sh-bag { display: flex; align-items: center; gap: 4px; margin-left: 16px; } .ar-shop .sh-bag .one { width: 48px; height: 56px; padding-bottom: 8px; background: linear-gradient(rgba(185, 199, 226, 0.12), rgba(185, 199, 226, 0.12)) 0 0 / 100% 48px no-repeat; } .ar-shop .sh-bag img { width: 48px !important; height: 48px !important; filter: none !important; } .sh-bag .ar-btn.ar-btn { padding: 0 10px; font-size: 14px; }
+.ar-shop .pn-foot .main { min-width: 236px; } .ar-shop .sh-sell.sh-sell { min-width: 236px; color: var(--coin); font-size: 18px; font-weight: 700; }
+@media (min-height: 800px) { .ar-shop { --pic: 76px; } }
+@media (min-height: 900px) { .ar-shop { --pic: 98px; } .sh-it b { font-size: 13px; } .ar-shop .sh-it { padding-bottom: 12px; } .sh-row.rest { min-height: calc((var(--pic) + 50px) * 2 + 2px); } }
+/* 세로로 넉넉하면 이름 밑에 쓰임새도 적는다 */
+.sh-it > i { display: none; } @media (min-height: 1000px) { .sh-it > i { display: block; font-style: normal; font-size: 13px; line-height: 17px; color: var(--bone-3); white-space: nowrap; letter-spacing: -0.04em; } .sh-row.rest { min-height: calc((var(--pic) + 67px) * 2 + 2px); } }
+@media (min-width: 1300px) { .ar-modal > .ar-shop.ar-shop { --pn-w: 960px !important; } .ar-shop > .pn-body { grid-template-columns: minmax(0, 1fr) 290px; gap: 38px; } }
+@media (prefers-reduced-motion: no-preference) { .sh-bag .one > img { animation: mo-item 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; } }

@@ -1,5 +1,5 @@
 /** 상점이 보여 주는 말: 무엇에 좋은 물건인지, 사면 무엇이 달라지는지, 왜 못 사는지 */
-import { ITEMS, SLOTS, gearOf, itemById, priceOf, type Gear, type Item } from './items';
+import { ITEMS, SLOTS, gearOf, itemById, priceOf, statText, type Gear, type Item } from './items';
 import { heroArmor, heroAtk, heroHp, type HeroSt } from './rules';
 
 /** 추천 순서에서 다음에 갖출 완성품 */
@@ -34,6 +34,12 @@ export function changes(h: HeroSt, it: Item): Change[] {
     ['체력', heroHp(h), heroHp(then), whole], ['방어력', heroArmor(h), heroArmor(then), whole], ['싸움 밖 초당 회복', h.gear.regen, g.regen, pct], ['이동 속도', h.def.speed + h.gear.speed, h.def.speed + g.speed, whole],
   ];
   return rows.filter(([, p, q, f]) => f(p) !== f(q)).map(([name, p, q, f]) => ({ name, now: f(p), next: f(q), up: q > p }));
+}
+export interface Gain { name: string; /** 물건에 적힌 몫 (+24) */ add: string; now: string; next: string; up: boolean }
+/** 물건의 능력치와, 사면 달라지는 내 능력치를 한 줄에. 이미 가진 것(own)은 물건의 몫만 적는다 */
+export function gains(h: HeroSt, it: Item, own = false): Gain[] {
+  const will = own ? [] : changes(h, it), has = statText(it.stats).split(', ').map((s) => { const k = s.lastIndexOf(' '), name = s.slice(0, k), c = will.find((x) => x.name === name); return { name, add: s.slice(k + 1), now: c?.now ?? '', next: c?.next ?? '', up: c?.up ?? true }; });
+  return [...has, ...will.filter((c) => !has.some((x) => x.name === c.name)).map((c) => ({ ...c, add: '' }))];
 }
 /** 살 수 없는 까닭. 살 수 있으면 빈 글 */
 export function whyNot(h: HeroSt, it: Item, open: boolean): string {

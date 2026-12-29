@@ -174,7 +174,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           {!shop && !menu && <Siege a={a} view={view} />}
           <Notes a={a} view={view} />
           {!card && <Dead h={a.heroes[0]} a={a} pc={pc} onFoe={open} />}
-          <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
+          <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => setShop(false)} />}</Show>
           <Show>{menu && !a.winner && <Menu pc={pc} view={view} onGuide={(on) => setGuideNow(on && !practice && !gate ? new Guide() : null)} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
           {a.gate && a.winner && view.endedFor >= 0 && <GateEnd a={a} late={view.endedFor > 2.2} onDone={onGate} />}
           {!a.gate && a.winner && view.endedFor >= 0 && <Finale win={a.winner === 'player'} goal={goalMet(a)} />}

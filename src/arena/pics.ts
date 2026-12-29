@@ -6,3 +6,5 @@ export const face = (k: string): string => `./portraits/small/${k}.webp`;
 export const bust = (k: string): string => `./portraits/${k}.webp`;
 /** 전장의 풍경 240x320 (게임을 찍어 자른 사진. scripts/arena/scenes.cjs) */
 export const scene = (map: string): string => `./arena/${map}.webp`;
+/** 전장의 풍경을 가로로 넓게 680x320 (scripts/arena/scenes.py) */
+export const sceneWide = (map: string): string => `./arena/${map}-wide.webp`;

@@ -8,9 +8,9 @@
 @media (prefers-reduced-motion: no-preference) {
   /* 창 */
   .ar-modal { animation: mo-in 0.16s ease-out backwards; }
-  .ar-modal > .pn { animation: mo-wall 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; } .ar-modal > .ar-shop { animation: mo-rise 0.22s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  .ar-modal > .pn { animation: mo-wall 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
   .ar-show.out > * { animation: mo-out 0.15s ease-in forwards; }
-  .ar-show.out > .ar-modal > .pn { animation: mo-wall-out 0.15s ease-in forwards; } .ar-show.out > .ar-modal > .ar-shop { animation: mo-sink 0.15s ease-in forwards; }
+  .ar-show.out > .ar-modal > .pn { animation: mo-wall-out 0.15s ease-in forwards; }
   .ar-show.out > .ar-cover { animation-duration: 0.3s; }
   .sb { animation: mo-in 0.14s ease-out backwards; }
   .sb-sides { animation: mo-drop 0.2s cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
@@ -21,7 +21,7 @@
   .ar-feed li { animation: mo-drop 0.2s ease-out backwards; }
   .ar-dead { animation: mo-in 0.25s ease-out backwards; }
   .ar-tip, .ar-sign > div { animation: mo-in 0.12s ease-out backwards; }
-  .ar-me .ar-bag > span > *, .ar-bag.big button > * { animation: mo-item 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; }
+  .ar-me .ar-bag > span > * { animation: mo-item 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards; }
   .ar-skill:has(> u) img { animation: mo-ready 0.32s ease-out; }
   .ar-lvup { opacity: 0; animation: mo-level 0.35s ease-out; }
   /* 막대가 차오른다 */
@@ -38,8 +38,6 @@
 @keyframes mo-out { to { opacity: 0; } }
 @keyframes mo-wall { from { transform: translateX(70px); } }
 @keyframes mo-wall-out { to { transform: translateX(50px); } }
-@keyframes mo-rise { from { transform: translateY(12px) scale(0.985); } }
-@keyframes mo-sink { to { transform: translateY(8px) scale(0.985); } }
 @keyframes mo-drop { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes mo-lift { from { opacity: 0; transform: translateY(8px); } }
 @keyframes mo-item { from { opacity: 0; transform: scale(1.5); } }

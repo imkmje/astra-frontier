@@ -7,13 +7,6 @@
    자판·마우스로 할 때도 같다: 손가락에서 마우스로 바꾸는 순간 순서가 뒤바뀌면 엉뚱한 단추를 누른다 */
 .ar-match .ar-modal .ar-row > .main { order: 1; }
 
-/* 상점: 오른쪽 아래에 붙이고, 사기와 닫기를 맨 아래 한 줄에 둔다 */
-.ar-match:not(.pc) .ar-modal.ar-shopbg { place-items: end; padding: 8px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
-.ar-match:not(.pc) .ar-modal > .ar-shop { width: min(920px, 100%); max-height: calc(100vh - 20px - env(safe-area-inset-bottom)); }
-.ar-shop-wait { margin-left: auto; font-size: 15px; color: var(--dusk-text); font-variant-numeric: tabular-nums; }
-.ar-buy { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
-.ar-match .ar-buy .ar-btn { min-height: 56px; }
-
 /* 스킬 설명: 작은 화면에서는 단추 옆에 띄우면 화면 가운데의 내 영웅을 가린다. 오른쪽 위로 올린다 */
 @media (max-width: 1300px) {
   .ar-match:not(.pc) .ar-pad .ar-tip { position: fixed; top: calc(70px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); bottom: auto; }
