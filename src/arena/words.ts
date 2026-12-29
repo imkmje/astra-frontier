@@ -9,6 +9,7 @@ import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH } from './orbit';
 import { BOUNTY, FIST, MASK, RINGS, VERVE } from './rove';
+import { LEARN, MEMO } from './annal';
 import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { LINE, RING as WALL, STONE } from './bound';
@@ -90,6 +91,8 @@ export const WORDS: Array<[string, string]> = [
   ['결투장의 벽', `아레가 세우는 둥근 벽입니다. ${WALL.sec}초 뒤 저절로 걷힙니다. 갇힌 쪽도 밖의 동료도 기둥을 칠 수 있고, 기둥 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 뛰어서 나가도 걷힙니다.`],
   ['노을 가득', `베스페르의 노을이 가득 찼습니다. 다음 보통 스킬 하나가 더 크고 거친 모습으로 나갑니다. 싸움이 ${GLOW.calm}초 멎으면 노을은 천천히 집니다.`],
   ['마지막 빛', `베스페르가 나눠 준 빛의 보호막을 둘렀습니다. 끝나거나 깨지면 곁의 적에게 터지고, 남은 보호막의 ${pct(WRAP.back)}는 체력이 됩니다.`],
+  ['익힘', `적 칼릭스가 이 영웅의 기록 ${LEARN.full}줄을 다 적었습니다. 칼릭스가 ${pct(LEARN.more)} 더 아프게 때리고 ${pct(LEARN.less)} 덜 다칩니다. 칼릭스가 쓰러지면 기록이 반으로 줄어 풀립니다.`],
+  ['주석', `칼릭스의 글자 띠가 감겨 주는 피해가 ${pct(MEMO.weak)} 줄어듭니다. 이미 익힌 적이면 스킬을 쓰는 순간 띠가 죄어 다치고 ${MEMO.stun}초 동안 기절합니다.`],
   ['정전기', `타마르가 있는 편의 영웅이 걸으면 쌓입니다. 「정전기 가득」이 뜨면 다음 평타에서 번개가 곁의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 내 영웅은 얼마나 찼는지도 보입니다.`],
   ['순풍', `타마르의 바람길에서 바람을 등지고 걷고 있습니다. 걸음이 ${pct(WIND.speed)} 빨라집니다.`],
   ['금 간 갑옷', `도하의 껍질 창날에 맞았습니다. ${THRUST.sec}초 동안 방어력이 ${pct(THRUST.armor)} 줄어듭니다.`],

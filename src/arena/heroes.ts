@@ -6,6 +6,7 @@
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 타마르의 바람길·정전기·작살·폭풍 벽 규칙은 gust.ts 에 있다.
+ * 칼릭스의 적 익히기와 탁본·주석·돌판·천 년의 기록 규칙은 annal.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
  * 하겐·이바르의 공과 훈장·승진과 오로라·등대 불빛 규칙은 muster.ts 에 있다.
@@ -16,7 +17,7 @@
  * 베스페르도 아레나 오리지널이다. 신상과 이야기는 originals/vesper.ts, 노을과 일몰의 규칙은 dusk.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -818,6 +819,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'harpoonrain', icon: 'tm_harpoons', name: '작살 세례', desc: '0.45초 뒤부터 0.2초마다 작살 다섯이 꽂힙니다. 그때마다 안의 적이 다치고 가운데로 28만큼 끌려가며, 마지막에는 0.4초 동안 묶입니다. 괴수는 끌려오지 않습니다. 바람길 위에서는 반경 80의 회오리가 일어 2.5초 동안 바람을 타고 가며, 닿은 적을 0.5초마다 작살 하나의 60%만큼 다치게 하고 30% 늦춥니다.', aim: 'point', range: 340, size: 115, cd: 13, dmg: 20, hits: 5 },
       { id: 'opensail', use: 'buff', icon: 'tm_sail', name: '돛 펴기', desc: '돛을 펴 반경 260 안의 우리 영웅에게 5초 동안 보호막을 두르고 공격 속도를 18% 올립니다. 정전기도 바로 가득 찹니다. 보호막은 레벨과 스킬 단계, 아이템에 따라 두꺼워집니다.', aim: 'self', range: 260, size: 260, cd: 18, dmg: 0 },
       { id: 'stormfront', use: 'mass', icon: 'ult_tamar', name: '폭풍 전선', desc: '0.8초 뒤 등 뒤에서 폭 420의 벽이 일어나 4초 동안 바위를 뚫고 갑니다. 닿은 적은 한 번 다치고 70만큼 밀려나 0.5초 묶입니다. 벽 둘레에서 체력이 가장 많은 적(영웅부터)은 0.5초마다 벼락에 30%만큼 다칩니다. 벽이 지난 우리 영웅은 정전기가 꽉 차고 5초 동안 걸음이 20%, 공격 속도가 10% 오릅니다.', aim: 'dir', range: 800, size: 420, cd: 95, dmg: 140, hits: 9 },
+    ],
+  },
+  calix: {
+    key: 'calix', unitId: 'acxl_hero', born: { style: 'tracer', speed: 0 }, name: '칼릭스', role: '기록지기', cls: 'bulwark', color: '#e2c27a',
+    blurb: '본 것을 모두 돌에 새기는 돌 파수꾼. 오래 맞설수록 그 적에게 강해집니다. 「적 익히기」: 적 영웅마다 기록이 여덟 줄까지 쌓입니다. 그 적이 480 안에서 스킬을 쓰면 한 줄(궁극기는 두 줄), 칼릭스와 치고받으면 1.6초에 한 줄 늡니다. 다 적은 적은 「익힌 적」이 되어, 칼릭스가 15% 더 아프게 때리고 12% 덜 다칩니다. 스킬도 익힌 적에게 한 가지씩 더 합니다. 칼릭스가 쓰러지면 기록이 반으로 줄어듭니다.',
+    melee: true, hp: 1480, hpUp: 162, atk: 84, atkUp: 7.2, armor: 43, armorUp: 4.6, speed: 117, range: 86, atkCd: 1.15, lifesteal: 0, splash: 0, body: 14,
+    skills: [
+      { id: 'rubbing', icon: 'cx_rubbing', name: '탁본', desc: '0.5초 뒤 커다란 돌판으로 고른 자리를 내리찍습니다. 맞은 적은 1.5초 동안 30% 느려지고, 적 영웅은 기록이 한 줄 늡니다. 익힌 적은 0.9초 동안 발이 묶입니다.', aim: 'point', range: 290, size: 115, cd: 8, dmg: 128 },
+      { id: 'annotate', icon: 'cx_note', name: '주석 달기', desc: '금빛 글자 띠를 날려 처음 닿은 적 영웅을 감습니다. 병사는 지나칩니다. 4.5초 동안 그 적이 주는 피해가 20% 줄어듭니다. 익힌 적은 그동안 스킬을 쓰는 순간 띠가 죄어 70%를 더 다치고 0.7초 동안 기절합니다.', aim: 'dir', range: 430, size: 48, cd: 11, dmg: 92 },
+      { id: 'oldslabs', use: 'aid', icon: 'cx_slabs', name: '옛 기록 펼치기', desc: '5초 동안 돌판 여섯이 둘레를 돕니다. 반경 190 안의 우리 영웅은 적 영웅에게 받는 피해가 25% 줄어듭니다. 적 영웅이 때리면 돌판이 하나 깨지고 그 적의 기록이 한 줄 늡니다. 익힌 적은 돌판을 깨지 못합니다.', aim: 'self', range: 190, size: 190, cd: 15, dmg: 0 },
+      { id: 'thousandyears', use: 'mass', icon: 'ult_calix', name: '천 년의 기록', desc: '0.7초 뒤 하늘에 돌판이 책처럼 펼쳐집니다. 반경 620 안의 적 영웅은 기록이 세 줄 늡니다. 5초 동안 익힌 적은 어디 있든 보이고, 우리 영웅 모두가 칼릭스처럼 익힌 적에게 15% 더 주고 12% 덜 받습니다. 책을 덮을 때 900 안의 익힌 적마다 반경 110의 빛기둥이 떨어져 크게 다치고 1.2초 동안 40% 느려집니다. 떨어질 자리는 0.7초 먼저 보이고, 기둥이 겹쳐도 한 번만 다칩니다.', aim: 'self', range: 620, size: 620, cd: 90, dmg: 230 },
     ],
   },
 };

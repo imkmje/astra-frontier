@@ -12,4 +12,4 @@ export const passiveOf = (h: Pick<ArenaHero, 'name' | 'blurb'>): Passive => {
 };
 
 /** 고유 패시브 그림의 이름. 그림은 src/assets/icons/pas_<영웅>.webp 이거나 SkillIcon.tsx 의 ALIAS 로 이어진다 */
-export const passiveIcon = (k: HeroKey): string => `pas_${k}`;
+export const passiveIcon = (k: HeroKey): string => k === 'calix' ? 'mech_calix' /* 원작의 「적 익히기」 그림이 이미 있다 */ : `pas_${k}`;

@@ -29,7 +29,7 @@ describe('쉼터', () => {
     expect(recall(a, h)).toBe(true); run(a, RECALL + 0.2); expect(atFountain(a, h)).toBe(true);
   });
   it.each([0, 3])('영웅 %i: 맞는 동안에는 쉼터에서도 거의 차지 않고, 잠시 안 싸우면 다시 빨리 찬다', (id) => {
-    const a = createArena({ hero: 'volkova', seed: 3, auto: false }); run(a, 1);
+    const a = createArena({ hero: 'volkova', seed: 3, auto: false, teams: { player: ['volkova', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } }); run(a, 1);
     const h = a.heroes[id], foe = a.heroes[id ? 0 : 3], u = bodyOf(a, h)!, max = u.stats.maxHp, at = { ...HAVEN_POS[h.side] };
     u.pos = { ...at }; u.hp = max * 0.3; hurt(a, u, 20, { hero: foe.id, uid: foe.uid }); const low = u.hp;
     expect(resting(a, h)).toBe(false); run(a, REST_HOME.calm - 0.3, [u, at]); expect(u.hp - low).toBeLessThan(max * 0.03);

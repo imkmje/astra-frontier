@@ -23,6 +23,7 @@ import { gateOpen } from './outpost';
 import { canSwap, doubleOf } from './orbit';
 import { FACES, canRecall, nextFace, planted } from './rove';
 import { Spoils } from './Spoils';
+import { AnnalBar } from './AnnalBar';
 import { DuskBar } from './DuskBar';
 import { Crossing } from './Crossing';
 import { canPoint, dialOf } from './errand';
@@ -334,6 +335,7 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
       <Spoils a={a} />
       <Crossing a={a} />
       <DuskBar a={a} />
+      <AnnalBar a={a} />
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">

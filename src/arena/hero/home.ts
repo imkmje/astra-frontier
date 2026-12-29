@@ -52,6 +52,7 @@ import { raelHome } from './rael';
 import { rikoHome } from './riko';
 import { dohaHome } from './doha';
 import { vesperHome } from './vesper';
+import { calixHome, steleParts } from './calix';
 import { tamarHome } from './tamar';
 import { letheHome } from './lethe';
 import { standingHusk } from './husk';
@@ -737,6 +738,17 @@ export const HOMES: Record<string, Home> = {
       return (t, B) => { const end = S(4.9, 5.5, t), k = S(0.3, 0.9, t) * (1 - end), low = S(1.0, 4.4, t); size(sun, k, k * (1 - 0.985 * low)); size(glow, k * (0.7 + 0.3 * low));
         for (const q of lamps) { const on = S(q.at, q.at + 0.3, t) * (1 - end); size(q.o, S(0.25, 0.75, t) * (1 - end)); size(q.lit, on); size(q.pool, on); d.set(q.x, 0.74, q.z).sub(from); const l = d.length(), r = S(q.at - 0.18, q.at + 0.05, t) * (1 - S(q.at + 0.35, q.at + 0.65, t)); q.ray.position.copy(from); q.ray.quaternion.setFromUnitVectors(up, d.normalize()); size(q.ray, r, l * r, r); if (B.hit(q.at)) for (let i = 0; i < 5; i++) B.puff('spark', [q.x, 0.8, q.z], 0.3); }
         if (t > 3.9 && t < 5 && B.tick(10)) { const a = rnd(t * 7) * 6.3; B.puff('spark', [Math.cos(a) * 0.4, 0.3 + rnd(t * 3) * 1.4, Math.sin(a) * 0.4], 0.24); } };
+    },
+  },
+  /* 칼릭스: 비석을 세우고 마지막 줄을 새기면 둘레의 비석이 차례로 솟아 글을 밝히고, 다 켜지면 그도 글 속으로 스며든다 */
+  acxl_hero: {
+    turn: -1.57, act: calixHome,
+    body: (t) => ({ up: 0, melt: S(4.35, 4.95, t) }),
+    build: (g) => {
+      const [body, text] = steleParts(), stone = solid(0xffffff, 0.92, 0, { vertexColors: true }), row = Array.from({ length: 7 }, (_, i) => { const a = PI * (0.34 + 1.32 * i / 6), o = kid(g, [Math.sin(a) * 1.02, 0, Math.cos(a) * 0.98]), k = 0.5 + 0.09 * Math.sin(i * 2.1); o.rotation.y = a; const s = kid(o); s.rotation.set(-PI / 2 + 0.05, 0, 0.05 * Math.sin(i * 3)); s.scale.setScalar(k); mesh(s, body, stone); return { s, at: 1.05 + (i % 2 ? 6 - i : i) * 0.3, lit: mesh(s, text, light(0xffbe58, 0.95, 2.3)), k }; });
+      const pool = mesh(g, pond(1.35, 0.1), fading(light(0xffb648, 0.55, 1.4)), [0, Y, 0]), ray = mesh(g, beam(0.6, 0.85, 3), beamMat(0xffcf7a, 0.42, 1.1));
+      return (t, B) => { const end = S(4.95, 5.6, t); for (const q of row) { q.s.position.y = -0.9 + 0.78 * S(q.at - 0.55, q.at, t) - 0.9 * end; q.s.visible = t > q.at - 0.56 && end < 0.99; (q.lit.material as THREE.MeshBasicMaterial).opacity = S(q.at + 0.1, q.at + 0.5, t) * (1 - end); if (B.hit(q.at - 0.3)) B.puff('smoke', [Math.sin(q.s.parent!.rotation.y), 0.05, Math.cos(q.s.parent!.rotation.y)], 0.3); }
+        size(pool, S(1.0, 3.2, t) * (1 - end)); size(ray, S(3.6, 4.4, t) * (1 - end), S(3.6, 4.4, t) * (1 - end)); if (t > 1.2 && t < 5 && B.tick(t > 3.6 ? 10 : 4)) { const a = rnd(t * 7) * 6.3, r = 0.35 + 0.6 * rnd(t * 5); B.puff('spark', [Math.cos(a) * r, 0.2 + rnd(t * 3) * 1.6, Math.sin(a) * r], 0.2); } };
     },
   },
   /* 타마르: 하늘에 손을 들면 구름을 헤치고 줄사다리가 내려온다. 가로대에 발을 걸고 잡자 배가 사다리째 끌어 올린다 */
