@@ -11,7 +11,7 @@ const mission: MissionDef = {
   id: 'homeGuard',
   name: '본국 친위대',
   chapter: 11,
-  enemyBoost: { hp: 0.8, damage: 0.5 },
+  enemyBoost: { hp: 0.62, damage: 0.42 },
   briefing:
     '본국에서 총독 직속 친위대가 내려왔다. 먼저 고리 아래 진지를 쥐어라. 그러면 친위대 지휘관 셋이 차례로 내려온다. 지휘관 사이에는 짧은 정비 시간이 있다.',
   notes: [
@@ -37,7 +37,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 고리 전초', hp: 7200, turret: { damage: 44, cooldown: 0.8, range: 270 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 고리 전초', hp: 8600, turret: { damage: 56, cooldown: 0.8, range: 270 } },
       { id: 'camp', kind: 'relay', post: 'outpost', pos: { x: 1550, y: 900 }, radius: 95, label: '고리 아래 진지', captureTime: 18,
         garrison: [{ unitId: 'ug_lancer', count: 1 }, { unitId: 'ug_shield', count: 3 }, { unitId: 'ug_guard', count: 8 }] },
       { id: 'alloyW', kind: 'alloyNode', pos: { x: 620, y: 420 }, radius: 60, label: '결정 밑 광맥', captureTime: 6, alloyPerSecond: 2 },
@@ -73,8 +73,8 @@ const mission: MissionDef = {
   waves: [
     { id: 'g01', label: '친위대 정찰', trigger: { type: 'time', at: 50 }, spawnPointId: 'lz', targetPointId: 'playerBase', warningLead: 15,
       groups: [{ unitId: 'ug_guard', count: 8, spawnInterval: 0.4 }, { unitId: 'ug_shield', count: 1 }] },
-    { id: 'g02', label: '북쪽 공격기', trigger: { type: 'time', at: 130 }, spawnPointId: 'spNW', targetPointId: 'playerBase', warningLead: 16, tactic: 'flank',
-      groups: [{ unitId: 'un_gunship', count: 4, spawnInterval: 0.8 }] },
+    { id: 'g02', label: '북쪽 공격기', trigger: { type: 'time', at: 145 }, spawnPointId: 'spNW', targetPointId: 'playerBase', warningLead: 16, tactic: 'flank',
+      groups: [{ unitId: 'un_gunship', count: 3, spawnInterval: 0.8 }] },
     { id: 'g03', label: '진지 탈환 분대', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 70 }, spawnPointId: 'spSW', targetPointId: 'camp', warningLead: 18, tactic: 'flank',
       groups: [{ unitId: 'ug_guard', count: 5, spawnInterval: 0.4 }, { unitId: 'ug_shield', count: 1 }] },
     { id: 'g04', label: '포대 지원', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 150 }, spawnPointId: 'spSE', targetPointId: 'camp', warningLead: 18,
@@ -83,7 +83,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'un_gunship', count: 5, spawnInterval: 0.8 }] },
     { id: 'g06', label: '친위 기갑 중대', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 320 }, spawnPointId: 'spSE', targetPointId: 'camp', warningLead: 18, tactic: 'muster',
       groups: [{ unitId: 'ug_lancer', count: 2, spawnInterval: 1.5 }, { unitId: 'ug_guard', count: 6, spawnInterval: 0.4 }] },
-    { id: 'g07', label: '전초 뒤 습격', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 410 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 18, tactic: 'weakest',
+    { id: 'g07', label: '전초 뒤 습격', trigger: { type: 'afterObjective', objectiveId: 'cap', delay: 440 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 18, tactic: 'weakest',
       groups: [{ unitId: 'ug_shield', count: 2, spawnInterval: 1 }, { unitId: 'ug_guard', count: 5, spawnInterval: 0.4 }] },
   ],
   radioScript: [
@@ -111,7 +111,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bHgFast', type: 'finishWithin', seconds: 900, label: '15분 안에 승리', reward: { commanderExp: 220, frontierData: 36 } },
     { id: 'bHgBase', type: 'baseHpAbove', ratio: 0.6, label: '전초 내구도 60% 이상 지키며 승리', reward: { commanderExp: 190, frontierData: 30 } },
-    { id: 'bHgKills', type: 'kills', count: 38, label: '적 38기 처치', reward: { commanderExp: 200, frontierData: 33 } },
+    { id: 'bHgKills', type: 'kills', count: 35, label: '적 35기 처치', reward: { commanderExp: 200, frontierData: 33 } },
   ],
   rewards: {
     commanderExp: 2550,

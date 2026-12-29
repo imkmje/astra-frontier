@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.197.1',
+    date: '2026-12-29',
+    kind: 'patch',
+    title: '약한 고리 다지기',
+    changes: [
+      { category: '밸런스', text: '무영의 소고잡이와 상모돌이가 적의 방어력을 2 무시합니다. 두꺼운 기계를 상대할 때만 강해집니다.' },
+      { category: '밸런스', text: '이온의 칼날 조각 체력이 270에서 300으로, 결 수호체 체력이 695에서 780으로 올랐습니다.' },
+      { category: '밸런스', text: '「본국 친위대」가 쉬워졌습니다. 적의 체력과 공격력을 낮추고, 전초의 내구와 포탑을 올렸습니다. 북쪽 공격기는 한 기 줄고 조금 늦게 옵니다. 처치 보너스 목표도 38기에서 35기로 맞췄습니다.' },
+    ],
+  },
+  {
     version: '5.197.0',
     date: '2026-12-29',
     kind: 'minor',
