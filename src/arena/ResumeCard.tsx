@@ -1,8 +1,8 @@
 /** 첫 화면의 시작 단추 바로 위: 하던 판과 하던 관문. 잇는 일은 그 아래 큰 단추가 한다. 둘 다 있으면 눌러서 큰 단추가 이을 것을 고른다 */
 import { sfx } from '../audio/sfx';
 import { Sure } from './DrillPanel';
-import { gateTitle } from './GateRoom';
-import { cleared, type GateRun } from './gates';
+import { dayWord } from './GateRoom';
+import { cleared, today, type GateRun } from './gates';
 import { HEROES } from './heroes';
 import type { Kind } from './picker';
 import type { Found } from './resume';
@@ -15,7 +15,7 @@ export function Unfinished({ run, climb, back, onPick, onDropRun, onDropClimb }:
   };
   return (
     <div className="bk" role={two ? 'radiogroup' : undefined} aria-label="하던 판">
-      {climb && <section>{line('gate', climb.day ? gateTitle(climb).split(',')[0] : '하던 관문', `${HEROES[climb.hero].name}, 관문 ${cleared(climb)}개 깸${climb.falls ? ', 한 번 짐' : ''}`)}<Sure className="ar-btn low" label="그만두기" ask="끝낼까요?" onYes={drop(onDropClimb)} /></section>}
+      {climb && <section>{line('gate', !climb.day ? '하던 관문' : climb.day === today() ? '오늘의 관문' : `${dayWord(climb.day)} 관문`, `${HEROES[climb.hero].name}, 관문 ${cleared(climb)}개 깸${climb.falls ? ', 한 번 짐' : ''}`)}<Sure className="ar-btn low" label="그만두기" ask="끝낼까요?" onYes={drop(onDropClimb)} /></section>}
       {r && (run!.old
         ? <section><p className="bk-say"><b>하던 판을 이어할 수 없습니다</b><small>게임이 새로워졌습니다</small></p><button className="ar-btn low" onClick={drop(onDropRun)}>알겠습니다</button></section>
         : <section>{line('one', '하던 판', `${HEROES[r.hero]?.name ?? ''}, ${Math.floor(r.t / 60) ? `${Math.floor(r.t / 60)}분 ` : ''}${r.t % 60}초, ${r.score[0]} 대 ${r.score[1]}`)}<Sure className="ar-btn low" label="버리기" ask="버릴까요?" onYes={drop(onDropRun)} /></section>)}

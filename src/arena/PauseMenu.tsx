@@ -12,6 +12,7 @@ import { towersLeft } from './sim';
 import { ARENA_MISSION } from './map';
 import { RULES } from './modes';
 import { GATES } from './gate';
+import { gateTally } from './gatewhy';
 import { Panel } from './Panel';
 import type { ArenaView } from './view';
 import { Sure } from './DrillPanel';
@@ -25,14 +26,15 @@ import { BUFF } from './Hud';
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
-/** 이 판이 어디까지 왔는지: 시간, 점수, 남은 포탑. 관문이면 할 일과 남은 시간 */
+/** 이 판이 어디까지 왔는지: 시간, 점수, 남은 포탑. 관문이면 할 일과 남은 시간, 채운 만큼 */
 function Where({ a }: { a: ArenaState }) {
-  const g = a.gate, kills = RULES[a.rule].kills, duo = (us: number, them: number) => <><b className="us">{us}</b> 대 <b className="them">{them}</b></>;
+  const g = a.gate, done = g && gateTally(a), kills = RULES[a.rule].kills, duo = (us: number, them: number) => <><b className="us">{us}</b> 대 <b className="them">{them}</b></>;
   return (
     <dl className="pz-sum">
       {g ? <><div className="goal"><dt>{g.n}관문</dt><dd>{GATES[g.kind].goal}</dd></div><div><dt>남은 시간</dt><dd><b>{clock(Math.max(0, Math.ceil(g.limit - a.b.time)))}</b></dd></div></> : <div><dt>{a.drill ? '연습한 시간' : '걸린 시간'}</dt><dd><b>{clock(a.b.time)}</b></dd></div>}
-      <div><dt>점수{kills ? ` (먼저 ${kills}번)` : ''}</dt><dd>{duo(killsOf(a, 'player'), killsOf(a, 'enemy'))}</dd></div>
-      <div><dt>남은 포탑</dt><dd>{duo(towersLeft(a, 'player'), towersLeft(a, 'enemy'))}</dd></div>
+      {done ? <div><dt>{done.name}</dt><dd><b className="us">{done.us}</b>{done.them && <> 대 <b className="them">{done.them}</b></>}</dd></div> : <>
+        <div><dt>점수{kills ? ` (먼저 ${kills}번)` : ''}</dt><dd>{duo(killsOf(a, 'player'), killsOf(a, 'enemy'))}</dd></div>
+        <div><dt>남은 포탑</dt><dd>{duo(towersLeft(a, 'player'), towersLeft(a, 'enemy'))}</dd></div></>}
       {!g && <div><dt>{ARENA_MISSION.name}</dt><dd>{a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}</dd></div>}
     </dl>
   );

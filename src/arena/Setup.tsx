@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { GATES } from './gate';
-import { bestOf, daySeed, plansOf, today } from './gates';
+import { useToday } from './day';
+import { bestOf, daySeed, plansOf } from './gates';
 import { MAPS, MAP_IDS, type MapId } from './map';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { Panel } from './Panel';
@@ -29,8 +30,8 @@ export const Mix = ({ maps = MAP_IDS }: { maps?: readonly MapId[] }) => <span cl
 
 /** 가끔만 바꾸는 것(방식, 규칙)만 여기서 정한다. 난이도와 전장은 첫 화면에 바로 있다. start: 「이대로 시작」 단추 */
 export function Setup({ way, setWay, rule, setRule, map, start, onClose }: { way: Way; setWay: (w: Way) => void; rule: RuleKey; setRule: (r: RuleKey) => void; map: MapPick; start: ReactNode; onClose: () => void }) {
-  const say = (f: () => void) => () => { sfx.ui('select'); f(); };
-  const pic: Record<Way, ReactNode> = { one: map === 'any' ? <Mix /> : <img src={sceneWide(map)} alt="" draggable={false} />, gate: <img className="door" src={sceneWide('stellar')} alt="" draggable={false} />, today: <Mix maps={plansOf(daySeed(today())).map((p) => p.map)} /> };
+  const say = (f: () => void) => () => { sfx.ui('select'); f(); }, day = useToday();
+  const pic: Record<Way, ReactNode> = { one: map === 'any' ? <Mix /> : <img src={sceneWide(map)} alt="" draggable={false} />, gate: <img className="door" src={sceneWide('stellar')} alt="" draggable={false} />, today: <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> };
   return (
     <Panel title="방식과 규칙" width={680} className="ar-setup" main={start} onClose={onClose}>
       <div className="su-ways" role="radiogroup" aria-label="방식">{(Object.keys(WAYS) as Way[]).map((w) => <button key={w} className="one" role="radio" aria-checked={w === way} onClick={say(() => setWay(w))}>{pic[w]}<b>{WAYS[w].name}</b></button>)}</div>
@@ -63,7 +64,7 @@ const Facts = ({ rows }: { rows: Array<[string, string, boolean]> }) => <dl clas
 
 /** 관문 돌파와 오늘의 관문: 오늘 나오는 관문, 규칙, 내 기록 */
 function GateFacts({ day }: { day: boolean }) {
-  const t = today(), [logs] = useState(readArenaLogs), b = bestOf(logs, day ? t : undefined);
+  const t = useToday(), [logs] = useState(readArenaLogs), b = bestOf(logs, day ? t : undefined);
   return <>
     {day && <ol className="su-gates">{plansOf(daySeed(t)).map((p, i) => <li key={i}><img src={sceneWide(p.map)} alt="" draggable={false} /><b>{GATES[p.kind].name}</b><small>{MAPS[p.map].mission.name}</small></li>)}</ol>}
     <Facts rows={[

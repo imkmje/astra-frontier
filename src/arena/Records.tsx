@@ -21,6 +21,8 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 /** 전적에 적힌 작전 이름표 → 전장 이름 */
 const mapName = (id: string): string => MAP_IDS.map((k) => MAPS[k].mission).find((m) => m.id === id)?.name ?? '';
 const nameOf = (c: string): string => HEROES[c as HeroKey]?.name ?? c;
+/** 표 위의 안내. 돌아볼 수 있는 판이 없으면 줄을 누르라고 하지 않는다 */
+export const rowHint = (l: ArenaLog[]): string => (l.some((x) => x.v) ? `줄을 누르면 그 판을 돌아봅니다. 최근 ${ARENA_REVIEWS}판까지 남습니다.` : `이 표에는 돌아볼 수 있는 판이 없습니다. 돌아보기는 최근 ${ARENA_REVIEWS}판까지 남습니다.`);
 /** 표에 한 번에 보이는 판 수 */
 const PAGE = 50;
 
@@ -47,7 +49,7 @@ function Table({ logs, who, pick, onSee }: { logs: ArenaLog[]; who: string; pick
   return (
     <>
       <Who tally={tally} who={who} pick={(c) => { pick(c); more(PAGE); }} />
-      <p className="rc-hint">{one && who && <b>{nameOf(who)} {one.n}판 {one.w}승, 승률 {rate(one.w, one.n)}%</b>}<small>줄을 누르면 그 판을 돌아봅니다. 최근 {ARENA_REVIEWS}판까지 남습니다.</small></p>
+      <p className="rc-hint">{one && who && <b>{nameOf(who)} {one.n}판 {one.w}승, 승률 {rate(one.w, one.n)}%</b>}<small>{rowHint(list)}</small></p>
       <table className="rc-table">
         <thead><tr><th>영웅</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>전장</th><th>날짜</th><th aria-label="돌아보기" /></tr></thead>
         {/* 줄 어디를 눌러도 열린다. 끝의 단추는 자판과 화면 낭독기를 위한 것이고, 누르면 줄이 함께 받는다 */}

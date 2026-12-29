@@ -27,7 +27,7 @@ import { GuideCard } from './GuideCard';
 import { readArenaLogs } from './record';
 import { Keeper, dropRun, openRun } from './resume';
 import { quitRun } from './gatekeep';
-import { daySeed, enter, loadRun, mineIs, newRun, planNow, saveRun, startOf, today, type GateRun } from './gates';
+import { daySeed, enter, loadRun, mineIs, newRun, planNow, reopen, saveRun, startOf, today, type GateRun } from './gates';
 import { GateBar, GateEnd, GateRoom } from './GateRoom';
 import { goalMet } from './words';
 import { fetchField } from './fetchfield';
@@ -71,7 +71,7 @@ export function ArenaApp() {
   const setRule = (v: RuleKey) => { pickRule(v); try { localStorage.setItem(RULE_KEY, v); } catch { /* 이번만 */ } };
   const [way, pickWay] = useState<Way>(savedWay);
   const setWay = (v: Way) => { pickWay(v); try { localStorage.setItem(WAY_KEY, v); } catch { /* 이번만 */ } };
-  const [room, setRoom] = useState(false); // 관문 사이 화면
+  const [room, setRoom] = useState(false), [gone, setGone] = useState(false); // 관문 사이 화면 · 싸우던 판이 남아 있지 않아 문 앞에 세웠나
   const [hero, pickHero] = useState<HeroKey>(savedHero);
   const setHero = (k: HeroKey) => { pickHero(k); try { localStorage.setItem(HERO_KEY, k); } catch { /* 이번만 */ } };
   const [round, setRound] = useState(0);
@@ -82,15 +82,18 @@ export function ArenaApp() {
   const back = (): boolean => { const r = openRun(); if (!r) return false; const { hero, level, map, rule } = r.head; setHero(hero); setGame({ hero, level, map, rule, practice: false, run: { a: r.a, id: r.head.id } }); setRound((n) => n + 1); return true; };
   // 관문 돌파: 관문에 들어가고, 하던 관문을 잇고, 새 도전을 시작한다
   const fight = (r: GateRun, run?: Game['run']) => { const g = run ? r : enter(r); saveRun(g); setGame({ hero: g.hero, level: g.level, map: planNow(g).map, rule: 'gate', practice: false, gate: g, run }); setRoom(false); setRound((n) => n + 1); };
-  const goOn = (): boolean => { const r = loadRun(); if (!r) return false; setHero(r.hero); if (r.stage !== 'play') { setGame(null); setRoom(true); return true; } const o = openRun('.gate'); fight(r, o && mineIs(r, o.a) ? { a: o.a, id: o.head.id } : undefined); return true; };
-  const climb = (h: HeroKey, l: Level, day?: string) => { quitRun(); dropRun('.gate'); saveRun(newRun(h, l, day ? daySeed(day) : Math.floor(Math.random() * 1e9), day)); setGame(null); setRoom(false); setTimeout(() => setRoom(true)); };
-  const toRoom = useCallback(() => { setGame(null); setRoom(true); }, []), toPick = useCallback(() => setRoom(false), []);
+  const goOn = (): boolean => {
+    const r = loadRun(); if (!r) return false; setHero(r.hero); const o = r.stage === 'play' ? openRun('.gate') : null; if (o && mineIs(r, o.a)) { fight(r, { a: o.a, id: o.head.id }); return true; }
+    if (r.stage === 'play') saveRun(reopen(r)); setGone(r.stage === 'play'); setGame(null); setRoom(true); return true;
+  };
+  const climb = (h: HeroKey, l: Level, day?: string) => { quitRun(); dropRun('.gate'); saveRun(newRun(h, l, day ? daySeed(day) : Math.floor(Math.random() * 1e9), day)); setGone(false); setGame(null); setRoom(false); setTimeout(() => setRoom(true)); };
+  const toRoom = useCallback(() => { setGone(false); setGame(null); setRoom(true); }, []), toPick = useCallback(() => setRoom(false), []);
   /** 한 판 더. next 로 영웅과 난이도를 바꿀 수 있고, 바꾼 것은 첫 화면에도 남는다. 관문은 도전 하나에 묶여 있어 바꾸지 않는다 */
   const again = (g: Game, next: Next = {}) => {
     const to = g.gate ? g : { ...g, ...next }; if (to.hero !== g.hero) setHero(to.hero); if (to.level !== g.level) setLevel(to.level);
     setGame({ ...to, run: undefined, map: g.practice || g.gate ? g.map : spend(g.any ? draw : g.map) }); setRound((n) => n + 1);
   };
-  if (room && !game) return <GateRoom onFight={fight} onAgain={(r) => climb(r.hero, r.level, r.day)} onLeave={toPick} />;
+  if (room && !game) return <GateRoom gone={gone} onFight={fight} onAgain={(r) => climb(r.hero, r.level, r.day)} onLeave={toPick} />;
   return game
     ? <Match key={round} {...game} onGate={toRoom} onAgain={(next) => again(game, next)} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
     : <Pick way={way} setWay={setWay} onGate={goOn} hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} any={pickedMap === 'any'} setMap={setMap} rule={rule} setRule={setRule} onBack={back} onStart={(m) => { sfx.ui('confirm'); if (m === 'real' && way !== 'one') climb(hero, level, way === 'today' ? today() : undefined); else setGame({ hero, level, map: m === 'drill' ? map : spend(map), rule, practice: m === 'drill', any: m !== 'drill' && pickedMap === 'any' }); }} />;

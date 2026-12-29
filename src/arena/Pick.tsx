@@ -37,7 +37,8 @@ import { dropRun, findRun } from './resume';
 import { Unfinished } from './ResumeCard';
 import { bust, face, sceneWide } from './pics';
 import { quitRun } from './gatekeep';
-import { daySeed, loadRun, plansOf, today } from './gates';
+import { useToday } from './day';
+import { daySeed, loadRun, plansOf } from './gates';
 import { goalOf } from './words';
 import { fetchField, FIELD_FILES, OLD_MODELS } from './fetchfield';
 import { Panel } from './Panel';
@@ -57,7 +58,7 @@ const VIEWS: Array<[RosterView, string]> = [['all', '전체'], ['recent', '최�
 
 export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, any, setMap, rule, setRule, onStart, onBack }: { way: Way; setWay: (w: Way) => void; /** 하던 관문 돌파를 잇는다 */ onGate: () => boolean; /** 하던 판을 연다. 되살리지 못했으면 false */ onBack: () => boolean; /** 이번에 할 전장. any 면 무작위로 뽑아 둔 것이라 화면에 알리지 않는다 */ map: MapId; any: boolean; setMap: (m: MapPick) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   // 글쇠 안내 줄은 화면을 열 때 한 번만 정한다: 도중에 생기면 화면이 밀려 첫 누름이 빗나간다
-  const h = HEROES[hero], live = usePc(), [pc] = useState(live);
+  const h = HEROES[hero], live = usePc(), [pc] = useState(live), day = useToday();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => prefetchBattle(MAPS[map].mission, FIELD_FILES, OLD_MODELS), 1200); return () => clearTimeout(t); }, [map]);
@@ -133,7 +134,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       </section>
       <section className="pk-set" aria-label="이번 판">
         {way === 'one' ? <Fields at={any ? 'any' : map} set={setMap} rule={RULES[rule].name} />
-          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(today())).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(today())).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}</small></div>}
+          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(day)).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}</small></div>}
         <div className="ar-lv" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={l === level} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
         <small className="pk-lvnote">{LEVELS[level].note}</small>
         {(run || climb) && <Unfinished run={run} climb={climb} back={go.back} onPick={setWant} onDropRun={forget} onDropClimb={quit} />}
