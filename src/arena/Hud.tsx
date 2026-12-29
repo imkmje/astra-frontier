@@ -2,17 +2,17 @@
 import { josa } from '../engine/josa';
 import { Pop } from './motion';
 import { BoardHint, BoardTap } from './ScoreBoard';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { sfx } from '../audio/sfx';
-import { SkillIcon } from '../ui/SkillIcon';
+import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES } from './classes';
 import { MAX_LEVEL, UNLOCK } from './heroes';
 import { useHint } from './hint';
 import { LOW, buyable, lastBlow, lastFoe, lowGlow } from './mystate';
 import { FOE_TIPS } from './foetips';
-import { AIM_WORD, Mark } from './HeroCard';
+import { AIM_WORD, Mark as Crest } from './HeroCard';
 import { passiveOf } from './passive';
-import { PassiveSlot } from './PassiveBits';
+import { PassiveSlot as Slot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
 import { mirrorsMark, mirrorsMini } from './mirrorsui';
 import { BUSHES, CAMPS, HAVEN_POS, MAP, MAP_H, MAP_W, laneY } from './map';
@@ -49,9 +49,11 @@ import { clock } from './words';
 
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
+/** 이 화면은 1초에 열 번 다시 그린다. 넘겨받은 값만으로 모양이 정해지는 것은 값이 바뀔 때만 다시 그린다 (판의 상태를 직접 읽는 것은 넣으면 안 된다) */
+const SkillIcon = memo(Painted), Mark = memo(Crest), PassiveSlot = memo(Slot);
 
 /** 왼손 조이스틱: 왼쪽 아무 데나 누른 자리가 중심이 된다 */
-export function Stick({ view }: { view: ArenaView }) {
+export const Stick = memo(function Stick({ view }: { view: ArenaView }) {
   const [s, setS] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const id = useRef<number | null>(null);
   const R = 62;
@@ -74,7 +76,7 @@ export function Stick({ view }: { view: ArenaView }) {
       <div className={`ar-ring${s ? ' on' : ''}`} style={s ? { left: s.x, top: s.y, bottom: 'auto' } : undefined}><i style={{ transform: `translate(${s?.dx ?? 0}px, ${s?.dy ?? 0}px)` }} /></div>
     </div>
   );
-}
+});
 
 /** 꾹 누른 스킬의 설명. 피해는 지금 레벨과 아이템까지 셈한 값이다 */
 function Tip({ a, h, slot, touch }: { a: ArenaState; h: HeroSt; slot: number; touch: boolean }) {
@@ -166,7 +168,7 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {s.id === 'starhang' && open(i) && cd <= 0 && <strong>별 {starsOf(a, h).length}/{STAR.max}</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
             {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && s.id !== 'awardmedal' && s.id !== 'sendflock' && s.id !== 'starhang' && <strong>새 스킬</strong>}
-            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
+            {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${Math.round((1 - Math.min(1, cd / cdOf(a, h, i))) * 240) * 1.5}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
             {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
@@ -259,7 +261,7 @@ export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
     <ul className="ar-allies" ref={el}>
       {a.heroes.filter((h) => h.side === 'player' && !h.me).map((h) => {
         const u = bodyOf(a, h), left = Math.ceil(h.respawnAt - a.b.time);
-        return <li key={h.id} className={u ? '' : 'down'}><img src={face(h.def.key)} alt={h.def.name} draggable={false} /><b>{h.level}</b>{u ? <i><u style={{ width: `${u.hp / u.stats.maxHp * 100}%` }} /></i> : <em>{Math.max(0, left)}</em>}</li>;
+        return <li key={h.id} className={u ? '' : 'down'}><img src={face(h.def.key)} alt={h.def.name} draggable={false} /><b>{h.level}</b>{u ? <i><u style={{ transform: `scaleX(${Math.round(u.hp / u.stats.maxHp * 200) / 200})` }} /></i> : <em>{Math.max(0, left)}</em>}</li>;
       })}
     </ul>
   );
@@ -374,7 +376,8 @@ function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof t
 /** 체력이 얼마 안 남으면 가장자리가 붉어진다 */
 export function Low({ a }: { a: ArenaState }) {
   const u = bodyOf(a, a.heroes[0]), r = u ? u.hp / u.stats.maxHp : 1;
-  return <div className="ar-low" style={{ opacity: lowGlow(r) }} />;
+  const k = lowGlow(r); // 붉은 동안에만 층을 붙들어 둔다. 체력이 바뀔 때마다 화면만 한 층이 생겼다 없어지면 그 위의 칸과 단추까지 모두 다시 칠해진다
+  return <div className="ar-low" style={{ opacity: k, willChange: k > 0 ? 'opacity' : undefined }} />;
 }
 
 /** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지. 궁극기 컷신을 켜 두면 궁극기는 컷신이, 꺼 두면 내 것은 큰 글자가 대신 알린다 */
