@@ -13,12 +13,16 @@ export function shy(r: Rect, card: Rect | null, under: number, gap = 8): { dx: n
 export const topBar = (W: number, gate = false): Rect => ({ x0: W / 2 - 170, y0: 0, x1: W / 2 + 170, y1: gate ? 88 : 58 });
 /** 오른쪽 아래 스킬 단추 묶음이 차지하는 크기 (hud.css .ar-pad) */
 const PAD = { w: 250, h: 300 };
+/** 신호 단추(hud.css .ar-sign)가 오른쪽 끝에서 차지하는 너비와, 화면 아래에서 단추 위 끝까지의 높이 */
+const SIGN = { w: 116, top: 376 };
 /**
  * 괴수 이름과 설명이 화면 옆에서 잘리거나 스킬 단추 밑에 깔리지 않게 옮길 만큼.
  */
 export function inView(r: Rect, W: number, H: number, gap = 8): { dx: number; dy: number } {
   const dx = r.x1 > W - gap ? W - gap - r.x1 : r.x0 < gap ? gap - r.x0 : 0;
-  const up = H - PAD.h - 4 - r.y1; return { dx, dy: r.x1 + dx > W - PAD.w && up < 0 && up > -110 ? up : 0 };
+  const up = H - PAD.h - 4 - r.y1; const dy = r.x1 + dx > W - PAD.w && up < 0 && up > -110 ? up : 0;
+  // 스킬 단추 위에 홀로 선 신호 단추도 비켜 왼쪽에 세운다
+  const side = W - SIGN.w - (r.x1 + dx); return { dx: side < 0 && r.y1 + dy > H - SIGN.top && r.y0 + dy < H - PAD.h ? dx + side : dx, dy };
 }
 /** 화면 아래 단추 묶음과 내 상태 판이 놓이는 네모 (hud.css .ar-pad, .ar-me). 레벨 글과 별다리 글이 그 밑에 깔리지 않게 한다 */
 export const deck = (W: number, H: number): [Rect, Rect] => { const c = W * (W <= 1100 ? 0.45 : 0.47), w = W <= 1100 ? 230 : 262; return [{ x0: W - PAD.w, y0: H - PAD.h, x1: W, y1: H }, { x0: c - w, y0: H - 140, x1: c + w, y1: H }]; };

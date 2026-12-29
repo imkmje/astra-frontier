@@ -7,7 +7,7 @@ import { MIRRORS } from './mirrors';
 import { UNLOCK } from './heroes';
 import { POINTS_AT, pointsLeft } from './grade';
 import { priceOf } from './items';
-import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
+import { BASE_NAME, CAMPS, MAP, bushAt, TOWER_POS } from './map';
 import { RECALL, atFountain, buyNext, bodyOf, kindOf, living, type ArenaState } from './rules';
 import { towersLeft } from './sim';
 
@@ -23,6 +23,7 @@ export interface Step {
   /** 이때가 되어야 보여 준다 */ when?: (a: ArenaState, g: Guide) => boolean;
   /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다. done 과 sec 가 다 있으면 그동안 안 해도 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
   sec?: number;
+  /** 저절로 되기를 기다리는 단계. 지금 겪는 일의 안내가 있으면 바로 자리를 내준다 */ idle?: boolean;
   /** 읽을거리인데 이때가 되면 곧바로 거둔다 */ gone?: (a: ArenaState) => boolean;
 }
 const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = buyNext(a, h); return !!n && h.gold >= priceOf(h.items, n).cost; };
@@ -34,12 +35,12 @@ export const STEPS: Step[] = [
   { id: 'buy', title: '첫 아이템 사기', spot: 'shop', when: (a) => atFountain(a, a.heroes[0]) && rich(a) && !a.heroes[0].items.length, done: (a) => a.heroes[0].items.length > 0,
     text: (pc) => `${pc ? 'P를 누르거나 아래 상점 단추를' : '오른쪽의 밝은 상점 단추를'} 눌러 보세요. 영웅에게 맞는 아이템을 골라 둡니다. 본진 뒤쪽 쉼터에서만 살 수 있습니다.` },
   { id: 'walk', title: '앞으로 걷기', spot: 'stick', done: (_, g) => g.walked > 420,
-    text: (pc) => (pc ? '갈 곳을 오른쪽 클릭하거나 화살표를 누르세요. 적은 오른쪽에 있습니다.' : '화면 왼쪽 아무 데나 누른 채 오른쪽으로 끌어 보세요. 적은 오른쪽에 있습니다.') },
+    text: (pc) => (pc ? '갈 곳을 오른쪽 클릭하거나 화살표를 누르세요. 적은 오른쪽에 있습니다.' : '화면 왼쪽 아무 데나 누른 채 오른쪽으로 끌어 보세요. 적은 오른쪽에 있습니다.') + (MAP.roads.length > 1 ? ' 길이 갈라지면 우리 병사를 따라가세요.' : '') },
   { id: 'fight', title: '적 병사 쓰러뜨리기', spot: 'attack', when: (a) => { for (const u of living(a, 'enemy')) { const k = kindOf(a, u); if ((k === 'melee' || k === 'ranged') && near(a, u.pos, 520)) return true; } return false; }, done: (a) => a.heroes[0].cs > 0,
     text: (pc) => `${pc ? '왼쪽 클릭이나 스페이스를 누르고 있으면' : '오른쪽 아래 큰 단추를 누르고 있으면'} 계속 공격합니다. 직접 쓰러뜨리면 골드를 더 많이 받습니다.` },
   { id: 'skill', title: '스킬 쓰기', spot: 'skill', when: (a, g) => g.did('fight') && a.heroes[0].cds[0] <= 0, done: (a) => a.heroes[0].cds.some((c) => c > 0),
     text: (pc) => (pc ? 'Q를 누르면 알아서 적을 노립니다. 단추에 마우스를 올리면 설명이 나옵니다.' : '금빛 테두리가 켜진 스킬을 짧게 누르면 알아서 적을 노립니다. 누른 채 끌면 직접 겨눕니다.') },
-  { id: 'level', title: '레벨 올리기', when: (_, g) => g.did('skill'), done: (a) => a.heroes[0].level >= 2,
+  { id: 'level', title: '레벨 올리기', idle: true, when: (_, g) => g.did('skill'), done: (a) => a.heroes[0].level >= 2,
     text: () => `적이 쓰러질 때 곁에 있기만 해도 경험치가 들어옵니다. 레벨 ${UNLOCK[1]}과 ${UNLOCK[2]}에 새 스킬이, 레벨 ${UNLOCK[3]}에 궁극기가 열립니다. 레벨 ${POINTS_AT[0]}부터는 스킬을 하나씩 골라 강화합니다.` },
   { id: 'grade', title: '스킬 강화하기', spot: 'grade', when: (a) => !a.heroes[0].auto && pointsLeft(a.heroes[0]) > 0, done: (a) => a.heroes[0].picks.length > 0,
     text: (pc) => `스킬 곁의 「강화」${pc ? '나 Shift와 Q, W, E' : ''}를 눌러 하나를 고르세요. 그 스킬이 세지고 대기 시간이 줄어듭니다. 스킬을 ${pc ? '가리키면' : '꾹 누르면'} 얼마나 느는지 나옵니다.` },
@@ -94,7 +95,7 @@ export class Guide {
       const ok = !!s.done?.(a, this);
       if (ok || s.gone?.(a) || (!s.done || s.sec) && t - this.at >= (s.sec ?? 8)) { this.past.add(s.id); this.now = null; if (ok) { this.cheer = s; this.cheerAt = t; return; } }
       else if (s.done && s.when && t - this.at > 3 && !s.when(a, this)) this.now = null; // 때가 지나갔으면 거두고, 다시 때가 되면 보여 준다
-      else if (t - this.at < PATIENT) return;
+      else if (t - this.at < PATIENT && !(s.idle && t - this.at > 4 && STEPS.some((n) => n !== s && n.when && !this.past.has(n.id) && (this.rest.get(n.id) ?? 0) <= t && !n.done?.(a, this) && n.when(a, this)))) return;
       else this.rest.set(s.id, t + REST);
     }
     for (const n of STEPS) {

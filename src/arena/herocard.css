@@ -29,5 +29,6 @@
 .hc-book { display: flex; flex-direction: column; gap: 14px; }
 /* 쓰러진 자리, 불러오는 화면 */
 .ar-match .ar-dead .hc-ask { pointer-events: auto; width: 0; min-width: 100%; min-height: 44px; margin: 2px 0 0; padding: 8px 0 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; text-align: left; font-size: 15px; line-height: 1.45; word-break: keep-all; }
+.ar-dead .dead-tip { width: 0; min-width: 100%; margin: 2px 0 0; white-space: normal; word-break: keep-all; font-size: 15px; line-height: 1.45; }
 .hc-ask u { text-decoration: none; font-size: 14px; font-weight: 700; color: var(--bone); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .hc { animation: mo-in 0.14s ease-out backwards; } }

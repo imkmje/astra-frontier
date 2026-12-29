@@ -119,7 +119,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
               <div className="ar-tiles">
                 {keys.map((k) => { const m = masteryOf(logs, k), late = recent.includes(k), fav = favs.includes(k); return (
                   <button key={k} role="radio" aria-checked={k === hero} aria-label={`${HEROES[k].name}${m.points > 0 ? `, 숙련도 ${m.step}단계${m.crown ? ', 과제를 모두 이룸' : ''}` : ''}${late ? ', 최근에 함' : ''}${fav ? ', 즐겨찾기' : ''}`} className={`one ar-card${k === hero ? ' on' : ''}${m.step >= FINE || m.crown ? ' fine' : ''}`} onClick={() => { sfx.ui('select'); setHero(k); }}>
-                    <img src={face(k)} alt="" draggable={false} /><b>{HEROES[k].name}</b>
+                    <img src={face(k)} alt="" draggable={false} /><b className={HEROES[k].name.length > 5 ? 'long' : undefined}><span>{HEROES[k].name}</span></b>
                   </button>
                 ); })}
               </div>

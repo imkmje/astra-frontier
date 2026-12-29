@@ -59,6 +59,14 @@ export function lastBlow(a: ArenaState, h: HeroSt): string {
   return `${src ? `${src.name}의 ` : ''}${name ? `「${name}」` : w.what}에 쓰러졌습니다`;
 }
 
+/** 영웅이 아닌 것에게 가장 많이 맞아 쓰러졌을 때, 다음에는 어떻게 하면 되는지 */
+const LESSON: Record<string, string> = {
+  포탑: '포탑은 같은 영웅을 이어 때릴수록 피해가 커집니다. 우리 병사가 먼저 들어간 뒤에 다가가세요.', 본진: '본진은 포탑처럼 공격합니다. 우리 병사와 함께 들어가세요.',
+  괴수: '괴수는 체력이 넉넉할 때 잡으세요. 대턱 거수는 동료와 함께 잡는 것이 좋습니다.', 병사: '병사도 여럿이 한꺼번에 때리면 피해가 큽니다. 우리 병사 곁에서 싸우세요.', 균열: '균열이 번지면 서 있기만 해도 피해를 입습니다.',
+};
+/** hits 는 받은 피해가 큰 차례 (rules.ts deathReport). 가장 큰 것이 영웅이면 빈 글: 그때는 「상대하는 법」이 뜬다 */
+export const deadTip = (hits: Array<{ who: number | null; name: string }>): string => (hits[0]?.who === null ? LESSON[hits[0].name] ?? '' : '');
+
 /** 마지막으로 나를 친 적 영웅 (lastBlow 와 같은 것). 포탑·병사·괴수면 없다 */
 export const lastFoe = (a: ArenaState, h: HeroSt): HeroSt | null => { const w = h.woes[h.woes.length - 1], o = w && w.who !== null ? a.heroes[w.who] : undefined; return o && o.side !== h.side ? o : null; };
 

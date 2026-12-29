@@ -6,11 +6,11 @@ import { sfx } from '../audio/sfx';
 import { josa } from '../engine/josa';
 import { SkillIcon } from '../ui/SkillIcon';
 import { buyAuto, setBuyAuto } from './GradeBits';
-import { ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, priceOf, type Item } from './items';
+import { ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, priceOf, statText, type Item } from './items';
 import { Pop } from './motion';
 import { Panel } from './Panel';
 import { buy, buyNext, canShop, planOf, sell, unbuy, type ArenaState } from './rules';
-import { FOR, SORTS, SORT_KEYS, gains, makes, nextGoal, sortsOf, whyNot, type SortKey } from './shoptalk';
+import { FOR, SORTS, SORT_KEYS, alikes, gains, makes, nextGoal, sortsOf, whyNot, type SortKey } from './shoptalk';
 import './shop.css';
 
 const Pic = ({ it }: { it: Item }) => <SkillIcon key={it.id} id={it.icon} size={86} />;
@@ -35,7 +35,8 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; /** 닫�
   };
   // 재료 둘이 같은 물건이면 가진 수만큼만 가진 것으로 친다
   const parts = (it.from ?? []).map((id, k, all) => ({ x: itemById.get(id)!, has: h.items.filter((q) => q === id).length > all.slice(0, k).filter((q) => q === id).length }));
-  const link = (x: Item, k: number, word: string, has: boolean) => <button key={k} className={has ? 'has' : ''} aria-label={`${x.name}, ${word}`} onClick={() => see(x.id)}><Pic it={x} /><b>{x.name}</b><small>{word}</small></button>;
+  /** 한 줄에 하나: 그림, 이름, 값(가졌으면 「가짐」), 그 밑에 한마디 */
+  const line = (x: Item, k: number, word: string, has = false) => <button key={k} className={has ? 'has' : h.gold >= priceOf(h.items, x).cost ? 'can' : ''} aria-label={`${x.name}, ${word}, ${has ? '가짐' : `${x.cost} 골드`}`} onClick={() => see(x.id)}><Pic it={x} /><b>{x.name}</b><i>{has ? '가짐' : x.cost}</i><small>{word}</small></button>;
   const back = h.undo[h.undo.length - 1], wait = h.uid === null && Number.isFinite(h.respawnAt) ? Math.max(0, Math.ceil(h.respawnAt - a.b.time)) : null;
   const rest = sort ? WHOLE.filter((x) => sortsOf(x).includes(sort)) : WHOLE.filter((x) => !plan.list.includes(x.id));
   const bag = (
@@ -63,9 +64,10 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; /** 닫�
         <div className="sh-head"><Pic it={it} /><div><h3>{it.name}</h3><p>{it.from ? FOR[it.id] : it === rec && goal?.from?.includes(it.id) ? `추천: ${josa(goal.name, '을/를')} 만들 재료` : '재료'}</p></div></div>
         <dl>{gains(h, it, own || !!held).map((r) => <div key={r.name}><dt>{r.name}{r.add && ` ${r.add}`}</dt>{r.next && <dd aria-label={`${r.now}에서 ${r.next}로`}>{r.now} <i>→</i> <b className={r.up ? '' : 'down'}>{r.next}</b></dd>}</div>)}</dl>
         {it.trait && <p>{TRAIT_TEXT[it.trait]}</p>}
-        {it.from ? !own && <div className="sh-parts">{parts.map((p, k) => link(p.x, k, p.has ? '가짐' : `${p.x.cost}`, p.has))}</div>
-          : <><h4>이것으로 만드는 것</h4><div className="sh-makes">{makes(it).map((x, k) => <button key={k} aria-label={`${x.name}, ${FOR[x.id]}, ${x.cost} 골드`} onClick={() => see(x.id)}><Pic it={x} /><b>{x.name}</b><i>{x.cost}</i><small>{FOR[x.id]}</small></button>)}</div></>}
         {open && !held && why && <p className="sh-why">{why}</p>}
+        {it.from && !own && <><h4>만드는 재료{parts.some((p) => !p.has) && <small>먼저 사 두면 완성할 때 그만큼 싸집니다</small>}</h4><div className="sh-makes parts">{parts.map((p, k) => line(p.x, k, statText(p.x.stats), p.has))}</div></>}
+        {it.from ? <><h4>쓰임새가 비슷한 것</h4><div className="sh-makes">{alikes(it).map((x, k) => line(x, k, FOR[x.id], h.items.includes(x.id)))}</div></>
+          : <><h4>이것으로 만드는 것</h4><div className="sh-makes">{makes(it).map((x, k) => line(x, k, FOR[x.id]))}</div></>}
       </div>
     </Panel>
   );
