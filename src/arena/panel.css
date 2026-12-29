@@ -16,8 +16,7 @@
 .ar-mastery > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: baseline; } .ar-mastery b { font-size: 15px; color: var(--tier); } .ar-mastery small { font-size: 13px; color: var(--ink-dim); text-align: right; }
 .ar-mastery em { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(235, 229, 213, 0.14); overflow: hidden; } .ar-mastery em i { display: block; height: 100%; background: var(--tier); }
 .ar-honors td small { margin-left: 8px; color: var(--ink-dim); }
-.ar-honors { width: min(860px, calc(100vw - 48px)); } .ar-tabs { display: flex; gap: 8px; } .ar-tabs button { min-height: 48px; padding: 0 18px; border-radius: 6px; background: rgba(235, 229, 213, 0.08); font-size: 16px; font-weight: 600; color: var(--ink-mid); } .ar-tabs button.on { background: var(--ink); color: var(--bg); }
-.ar-honors .ar-scroll { height: min(560px, calc(100vh - 230px)); }
+ .ar-tabs button { min-height: 48px; padding: 0 18px; border-radius: 6px; background: rgba(235, 229, 213, 0.08); font-size: 16px; font-weight: 600; color: var(--ink-mid); } .ar-tabs button.on { background: var(--ink); color: var(--bg); }
 .ar-honors .ar-scroll > p { font-size: 15px; line-height: 1.5; margin-bottom: 12px; }
 .ar-ranks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; } .ar-ranks li { display: flex; gap: 12px; align-items: center; } .ar-ranks li.none { opacity: 0.5; } .ar-ranks img { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; } .ar-ranks li > div { flex: 1; min-width: 0; display: grid; gap: 4px; } .ar-ranks strong { font-size: 16px; }
 .ar-deeds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; } .ar-deeds li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .ar-deeds li > span { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--line); font-size: 14px; } .ar-deeds li.ok > span { background: var(--good); color: var(--bg); box-shadow: none; }
@@ -26,9 +25,9 @@
 .ar-star { margin-left: 4px; color: #ffd75e; font-size: 13px; font-style: normal; }
 .ar-badge { position: relative; } .ar-badge.star::after { content: '★'; position: absolute; right: -5px; top: -7px; color: #ffd75e; font-size: 13px; line-height: 1; text-shadow: 0 0 3px #0a0c0e, 0 0 3px #0a0c0e; }
 .ar-tasks.ar-tasks { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-mid); font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: auto; } .ar-tasks b { color: var(--ink); font-variant-numeric: tabular-nums; } .ar-tasks.all b { color: #ffd75e; } .ar-tasks .ar-star { margin-left: 0; }
-.ar-ranks strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; } .ar-ranks .ar-tasks { min-height: 40px; padding: 0 10px; background: rgba(235, 229, 213, 0.08); box-shadow: none; font-size: 13px; }
+.ar-ranks strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; } .ar-ranks .ar-tasks { padding: 0 10px; background: rgba(235, 229, 213, 0.08); box-shadow: none; font-size: 13px; }
 .ar-result > .ar-gain .ar-mastery { min-width: 320px; }
-.ar-modal.ar-taskbox { position: fixed; z-index: 40; } .ar-modal.ar-taskbox > .ar-result { width: min(520px, calc(100vw - 48px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; } .ar-taskbox h2 { font-size: 24px; } .ar-taskbox h2 small { margin-left: 8px; font-size: 16px; font-weight: 600; color: var(--ink-dim); font-variant-numeric: tabular-nums; } .ar-taskbox p { font-size: 14px; line-height: 1.5; } .ar-taskbox .ar-deeds { grid-template-columns: 1fr; }
+.ar-taskbox p { margin: 0 0 10px; font-size: 15px; line-height: 1.5; color: var(--ink-mid); } .ar-taskbox .ar-deeds { grid-template-columns: 1fr; }
 .ar-gain { display: flex; align-items: center; gap: 24px; } .ar-gain .ar-mastery { flex: 0 1 380px; } .ar-gain ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; } .ar-gain li b { color: var(--accent); }
 .ar-bag { display: flex; gap: 3px; }
 .ar-bag > span { width: 30px; height: 30px; border-radius: 3px; background: rgba(235, 229, 213, 0.09); overflow: hidden; }
@@ -70,24 +69,31 @@
 .ar-switch i, .ar-drill-sw i { position: relative; width: 38px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); flex: none; } .ar-switch i::after, .ar-drill-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
 .ar-switch[aria-checked='true'] i, .ar-drill-sw[aria-checked='true'] i { background: var(--accent); } .ar-switch[aria-checked='true'] i::after, .ar-drill-sw[aria-checked='true'] i::after { transform: translateX(16px); }
 
-/* 잠시 멈춤: 설정과 조작 · 내 영웅 · 낱말 풀이 */
-.ar-modal > .ar-pause { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; gap: 12px; grid-template-rows: auto auto minmax(0, 540px) auto; } /* 높이를 고정한다: 손가락과 마우스를 오가거나 탭을 바꿀 때 창이 움직이면 누르던 단추가 달아난다 */
-.ar-pause h2 { margin: 0; } .ar-pause .ar-pane { min-height: 0; overflow-y: auto; touch-action: pan-y; } .ar-pause .ar-pane > * { flex-shrink: 0; } /* 가운데만 밀리고, 계속하기 단추는 늘 보인다 */
-.ar-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.ar-match .ar-tabs button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-tabs button.on { background: var(--ink); color: var(--bg); }
-.ar-pane { min-height: 384px; display: flex; flex-direction: column; gap: 12px; }
+/* 잠시 멈춤: 이 판 · 설정 · 도움말 */
+.ar-modal > .ar-pause { height: min(760px, calc(100vh - 24px)); } /* 높이를 고정한다: 손가락과 마우스를 오가거나 탭을 바꿀 때 창이 움직이면 누르던 단추가 달아난다 */
+.ar-pause > .pn-body { flex: 1 1 0; } /* 가운데만 밀리고, 계속하기 단추는 늘 보인다 */
+.ar-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.ar-pane { display: flex; flex-direction: column; gap: 14px; }
+/* 이 판: 어디까지 왔는지, 여섯 얼굴, 고른 영웅의 힘 */
+.pz-sum { margin: 0; padding: 12px 16px; border-radius: 6px; background: var(--bg); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; } .pz-sum dt { font-size: 13px; color: var(--ink-mid); } .pz-sum dd { margin: 2px 0 0; font-size: 16px; line-height: 26px; font-variant-numeric: tabular-nums; } .pz-sum b { font-size: 22px; } .pz-sum .us { color: var(--ally); } .pz-sum .them { color: #ff9f8a; }
+.pz-faces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .pz-faces .us + .them { margin-left: 10px; }
+.pn .pz-faces button { --side: #ff6a4d; min-height: 104px; padding: 8px 4px 10px; border-radius: 6px; background: var(--panel-hi); display: grid; justify-items: center; align-content: center; gap: 2px; } .pn .pz-faces .us { --side: #58b7ff; }
+.pz-faces img { width: 48px; height: 48px; margin-bottom: 4px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; box-shadow: 0 2px 0 var(--side); } .pz-faces b { font-size: 15px; white-space: nowrap; } .pz-faces small { font-size: 13px; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
+.pn .pz-faces button[aria-pressed='true'] { background: var(--ink); color: var(--bg); } .pz-faces button[aria-pressed='true'] small { color: inherit; }
+.pz-hero { display: flex; flex-direction: column; gap: 14px; }
 .ar-own { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .ar-own .ar-class { grid-template-columns: 44px 1fr; align-items: start; } .ar-own img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; object-position: 50% 15%; } .ar-own .ar-mark { margin-top: 6px; }
 .ar-kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
 .ar-kit li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; } .ar-kit img { width: 44px !important; height: 44px !important; border-radius: 6px !important; }
 .ar-kit .ar-sk { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; } .ar-kit b { font-size: 16px; } .ar-kit b kbd { margin-left: 8px; } .ar-kit small { font-size: 13px; color: var(--ink-mid); }
-.ar-pane h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-dim); }
-.ar-words { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
-.ar-words dt { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #ffd15c; } .ar-words dt small { font-size: 13px; font-weight: 500; color: var(--ink-mid); } .ar-words dt .ar-mark + * { color: var(--ink); }
+.ar-pane h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink-mid); } .ar-pane h3 small { margin-left: 10px; font-size: 13px; font-weight: 500; } .ar-pane .pz-hero > h3:first-child { font-size: 18px; color: var(--ink); } .pz-hero > h3 small { color: var(--ink-mid); }
+.ar-pane .st h3 { margin-top: 0; } .ar-pane > dl + h3 { margin-top: 8px; }
+.ar-words { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+.ar-words dt { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; color: #ffd15c; } .ar-words dt small { font-size: 13px; font-weight: 500; color: var(--ink-mid); } .ar-words dt .ar-mark + * { color: var(--ink); }
 .ar-words.three { grid-template-columns: repeat(3, 1fr); }
-.ar-words dd { margin: 1px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
+.ar-words dd { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
 
-.ar-modal:has(> .ar-honors) { background: rgba(8, 10, 12, 0.94); }
+.ar-modal:has(> .ar-honors, > .past) { background: rgba(8, 10, 12, 0.94); }
 /* 눌림 모양: 누르는 동안 살짝 줄고 밝아진다 */
 .ar-btn, .ar-act button, .ar-menu, .ar-card, .ar-tile, .ar-drill button, .ar-level button, .ar-start, .ar-train, .ar-ver, .ar-sight button, .ar-bag.big button, .ar-atk { transition: transform 0.08s ease-out, filter 0.08s ease-out; }
 .ar-btn:active:not(:disabled), .ar-act button:active:not(:disabled), .ar-match .ar-menu:active, .ar-pick .ar-card:active, .ar-match .ar-tile:active, .ar-match .ar-drill button:active:not(:disabled), .ar-pick .ar-level button:active, .ar-pick .ar-start:active, .ar-pick .ar-train:active, .ar-match .ar-sight button:active, .ar-match .ar-bag.big button:active:not(:disabled) { transform: scale(0.96); filter: brightness(1.3); }
@@ -102,6 +108,10 @@
 .pn > * { flex: none; } .pn > h2 { margin: 0; font-size: 24px; } .pn > h2 small { margin-left: 12px; font-size: 13px; font-weight: 500; color: var(--ink-mid); }
 .pn > .pn-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .pn-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; } .pn-side { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+/* 문서 바로 아래에 붙여 띄운 창(기기 연동, 영웅 과제, 판 기록)은 다른 창보다 위에 선다 */
+body > .ar-modal, body > .ar-show > .ar-modal { position: fixed; z-index: 40; --ink-mid: #c9c3b2; }
+.pn button { border: 0; color: inherit; } .pn .ar-btn { flex: none; white-space: nowrap; }
+.pn .ar-tabs button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .pn .ar-tabs button.on { background: var(--ink); color: var(--bg); }
 /* 설정 (Settings.tsx) */
-.st { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 36px; align-items: start; } .st > div { display: grid; gap: 18px; }
+.st { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; align-items: start; } .st > div { display: grid; gap: 14px; }
 .st section { min-width: 0; display: grid; gap: 8px; } .st > .wide { grid-column: 1 / -1; } .st h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink-mid); }

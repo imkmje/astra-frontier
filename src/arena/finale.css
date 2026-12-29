@@ -42,12 +42,6 @@
 
 /* 결과 창 머리글도 승패의 빛깔로 */
 .ar-modal .ar-result { animation: fin-rise 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
-.ar-modal .ar-result:has(h2.win) { box-shadow: inset 0 3px 0 #e4a83c, 0 0 70px rgba(228, 168, 60, 0.2); }
-.ar-modal .ar-result:has(h2.lose) { box-shadow: inset 0 3px 0 #b8362b, 0 0 70px rgba(150, 20, 14, 0.28); }
-.ar-modal .ar-result h2.win, .ar-modal .ar-result h2.lose { letter-spacing: 0.18em; display: flex; align-items: center; gap: 14px; }
-.ar-modal .ar-result h2.win { color: #ffcf73; text-shadow: 0 0 18px rgba(255, 170, 50, 0.5); }
-.ar-modal .ar-result h2.lose { color: #e8584a; text-shadow: 0 0 18px rgba(190, 30, 20, 0.5); }
-.ar-modal .ar-result h2.win::after, .ar-modal .ar-result h2.lose::after { content: ''; flex: 1; height: 2px; background: linear-gradient(to right, currentColor, transparent 70%); opacity: 0.6; }
 @keyframes fin-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
