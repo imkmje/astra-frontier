@@ -7,9 +7,9 @@ import { josa } from '../engine/josa';
 import { feared } from './dread';
 import { frozen } from './elements';
 import { tauntOf } from './hatch';
-import { SLOTS, priceOf, type Item } from './items';
+import { HONE, SLOTS, priceOf, type Item } from './items';
 import { rooted } from './links';
-import { bodyOf, buyNext, canShop, dist, heroOf, inSky, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
+import { bodyOf, honeReady, nextUp, canShop, dist, heroOf, inSky, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 체력이 이보다 적으면 위험하다고 알린다 (막대 빛깔과 붉은 가장자리) */
 export const LOW = 0.35;
@@ -70,8 +70,8 @@ export const deadTip = (hits: Array<{ who: number | null; name: string }>): stri
 /** 마지막으로 나를 친 적 영웅 (lastBlow 와 같은 것). 포탑·병사·괴수면 없다 */
 export const lastFoe = (a: ArenaState, h: HeroSt): HeroSt | null => { const w = h.woes[h.woes.length - 1], o = w && w.who !== null ? a.heroes[w.who] : undefined; return o && o.side !== h.side ? o : null; };
 
-/** 다음에 살 만한 물건. 살 돈과 자리가 있을 때만 */
-export const buyable = (a: ArenaState, h: HeroSt): Item | null => { const next = buyNext(a, h); if (!next) return null; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS ? next : null; };
+/** 다음에 살 만한 물건. 살 돈과 자리가 있을 때만. 여섯 칸이 완성품으로 찼으면 벼릴 물건 */
+export const buyable = (a: ArenaState, h: HeroSt): Item | null => { const next = nextUp(a, h); if (!next) return null; if (honeReady(a, h)) return h.gold >= HONE.cost ? next : null; const p = priceOf(h.items, next); return h.gold >= p.cost && h.items.length - p.uses.length < SLOTS ? next : null; };
 
 /** 조언은 위쪽 알림 줄에 적는다. 내 영웅 위에 띄우면 싸움과 조준을 가린다. 판의 번호(nextId)는 쓰지 않는다: 조언을 켜고 끄는 것으로 판이 달라지면 안 된다 */
 export function advise(a: ArenaState, text: string): void {
@@ -89,6 +89,6 @@ export class PurseWatch {
     if (!it || canShop(a, h)) { this.due = false; return; }
     if (!this.due || !u || a.winner || h.recallAt || now - this.told < PURSE.gap || now - Math.max(h.lastHurt, h.lastHit) < PURSE.calm) return;
     if (a.heroes.some((o) => { const v = o.side === h.side ? null : unitOf(a, o.uid); return !!v && seen(a, 'player', v) && dist(v.pos, u.pos) < PURSE.far; })) return;
-    this.due = false; this.told = now; advise(a, `${josa(it.name, '을/를')} 살 골드가 모였습니다`);
+    this.due = false; this.told = now; advise(a, `${josa(it.name, '을/를')} ${honeReady(a, h) ? '벼릴' : '살'} 골드가 모였습니다`);
   }
 }

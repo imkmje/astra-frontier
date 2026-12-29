@@ -49,6 +49,11 @@
 .one:is([aria-checked='true'], [aria-selected='true'], [aria-pressed='true'])::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; pointer-events: none; background: radial-gradient(ellipse 13px 7px at 50% 100%, #fff6e0 92%, transparent), linear-gradient(#fff6e0, #fff6e0) 0 100% / 100% 2px no-repeat; }
 .one:active { color: var(--bone); } .one:active img { filter: brightness(1.15); }
 
+/* 벼린 물건 (ItemPic.tsx): 그림 아랫변에 두드려 세운 쇠날. 면마다 밝기가 다른 망치 자국과 달아오른 날 끝 */
+.honed { position: relative; display: block; line-height: 0; font-style: normal; }
+.honed::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: max(6px, 17%); pointer-events: none; clip-path: polygon(0 30%, 18% 8%, 37% 34%, 58% 4%, 79% 32%, 100% 10%, 100% 100%, 0 100%);
+  background: linear-gradient(transparent 66%, var(--dawn) 66%), linear-gradient(98deg, #5c667c 18%, #aab4c8 18% 37%, #6f7a92 37% 58%, #ccd4e2 58% 79%, #7d889f 79%); }
+
 /* 켬과 끔: 움직이는 알약 대신 말로 적는다. 줄 전체가 단추다 */
 .ar-switch.ar-switch { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; }
 .ar-switch > span { display: grid; gap: 2px; } .ar-switch b { font-size: 15px; font-weight: 600; } .ar-switch small { font-size: 13px; line-height: 1.45; color: var(--bone-2); }
