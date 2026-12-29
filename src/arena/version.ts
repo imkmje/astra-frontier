@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.23.0', date: '2026-12-30', title: '벼리기',
+    changes: [
+      { category: '신규', text: '가방 여섯 칸을 완성품으로 채우면 가진 완성품을 벼릴 수 있습니다. 하나에 1000골드이고 기본 능력치가 30% 늘어납니다. 한 물건에 한 번이며 특수 효과는 그대로입니다.' },
+      { category: '신규', text: '벼린 물건은 그림 아래에 쇠날이 붙어 가방과 점수판에서 알아볼 수 있습니다. 팔면 벼린 값도 60%를 돌려받습니다.' },
+      { category: '변경', text: '추천 아이템 자동 구매와 골드 알림도 벼리기를 함께 챙기고, 컴퓨터 영웅도 같은 규칙으로 벼립니다.' },
+      { category: '밸런스', text: '관문 돌파에서는 벼릴 수 없습니다. 골드가 관문마다 쌓여 뒤쪽 관문이 너무 쉬워지기 때문입니다.' },
+    ],
+  },
+  {
     version: '1.22.1', date: '2026-12-30', title: '문과 문 사이',
     changes: [
       { category: '변경', text: '관문에서 잠시 멈추면 이기는 조건을 얼마나 채웠는지 보여 줍니다.' },
