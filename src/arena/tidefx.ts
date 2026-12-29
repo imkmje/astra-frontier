@@ -24,7 +24,7 @@ const MINT = 0x8ff0dc, DEEP = 0x0b2f55, SEA = 0x38c8ff, WAVES = 0x1f98dc, FOAM =
 
 /* ───────────── 모양과 재질 ───────────── */
 
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 float hs(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
 float nw(vec2 p,float w){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=mod(i.x,w),b=mod(i.x+1.,w); return mix(mix(hs(vec2(a,i.y)),hs(vec2(b,i.y)),f.x),mix(hs(vec2(a,i.y+1.)),hs(vec2(b,i.y+1.)),f.x),f.y); }
