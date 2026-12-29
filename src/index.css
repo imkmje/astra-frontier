@@ -1290,5 +1290,11 @@ button.ops-tabs-lock { border: 0; background: transparent; text-align: left; wid
   .sq-now { grid-template-columns: 76px minmax(0, 1fr); min-height: 0; padding: 8px 12px 8px 8px; }
   .sq-now > :first-child { width: 76px !important; height: 76px !important; }
   .sq-now-txt { gap: 3px; font-size: 13px; line-height: 1.45; }
+  /* 낮은 화면: 고른 사람 칸까지 함께 밀려 올라가고 거르기 줄만 위에 붙는다 */
+  .sq { display: block; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .sq > .sq-now { margin-bottom: 10px; }
+  .sq > .sq-filter { position: sticky; top: 0; z-index: 2; padding-bottom: 10px; background: var(--sq-bg, var(--bg)); }
+  .sq-sheet { --sq-bg: #15171a; }
+  .sq > .sq-list { overflow: visible; padding-right: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .sq-dep.is-main:active { animation: none; } }

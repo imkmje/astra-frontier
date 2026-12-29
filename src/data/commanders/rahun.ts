@@ -7,7 +7,7 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
  *  - 고유 장치 「질주」: 적 사이를 저절로 내달리며 스친 적마다 번개. 다시 누르면 멈추며 벼락을 터뜨린다. (규칙은 engine/dash.ts)
  *  - 패시브 「달리는 기세」: 움직인 만큼 세지고, 멈추면 식는다.
  *  - 궁극기 「벼락이 되어」: 적 사이를 열두 번 가로지른다.
- * 병력은 전령대: 가벼운 창병 · 투창병 · 신호 연.
+ * 병력은 전령대: 가벼운 창병 · 투창 전령 · 신호 연.
  */
 const HERO = 'rh_hero';
 const IDS = ['rh_runner', 'rh_thrower', 'rh_kite'];
@@ -115,7 +115,7 @@ const commander: CommanderDef = {
     },
     {
       id: 'rh_thrower',
-      name: '투창병',
+      name: '투창 전령',
       description: '등에 진 창을 하나씩 뽑아 던집니다. 사거리 215, 장갑을 뚫습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
@@ -237,7 +237,7 @@ const commander: CommanderDef = {
       { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '라훈 병력 최대 체력 +8%' },
     ] },
     { level: 6, perks: [
-      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.08, filter: { unitIds: ['rh_thrower'] } }, label: '투창병 사거리 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.08, filter: { unitIds: ['rh_thrower'] } }, label: '투창 전령 사거리 +8%' },
       { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '라훈 공격력 +8%' },
     ] },
     { level: 7, perks: [
@@ -249,7 +249,7 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'rh_javelin', cooldownMul: 0.8, label: '투창 재사용 -20%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['rh_runner', 'rh_thrower'] } }, label: '가벼운 창병·투창병 공격력 +10%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['rh_runner', 'rh_thrower'] } }, label: '가벼운 창병·투창 전령 공격력 +10%' },
       { type: 'skillTweak', skillId: 'rh_news', cooldownMul: 0.8, label: '소식이요! 재사용 -20%' },
     ] },
     { level: 10, perks: [

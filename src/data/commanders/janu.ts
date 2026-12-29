@@ -10,7 +10,7 @@ import type { CommanderDef, UnitDef, UnitFilter } from '../../engine/types';
  *    바꾸는 순간 병력마다 둘레(80)의 적에게 위상 파열 20 피해(같은 적은 세 번까지).
  *    한쪽 몸이 쓰러지면 남은 몸이 그 자리에 나와 계속 싸운다. 둘 다 쓰러져야 끝이다.
  *  - 궁극기 「두 세계의 행군」: 20초 동안 숨은 쌍둥이가 진짜 병력으로 함께 나와 싸운다(최대 40기, 맞는다). 내 병력 모두의 공격력이 15% 늘어납니다.
- * 병력(빛 ↔ 그늘): 위상 창병 ↔ 위상 사수 · 결정 방패병 ↔ 결정 포격수 · 위상 거신 ↔ 그림자 거신.
+ * 병력(빛 ↔ 그늘): 쌍둥이 창병 ↔ 위상 사수 · 결정 방패병 ↔ 결정 포격수 · 위상 거신 ↔ 그림자 거신.
  */
 const LIGHT = ['jn_spear', 'jn_shield', 'jn_titan'];
 const SHADE = ['jn_archer', 'jn_gunner', 'jn_umbra'];
@@ -25,7 +25,7 @@ const TWINS: UnitDef[] = [
   {
     id: 'jn_archer',
     name: '위상 사수',
-    description: '위상 창병의 그늘 쪽 쌍둥이. 가는 몸으로 멀리(220)서 자홍 빛살을 쏩니다. 층을 바꾸면 창병과 자리를 맞바꿉니다.',
+    description: '쌍둥이 창병의 그늘 쪽 짝. 가는 몸으로 멀리(220)서 자홍 빛살을 쏩니다. 층을 바꾸면 창병과 자리를 맞바꿉니다.',
     side: 'player',
     tags: ['mech', 'light'],
     cost: { alloy: 95, ether: 0 },
@@ -123,8 +123,8 @@ const commander: CommanderDef = {
   units: [
     {
       id: 'jn_spear',
-      name: '위상 창병',
-      description: '빛의 층에 선 곧은 창병. 앞줄에서 창으로 찌릅니다. 뽑으면 그늘 쪽 쌍둥이 위상 사수(체력 180, 사거리 220)가 함께 따라옵니다.',
+      name: '쌍둥이 창병',
+      description: '빛의 층에 선 곧은 창병. 앞줄에서 창으로 찌릅니다. 뽑으면 그늘 쪽 짝인 위상 사수(체력 180, 사거리 220)가 함께 따라옵니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 95, ether: 0 },
@@ -248,7 +248,7 @@ const commander: CommanderDef = {
     ] },
     { level: 2, perks: [
       { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
-      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['jn_spear', 'jn_archer'] } }, label: '위상 창병·사수 최대 체력 +10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['jn_spear', 'jn_archer'] } }, label: '쌍둥이 창병·위상 사수 최대 체력 +10%' },
     ] },
     { level: 3, perks: [
       { type: 'unlockUnit', unitId: 'jn_titan' }, { type: 'unlockSkill', skillId: 'jn_refuge' },
@@ -271,7 +271,7 @@ const commander: CommanderDef = {
     ] },
     { level: 8, perks: [
       { type: 'skillTweak', skillId: 'jn_overlap', cooldownMul: 0.8, label: '겹침 재사용 -20%' },
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['jn_spear', 'jn_archer'] } }, label: '위상 창병·사수 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['jn_spear', 'jn_archer'] } }, label: '쌍둥이 창병·위상 사수 공격 속도 +8%' },
     ] },
     { level: 9, perks: [
       { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },

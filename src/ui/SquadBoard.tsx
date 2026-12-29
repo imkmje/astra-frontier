@@ -47,7 +47,13 @@ export function SquadBoard({ role, save, main, deputyId, allyId, onPick, onBlock
   const ally = allyId ? commanderById.get(allyId) : undefined;
   const levelOf = (id: string) => levelFromExp(save.commanders[id]?.exp ?? 0, progression);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (list.current) list.current.scrollTop = 0; }, [need, view, origin]);
+  // 낮은 화면에서는 판 전체가 밀린다. 거르기를 바꾸면 거르기 줄이 맨 위에 붙은 자리까지만 되돌린다.
+  useEffect(() => {
+    const l = list.current, board = l?.parentElement, info = board?.firstElementChild as HTMLElement | null;
+    if (!l || !board || !info) return;
+    l.scrollTop = 0;
+    board.scrollTop = Math.min(board.scrollTop, info.offsetHeight + 10);
+  }, [need, view, origin]);
 
   const deputyCard = (d: Deputy, inPicks = false) => {
     const blocked = main?.id === d.id;

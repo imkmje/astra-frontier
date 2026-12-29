@@ -1,6 +1,7 @@
 /* 5.16: 미로 (위상 · 틈 장난꾼) — 틈 덫 · 출구 · 되돌리기 · 접힌 길 · 어지럼 파동 · (5.21) 궁극기 접힌 저편 */
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '../src/engine/simulation';
+import { updateCapture } from '../src/engine/objectives';
 import { spawnUnit } from '../src/engine/spawn';
 import { mechanicOf, mstate, useMechanicAt } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
@@ -29,6 +30,19 @@ const tough = (s: BattleState, u: UnitState, hp = 5000) => { keyedBuff(s, u, 'te
 const foe = (s: BattleState, id: string, x: number, y: number) => tough(s, spawnUnit(s, id, 'enemy', 'enemyAI', { x, y }, { type: 'idle' })!);
 
 describe('미로 (5.16)', () => {
+  it('(5.195.1) 덫은 자리를 지키지 못한다: 적 하나가 지점을 빼앗고 떠나며, 덫만으로는 지점을 얻지 못한다', () => {
+    const { s, ctx } = setup();
+    const p = ctx.mission.map.points.find((x) => x.kind === 'relay' || x.kind === 'alloyNode' || x.kind === 'etherNode')!;
+    const st = s.points[p.id]; st.owner = 'player'; st.captureProgress = 1;
+    const trap = spawnUnit(s, 'mr_trap', 'player', 'player', { ...p.pos }, { type: 'idle' })!;
+    const e = spawnUnit(s, 'en_swarmDrone', 'enemy', 'enemyAI', { x: p.pos.x + 20, y: p.pos.y }, { type: 'advance', pointId: p.id })!;
+    for (let i = 0; i < 900; i++) updateCapture(s, ctx, 1 / 30);
+    expect(st.owner).toBe('enemy');
+    s.units = [trap]; e.hp = 0; st.owner = null; st.captureProgress = 0;
+    for (let i = 0; i < 900; i++) updateCapture(s, ctx, 1 / 30);
+    expect(st.owner).toBeNull();
+  });
+
   it('데이터: 위상 기원, 틈 덫 장치, 병력 셋, 궁극기 접힌 저편, 순서 37', () => {
     const c = commanderById.get('miro')!;
     expect(c.origin).toBe('위상');

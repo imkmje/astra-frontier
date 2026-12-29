@@ -7,7 +7,7 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
  *  - 고유 장치 「자리 바꾸기」: 누른 아군과 자리를 맞바꾸고, 도착한 둘레의 적을 기절시킨다. (규칙은 engine/swap.ts)
  *  - 패시브 「앞에 선 이」: 둘레의 아군이 받는 피해 일부를 대신 받는다.
  *  - 궁극기 「모두의 앞에」: 잠깐 동안 모든 아군의 피해를 대신 받고, 끝날 때 적에게 돌려준다.
- * 병력은 모스를 따라온 작은 파수꾼들: 작은 파수꾼 · 돌팔매꾼 · 등불지기.
+ * 병력은 모스를 따라온 작은 파수꾼들: 작은 파수꾼 · 돌팔매꾼 · 등불 파수꾼.
  */
 const HERO = 'ms_hero';
 const IDS = ['ms_small', 'ms_slinger', 'ms_lamp'];
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     },
     {
       id: 'ms_lamp',
-      name: '등불지기',
+      name: '등불 파수꾼',
       description: '장대 끝에 금빛 등을 달고 다니는 파수꾼. 공격은 약하지만 곁(160)의 다친 아군을 초당 18씩 회복시킵니다. 동시에 3기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
@@ -246,7 +246,7 @@ const commander: CommanderDef = {
       { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '모스 병력 비용 -8%' },
     ] },
     { level: 8, perks: [
-      { type: 'modifier', modifier: { stat: 'healPerSecond', op: 'mul', value: 0.2, filter: { unitIds: ['ms_lamp'] } }, label: '등불지기 회복량 +20%' },
+      { type: 'modifier', modifier: { stat: 'healPerSecond', op: 'mul', value: 0.2, filter: { unitIds: ['ms_lamp'] } }, label: '등불 파수꾼 회복량 +20%' },
       { type: 'skillTweak', skillId: 'ms_boulder', cooldownMul: 0.8, label: '돌 던지기 재사용 -20%' },
     ] },
     { level: 9, perks: [
