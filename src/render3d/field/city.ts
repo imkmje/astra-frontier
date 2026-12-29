@@ -124,8 +124,6 @@ export class City {
   constructor(mission: MissionDef, hf: Heightfield, skin: THREE.Material) {
     const r = fieldRng((mission.map.terrain.contourSeed % 997) + 71), stone = new THREE.MeshStandardMaterial({ color: 0xa08a5e, roughness: 0.82, vertexColors: true, flatShading: true });
     const at: THREE.Matrix4[][] = [[], [], [], [], [], [], [], []], w = hf.w, d = hf.d;
-    // 외전 아레나의 광장: 집이 뒷골목의 영웅을 가리지 않게 낮고, 다니는 땅에는 무너진 담과 등을 두지 않는다
-    const tidy = mission.map.terrain.biome === 'plaza', low = tidy ? 0.6 : 1;
     const kind = (ruin: number) => (r() < ruin ? 3 : Math.floor(r() * 3));
     // 1) 지나갈 수 없는 구역: 석단 위에 집을 채운다
     const plinth: THREE.BufferGeometry[] = [];
@@ -138,7 +136,7 @@ export class City {
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
         const x = x0 + (i + 0.5) * sx, z = z0 + (j + 0.5) * sz;
         if (!inPolygon({ x, y: z }, P)) continue;
-        const k = Math.min(sx, sz) / 7.1; at[kind(0.18)].push(trs(x, y + 0.5, z, (Math.floor(r() * 4) * Math.PI) / 2, k, k * low * (0.85 + r() * 0.25), k));
+        const k = Math.min(sx, sz) / 7.1; at[kind(0.18)].push(trs(x, y + 0.5, z, (Math.floor(r() * 4) * Math.PI) / 2, k, k * (0.85 + r() * 0.25), k));
       }
     }
     // 2) 맵 바깥(먼 집은 간단한 모양): 골목을 사이에 두고 늘어선 집들. 남쪽은 시야를 가리지 않게 물러난다
@@ -152,12 +150,12 @@ export class City {
     const polys = solidOf(mission).map((q) => q.map((v) => ({ x: v.x * S, y: v.y * S })));
     const free = (x: number, z: number) => x > 3 && z > 3 && x < w - 3 && z < d - 3 && spots.every((p) => Math.hypot(p.x - x, p.z - z) > p.r) && ![[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => polys.some((q) => inPolygon({ x: x + a, y: z + b }, q)));
     const posts: Array<{ x: number; z: number }> = [], stubs: THREE.Matrix4[][] = [[], []];
-    if (!tidy) for (let i = 0; i < 9000 && posts.length < 80; i++) {
+    for (let i = 0; i < 9000 && posts.length < 80; i++) {
       const x = r() * w, z = r() * d, k = hf.trailAt(x, z);
       if (k < 0.12 || k > 0.5 || !free(x, z) || posts.some((p) => Math.hypot(p.x - x, p.z - z) < 11)) continue;
       posts.push({ x, z });
     }
-    if (!tidy) for (let i = 0, n = 0; i < 900 && n < Math.round((w * d) / 900); i++) {
+    for (let i = 0, n = 0; i < 900 && n < Math.round((w * d) / 900); i++) {
       const x = r() * w, z = r() * d; if (hf.trailAt(x, z) > 0.05 || !free(x, z)) continue;
       n++; stubs[Math.floor(r() * 2)].push(trs(x, hf.at(x, z) - 0.05, z, (Math.floor(r() * 4) * Math.PI) / 2 + (r() - 0.5) * 0.15, 0.9 + r() * 0.5));
     }

@@ -60,13 +60,14 @@ export class Awning implements Cover {
     const oct = (x: number, y: number, z: number, r: number, hex: number) => { const P = [[x + r, y, z], [x, y, z + r], [x - r, y, z], [x, y, z - r]], T = [x, y + r, z], U = [x, y - r, z]; for (let i = 0; i < 4; i++) { tri([P[(i + 1) % 4], P[i], T], hex, [0, 0, 0], 0.85 + rnd() * 0.3); tri([P[i], P[(i + 1) % 4], U], hex, [0, 0, 0], 0.55); } };
     const block = (x: number, y0: number, z: number, w: number, h: number, d: number, hex: number) => { const a = x - w / 2, b = x + w / 2, e = z - d / 2, f = z + d / 2, y = y0 + h; quad([a, y0, f], [b, y0, f], [b, y, f], [a, y, f], hex); quad([b, y0, f], [b, y0, e], [b, y, e], [b, y, f], hex, undefined, 0.75); quad([a, y0, e], [a, y0, f], [a, y, f], [a, y, e], hex, undefined, 0.75); quad([a, y, f], [b, y, f], [b, y, e], [a, y, e], hex, undefined, 1.15); };
     // 깔개: 숨을 수 있는 자리를 그대로 덮는 타원
-    const N = 28; for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, p = (w: number, k: number): number[] => [Math.cos(w) * rx * k, 0.1, Math.sin(w) * ry * k]; tri([[0, 0.1, 0], p(b, 0.9), p(a, 0.9)], 0x3a2c30, [0, 0, 0]); quad(p(a, 0.9), p(b, 0.9), p(b, 1), p(a, 1), 0xb08a4c); }
+    const N = 28; for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, p = (w: number, k: number): number[] => [Math.cos(w) * rx * k, 0.1, Math.sin(w) * ry * k]; tri([[0, 0.1, 0], p(b, 0.9), p(a, 0.9)], 0x4e383a, [0, 0, 0]); quad(p(a, 0.9), p(b, 0.9), p(b, 1), p(a, 1), 0xb08a4c); }
     // 천: 세로 줄무늬가 번갈아 이어지고 북쪽이 높다. 가운데는 조금 처진다
     const M = Math.max(6, Math.round(rx * 2 / 1.35)), Q = 5, top = (z: number, x: number) => 3.05 - z / ry * 0.55 - Math.cos(z / ry * 1.5) * 0.16 - Math.abs(x / rx) * 0.12, half = (x: number) => ry * (0.72 + 0.26 * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2)));
     for (let i = 0; i < M; i++) {
-      const x0 = -rx + rx * 2 * i / M, x1 = x0 + rx * 2 / M, m = (x0 + x1) / 2, z = half(m), hex = i % 2 ? 0xeadcb8 : 0x4f8a7a;
-      for (let j = 0; j < Q; j++) { const a = -z + z * 2 * j / Q, b = a + z * 2 / Q, k = (v: number) => 0.4 + 0.6 * Math.abs(v / z); quad([x0, top(b, x0), b], [x1, top(b, x1), b], [x1, top(a, x1), a], [x0, top(a, x0), a], hex, [k(b), k(b), k(a), k(a)], 0.95 + (j % 2) * 0.05); }
+      const x0 = -rx + rx * 2 * i / M, x1 = x0 + rx * 2 / M, m = (x0 + x1) / 2, z = half(m), worn = 0.9 + ((i * 37) % 11) / 90, hex = i % 2 ? 0xeadcb8 : 0x4f8a7a;
+      for (let j = 0; j < Q; j++) { const a = -z + z * 2 * j / Q, b = a + z * 2 / Q, k = (v: number) => 0.4 + 0.6 * Math.abs(v / z); quad([x0, top(b, x0), b], [x1, top(b, x1), b], [x1, top(a, x1), a], [x0, top(a, x0), a], hex, [k(b), k(b), k(a), k(a)], (0.95 + (j % 2) * 0.05) * worn * (j === Q - 1 ? 0.92 : 1)); }
       const y0 = top(z, x0), y1 = top(z, x1); tri([[x0, y0, z], [m, Math.min(y0, y1) - 0.62, z + 0.05], [x1, y1, z]], hex, [1, 1.6, 1], 0.85); // 앞자락
+      quad([x0, y0 - 0.02, z + 0.03], [x1, y1 - 0.02, z + 0.03], [x1, y1 + 0.13, z], [x0, y0 + 0.13, z], 0xa8813f, [1, 1, 1, 1]); // 자락 위에 박은 노끈 테
     }
     for (const x of [-0.86, 0, 0.86]) for (const s of [-1, 1]) if (x || s < 0 || rx > 8) { const z = half(x * rx) * s * 0.96; block(x * rx, 0, z, 0.2, top(z, x * rx) - 0.05, 0.2, 0x7a5434); }
     // 화분: 양 끝에서 덩굴이 넘친다
