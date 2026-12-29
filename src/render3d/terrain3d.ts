@@ -12,6 +12,7 @@ import { fbm } from '../mockup/terrain';
 import { gatePoly, solidOf } from '../engine/fieldWorks';
 import type { MissionDef, Vec2 } from '../engine/types';
 import { CLOUD_GLSL, fieldTime } from './field/shared';
+import { type GroundPaint, outland, paintGround } from './field/outland';
 
 /** 월드 1px = 0.1m */
 export const S = 0.1;
@@ -126,6 +127,7 @@ export class Heightfield {
         h += k * (14 + fbm(x * 0.02 + 9, z * 0.02, 4) * 26);
         rk = Math.max(rk, smooth(0.2, 0.6, k));
       }
+      if (rich) h = outland(m.terrain.biome, x, z, this.w, out, h); // 외전 아레나의 붉은 협곡: 바깥을 층진 절벽으로
       // 지점 터는 평평하게
       for (const p of flat) {
         const k = smooth(p.r + 10, p.r, Math.hypot(x - p.x, z - p.z));
@@ -248,6 +250,8 @@ export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; deca
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook {
   sand: number; rock: number; burn: number; tint: [number, number, number];
+  /** 외전 아레나의 땅 빛깔 (outland.ts). 본편 지형에는 없다 */
+  paint?: GroundPaint;
   /** 네 번째 재질의 어두운 틈에서 나오는 빛 (화산 지대의 용암) */
   glow?: [number, number, number];
   /** 5.43 꾸민 지형의 길 색·재질, 얼룩 고르기 */
@@ -424,6 +428,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     `);
   };
   mat.customProgramCacheKey = () => (half ? 'half' : '') + (glow ? 'glow' : '') + (rich ? `groundRich${scars ? 'S' : ''}${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : scars ? 'groundS' : 'ground');
+  if (look.paint) { const P = look.paint, was = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (sh, r) => { was.call(mat, sh, r); sh.fragmentShader = paintGround(sh.fragmentShader, P, hf.w, hf.d); }; mat.customProgramCacheKey = () => `${key} ${P.id}`; }
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.renderOrder = 2; // 5.85 병력·소품을 먼저 그린다 → 그 뒤에 가려질 땅은 칠하지 않는다

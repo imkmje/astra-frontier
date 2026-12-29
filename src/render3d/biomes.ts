@@ -5,6 +5,7 @@
  */
 import type { Biome } from '../engine/types';
 import type { DressDef } from './field/dress';
+import { type GroundPaint, airOut } from './field/outland';
 
 export interface BiomeDef {
   fog: number; fogK: number;
@@ -46,6 +47,8 @@ export interface BiomeDef {
   plain?: boolean;
   /** 5.42 새 전장 꾸미기 (절벽·풀·나무·자원지). 있는 지형만 새 모습으로 그린다 */
   dress?: DressDef;
+  /** 외전 아레나의 땅 빛깔 (field/outland.ts). 본편 지형에는 없다 */
+  paint?: GroundPaint;
 }
 
 const BASE: BiomeDef = {
@@ -174,3 +177,5 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     trail: { tint: [0.92, 0.88, 0.84], slot: 2 }, motes: { color: 0xd8d4d0, count: 300, size: 0.15, fall: 0.8, drift: 1.2 },
   } },
 };
+// 외전 아레나의 숲·빙원·협곡은 빛과 공기를 outland.ts 에서 다시 맞춘다 (본편 지형은 그대로)
+airOut(BIOMES);
