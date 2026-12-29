@@ -5,31 +5,27 @@
 .ar-trait > span .ar-mark { opacity: 0.6; } .ar-trait.on > span .ar-mark { opacity: 1; }
 .ar-trait.on > span { color: var(--k); }
 .ar-trait:active > span { text-decoration: underline; text-underline-offset: 4px; }
-/* 불러오기·안내 */
+/* 불러오기: 전장의 문턱. 뒤에 이번 전장의 풍경이 깔리고, 여섯 영웅이 두 벽으로 마주 선다. 둘 사이가 들어갈 관문이다. 발밑의 문턱 줄을 따라 해가 지나간다 */
 .ar-top { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.ar-cover { position: absolute; inset: 0; z-index: 30; background: var(--bg); display: grid; align-items: end; }
-.ar-cover img { position: absolute; right: 0; top: 0; width: 46%; height: 100%; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
-.ar-cover > div { position: relative; padding: 0 40px 40px; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.9)); padding-top: 90px; }
-.ar-cover > section { position: absolute; left: 0; top: 0; width: 58%; padding: max(40px, env(safe-area-inset-top)) 0 0 max(40px, env(safe-area-inset-left)); display: grid; gap: 22px; z-index: 1; }
-.ar-cover .ar-goal { margin: 0; word-break: keep-all; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.45; }
-.ar-sides { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.ar-sides li { display: grid; grid-template-columns: 44px repeat(3, minmax(0, 178px)); align-items: center; gap: 8px; --side: var(--day); } .ar-sides .them { --side: var(--dusk); }
-.ar-sides li > b { font-size: 15px; color: var(--side); }
-.ar-sides span { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-content: center; padding: 6px 0; }
-.ar-sides .me strong { color: var(--heal); }
-.ar-cover .ar-sides img { position: static; grid-row: 1 / 3; width: 48px; height: 48px; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: none; mask-image: none; }
-.ar-sides strong { align-self: end; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ar-sides small { align-self: start; display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-mid); }
-.ar-cover ol { margin: 0; padding: 0 0 0 22px; display: grid; gap: 6px; font-size: 15px; line-height: 1.5; color: var(--ink-mid); }
-.ar-cover h1 { margin: 0; font-size: 32px; }
-.ar-cover p { margin: 6px 0 16px; color: var(--ink-dim); font-size: 16px; }
-.ar-cover i { display: block; height: 3px; width: 100%; background: linear-gradient(90deg, transparent, var(--hero), transparent) 0 0 / 40% 100% no-repeat; animation: ar-load 1.4s ease-in-out infinite alternate; }
-@keyframes ar-load { to { background-position: 100% 0; } }
-/* 다 불러온 뒤: 띠가 차오르는 동안 기다리고, 「들어가기」는 오른쪽 아래 */
-.ar-cover.ready > div { padding-right: 264px; } .ar-cover.ready i { background: var(--bone); transform-origin: 0 50%; animation: cv-wait var(--wait) linear both; }
-@keyframes cv-wait { from { transform: scaleX(0); } }
-.ar-match .cv-go { position: absolute; right: calc(40px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); width: 200px; }
-.ar-cover.plain { align-items: center; }
-.ar-cover.plain > div { background: none; padding: 40px; max-width: 640px; }
+.ar-cover { --pad: 36px; --rk-h: clamp(250px, 41vh, 440px); position: absolute; inset: 0; z-index: 30; overflow: hidden; background: var(--night); display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr) minmax(0, 1fr); padding: max(26px, env(safe-area-inset-top)) max(var(--pad), env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left)); word-break: keep-all; }
+.ar-cover > * { position: relative; grid-column: 1 / 3; } .ar-cover p { margin: 0; }
+.ar-cover > .cv-land { grid-area: auto; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar-cover::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(rgba(var(--night-rgb), 0.86), rgba(var(--night-rgb), 0.55) 14%, transparent 34%), linear-gradient(transparent 52%, rgba(var(--night-rgb), 0.9) 74%, var(--night) 84%); }
+.ar-cover > :not(.cv-land) { z-index: 1; }
+.ar-cover h1 { margin: 0; font-size: 48px; line-height: 1.16; text-shadow: 0 2px 14px rgba(var(--night-rgb), 0.9); }
+.ar-cover .ar-goal { margin-top: 6px; max-width: 760px; font-size: 18px; font-weight: 600; line-height: 1.45; text-shadow: 0 1px 6px var(--night); } .ar-goal small { display: block; margin-top: 2px; font-size: 15px; font-weight: 500; color: var(--bone-2); }
+.cv-face { grid-row: 3; display: grid; grid-template: var(--rk-h) auto / minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(110px, 13vw, 210px); } .cv-face .rk-say { min-height: 78px; padding-top: 16px; }
+.cv-face .me .rk-pic { margin-top: -28px; } /* 내 영웅은 한 뼘 높이 선다 */
+/* 문턱: 우리 쪽은 하늘색, 적 쪽은 붉은색. 불러오는 동안 빛이 오가고, 다 되면 해가 왼쪽에서 오른쪽으로 건너간 뒤 들어간다 */
+.cv-sill { position: absolute; left: calc(-1 * var(--pad)); right: calc(-1 * var(--pad)); top: var(--rk-h); height: 3px; overflow: clip; overflow-clip-margin: 14px; background: linear-gradient(90deg, var(--day), rgba(185, 199, 226, 0.2) 46% 54%, var(--dusk)); }
+.cv-sill::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 14px; background: radial-gradient(ellipse 34px 13px at 50% 100%, #fff6e0 88%, transparent), linear-gradient(90deg, transparent 38%, #fff6e0 50%, transparent 62%) 0 100% / 100% 3px no-repeat; animation: cv-pace 1.8s ease-in-out infinite alternate; } .ready .cv-sill::after { animation: cv-wait var(--wait) linear both; }
+@keyframes cv-pace { from { transform: translateX(-32%); } to { transform: translateX(32%); } } @keyframes cv-wait { from { transform: translateX(-50%); } to { transform: translateX(50%); } }
+.cv-tip { position: absolute; left: 0; top: calc(var(--rk-h) + 16px); width: calc(50% - clamp(110px, 13vw, 210px) / 2 - 20px); font-size: 15px; line-height: 1.55; color: var(--bone-2); }
+.ar-cover > footer { grid-row: 4; min-height: 60px; margin-top: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 28px; font-size: 15px; color: var(--bone-2); font-variant-numeric: tabular-nums; } .cv-go { width: 260px; }
+@media (max-height: 800px) { .ar-cover { --pad: 28px; } .ar-cover h1 { font-size: 32px; } }
+@media (prefers-reduced-motion: reduce) { .cv-sill::after { animation: none; } }
+/* 전장을 열지 못했을 때 */
+.ar-cover.plain { align-content: center; grid-template: auto / minmax(0, 640px); } .ar-cover.plain h1 { font-size: 32px; } .ar-cover.plain p { margin-top: 10px; font-size: 16px; color: var(--bone-2); } .ar-cover.plain .ar-row { justify-content: flex-start; margin: 22px 0 0 -16px; }
 
 /* 조이스틱 */
 .ar-stick { position: absolute; left: 0; top: 110px; bottom: 0; width: 42%; touch-action: none; }
@@ -57,10 +53,10 @@
 .ar-skill b.up { inset: 0 0 30px; }
 .ar-skill em { font-style: normal; font-size: 14px; font-weight: 600; }
 /* 취소 칸: 스킬을 쥔 엄지가 바로 닿는 오른쪽 가장자리, 스킬 단추들 바로 위. 겨눌 때만 나온다 */
-.ar-cancel { position: absolute; right: 24px; bottom: 288px; width: 92px; height: 92px; z-index: 7; display: grid; place-content: center; justify-items: center; gap: 2px; box-sizing: border-box; border-radius: 50%; background: rgba(var(--night-rgb), 0.92); box-shadow: inset 0 0 0 3px var(--bone-3); font-size: 15px; font-weight: 600; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.1s, transform 0.1s; }
+.ar-cancel { position: absolute; right: 24px; bottom: 288px; width: 92px; height: 92px; z-index: 7; display: grid; place-content: center; box-sizing: border-box; border-radius: 50%; background: rgba(var(--night-rgb), 0.92); font: 800 20px var(--title); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.1s, transform 0.1s; }
 .ar-cancel.on { opacity: 1; visibility: visible; }
 .ar-match.pc .ar-cancel { display: none; }
-.ar-cancel.hot { background: var(--threat); color: #fff; box-shadow: inset 0 0 0 3px #fff; transform: scale(1.12); }
+.ar-cancel.hot { background: radial-gradient(circle at 50% 100%, #ff9c7c, #c33f2b 60%, #8f2c20); color: #fff; transform: scale(1.12); } .ar-cancel.ar-cancel.hot::before { border-color: #fff; }
 
 /* 엄지 곁의 신호와 귀환·상점: 조이스틱이나 공격에서 손을 멀리 옮기지 않고 누른다. 겨누는 동안 신호 자리는 취소 칸이 덮는다 */
 .ar-match:not(.pc) .ar-sign { top: auto; left: auto; right: calc(38px + env(safe-area-inset-right)); bottom: calc(302px + env(safe-area-inset-bottom)); flex-direction: row-reverse; align-items: flex-end; z-index: 5; }
@@ -88,8 +84,8 @@
 .ar-calls { display: grid; justify-items: center; gap: 6px; }
 .ar-calls > div { display: flex; align-items: center; gap: 12px; padding: 5px 60px; background: linear-gradient(90deg, transparent, rgba(var(--night-rgb), 0.9) 60px calc(100% - 60px), transparent); animation: ar-call 2.6s both; }
 .ar-calls .us { --side: var(--day); } .ar-calls .them { --side: var(--dusk); }
-.ar-calls img { width: 48px; height: 48px; object-fit: cover; object-position: 50% 15%; box-shadow: 0 3px 0 var(--side); }
-.ar-calls p { margin: 0; text-align: center; white-space: nowrap; } .ar-calls small { display: block; font-size: 13px; color: var(--ink-dim); } .ar-calls b { font: 800 22px var(--title); } .ar-calls .ult b { color: var(--hero); filter: brightness(1.25); }
+.ar-calls img { width: 56px; height: 48px; object-fit: cover; object-position: 50% 15%; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 100%, 7px 100%); } .ar-calls img + p + img { clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.ar-calls p { margin: 0; text-align: center; white-space: nowrap; } .ar-calls small { display: block; font-size: 13px; color: var(--bone-2); } .ar-calls b { font: 800 22px var(--title); } .ar-calls .ult b { color: var(--hero); filter: brightness(1.25); }
 @keyframes ar-call { 0% { opacity: 0; transform: scale(1.35); } 7% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
 /* 스킬이 다시 준비됨, 새로 열림 */
 .ar-skill > u { position: absolute; inset: 0; border-radius: 50%; background: #fff; pointer-events: none; animation: ar-ready 0.6s ease-out both; }
@@ -108,9 +104,9 @@
 .ar-allies { position: absolute; top: calc(20px + var(--mini-h) + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; pointer-events: none; }
 .ar-sign { position: absolute; top: calc(20px + var(--mini-h) + env(safe-area-inset-top)); left: calc(132px + env(safe-area-inset-left)); display: flex; gap: 8px; }
 .ar-sign > button { width: 56px; height: 60px; display: grid; justify-items: center; align-content: center; gap: 2px; position: relative; background: rgba(var(--night-rgb), 0.92); color: var(--bone); font-size: 16px; font-weight: 600; }
-.ar-match.pc .ar-sign > button::before { display: none; }
+.ar-match.pc .ar-sign > button::before { display: none; } .ar-match.pc .ar-sign:has(> div) { z-index: 5; } /* 펼친 신호가 가운데 알림에 덮이지 않게 */
 .ar-sign > button.on { background: var(--bone); color: var(--night); } .ar-sign > button:disabled { opacity: 0.5; }
-.ar-sign > div { display: flex; gap: 6px; padding: 6px; background: rgba(var(--night-rgb), 0.92); }
+.ar-sign > div { display: flex; gap: 6px; padding: 6px 6px 6px 14px; background: linear-gradient(#cfc5ae, #8f8876) 0 0 / 100% 2px no-repeat, rgba(var(--night-rgb), 0.92); clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%); }
 .ar-point { position: absolute; inset: 0; z-index: 6; touch-action: none; cursor: crosshair; background: rgba(var(--night-rgb), 0.18); }
 .ar-point p { position: absolute; top: calc(92px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); margin: 0; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; background: rgba(var(--night-rgb), 0.92); color: var(--bone); font-size: 16px; font-weight: 600; white-space: nowrap; }
 .ar-point p button { height: 44px; padding: 0 14px; color: var(--bone); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
@@ -126,7 +122,7 @@
 .ar-allies em { position: absolute; inset: 0 0 auto; height: 52px; display: grid; place-items: center; font-style: normal; font-size: 20px; font-weight: 700; }
 .ar-feed { list-style: none; margin: 0; padding: 0; display: grid; justify-items: center; gap: 4px; } .ar-feed:empty { display: none; }
 .ar-feed li { padding: 4px 40px; background: linear-gradient(90deg, transparent, var(--ground) 40px calc(100% - 40px), transparent); font-size: 15px; white-space: nowrap; }
-.ar-feed li.big { padding: 6px 48px; font-size: 18px; font-weight: 700; color: var(--coin); } .ar-feed li.big.enemy { color: var(--dusk-text); }
+.ar-feed li.big { padding: 6px 48px; font: 800 20px var(--title); color: var(--coin); } .ar-feed li.big.enemy { color: var(--dusk-text); }
 .ar-feed .player { color: #9ad4ff; } .ar-feed .enemy { color: var(--dusk-text); }
 
 /* 내 상태 */
@@ -170,20 +166,19 @@
 /* 상점 */
 /* 위쪽에 붙여 스킬 단추와 내 정보를 덜 가린다 */
 /* 쓰러짐 창: 싸움 자리를 가리지 않게 내 정보 칸 바로 위에 둔다 */
-.ar-dead { position: absolute; bottom: calc(176px + env(safe-area-inset-bottom)); left: 47%; transform: translateX(-50%); display: grid; gap: 8px; padding: 10px 18px 12px; background: rgba(var(--night-rgb), 0.94); pointer-events: none; font-size: 15px; }
-.ar-dead p { margin: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .ar-dead p b { font-size: 30px; color: var(--dusk-text); font-variant-numeric: tabular-nums; }
-.ar-dead h3 { margin: 0; font: 800 18px var(--title); } .ar-dead > small { font-size: 13px; color: var(--ink-mid); margin-bottom: -2px; }
+.ar-dead { position: absolute; bottom: calc(176px + env(safe-area-inset-bottom)); left: 47%; transform: translateX(-50%); display: grid; gap: 8px; padding: 14px 30px 12px; background: linear-gradient(#cfc5ae, #8f8876) 0 0 / 100% 2px no-repeat, rgba(var(--night-rgb), 0.94); clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%); pointer-events: none; font-size: 15px; }
+.ar-dead p { margin: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .ar-dead p b { font: 800 30px var(--title); color: var(--dusk-text); font-variant-numeric: tabular-nums; }
+.ar-dead h3 { margin: 0; font: 800 20px var(--title); } .ar-dead > small { font-size: 13px; color: var(--ink-mid); margin-bottom: -2px; }
 .ar-dead ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ar-dead li { display: grid; grid-template-columns: 32px 170px 1fr 48px; align-items: center; gap: 10px; font-size: 15px; } .ar-dead li img, .ar-dead li > i { width: 32px; height: 32px; object-fit: cover; object-position: 50% 15%; background: #1d2740; }
 .ar-dead li small { display: block; font-size: 13px; color: var(--ink-mid); } .ar-dead li em { height: 8px; background: #060a13; overflow: hidden; } .ar-dead li u { display: block; height: 100%; background: var(--dusk); } .ar-dead li b { text-align: right; font-variant-numeric: tabular-nums; }
-.ar-cover.plain .ar-row { justify-content: flex-start; margin-top: 18px; }
 @media (max-width: 1100px) {
   .ar-me { left: 45%; gap: 8px; }
   .ar-me > img { display: none; }
   .ar-bars { width: 290px; }
   .ar-me { padding-left: 12px; }
   .ar-match .ar-act button { width: 96px; }
-  .ar-dead { left: 45%; }
+  .ar-dead { left: 45%; padding: 12px 20px 10px; }
 }
 /* 0.5.0 스킬 설명 · 소리 크기 · 시야 */
 .ar-tip { position: absolute; right: 330px; bottom: 214px; width: 320px; padding: 19px 18px 16px; background: rgba(var(--night-rgb), 0.95); pointer-events: none; z-index: 6; }
@@ -194,7 +189,7 @@
 .ar-tip .ar-tip-end { margin: 12px 0 0; font-size: 13px; color: var(--ink-mid); }
 /* 컴퓨터 조작: 글쇠 표시 (마우스·키보드를 쓸 때만) */
 .ar-match kbd { display: none; font: 600 13px/20px inherit; font-family: inherit; }
-.ar-match.pc kbd { display: inline-block; min-width: 20px; padding: 0 4px; background: rgba(var(--night-rgb), 0.88); color: #fff; text-align: center; box-shadow: 0 0 0 1px rgba(185, 199, 226, 0.45); box-sizing: border-box; }
+.ar-match.pc kbd { display: inline-block; min-width: 20px; padding: 0 4px; background: rgba(var(--night-rgb), 0.86); color: var(--bone); text-align: center; box-sizing: border-box; clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 100%, 0 100%); }
 .ar-match.pc .ar-skill kbd { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 1; }
 .ar-match.pc .ar-atk kbd { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; }
 .ar-match.pc .ar-menu kbd { position: absolute; right: 0; top: calc(100% + 4px); }
@@ -226,7 +221,7 @@
    왼쪽에 두지 않는다: 본진과 내 영웅의 체력 칸, 걷기 시작하는 자리를 가린다. 멈춤 단추와 적 궁극기 띠 한 줄은 비워 둔다 */
 .ar-guide { position: absolute; top: calc(138px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: max(var(--mini-w), 250px); box-sizing: border-box; padding: 12px 14px; z-index: 5; pointer-events: none; animation: ar-guide 0.28s ease-out both; }
 .ar-guide::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-12px - env(safe-area-inset-right)) 0 -10px; background: rgba(var(--night-rgb), 0.9); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); } /* 오른쪽 가장자리에 붙은 벽 */
-.ar-guide > h3 { margin: 0; } .ar-guide > h3 > :is(span, button) { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 18px; font-weight: 700; } .ar-guide h3 b { flex: 1; } .ar-guide h3 small { font-size: 13px; font-weight: 400; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
+.ar-guide > h3 { margin: 0; } .ar-guide > h3 > :is(span, button) { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; font: 800 18px var(--title); } .ar-guide h3 b { flex: 1; } .ar-guide h3 small { font: 400 13px var(--font); color: var(--ink-mid); font-variant-numeric: tabular-nums; }
 .ar-guide h3 svg { flex: none; color: var(--ink-mid); } .ar-guide h3 [aria-expanded='true'] svg { transform: rotate(180deg); }
 .ar-guide p { margin: 2px 0 4px; font-size: 15px; line-height: 1.5; word-break: keep-all; }
 .ar-guide.ok h3 { color: var(--heal); }

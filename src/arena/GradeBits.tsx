@@ -21,7 +21,7 @@ export const gradeNote = (ult: boolean): string => ult ? `레벨 ${ULT_AT}에 �
 export function GradeSetting({ h }: { h?: HeroSt }) {
   const [on, set] = useState(gradeAuto);
   const flip = () => { sfx.ui('select'); saveAuto(!on); set(!on); if (h) h.auto = !on; };
-  return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>스킬 강화 자동</b><small>{on ? '점수가 생기면 영웅에게 맞는 차례로 저절로 강화합니다.' : '점수가 생기면 스킬 곁에 뜨는 + 단추로 고릅니다.'}</small></span><i /></button>;
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={flip}><span><b>스킬 강화 자동</b><small>{on ? '점수가 생기면 영웅에게 맞는 차례로 저절로 강화합니다.' : '점수가 생기면 스킬 곁에 뜨는 「강화」로 고릅니다.'}</small></span><i /></button>;
 }
 
 const BUY_KEY = 'astra-frontier.arena.autoBuy';
@@ -59,8 +59,8 @@ export function GradeMarks({ a, h, hide, pc }: { a: ArenaState; h: HeroSt; hide:
     <>
       {lit.map((x) => <span key={x.key} className={`ar-lit s${x.i}`} aria-hidden />)}
       {!hide && !a.winner && !h.auto && !h.ai && [0, 1, 2].filter((i) => canUpgrade(h, i)).map((i) => (
-        <button key={i} className={`ar-up s${i}`} aria-label={upText(h, i)} onClick={() => { if (upgrade(a, h, i)) again(); }}>
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 4v16M4 12h16" /></svg>강화{pc && <kbd>Shift {'QWE'[i]}</kbd>}
+        <button key={i} className={`ar-iron lit ar-up s${i}`} aria-label={upText(h, i)} onClick={() => { if (upgrade(a, h, i)) again(); }}>
+          강화{pc && <kbd>Shift {'QWE'[i]}</kbd>}
         </button>
       ))}
     </>

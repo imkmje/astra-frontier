@@ -46,5 +46,5 @@ describe('규칙 표', () => {
     expect(on('blitz')).toEqual({ 시작: '레벨 3, 골드 700 더', '골드와 경험치': '2배', '건물이 받는 피해': '3배', '병사의 힘': '1.7배', '숙련 점수': '보통의 70%' });
     expect(on('storm')['스킬 대기 시간']).toBe('절반'); expect(on('duel')['이기는 길']).toContain('15번'); expect(ruleRows('duel').length).toBe(ruleRows('std').length);
   });
-  it('전장마다 가로로 넓은 풍경이 있다', () => { for (const m of MAP_IDS) expect(fs.existsSync(`public/arena/${m}-wide.webp`), m).toBe(true); });
+  it('전장마다 가로로 넓은 풍경이 있다', () => { for (const m of MAP_IDS) expect(fs.existsSync(`public/arena/${m}-strip.webp`), m).toBe(true); });
 });

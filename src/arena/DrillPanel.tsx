@@ -30,7 +30,7 @@ export function DrillPanel({ a, onAgain }: { a: ArenaState; onAgain: () => void 
   }, [open]);
   return (
     <section ref={box} className={`ar-drill${open ? '' : ' shut'}`} aria-label="연습 도구">
-      <button className="ar-drill-top" aria-expanded={open} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>연습 도구<span>{open ? '접기' : `초당 피해 ${rate} · 펴기`}</span></button>
+      <button className="ar-drill-top" aria-expanded={open} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}>연습 도구<span>{open ? '접기' : `초당 피해 ${rate}`}</span></button>
       {open && <>
         <dl><div><dt>준 피해</dt><dd>{sum}</dd></div><div><dt>초당 피해</dt><dd>{rate}</dd></div></dl>
         <div className="ar-drill-do">

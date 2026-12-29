@@ -30,6 +30,7 @@ import { goalMet } from './words';
 import { fetchField } from './fetchfield';
 import { Pick } from './Pick';
 import { Cover } from './Cover';
+import { land } from './pics';
 import { Stick, Pad, TopBar, Mini, Allies, Signals, Errand, Siege, Me, Low, Notes, Dead } from './Hud';
 import { Menu } from './PauseMenu';
 import { Result, type Next } from './Result';
@@ -61,6 +62,7 @@ export function ArenaApp() {
   const [draw, setDraw] = useState<MapId>(() => drawMap(lastMap())), map = pickedMap === 'any' ? draw : pickedMap;
   /** 이 전장으로 시작한다: 적어 두고 다음 것을 뽑는다 */
   const spend = (m: MapId): MapId => { try { localStorage.setItem(LAST_KEY, m); } catch { /* 이번만 */ } setDraw(drawMap(m)); return m; };
+  useEffect(() => { new Image().src = land(map); }, [map]); // 불러오기 화면의 풍경이 늦게 뜨지 않게
   const setMap = (v: MapPick) => { pickMap(v); try { localStorage.setItem(MAP_KEY, v); } catch { /* 이번만 */ } };
   const [rule, pickRule] = useState<RuleKey>(savedRule);
   const setRule = (v: RuleKey) => { pickRule(v); try { localStorage.setItem(RULE_KEY, v); } catch { /* 이번만 */ } };
@@ -148,7 +150,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   return (
     <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
-      <Show ms={300}>{(stage === 'load' || stage === 'ready') && <Cover onEnter={stage === 'ready' && view ? () => enter(view) : undefined} gate={gate} rule={rule} map={practice ? drillMap(map) : map} hero={hero} team={team} practice={practice} pc={pc} />}</Show>
+      <Show ms={300}>{(stage === 'load' || stage === 'ready') && <Cover onEnter={stage === 'ready' && view ? () => enter(view) : undefined} gate={gate} rule={rule} map={practice ? drillMap(map) : map} team={team} practice={practice} pc={pc} />}</Show>
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
           <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 열면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>

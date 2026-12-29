@@ -7,4 +7,6 @@ export const bust = (k: string): string => `./portraits/${k}.webp`;
 /** 전장의 풍경 240x320 (게임을 찍어 자른 사진. scripts/arena/scenes.cjs) */
 export const scene = (map: string): string => `./arena/${map}.webp`;
 /** 전장의 풍경을 가로로 넓게 680x320 (scripts/arena/scenes.py) */
-export const sceneWide = (map: string): string => `./arena/${map}-wide.webp`;
+export const sceneWide = (map: string): string => `./arena/${map}-strip.webp`;
+/** 같은 전장의 넓은 사진 1440x1008. 왼쪽은 해가 드는 우리 땅, 오른쪽은 밤에 잠긴 적의 땅이다 */
+export const land = (map: string): string => `./arena/${map}-wide.webp`;

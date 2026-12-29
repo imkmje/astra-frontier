@@ -138,7 +138,7 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   };
   return (
     <div className="ar-pad">
-      <div ref={nix} className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>취소</div>
+      <div ref={nix} className={`ar-iron ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}>취소</div>
       <PassiveSlot h={h.def} pc={pc} />
       {h.def.key === 'riko' && h.uid !== null && <HandStrip a={a} h={h} />}
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
@@ -379,7 +379,7 @@ export function Low({ a }: { a: ArenaState }) {
 function Calls({ a }: { a: ArenaState }) {
   const F = ({ h }: { h: HeroSt }) => <img className={h.side === 'player' ? 'us' : 'them'} src={face(h.def.key)} alt={h.def.name} />;
   return <div className="ar-calls" aria-live="polite">{a.calls.filter((c) => c.kind !== 'ult' || (!ultCut() && !a.heroes[c.hero].me)).slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
-    <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${h.def.name} → ${o!.def.name}`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
+    <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${josa(h.def.name, '이/가')} ${josa(o!.def.name, '을/를')} 쓰러뜨림`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
 }
 
 /** 위쪽 가운데 알림들. 크기가 바뀔 때마다 놓인 자리를 화면에 알려 영웅 이름표가 밑에 깔리지 않게 한다 */
