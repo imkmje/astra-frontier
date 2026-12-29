@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.15.1', date: '2026-12-29', title: '베고 빠지는 이온',
+    changes: [
+      { category: '밸런스', text: '이온: 때린 적 영웅이 8초 안에 쓰러지면 위상 돌진을 바로 다시 쓸 수 있습니다. 한 명을 벤 뒤 빠져나오거나 다음 적에게 건너갈 수 있습니다.' },
+      { category: '밸런스', text: '이온: 위상 돌진 뒤에 줄어드는 피해가 언제나 20%이던 것을, 내린 곳 가까이의 적 영웅 수에 따라 15%·30%·45%로 바꿨습니다.' },
+    ],
+  },
+  {
     version: '1.15.0', date: '2026-12-29', title: '바람길을 여는 선장',
     changes: [
       { category: '신규', text: '새 영웅 타마르(지원). 바람길을 열어 우리 편을 빠르게 나르고, 걸으며 쌓은 정전기를 번개로 돌려줍니다.' },
