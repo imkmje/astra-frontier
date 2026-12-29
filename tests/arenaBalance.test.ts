@@ -3,7 +3,7 @@ import { swapWell, think } from '../src/arena/ai';
 import { HEROES, HERO_KEYS, frontline, type HeroKey } from '../src/arena/heroes';
 import { cocoonOf } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS, MAP_W, dirOf, type MapId } from '../src/arena/map';
-import { TROOP_SHOT, addUnit, bodyOf, flood, give, kindOf, strike, towersOf, type ArenaState } from '../src/arena/rules';
+import { TROOP_SHOT, addUnit, bodyOf, flood, give, hurt, kindOf, strike, towersOf, type ArenaState } from '../src/arena/rules';
 import { useMove } from '../src/arena/moves';
 import { TROOPS, backward, createArena, stepArena } from '../src/arena/sim';
 
@@ -96,5 +96,11 @@ describe('이온의 위상 돌진: 둘러싸일수록 덜 다친다', () => {
   };
   it('아무도 없거나 한 명이면 15%, 둘이면 30%, 셋이면 45%. 멀리 있는 적은 세지 않는다', () => {
     expect(taken(0)).toBeCloseTo(0.15); expect(taken(1)).toBeCloseTo(0.15); expect(taken(2)).toBeCloseTo(0.3); expect(taken(3)).toBeCloseTo(0.45); expect(taken(3, true)).toBeCloseTo(0.15);
+  });
+  it('때린 적 영웅이 쓰러지면 위상 돌진이 바로 돌아온다. 때린 적이 없으면 그대로다', () => {
+    for (const mine of [true, false]) {
+      const a = quiet(['ion', 'halvar', 'teres'], [0, 1, 3]), h = a.heroes[0], u = bodyOf(a, h)!, w = bodyOf(a, a.heroes[1])!, v = bodyOf(a, a.heroes[3])!; h.cds = [5, 9, 9, 9];
+      if (mine) hurt(a, v, 5, { hero: 0, uid: u.uid }); hurt(a, v, 1e6, { hero: 1, uid: w.uid }); expect(h.cds[1] === 0).toBe(mine); expect(h.cds[0]).toBe(5);
+    }
   });
 });
