@@ -1368,6 +1368,8 @@ export interface TerrainDef {
   chasms?: Vec2[][];
   /** 외전 아레나: 다리가 놓일 때 밟고 건너는 네모. 그림에서 이 자리의 가장자리 돌을 바닥과 나란히 눕힌다 */
   doors?: Vec2[][];
+  /** 외전 아레나: 숨는 풀숲. 그림에서 이 바로 앞(남쪽)의 바위 언덕을 낮게 세워 풀숲을 가리지 않는다. 규칙은 읽지 않는다 */
+  covers?: Array<{ x: number; y: number; rx: number; ry: number }>;
   /** 5.44 열리고 닫히는 자리: 장치로 잇는 다리 · 부수는 벽 (engine/fieldWorks.ts) */
   gates?: FieldGate[];
   /** (엔진이 채운다) 지금 막힌 것을 blockers 에 모은 사본에서, 원래 바위만 따로 둔 것 */

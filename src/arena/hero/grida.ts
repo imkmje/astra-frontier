@@ -77,7 +77,9 @@ export const gridaMoves: Moves = {
   gait: (ph) => { const s = Math.sin(ph * Math.PI * 2), d = 0.5 + 0.5 * Math.cos(ph * Math.PI * 4); return { up: -0.024 * d, bend: { spine_02: [0.04 * d, -0.08 * s, 0.05 * s], Head: [-0.03 * d, 0.05 * s, -0.04 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.62], b: [G[0], G[1], G[2] + 0.95], color: 0x8fd0ff }],
   attacks: [
-    { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, trail: [[0.17, 0.4]] },
+    { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, trail: [[0.17, 0.4]],
+      // 망치를 쥔 두 팔을 가슴 높이로 내리고 고개를 들어, 올려 친 왼팔이 얼굴을 가리지 않게 한다
+      bend: (t) => { const g = ramp(0, 0.1, t) * ramp(1, 0.66, t), low = g * ramp(0.24, 0.36, t); return { upperarm_r: [0.35 * g, 0, 0], upperarm_l: [0.4 * g + 0.75 * low, 0, 0], Head: [-0.16 * g, 0, 0] }; } },
     { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.36, 'slashA', 0.36], [0.47, 'slashA', 0.43], [0.66, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.3, two: 0.75, trail: [[0.14, 0.42]] },
   ],
   casts: {

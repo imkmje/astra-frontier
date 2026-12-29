@@ -9,8 +9,8 @@ import { figureOf, nextBone, restAt, type Figure, type Frame, type Rig } from '.
 type P3 = [number, number, number];
 /** 뼈마다 [길이, 너비, 두께] 배율 (지은 몸에 곱한다). _l·_r 를 빼고 적으면 양쪽 */
 export type Shape = NonNullable<Frame['bones']>;
-/** 버릇: 등 굽힘 · 다리 벌림 · 팔 벌림 (라디안) */
-export interface Habit { hunch?: number; spread?: number; arms?: number }
+/** 버릇: 등 굽힘 · 다리 벌림 · 팔 벌림 · 고개 들기 (라디안). run: 움직일 때만 [허리를 펴는 만큼, 고개를 드는 만큼]. 숙이고 달리는 동작 자료를 그대로 쓰면 등이 굽어 보이는 영웅에게 준다 */
+export interface Habit { hunch?: number; spread?: number; arms?: number; chin?: number; run?: [number, number] }
 /** 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */
 export type Bends = Record<string, P3>;
 /**
@@ -49,14 +49,16 @@ export function reshape(R: Rig, frame: Frame, shape: Shape, a: Figure, geo: THRE
 
 /** 버릇이 된 자세를 뼈마다의 회전으로 바꾼다. go: 달리는 정도 (다리는 달릴 때 벌리지 않는다) */
 export function habitOf(f: Figure, h: Habit): (bones: THREE.Bone[], go: number, k: number) => void {
-  const q = new THREE.Quaternion(), list: Array<[number, THREE.Vector3, number, boolean]> = [];
-  const put = (bone: string, axis: P3, a: number, leg = false) => { const i = f.id(bone), par = f.parent[i]; list.push([i, new THREE.Vector3(...axis).transformDirection(f.inv[par]), a, leg]); };
+  const q = new THREE.Quaternion(), list: Array<[number, THREE.Vector3, number, boolean | 'run']> = [];
+  const put = (bone: string, axis: P3, a: number, leg: boolean | 'run' = false) => { const i = f.id(bone), par = f.parent[i]; list.push([i, new THREE.Vector3(...axis).transformDirection(f.inv[par]), a, leg]); };
   if (h.hunch) { put('spine_01', [1, 0, 0], h.hunch * 0.25); put('spine_02', [1, 0, 0], h.hunch * 0.35); put('spine_03', [1, 0, 0], h.hunch * 0.4); put('neck_01', [1, 0, 0], h.hunch * -0.35); put('Head', [1, 0, 0], h.hunch * -0.45); }
+  const lift = (a: number, when: boolean | 'run' = false) => { put('neck_01', [1, 0, 0], a * -0.4, when); put('Head', [1, 0, 0], a * -0.6, when); };
+  if (h.chin) lift(h.chin); if (h.run) { put('spine_01', [1, 0, 0], h.run[0] * -0.3, 'run'); put('spine_02', [1, 0, 0], h.run[0] * -0.35, 'run'); put('spine_03', [1, 0, 0], h.run[0] * -0.35, 'run'); lift(h.run[1], 'run'); }
   for (const [s, k] of [['l', 1], ['r', -1]] as const) {
     if (h.spread) { put(`thigh_${s}`, [0, 0, 1], h.spread * k, true); put(`foot_${s}`, [0, 0, 1], -h.spread * k, true); }
     if (h.arms) put(`upperarm_${s}`, [0, 0, 1], h.arms * k);
   }
-  return (bones, go, w) => { for (const [i, axis, a, leg] of list) bones[i].quaternion.premultiply(q.setFromAxisAngle(axis, a * w * (leg ? 1 - go : 1))); };
+  return (bones, go, w) => { for (const [i, axis, a, leg] of list) bones[i].quaternion.premultiply(q.setFromAxisAngle(axis, a * w * (leg === 'run' ? go : leg ? 1 - go : 1))); };
 }
 
 /** 숨쉬기와 체중 옮기기에 따른 윗몸의 잔움직임. b: 들숨 -1~1 · s: 실린 쪽 -1~1 (+ 왼발) */

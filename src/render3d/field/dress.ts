@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { InstanceCull } from './cull';
 import { fbm } from '../../mockup/terrain';
 import { inPolygon, solidOf } from '../../engine/fieldWorks';
+import { shyHill } from './outland';
 import type { MissionDef, Vec2 } from '../../engine/types';
 import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
@@ -77,6 +78,7 @@ export class FieldDress {
     if (hf.hall) this.group.add((this.city = new Hall(mission, hf)).group);
     if (hf.plain) this.group.add((this.city = new Plain(mission, hf, this.skin)).group);
     for (const poly of hf.city || hf.hall || hf.plain ? [] : solidOf(mission)) {
+      const shy = shyHill(m.terrain, poly); // 풀숲 바로 앞의 언덕에는 키 큰 나무를 심지 않는다
       const P = poly.map((v) => ({ x: v.x * S, z: v.y * S }));
       const cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
       for (let i = 0; i < P.length; i++) {
@@ -94,7 +96,7 @@ export class FieldDress {
           if (def.spires && r() < 0.3) { const o = r() < 0.5 ? 1.2 + r() * 2 : -(4 + r() * 4); spire(x + nx * o, z + nz * o, def.spires.size * (0.7 + r() * 0.9)); }
           if (def.caps && r() < 0.35) { const o = 0.8 + r() * 2; cap(x + nx * o, z + nz * o, def.caps.size * (0.6 + r() * 0.8)); }
           if (r() < (def.leaves?.bushes ? 0.12 : 0.4)) { const o = 6 + r() * 6; boulder(x - nx * o, z - nz * o, 0.7 + r() * 1.1); } // 언덕 위
-          if (def.leaves?.thicket && r() < 0.22) { const o = 5 + r() * 5; pick(trees).push(trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.2, z - nz * o, r() * 6.28, 0.55 + r() * 0.35)); }
+          if (def.leaves?.thicket && r() < 0.22) { const o = 5 + r() * 5; const l = pick(trees), t = trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.2, z - nz * o, r() * 6.28, 0.55 + r() * 0.35); if (!shy) l.push(t); }
           if (def.bare && r() < 0.12) { const o = 5 + r() * 3; pick(bare).push(trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.1, z - nz * o, r() * 6.28, 0.5 + r() * 0.35)); }
           if (def.leaves && def.leaves.bushes > 0 && r() < 0.5) { const o = 5 + r() * 4; const bx = x - nx * o, bz = z - nz * o; pick(bushes).push(trs(bx, hf.at(bx, bz) - 0.1, bz, r() * 6.28, 0.8 + r() * 0.9)); }
         }

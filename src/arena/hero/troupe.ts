@@ -69,7 +69,7 @@ export class Troupe {
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
   private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
-    const actor = new Actor(this.R, this.suit(id), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
+    const actor = new Actor(this.R, this.suit(id), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); if (u?.side === 'enemy' && DESIGNS[id].foe) actor.doll.live.uRimK.value = DESIGNS[id].foe; actor.group.visible = false; this.scene.add(actor.group);
     this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1, blink: new Blink() }); return c;
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }

@@ -7,7 +7,7 @@ import type { Moves } from './actor';
 
 type P3 = [number, number, number];
 export function kshir(f: Forge, m: Mats): void {
-  const shell = m({ color: 0x650b10, kind: 'steel', metal: 0.35, rough: 0.2, freq: 14, bump: 0.9, coat: 1 }), black = m({ color: 0x190a0b, kind: 'steel', metal: 0.4, rough: 0.28, freq: 22, bump: 1, coat: 0.9 }), sinew = m({ color: 0x3c120f, kind: 'hide', rough: 0.34, freq: 70, bump: 1.6, coat: 0.5 }), bone = m({ color: 0xc9b29c, kind: 'stone', rough: 0.42, freq: 90, bump: 1.1, coat: 0.3 }), claw = m({ color: 0x1e0e0c, kind: 'steel', metal: 0.5, rough: 0.16, freq: 30, bump: 0.6, coat: 1 });
+  const shell = m({ color: 0x7e0c10, kind: 'steel', metal: 0.35, rough: 0.2, freq: 14, bump: 0.9, coat: 1 }), black = m({ color: 0x190a0b, kind: 'steel', metal: 0.4, rough: 0.28, freq: 22, bump: 1, coat: 0.9 }), sinew = m({ color: 0x3c120f, kind: 'hide', rough: 0.34, freq: 70, bump: 1.6, coat: 0.5 }), bone = m({ color: 0xc9b29c, kind: 'stone', rough: 0.42, freq: 90, bump: 1.1, coat: 0.3 }), claw = m({ color: 0x1e0e0c, kind: 'steel', metal: 0.5, rough: 0.16, freq: 30, bump: 0.6, coat: 1 });
   const eye = m({ color: 0xff5a1e, kind: 'glow', glow: 4.5, pulse: 0.25 }), vein = m({ color: 0xff4a24, kind: 'glow', glow: 2.4, pulse: 0.4 });
   const T = { w: 0.007, h: 0.004, mat: black }, P = { mat: shell, trim: T }; f.suit(sinew, sinew); const K = new Kit(f), g = f.fig;
   const cord = (path: P3[], r: number, b: string, mat = sinew) => f.part(sweep(path, [[r, r * 0.8], [r * 1.15, r * 0.95], [r * 0.7, r * 0.6]], { seg: 14 }), mat, b);
@@ -43,7 +43,7 @@ export function kshir(f: Forge, m: Mats): void {
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const kshirMoves: Moves = {
-  idle: 'zombieIdle', calm: 'zombieIdle', run: 'jog', stride: 2.9, lean: 0.24,
+  idle: 'zombieIdle', calm: 'zombieIdle', run: 'jog', stride: 2.9, lean: 0.12,
   attacks: [
     // 덮치기: 땅에 붙듯 웅크렸다가 튀어 올라 두 발톱을 위에서 아래로 긁어내리고, 낮게 내려앉는다
     { keys: [[0, 'crouchWalk', 0.25], [0.1, 'scratch', 0.44], [0.19, 'scratch', 0.58], [0.3, 'scratch', 0.84], [0.48, 'scratch', 0.95], [0.74, 'zombieIdle', 0]], hit: 0.22,
