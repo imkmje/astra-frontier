@@ -24,6 +24,12 @@ const AID = ['mend', 'lead', 'chill', 'wound'];
 /** 물건이 드는 갈래. 여러 갈래에 들 수 있다 */
 export const sortsOf = (it: Item): SortKey[] => SORT_KEYS.filter((k) => HAS[k].some((s) => it.stats[s]) || (k === 'aid' && !!it.trait && AID.includes(it.trait)));
 
+/** 쓰임새가 비슷한 완성품: 갈래를 많이 나눌수록 앞에 온다. 값도 가까운 것이 먼저다 */
+export function alikes(it: Item, n = 5): Item[] {
+  const mine = sortsOf(it), both = (x: Item) => { const s = sortsOf(x); return s.filter((k) => mine.includes(k)).length / Math.max(s.length, mine.length); };
+  return ITEMS.filter((x) => x.from && x.id !== it.id && both(x) > 0).sort((p, q) => both(q) - both(p) || Math.abs(p.cost - it.cost) - Math.abs(q.cost - it.cost)).slice(0, n);
+}
+
 export interface Change { name: string; now: string; next: string; up: boolean }
 /** 사면 달라지는 내 능력치. 재료로 들어가 사라지는 몫까지 셈한다 */
 export function changes(h: HeroSt, it: Item): Change[] {

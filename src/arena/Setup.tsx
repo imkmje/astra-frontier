@@ -13,7 +13,7 @@ import { clock } from './words';
 /** 한 판 · 관문 돌파 · 오늘의 관문 */
 export type Way = 'one' | 'gate' | 'today';
 export const WAYS: Record<Way, { name: string; note: string }> = {
-  one: { name: '한 판', note: '전장 하나에서 끝까지 겨룹니다. 12분 안팎 걸립니다' },
+  one: { name: '한 판', note: '전장 하나에서 끝까지 겨룹니다' },
   gate: { name: '관문 돌파', note: '짧은 관문 다섯을 이어서 깹니다. 관문마다 이기는 조건과 전장, 적이 다릅니다' },
   today: { name: '오늘의 관문', note: '하루 동안은 몇 번을 해도 같은 관문 다섯이 나옵니다. 날짜는 이 기기를 따릅니다' },
 };
@@ -37,12 +37,15 @@ export function Setup({ way, setWay, rule, setRule, map, start, onClose }: { way
       <p className="su-note">{WAYS[way].note}.</p>
       {way === 'one' ? <>
         <div className="su-row" role="radiogroup" aria-label="규칙">{RULE_KEYS.map((r) => <button key={r} className="one" role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}>{RULES[r].name}</button>)}</div>
-        <Facts rows={ruleRows(rule).filter((r, i) => !i || r[2])} />
+        <Facts rows={[...ruleRows(rule).filter((r, i) => !i || r[2]), ...(rule === 'std' ? PLAIN : [])]} />
         {rule !== 'std' && <p className="su-note">이 규칙에서는 도전 과제 가운데 「규칙이 바뀌어도」만 셉니다.</p>}
       </> : <GateFacts key={way} day={way === 'today'} />}
     </Panel>
   );
 }
+
+/** 정규전에는 '보통과 다른 것'이 없으므로, 걸리는 시간과 나머지 규칙이 무엇인지를 대신 적는다 */
+const PLAIN: Array<[string, string, boolean]> = [['걸리는 시간', '12분 안팎', false], ...RULE_KEYS.filter((k) => k !== 'std').map((k): [string, string, boolean] => [RULES[k].name, RULES[k].note, false])];
 
 /** 고른 규칙에서 무엇이 어떻게 되나. 정규전과 다른 줄은 셋째가 참이다 */
 export function ruleRows(k: RuleKey): Array<[string, string, boolean]> {

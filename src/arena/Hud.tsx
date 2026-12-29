@@ -8,7 +8,7 @@ import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES } from './classes';
 import { MAX_LEVEL, UNLOCK } from './heroes';
 import { useHint } from './hint';
-import { LOW, buyable, lastBlow, lastFoe, lowGlow } from './mystate';
+import { LOW, buyable, deadTip, lastBlow, lastFoe, lowGlow } from './mystate';
 import { FOE_TIPS } from './foetips';
 import { AIM_WORD, Mark as Crest } from './HeroCard';
 import { passiveOf } from './passive';
@@ -40,7 +40,7 @@ import { RULES } from './modes';
 import { towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import type { ArenaView } from './view';
-import { SOON, castBlock, overNix } from './castwhy';
+import { SOON, castBlock, overNix, tellMe } from './castwhy';
 import { CRAWL } from './gatecrawl';
 import { ultCut } from './ultcut';
 import { face } from './pics';
@@ -136,7 +136,7 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     clearTimeout(p.timer); hold.current = null;
     // 화면이 버벅여 설명이 늦게 뜬 경우: 실제로 짧게 눌렀으면 스킬을 쓴다
     if (p.told && e.timeStamp - p.t < (p.ready ? TIP_READY : TIP_WAIT) - 20) { p.told = false; if (view.aim) view.aim.cancel = false; }
-    if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
+    if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); else if (keep && !p.told && !open(p.slot)) tellMe(a, `레벨 ${UNLOCK[p.slot]}에 열리는 스킬입니다`); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
     setAiming(null); setTip(null); setBad(false);
   };
   return (
@@ -402,8 +402,9 @@ const Foe = ({ name }: { name: string }) => <i><svg viewBox="0 0 32 32" width="3
 
 export function Dead({ h, a, pc, onFoe }: { h: HeroSt; a: ArenaState; pc: boolean; /** 나를 쓰러뜨린 영웅의 카드를 연다 */ onFoe: (h: HeroSt) => void }) {
   if (h.uid !== null || a.winner) return null;
-  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, blow = lastBlow(a, h), foe = lastFoe(a, h);
+  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, tip = deadTip(list), blow = lastBlow(a, h), foe = lastFoe(a, h);
   return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
     {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <Foe name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
+    {tip && <p className="dead-tip">{tip}</p>}
     {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{FOE_TIPS[foe.def.key].watch}</span><u>상대하는 법</u></button>}</div>;
 }
