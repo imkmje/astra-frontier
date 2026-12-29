@@ -5,7 +5,7 @@
  * 피해의 출처: 스킬은 쓴 뒤에도 한참 남아 때린다 (장판, 드론, 덫, 불러낸 새끼). 그래서 스킬을 쓸 때마다 표를 하나 떼어(openArt)
  * 그동안 생기는 것에 붙여 두고(art), 그것이 움직이는 차례에 표를 다시 꺼내 든다(by, enter). 피해가 들어가면 들고 있는 표를 본다.
  */
-import { itemById } from './items';
+import { worthOf } from './items';
 import type { ArenaState, HeroSt, HitFrom, Kind, UnitInfo } from './rules';
 
 /** 피해의 출처: 0 평타, 1~4 스킬, 5 나머지(패시브, 아이템, 되돌린 피해) */
@@ -22,13 +22,13 @@ export interface Diary {
   /** 뗀 표의 수 · 스킬마다 마지막 표 */ tags: number; last: number[];
   /** 처음 골드 · 출처마다 번 골드 · 아이템에 쓴 골드 · 팔아 받은 골드 */ start: number; gold: number[]; spent: number; back: number;
   /** 곁에서 쓰러졌지만 내가 막타를 넣지 못한 적 병사 */ lost: number;
-  bag: Array<{ t: number; id: string; sold: boolean }>;
+  bag: Array<{ t: number; id: string; sold: boolean; /** 벼린 것 */ hone?: true }>;
   falls: Fall[];
   /** 마친 귀환 · 본진 샘에 있던 시간 · 쓰러져 있던 시간 (초) */ homes: number; rest: number; down: number;
 }
 
 /** 가진 골드와 아이템 값 */
-const worth = (h: HeroSt): number => Math.round(h.items.reduce((n, id) => n + (itemById.get(id)?.cost ?? 0), h.gold));
+const worth = (h: HeroSt): number => Math.round(h.items.reduce((n, id) => n + worthOf(id, h.honed), h.gold));
 
 export const newDiary = (gold: number): Diary => ({
   rows: [], dmg: Array.from({ length: SOURCES }, () => [0, 0, 0, 0]), uses: Array<number>(SOURCES).fill(0), hits: Array<number>(SOURCES).fill(0), onHero: Array<number>(SOURCES).fill(0),
@@ -85,9 +85,9 @@ export function noteGold(a: ArenaState, h: HeroSt, gold: number, way: number): v
   const D = a.diary; if (h.id !== 0 || !D) return;
   D.gold[way] += gold; if (way === WAY.near) D.lost++;
 }
-export function noteItem(a: ArenaState, h: HeroSt, id: string, gold: number, sold: boolean): void {
+export function noteItem(a: ArenaState, h: HeroSt, id: string, gold: number, sold: boolean, hone = false): void {
   const D = a.diary; if (h.id !== 0 || !D) return;
-  D.bag.push({ t: Math.round(a.b.time), id, sold }); if (sold) D.back += gold; else D.spent += gold;
+  D.bag.push({ t: Math.round(a.b.time), id, sold, ...(hone && { hone }) }); if (sold) D.back += gold; else D.spent += gold;
 }
 /** 되돌린 것은 처음부터 사고팔지 않은 것으로 적는다 */
 export function unnoteItem(a: ArenaState, h: HeroSt, gold: number): void {

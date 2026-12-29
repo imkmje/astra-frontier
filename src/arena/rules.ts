@@ -16,7 +16,7 @@ import { STEP } from '../engine/simulation';
 import { CLASS_RULE } from './classes';
 import { HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
-import { GIFT, gearOf, itemById, nextBuy, planFor, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
+import { GIFT, HONE, allMade, gearOf, itemById, nextBuy, nextHone, planFor, priceOf, sellPrice, SLOTS, type Gear, type Item } from './items';
 import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
 import { isLone, loneAim } from './lone';
@@ -142,9 +142,9 @@ export interface HeroSt {
   picks: number[]; auto: boolean;
   /** 쉼터에 있거나 쓰러져 있을 때 추천 아이템을 저절로 사나 (사람이 설정에서 켠다) */
   shopAuto: boolean;
-  /** 이번에 쉼터에 들러 사고판 것 (되돌리기). 쉼터를 떠나면 지운다 */ undo: Array<{ id: string; sold: boolean; items: string[]; gold: number }>;
+  /** 이번에 쉼터에 들러 사고판 것 (되돌리기). 쉼터를 떠나면 지운다 */ undo: Array<{ id: string; sold: boolean; items: string[]; gold: number; /** 벼린 것 (HONE) */ hone?: true; /** 그때 벼려 있던 것들 */ honed?: string[] }>;
   /** 산 아이템과 그 능력 합 */
-  items: string[]; gear: Gear;
+  items: string[]; gear: Gear; /** 산 것 가운데 벼린 것의 이름 (items.ts HONE). 벼리기 전에는 없다 */ honed?: string[];
   /** 괴수를 잡아 얻은 힘이 끝나는 때 */
   buffs: Record<CampKind, number>;
   /** 귀환이 끝나는 때 (0 = 하지 않는 중) */
@@ -485,6 +485,12 @@ export function fill(a: ArenaState, u: UnitState, by: number): void {
 /** 이 영웅에게 추천하는 순서: 판이 시작할 때의 상대를 보고 정한다 */
 export const planOf = (a: ArenaState, h: HeroSt): { list: string[]; why: string | null } => (h.plan ??= planFor(h.def.key, a.heroes.filter((f) => f.side !== h.side).map((f) => ({ key: f.def.key, lifesteal: f.def.lifesteal, cls: f.def.cls }))));
 export const buyNext = (a: ArenaState, h: HeroSt): Item | null => nextBuy(h.def.key, h.items, h.gold, planOf(a, h).list);
+/** 벼리기가 있는 판인가. 관문 돌파에는 없다: 골드가 관문마다 쌓여 우리 셋이 4관문 앞에서 여섯 칸을 모두 벼리게 되고, 맞춰 둔 통과율이 20%p 넘게 올랐다 */
+export const canHone = (a: ArenaState): boolean => HONE.by > 0 && !a.gate;
+/** 여섯 칸이 완성품으로 차서 벼릴 수 있게 되었나 */
+export const honeReady = (a: ArenaState, h: HeroSt): boolean => canHone(a) && allMade(h.items);
+/** 다음에 골드를 쓸 것: 여섯 칸이 완성품으로 차기 전에는 살 것, 찬 뒤에는 벼릴 것 */
+export const nextUp = (a: ArenaState, h: HeroSt): Item | null => (honeReady(a, h) ? nextHone(h.items, h.honed ?? [], planOf(a, h).list) : buyNext(a, h));
 /** 같은 이름의 힘은 겹치지 않고 다시 잡힌다. 스킬에서 나온 힘은 그 스킬의 단계만큼 오래간다 */
 export function boost(a: ArenaState, h: HeroSt, id: string, sec: number, v: Omit<Boost, 'id' | 'until'>): void {
   h.boosts = h.boosts.filter((x) => x.id !== id); h.boosts.push({ id, until: a.b.time + sec * vigor(), ...v }); refreshHero(a, h);
@@ -540,12 +546,14 @@ export function give(a: ArenaState, h: HeroSt, xp: number, gold: number, way: nu
 
 /** 살 수 있는 곳인가: 본진 샘이거나, 쓰러져 기다리는 동안 */
 export const canShop = (a: ArenaState, h: HeroSt): boolean => !a.winner && (h.uid === null || !!a.drill || atFountain(a, h));
+/** 되돌릴 때 쓸, 지금 벼려 있는 것들 */
+const was = (h: HeroSt): { honed?: string[] } => (h.honed ? { honed: [...h.honed] } : {});
 /** 아이템을 산다. 가진 재료는 값에서 빼고 그 자리에 들어간다 */
 export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
   if (!canShop(a, h)) return false;
   const { cost, uses } = priceOf(h.items, item);
   if (h.gold < cost || h.items.length - uses.length >= SLOTS || (item.from && h.items.includes(item.id))) return false;
-  if (h.me) h.undo.push({ id: item.id, sold: false, items: [...h.items], gold: cost });
+  if (h.me) h.undo.push({ id: item.id, sold: false, items: [...h.items], gold: cost, ...was(h) });
   h.gold -= cost;
   for (const id of uses) h.items.splice(h.items.indexOf(id), 1);
   h.items.push(item.id); noteItem(a, h, item.id, cost, false);
@@ -555,20 +563,30 @@ export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
 export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
   const it = itemById.get(h.items[slot] ?? '');
   if (!it || !canShop(a, h)) return false;
-  if (h.me) h.undo.push({ id: it.id, sold: true, items: [...h.items], gold: -Math.round(it.cost * SELL) });
-  h.items.splice(slot, 1); h.gold += Math.round(it.cost * SELL); noteItem(a, h, it.id, Math.round(it.cost * SELL), true);
+  const back = sellPrice(it.id, h.honed);
+  if (h.me) h.undo.push({ id: it.id, sold: true, items: [...h.items], gold: -back, ...was(h) });
+  if (h.honed?.includes(it.id)) h.honed = h.honed.filter((id) => id !== it.id);
+  h.items.splice(slot, 1); h.gold += back; noteItem(a, h, it.id, back, true);
   regear(a, h);
   return true;
 }
-/** 마지막으로 사거나 판 것을 온 값에 되돌린다. 판 값을 이미 써 버렸으면 되돌리지 못한다 */
+/** 가진 완성품 하나를 벼린다. 여섯 칸이 완성품으로 찼을 때, 한 물건에 한 번 */
+export function hone(a: ArenaState, h: HeroSt, id: string): boolean {
+  if (!canShop(a, h) || !honeReady(a, h) || !h.items.includes(id) || h.honed?.includes(id) || h.gold < HONE.cost) return false;
+  if (h.me) h.undo.push({ id, sold: false, items: [...h.items], gold: HONE.cost, hone: true, ...was(h) });
+  h.gold -= HONE.cost; h.honed = [...(h.honed ?? []), id]; noteItem(a, h, id, HONE.cost, false, true);
+  regear(a, h);
+  return true;
+}
+/** 마지막으로 사거나 팔거나 벼린 것을 온 값에 되돌린다. 판 값을 이미 써 버렸으면 되돌리지 못한다 */
 export function unbuy(a: ArenaState, h: HeroSt): boolean {
   const u = h.undo[h.undo.length - 1]; if (!u || !canShop(a, h) || h.gold + u.gold < 0) return false;
-  h.undo.pop(); h.items = u.items; h.gold += u.gold; unnoteItem(a, h, Math.abs(u.gold)); regear(a, h); return true;
+  h.undo.pop(); h.items = u.items; if (u.honed) h.honed = u.honed; else delete h.honed; h.gold += u.gold; unnoteItem(a, h, Math.abs(u.gold)); regear(a, h); return true;
 }
-function regear(a: ArenaState, h: HeroSt): void { if (h.me && h.items.length >= SLOTS && h.items.every((x) => itemById.get(x)?.from)) a.deeds.got.add('full'); h.gear = gearOf(h.items); refreshHero(a, h); }
-/** 돈이 닿는 만큼 추천대로 산다. 산 것의 이름을 돌려준다 */
+function regear(a: ArenaState, h: HeroSt): void { if (h.me && allMade(h.items)) a.deeds.got.add('full'); h.gear = gearOf(h.items, h.honed); refreshHero(a, h); }
+/** 돈이 닿는 만큼 추천대로 사고, 여섯 칸이 차면 벼린다. 산 것과 벼린 것을 돌려준다 */
 export function autoBuy(a: ArenaState, h: HeroSt): string[] {
-  const got: string[] = []; for (let k = 0; k < 8; k++) { const it = buyNext(a, h); if (!it || !buy(a, h, it)) break; got.push(it.name); }
+  const got: string[] = []; for (let k = 0; k < 14; k++) { const it = nextUp(a, h), sharp = honeReady(a, h); if (!it || !(sharp ? hone(a, h, it.id) : buy(a, h, it))) break; got.push(sharp ? `${it.name} 벼리기` : it.name); }
   return got;
 }
 

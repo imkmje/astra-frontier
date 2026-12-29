@@ -16,7 +16,8 @@ import { PassiveSlot as Slot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
 import { mirrorsMark, mirrorsMini } from './mirrorsui';
 import { BUSHES, CAMPS, HAVEN_POS, MAP, MAP_H, MAP_W, laneY } from './map';
-import { SLOTS, itemById } from './items';
+import { ItemPic } from './ItemPic';
+import { SLOTS } from './items';
 import { SKILL_KEYS } from './pc';
 import { skillNow } from './dread';
 import { gateOpen } from './outpost';
@@ -32,7 +33,7 @@ import { HandStrip } from './HandStrip';
 import { blowNext, canBlow } from './vigil';
 import { canThrow, liftOf } from './trek';
 import { useTapOut } from './tapout';
-import { cdOf, deathReport, heroHp, BEASTS, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt } from './rules';
+import { cdOf, deathReport, heroHp, honeReady, BEASTS, atFountain, bodyOf, canShop, classOn, kindOf, seen, skillOpen, xpNeed, type ArenaState, type HeroSt } from './rules';
 import { sieged } from './phase';
 import { coachOn, homeWise } from './coach';
 import { GradeMarks, GrowTable, Pips } from './GradeBits';
@@ -344,11 +345,11 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
         <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
         <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
-        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
+        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <ItemPic key={h.items[k]} id={h.items[k]} honed={h.honed} size={ICON} />}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
       </div>
       {pc && <div className="ar-act">
         <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
-        <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '돌아가서 사기' : '5초'}</small></button>
+        <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? `돌아가서 ${honeReady(a, h) ? '벼리기' : '사기'}` : '5초'}</small></button>
       </div>}
     </div>
   );

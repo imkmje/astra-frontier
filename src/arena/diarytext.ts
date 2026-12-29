@@ -74,7 +74,7 @@ export function diaryText(a: ArenaState): string {
       `아이템에 씀 ${num(D.spent)}, 되팔아 받음 ${num(D.back)}, 남음 ${num(h.gold)}`, '',
       `[흐름] ${step}분마다. 뒤의 여섯 칸은 레벨/재산(백 골드)`, `때 | 레벨 | 번 골드 | 가진 골드 | 막타 | 처치-쓰러짐-도움 | ${names.join(' | ')}`,
       ...rows.filter((_, i) => (i + 1) % step === 0 || i === rows.length - 1).map((r) => `${clock(r[0])} | ${r[1]} | ${r[2]} | ${r[3]} | ${r[4]} | ${r.slice(5, 8).join('-')} | ${a.heroes.map((_, i) => `${r[8 + i * 2]}/${Math.round(r[9 + i * 2] / 100)}`).join(' | ')}`), '',
-      `[아이템] ${D.bag.length ? '' : '사지 않음'}${D.bag.length > bag ? `앞의 ${D.bag.length - bag}번은 줄임. ` : ''}${D.bag.slice(-bag).map((x) => `${clock(x.t)} ${itemById.get(x.id)?.name ?? x.id}${x.sold ? ' 팖' : ''}`).join(', ')}`, '',
+      `[아이템] ${D.bag.length ? '' : '사지 않음'}${D.bag.length > bag ? `앞의 ${D.bag.length - bag}번은 줄임. ` : ''}${D.bag.slice(-bag).map((x) => `${clock(x.t)} ${itemById.get(x.id)?.name ?? x.id}${x.sold ? ' 팖' : x.hone ? ' 벼림' : ''}`).join(', ')}`, '',
       `[쓰러짐] ${D.falls.length}번${D.falls.length ? '. 괄호는 마지막 10초에 받은 피해' : ''}${D.falls.length > falls ? `. 앞의 ${D.falls.length - falls}번은 줄임` : ''}`,
       ...D.falls.slice(-falls).map((f) => `${clock(f.t)} 레벨 ${f.lv}, ${f.by < 0 ? '영웅이 아닌 것' : names[f.by]}에게 (${f.hurt.slice(0, 4).map((x) => `${x.who < 0 ? '' : `${names[x.who]} `}${x.what} ${num(x.dmg)}`).join(', ')}${f.hurt.length > 4 ? `, 그 밖 ${num(f.hurt.slice(4).reduce((n, x) => n + x.dmg, 0))}` : ''})`),
     ];

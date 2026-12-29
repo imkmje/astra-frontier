@@ -8,9 +8,8 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import { sfx } from '../audio/sfx';
 import { FACE_X } from './faces';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { SkillIcon } from '../ui/SkillIcon';
 import { ARENA_MISSION } from './map';
-import { itemById } from './items';
+import { ItemPic } from './ItemPic';
 import { type Level, LEVELS, type ArenaState, type HeroSt } from './rules';
 import { RULES } from './modes';
 import { useCalm } from './calm';
@@ -64,7 +63,7 @@ export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState;
     setSaved('전적을 저장했습니다.'); setWon({ before, log });
     void syncArena().then((r) => { if (r === 'ok') setSaved('전적을 저장하고 다른 기기와 맞췄습니다.'); else if (r === 'error') setSaved('전적은 이 기기에 저장했습니다. 다른 기기와는 다음에 다시 맞춥니다.'); });
   }, [a, keeper]);
-  const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><div className="sc-who"><img src={face(h.def.key)} alt="" /><b>{h.def.name}{h.me ? ' (나)' : ''}</b><span>{h.items.map((x, k) => <SkillIcon key={k} id={itemById.get(x)!.icon} size={ICON} />)}</span></div></td><td><Count to={h.level} /></td><td><Count to={h.kills} /> / <Count to={h.deaths} /> / <Count to={h.assists} /></td><td><Count to={h.cs} /></td><td><Count to={Math.round(h.dealt)} /></td><td><Count to={Math.round(h.taken)} /></td></tr>;
+  const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><div className="sc-who"><img src={face(h.def.key)} alt="" /><b>{h.def.name}{h.me ? ' (나)' : ''}</b><span>{h.items.map((x, k) => <ItemPic key={k} id={x} honed={h.honed} size={ICON} />)}</span></div></td><td><Count to={h.level} /></td><td><Count to={h.kills} /> / <Count to={h.deaths} /> / <Count to={h.assists} /></td><td><Count to={h.cs} /></td><td><Count to={Math.round(h.dealt)} /></td><td><Count to={Math.round(h.taken)} /></td></tr>;
   const team = (side: 'player' | 'enemy') => <><thead className={side === 'player' ? 'us' : 'them'}><tr><th>{side === 'player' ? '아군' : '적군'}</th><th>레벨</th><th>처치 / 쓰러짐 / 도움</th><th>병사</th><th>영웅에게 준 피해</th><th>받은 피해</th></tr></thead><tbody>{a.heroes.filter((h) => h.side === side).map(row)}</tbody></>;
   const goal = goalMet(a), again = josa(HEROES[hero].name, '으로/로'), my = a.heroes[0], out = (won && diaryOfLog(won.log, HEROES[me].name, ARENA_MISSION.name));
   return (

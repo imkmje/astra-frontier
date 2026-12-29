@@ -4,11 +4,11 @@
  * 칸에는 수와 글자만 두어, 판을 통째로 저장하고 되살릴 때 함께 따라간다.
  */
 import type { Side } from '../engine/types';
-import { itemById } from './items';
+import { worthOf } from './items';
 import { CAMPS } from './map';
 import { RULES } from './modes';
 import { DEED, TIP, TREND, type Beat, type Deed, type Mark, type Review, type Tip, type Who } from './review';
-import { BEASTS, bodyOf, buyNext, cdOf, dist, floodAt, killsOf, skillOpen, type ArenaState, type HeroSt } from './rules';
+import { BEASTS, bodyOf, cdOf, dist, floodAt, killsOf, nextUp, skillOpen, type ArenaState, type HeroSt } from './rules';
 
 /** 벌어진 일 하나. by 는 쓰러뜨린 영웅(-1 이면 영웅이 아님), who 는 쓰러진 영웅 */
 export interface Act { t: number; k: number; s: Who; by: number; who: number; tier: number; road: number; loose: boolean }
@@ -32,7 +32,9 @@ const EVERY = 0.2, STRIDE = 3;
 const NEAR = 700;
 
 /** 가진 골드와 산 아이템 값을 더한 것 */
-export const worth = (h: HeroSt): number => h.items.reduce((n, id) => n + (itemById.get(id)?.cost ?? 0), h.gold);
+export const worth = (h: HeroSt): number => h.items.reduce((n, id) => n + worthOf(id, h.honed), h.gold);
+/** 가방이 달라졌는지 보는 글: 산 것과 벼린 것 */
+const bagText = (h: HeroSt): string => [...h.items, ...(h.honed ?? [])].join();
 const gap = (a: ArenaState): number => Math.round(a.heroes.reduce((n, h) => n + worth(h) * (h.side === 'player' ? 1 : -1), 0)) + 0; // + 0: -0 은 옮겨 적으면 0 이 된다
 const who = (s: Side): Who => (s === 'player' ? 0 : 1);
 const giantsUp = (a: ArenaState): number => a.camps.reduce((n, c, i) => n + (CAMPS[i].kind === 'giant' ? c.left : 0), 0);
@@ -41,7 +43,7 @@ const newTape = (a: ArenaState): Tape => ({
   from: a.b.time, next: 0, line: [gap(a)], acts: [], giants: giantsUp(a),
   towers: a.b.units.flatMap((u) => { const i = a.info.get(u.uid); return i?.kind === 'tower' && u.hp > 0 ? [{ uid: u.uid, side: u.side, tier: i.tier ?? 0, road: i.road ?? -1 }] : []; }),
   was: a.heroes.map((h) => { const u = bodyOf(a, h); return { k: h.kills, d: h.deaths, x: u?.pos.x ?? 0, y: u?.pos.y ?? 0 }; }),
-  casts: [0, 0, 0, 0], could: [0, 0, 0, 0], castAt: -1, bag: a.heroes[0].items.join(), boughtAt: a.b.time, falls: [],
+  casts: [0, 0, 0, 0], could: [0, 0, 0, 0], castAt: -1, bag: bagText(a.heroes[0]), boughtAt: a.b.time, falls: [],
 });
 
 /** 한 걸음이 끝날 때마다 부른다 */
@@ -83,7 +85,7 @@ export function tapeStep(a: ArenaState, dt: number): void {
   if (laid) { const was = T.laid ?? laid; for (const s of [0, 1] as const) for (let n = was[s]; n < laid[s]; n++) act(DEED.bridge, s); T.laid = [laid[0], laid[1]]; }
   const lit = a.mirrors?.laid;
   if (lit) { const was = T.lit ?? lit; for (const s of [0, 1] as const) for (let n = was[s]; n < lit[s]; n++) act(DEED.mirror, s); T.lit = [lit[0], lit[1]]; }
-  const bag = me.items.join(); if (bag !== T.bag) { T.bag = bag; T.boughtAt = t; }
+  const bag = bagText(me); if (bag !== T.bag) { T.bag = bag; T.boughtAt = t; }
   if (t - T.from >= T.line.length * STRIDE) T.line.push(gap(a));
   if (a.winner) {
     const goal = RULES[a.rule].kills, full = goal > 0 && killsOf(a, a.winner) >= goal;
@@ -148,7 +150,7 @@ export function tipsOf(a: ArenaState, T: Tape): Tip[] {
   if (under >= 2 && under * 2 >= n) tips.push({ k: TIP.tower, n: under, of: n, i: 0 });
   if (alone >= 2 && alone * 2 >= n) tips.push({ k: TIP.alone, n: alone, of: n, i: 0 });
   const idle = Math.round(a.b.time - T.boughtAt);
-  if (h.gold >= 1200 && idle >= 150 && buyNext(a, h)) tips.push({ k: TIP.gold, n: Math.floor(h.gold), of: idle, i: 0 });
+  if (h.gold >= 1200 && idle >= 150 && nextUp(a, h)) tips.push({ k: TIP.gold, n: Math.floor(h.gold), of: idle, i: 0 });
   // 막타: 곁에서 쓰러진 병사의 열에 여섯 넘게 놓쳤을 때
   const lost = a.diary?.lost ?? 0, near = lost + h.cs;
   if (lost >= 25 && lost >= near * 0.6) tips.push({ k: TIP.last, n: lost, of: near, i: 0 });
