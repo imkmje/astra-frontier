@@ -5,6 +5,7 @@
  */
 import type { Biome } from '../engine/types';
 import type { DressDef } from './field/dress';
+import type { GroundLook } from './terrain3d';
 
 export interface BiomeDef {
   fog: number; fogK: number;
@@ -46,6 +47,8 @@ export interface BiomeDef {
   plain?: boolean;
   /** 5.42 새 전장 꾸미기 (절벽·풀·나무·자원지). 있는 지형만 새 모습으로 그린다 */
   dress?: DressDef;
+  /** 외전 아레나의 바닥: 넓은 얼룩과 큰 판석 (terrain3d 의 GroundLook). 본편 지형에는 없다 */
+  ground?: GroundLook;
 }
 
 const BASE: BiomeDef = {
@@ -103,17 +106,17 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   // 외계 밀림: 낙엽·이끼 바위·진흙, 습한 청록 안개, 빛나는 외계 식물이 빽빽하다
   jungle: JUNGLE,
   // 외전 아레나의 숲: 밀림에서 푸른 버섯을 덜어 낸다 (아군 병사의 파란색과 헷갈린다)
-  grove: { ...JUNGLE, grade: { lo: [0.7, 1, 1.06], hi: [1.04, 1.06, 0.88], sat: 1.08, con: 1.05 }, half: true, tex: ['forest_leaves_02', 'mossy_rock', 'brown_mud_leaves_01', 'leafy_grass'], fog: 0x3c6258, fogK: 1.8, sun: { color: 0xffe6b0, k: 3.7, dir: [-90, 70, 60] }, hemi: { sky: 0x86c0a8, ground: 0x241c14, k: 0.36 }, exposure: 0.86, tint: [0.5, 0.64, 0.52], rockTint: [0.34, 0.46, 0.32], dress: { ...JUNGLE.dress!, cap: [0.05, 0.1, 0.03], capK: 0.95,
+  grove: { ...JUNGLE, ground: { wide: 0.26, warm: [1.16, 1.06, 0.8], cool: [0.86, 1.02, 0.98] }, grade: { lo: [0.7, 1, 1.06], hi: [1.04, 1.06, 0.88], sat: 1.08, con: 1.05 }, half: true, tex: ['forest_leaves_02', 'mossy_rock', 'brown_mud_leaves_01', 'leafy_grass'], fog: 0x3c6258, fogK: 1.8, sun: { color: 0xffe6b0, k: 3.7, dir: [-90, 70, 60] }, hemi: { sky: 0x86c0a8, ground: 0x241c14, k: 0.36 }, exposure: 0.86, tint: [0.5, 0.64, 0.52], rockTint: [0.34, 0.46, 0.32], dress: { ...JUNGLE.dress!, cap: [0.05, 0.1, 0.03], capK: 0.95,
     grass: { root: 0x14301c, tips: [0x2f5c34, 0x3c6c3a, 0x28543c, 0x4a7040], density: 0.8 }, leaves: { root: 0x0e2214, tints: [0x2c5a34, 0x386a38, 0x24503a, 0x4c6c30], bushes: 0.5, trees: 150, thicket: 60 },
     caps: { color: 0x6e4a3a, glow: 0xf0b050, count: 34, size: 1.9 }, trail: { tint: [1.1, 0.95, 0.8], slot: 2 }, motes: { color: 0xffe6a0, count: 260, size: 0.17, fall: -0.1, drift: 0.4 } } },
   // 외전 아레나의 노을 협곡: 붉은 흙과 층진 사암, 지평선에 걸린 해
-  dusk: { ...BASE, grade: { lo: [0.88, 0.86, 1.12], hi: [1.16, 1, 0.8], sat: 0.94, con: 1.02 }, half: true, tex: ['red_laterite_soil_stones', 'sandstone_cracks', 'red_dirt_mud_01', 'brown_mud_rocks_01'], fog: 0xb4785c, fogK: 1.05, sun: { color: 0xffc48a, k: 4.8, dir: [-150, 42, 34] }, hemi: { sky: 0xb0a4c8, ground: 0x4a2c20, k: 0.3 }, rock: 0.22, sand: 0.2, burn: 0.12, tint: [1.3, 1.36, 1.3], trees: 0.4, rockTint: [0.84, 0.46, 0.3], dress: {
+  dusk: { ...BASE, ground: { wide: 0.24, warm: [1.14, 1.02, 0.84], cool: [0.92, 0.95, 1.06] }, grade: { lo: [0.88, 0.86, 1.12], hi: [1.16, 1, 0.8], sat: 0.94, con: 1.02 }, half: true, tex: ['red_laterite_soil_stones', 'sandstone_cracks', 'red_dirt_mud_01', 'brown_mud_rocks_01'], fog: 0xb4785c, fogK: 1.05, sun: { color: 0xffc48a, k: 4.8, dir: [-150, 42, 34] }, hemi: { sky: 0xb0a4c8, ground: 0x4a2c20, k: 0.3 }, rock: 0.22, sand: 0.2, burn: 0.12, tint: [1.3, 1.36, 1.3], trees: 0.4, rockTint: [0.84, 0.46, 0.3], dress: {
     rock: { cuts: 7, strata: 1, cracks: 0.45 }, rockTint: [2.05, 1.02, 0.6], cap: [0.32, 0.14, 0.07], capK: 0.5,
     grass: { root: 0x5e4422, tips: [0xb0925c, 0xc0a060, 0x967c4c], density: 0.35 }, leaves: { root: 0x3a3018, tints: [0x8a7440, 0x9a7c44, 0x74643a], bushes: 0.1, trees: 0 }, bare: { color: 0x4e3428, count: 34 },
     trail: { tint: [2.3, 1.7, 1.4] }, motes: { color: 0xffc88a, count: 190, size: 0.14, fall: 0.05, drift: 3.2 },
   } },
   // 외전 아레나의 빙원: 푸른 얼음과 눈보라, 낮게 뜬 찬 해
-  floe: { ...BASE, grade: { lo: [0.88, 0.97, 1.08], hi: [1.05, 1.03, 0.98], sat: 0.88, con: 1.05 }, hdri: 'horn-koppe_snow', half: true, tex: ['snow_02', 'gray_rocks', 'snow_field_aerial', 'snow_03'], fog: 0x9cbade, fogK: 1.35, sun: { color: 0xe4f0ff, k: 3.3, dir: [-130, 46, 60] }, hemi: { sky: 0xb4d0ec, ground: 0x68809c, k: 0.46 }, exposure: 0.8, env: 0.3, sand: 0.1, rock: 0.12, burn: 0.1, tint: [0.98, 1.04, 1.1], flora: { count: 0, color: 0x9fe0ff }, crystals: 10, trees: 0.25, rockTint: [0.6, 0.74, 0.96], dress: {
+  floe: { ...BASE, ground: { wide: 0.16, warm: [1.04, 1.02, 0.98], cool: [0.9, 0.98, 1.05] }, grade: { lo: [0.88, 0.97, 1.08], hi: [1.05, 1.03, 0.98], sat: 0.88, con: 1.05 }, hdri: 'horn-koppe_snow', half: true, tex: ['snow_02', 'gray_rocks', 'snow_field_aerial', 'snow_03'], fog: 0x9cbade, fogK: 1.35, sun: { color: 0xe4f0ff, k: 3.3, dir: [-130, 46, 60] }, hemi: { sky: 0xb4d0ec, ground: 0x68809c, k: 0.46 }, exposure: 0.8, env: 0.3, sand: 0.1, rock: 0.12, burn: 0.1, tint: [0.98, 1.04, 1.1], flora: { count: 0, color: 0x9fe0ff }, crystals: 10, trees: 0.25, rockTint: [0.6, 0.74, 0.96], dress: {
     rock: { cuts: 13, strata: 0.1, cracks: 0.7 }, rockTint: [0.62, 0.86, 1.3], cap: [0.62, 0.7, 0.8], capK: 1,
     leaves: { root: 0x1c3438, tints: [0x8fa8b4, 0xb8ccd8, 0x7894a0], bushes: 0, trees: 110, pine: true }, spires: { color: 0x9adcff, glow: 0.3, count: 40, size: 2.3 },
     soft: 0.8, trail: { tint: [0.6, 0.68, 0.8] }, motes: { color: 0xffffff, count: 700, size: 0.18, fall: 1.9, drift: 3 },
@@ -131,7 +134,7 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     trail: { tint: [1.35, 1.3, 1.15], slot: 3 }, motes: { color: 0xcfdcff, count: 170, size: 0.13, fall: -0.2, drift: 0.5 },
   } },
   // 외전 아레나의 허공 다리: 회랑의 돌길을 바탕으로, 바닥은 맑은 남빛 판석이고 홈의 금빛이 또렷하다
-  skyway: { ...BASE, grade: { cool: 1, lo: [0.9, 0.95, 1.14], hi: [1.06, 1.02, 0.96], sat: 1, con: 1.03 }, airy: true, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['concrete_pavers_02', 'dark_rock', 'moon_dusted_01', 'floor_pavement'], fog: 0x161c3e, fogK: 0.7, sun: { color: 0xe4eaff, k: 4.1, dir: [-120, 62, 60] }, hemi: { sky: 0x98a8f0, ground: 0x2c2c50, k: 0.5 }, exposure: 0.95, env: 0.32, sand: -0.1, rock: 0, burn: 0.05, tint: [0.98, 1, 1.16], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.78], dress: {
+  skyway: { ...BASE, ground: { wide: 0.2, warm: [1.1, 1, 0.94], cool: [0.88, 0.98, 1.08], slab: { size: [13, 9.5], tone: 0.12, stud: [0.95, 0.72, 0.36] } }, grade: { cool: 1, lo: [0.9, 0.95, 1.14], hi: [1.06, 1.02, 0.96], sat: 1, con: 1.03 }, airy: true, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['concrete_pavers_02', 'dark_rock', 'moon_dusted_01', 'floor_pavement'], fog: 0x161c3e, fogK: 0.7, sun: { color: 0xe4eaff, k: 4.1, dir: [-120, 62, 60] }, hemi: { sky: 0x98a8f0, ground: 0x2c2c50, k: 0.5 }, exposure: 0.95, env: 0.32, sand: -0.1, rock: 0, burn: 0.05, tint: [0.98, 1, 1.16], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.78], dress: {
     rock: { cuts: 10, strata: 0.35, cracks: 0.6 }, rockTint: [0.62, 0.65, 0.9], cap: [0.15, 0.16, 0.24], capK: 0.55, soft: 0.25,
     trail: { tint: [1.4, 1.3, 1.1], slot: 3 }, motes: { color: 0xcfdcff, count: 200, size: 0.13, fall: -0.35, drift: 0.5 },
   } },
@@ -141,7 +144,7 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 160, size: 0.12, fall: 0.06, drift: 0.7 },
   } },
   // 외전 아레나의 거울 도시 광장: 해가 꺼진 뒤의 어스름. 바닥 판석은 바랜 금빛이고, 그늘은 푸르다
-  plaza: { ...BASE, grade: { cool: 1, lo: [0.94, 0.94, 1.1], hi: [1.14, 1.03, 0.82], sat: 1.03, con: 1.03 }, city: true, dusk: 0.42, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2c2a3c, fogK: 0.75, sun: { color: 0xffc884, k: 3.5, dir: [-130, 60, 58] }, hemi: { sky: 0x8496e0, ground: 0x4a3a34, k: 0.56 }, exposure: 0.8, env: 0.32, sand: 0.02, rock: -0.1, burn: 0.03, tint: [1.12, 0.95, 0.62], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
+  plaza: { ...BASE, ground: { wide: 0.22, warm: [1.1, 1.02, 0.86], cool: [0.92, 0.95, 1.06], slab: { size: [9, 6.5], tone: 0.16, bond: true } }, grade: { cool: 1, lo: [0.94, 0.94, 1.1], hi: [1.14, 1.03, 0.82], sat: 1.03, con: 1.03 }, city: true, dusk: 0.42, unitLift: 0.42, hdri: 'kiara_9_dusk', half: true, tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2c2a3c, fogK: 0.75, sun: { color: 0xffc884, k: 3.5, dir: [-130, 60, 58] }, hemi: { sky: 0x8496e0, ground: 0x4a3a34, k: 0.56 }, exposure: 0.8, env: 0.32, sand: 0.02, rock: -0.1, burn: 0.03, tint: [1.12, 0.95, 0.62], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
     rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [1.3, 1.1, 0.78], cap: [0.3, 0.25, 0.16], capK: 0.5, soft: 0.2,
     trail: { tint: [1.3, 1.16, 0.92], slot: 3 }, motes: { color: 0xffe2a6, count: 150, size: 0.12, fall: 0.06, drift: 0.7 },
   } },
