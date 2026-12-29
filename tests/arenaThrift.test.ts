@@ -1,3 +1,4 @@
+import { easeShade } from '../src/render3d/framePipe';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { crush, crushReset, crushStep } from '../src/arena/brawl';
@@ -51,5 +52,9 @@ describe('아레나: 고철 화로', () => {
   it('리벳까지 합쳐 그리고, 세모는 하나도 빠지지 않는다', () => {
     const a = smelter(0xffa23a, 1), solid = (r: THREE.Object3D) => { let calls = 0, points = 0; r.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || !m.castShadow) return; calls++; points += m.geometry.attributes.position.count; }); return { calls, points }; }, s = solid(a.root);
     expect(s.calls).toBeLessThan(22); expect(s.points).toBe(24240); a.update(1, 0.5, 1, 0); const b = smelter(0xff5a2a, 2); expect(solid(b.root)).toEqual(s); a.dispose(); b.update(1, 1, 1, 0); expect(solid(b.root)).toEqual(s); b.dispose();
+  });
+  it('그늘은 한순간에 꺼지지 않고 서서히 옅어진다', () => {
+    expect(easeShade(-1, true, 0)).toBe(1); expect(easeShade(-1, false, 0)).toBe(0);
+    let k = 1, n = 0; while (k > 0 && n < 200) { const q = easeShade(k, false, 1 / 60); expect(k - q).toBeLessThan(0.05); k = q; n++; } expect(k).toBe(0); expect(n).toBeGreaterThan(30); expect(easeShade(0.5, true, 1)).toBe(1);
   });
 });

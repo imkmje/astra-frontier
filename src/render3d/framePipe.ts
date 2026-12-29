@@ -115,7 +115,11 @@ function sceneFormat(r: THREE.WebGLRenderer, samples: number): { format?: THREE.
   } catch { return full; }
 }
 
+/** 맞닿은 그늘의 짙기를 켜고 끄는 쪽으로 조금씩 옮긴다. 한순간에 끄면 풀과 바위가 갑자기 밝아진다. 처음(-1)에는 곧바로 맞춘다 */
+export const easeShade = (now: number, on: boolean, sec: number): number => (now < 0 ? (on ? 1 : 0) : on ? Math.min(1, now + sec / 0.8) : Math.max(0, now - sec / 0.8));
+
 export class FramePipe {
+  private deep = -1; private shadeAt = 0;
   readonly target: THREE.WebGLRenderTarget;
   readonly shade: ContactShade | null;
   readonly bloom: BloomOnly | null;
@@ -165,13 +169,14 @@ export class FramePipe {
   }
 
   render(time: number): void {
-    const r = this.renderer, f = this.final, u = f.uniforms, shade = !!this.shade?.enabled;
+    const r = this.renderer, f = this.final, u = f.uniforms, t = performance.now();
+    this.deep = easeShade(this.deep, !!this.shade?.enabled, Math.min(0.1, (t - this.shadeAt) / 1000)); this.shadeAt = t; const shade = !!this.shade && this.deep > 0;
     r.setRenderTarget(this.target); r.render(this.scene, this.camera);
     if (this.ink) {
       const k = this.ink.mat.uniforms; k.tDiffuse.value = this.target.texture; k.tDepth.value = this.target.depthTexture; k.near.value = this.camera.near; k.far.value = this.camera.far;
       this.quad.material = this.ink.mat; r.setRenderTarget(this.ink.to); this.quad.render(r);
     }
-    if (shade) { u.tAo.value = this.shade!.measureFrom(r, this.target.depthTexture!); u.shade.value = this.shade!.strength; }
+    if (shade) { u.tAo.value = this.shade!.measureFrom(r, this.target.depthTexture!); u.shade.value = this.shade!.strength * this.deep; }
     if (!!f.defines.SHADE !== shade) { if (shade) f.defines.SHADE = 1; else delete f.defines.SHADE; f.needsUpdate = true; }
     if (this.bloom) { u.tBloom.value = this.bloom.make(r, u.tScene.value); u.bloom.value = this.bloom.enabled ? 1 : 0; }
     u.time.value = time;

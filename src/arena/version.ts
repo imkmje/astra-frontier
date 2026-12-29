@@ -7,6 +7,7 @@ export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
     changes: [
       { category: '변경', text: '싸우는 동안 단추와 정보 칸을 다시 그리는 일을 크게 줄였습니다. 보이는 모습은 그대로입니다.' },
       { category: '수정', text: '여러 판을 이어 하면 지난 판의 영웅 모형 자료가 메모리에 조금씩 쌓이던 것을 고쳤습니다.' },
+      { category: '수정', text: '기기가 버거워 그늘 효과를 줄일 때 풀과 바위가 갑자기 밝아지던 것을 고쳤습니다. 이제 서서히 옅어집니다.' },
     ],
   },
   {
