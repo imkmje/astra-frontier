@@ -88,7 +88,7 @@ describe('도하: 글과 소리, 컴퓨터', () => {
   it('설명의 숫자는 규칙의 숫자와 같고, 스킬마다 소리가 있다', () => {
     const D = HEROES.doha, says = (t: string, ...w: Array<string | number>) => w.forEach((x) => expect(t, String(x)).toContain(String(x))), p = (v: number) => `${Math.round(v * 1000) / 10}%`, [q, w, e, r] = D.skills.map((s) => s.desc);
     says(D.blurb, p(HUNTER.more)); expect([SPOIL.need, SPOIL.hero, SPOIL.siege]).toEqual([4, 1, 1]); says(q, `끝 ${THRUST.tip}`, p(THRUST.more), `${Math.round((THRUST.again - THRUST.late) * 100) / 100}초`, p(THRUST.second), `${THRUST.sec}초`, p(THRUST.armor)); says(w, `${HOOK.slowFor}초`, p(HOOK.slow), `${HOOK.stay}초`, `${HOOK.every}초마다`, p(HOOK.burn), p(HOOK.melt));
-    says(e, `${VAULT.air}초`, `${VAULT.sec}초`, p(VAULT.more), `${VAULT.far} 더`, `둘레 ${VAULT.r}`, `${VAULT.slowFor}초`, p(VAULT.slow)); says(r, `${HUNT.bind}초`, p(HUNT.slow), `둘레 ${HUNT.r}`, `${HUNT.mul}배`, p(HUNT.beast), `둘레 ${HUNT.jaw}`, p(HUNT.bite), `${HUNT.stun}초`); expect(HUNT.back).toBe(0.5); for (const k of TROPHIES) says(D.skills[TROPHY[k].slot].desc, TROPHY[k].name); for (const s of D.skills) expect(SKILL_SOUND[s.id], s.id).toBeTruthy();
+    says(e, `${VAULT.air}초`, `${VAULT.sec}초`, p(VAULT.more), `${VAULT.far} 더`, `반경 ${VAULT.r}`, `${VAULT.slowFor}초`, p(VAULT.slow)); says(r, `${HUNT.bind}초`, p(HUNT.slow), `반경 ${HUNT.r}`, `${HUNT.mul}배`, p(HUNT.beast), `반경 ${HUNT.jaw}`, p(HUNT.bite), `${HUNT.stun}초`); expect(HUNT.back).toBe(0.5); for (const k of TROPHIES) says(D.skills[TROPHY[k].slot].desc, TROPHY[k].name); for (const s of D.skills) expect(SKILL_SOUND[s.id], s.id).toBeTruthy();
   });
   const teams = { player: ['doha', 'lennox', 'velo'], enemy: ['doha', 'orr', 'halvar'] } as never;
   it('같은 씨앗은 같은 판이고, 도중에 저장했다 이어도 똑같이 흐른다. 예전에 적은 판도 읽힌다', () => {

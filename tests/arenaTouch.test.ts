@@ -20,7 +20,7 @@ describe('스킬이 안 나가는 까닭', () => {
       u.skyUntil = a.b.time + 1; same(); u.skyUntil = undefined; a.info.get(u.uid)!.awayUntil = a.b.time + 1; same(); a.info.get(u.uid)!.awayUntil = 0;
       stun(a, u, 1); same(); expect(castBlock(a, h, 0)).toBe('묶여 있어 쓸 수 없습니다');
     }
-    const { a, h, u } = field(); fear(a, u, 1, { x: u.pos.x + 50, y: u.pos.y }); expect(canCast(a, h, 0)).toBe(false); expect(castBlock(a, h, 0)).toContain('겁에 질려');
+    const { a, h, u } = field(); fear(a, u, 1, { x: u.pos.x + 50, y: u.pos.y }); expect(canCast(a, h, 0)).toBe(false); expect(castBlock(a, h, 0)).toContain('공포에 질려');
   });
   it('맞히는 스킬만, 닿는 적이 없을 때 알린다', () => {
     const { a, h, u } = field(), foe = bodyOf(a, a.heroes.find((x) => x.side === 'enemy')!)!;

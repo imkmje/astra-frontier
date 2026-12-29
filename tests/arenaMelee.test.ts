@@ -63,7 +63,7 @@ describe('피해 숫자', () => {
   it('내가 받은 피해는 몇 개만 남기고, 큰 것을 먼저 남긴다. 스킬이 안 나간 까닭은 새것 하나만 띄운다', () => {
     const n = new Numbers(), l = Array.from({ length: 9 }, (_, i) => p('5', 'take', 1, `#00000${i}`)); l.unshift(p('300', 'take', 1, '#f00')); n.take(l, 1, maxOf);
     expect(n.list).toHaveLength(DIGITS.takes); expect(n.list.map(wordOf)).toContain('−300');
-    n.take([p('겁에 질려 쓸 수 없습니다', 'note', 0)], 1.1, maxOf); n.take([p('얼어붙어 쓸 수 없습니다', 'note', 0)], 1.2, maxOf); expect(n.list.filter((d) => d.tone === 'note').map(wordOf)).toEqual(['얼어붙어 쓸 수 없습니다']);
+    n.take([p('공포에 질려 쓸 수 없습니다', 'note', 0)], 1.1, maxOf); n.take([p('얼어붙어 쓸 수 없습니다', 'note', 0)], 1.2, maxOf); expect(n.list.filter((d) => d.tone === 'note').map(wordOf)).toEqual(['얼어붙어 쓸 수 없습니다']);
   });
   it('같은 것을 여러 장면 거듭 건네도 한 번만 센다', () => { const n = new Numbers(), l = [p('20', 'deal')]; for (let i = 0; i < 5; i++) n.take(l, 1 + i / 60, maxOf); expect(n.list.map(wordOf)).toEqual(['20']); });
   it('큰 한 방은 모으지 않고 가장 크게, 받은 피해는 빼기를 붙여 따로 띄운다', () => {

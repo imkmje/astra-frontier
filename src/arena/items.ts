@@ -3,7 +3,7 @@ import type { HeroKey } from './heroes';
 
 export interface Gear {
   atk: number; hp: number; armor: number; speed: number;
-  /** 아래는 비율: 스킬 피해 · 대기시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
+  /** 아래는 비율: 스킬 피해 · 대기 시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
   power: number; haste: number; aspd: number; steal: number; pen: number; regen: number;
 }
 export type Trait = 'exec' | 'volley' | 'thorns' | 'ward' | 'wound' | 'siege' | 'spark' | 'chill' | 'mend' | 'veil' | 'steady' | 'lead';
@@ -17,7 +17,7 @@ const pc = (v: number): number => +(v * 100).toFixed(1);
 export const TRAIT_TEXT: Record<Trait, string> = {
   exec: '체력이 40% 아래인 영웅을 평타로 때리면 피해가 25% 늘어납니다.',
   volley: '네 번째 평타마다 피해 70을 더 줍니다.',
-  thorns: '적 영웅의 평타를 맞으면 받은 피해의 20%를 돌려줍니다.',
+  thorns: '적 영웅의 평타에 맞으면 받은 피해의 20%를 돌려줍니다.',
   ward: '체력이 35% 아래로 떨어지면 4초 동안 받는 피해가 40% 줄어듭니다. 60초마다 한 번 일어납니다.',
   wound: `내 공격과 스킬에 맞은 영웅은 ${GIFT.wound.sec}초 동안 체력 회복이 ${pc(GIFT.wound.cut)}% 줄어듭니다.`,
   siege: `포탑과 본진을 평타로 때리면 피해가 ${pc(GIFT.siege)}% 늘어납니다.`,
@@ -58,7 +58,7 @@ export const ITEMS: Item[] = [
 export const itemById = new Map(ITEMS.map((i) => [i.id, i]));
 
 const LABEL: Array<[keyof Gear, string, boolean]> = [
-  ['atk', '공격력', false], ['power', '스킬 피해', true], ['haste', '대기시간 단축', true], ['aspd', '공격 속도', true], ['steal', '흡혈', true], ['pen', '방어 무시', true],
+  ['atk', '공격력', false], ['power', '스킬 피해', true], ['haste', '대기 시간 단축', true], ['aspd', '공격 속도', true], ['steal', '흡혈', true], ['pen', '방어 무시', true],
   ['hp', '체력', false], ['armor', '방어력', false], ['regen', '싸움 밖 초당 회복', true], ['speed', '이동 속도', false],
 ];
 export const statText = (s: Partial<Gear>): string => LABEL.filter(([k]) => s[k]).map(([k, n, pct]) => `${n} +${pct ? `${+(s[k]! * 100).toFixed(1)}%` : s[k]}`).join(', ');

@@ -167,7 +167,7 @@ export function advise(t: Tip, r: Review): { good: boolean; text: string } {
     case TIP.alone: return { good: false, text: `쓰러진 ${part}은 곁에 우리 편 영웅 없이 적 영웅 둘 이상에게 맞던 때였습니다. 작은 지도에서 우리 편 자리를 보고 함께 움직이면 버티기 쉽습니다.` };
     case TIP.gold: return { good: false, text: `판이 끝났을 때 골드 ${num(ten(t.n) * 10)}이 남아 있었습니다. 마지막으로 아이템을 산 지 ${josa(spell(t.of), '이/가')} 지난 때였습니다. 귀환하거나 쓰러져 기다리는 동안 상점을 열 수 있습니다.` };
     case TIP.skill: return { good: false, text: `「${sk.name}」${josa(sk.name, '을/를').slice(sk.name.length)} ${t.n ? `${times(t.n)} 썼습니다` : '한 번도 쓰지 않았습니다'}. 대기 시간으로 셈하면 ${t.of}번쯤 쓸 수 있었습니다.` };
-    case TIP.last: return { good: false, text: `곁에서 쓰러진 적 병사 ${t.of}명 가운데 ${t.n}명은 내가 막타를 넣지 못했습니다. 막타를 넣으면 골드를 다 받지만, 곁에 있기만 하면 35%만 받습니다. 체력 칸에 금빛 테가 뜬 병사는 평타 한 대면 쓰러집니다.` };
+    case TIP.last: return { good: false, text: `곁에서 쓰러진 적 병사 ${t.of}명 가운데 ${t.n}명은 내가 마지막 한 방을 넣지 못했습니다. 마지막 한 방을 넣으면 골드를 다 받지만, 곁에 있기만 하면 35%만 받습니다. 체력 칸에 금빛 테가 뜬 병사는 평타 한 대면 쓰러집니다.` };
     case TIP.team: return { good: true, text: t.n >= t.of ? `우리 편이 적 영웅을 쓰러뜨린 ${few(t.of)}을 모두 함께했습니다.` : `우리 편이 적 영웅을 쓰러뜨린 ${part}을 함께했습니다.` };
     default: return { good: true, text: '한 번도 쓰러지지 않고 판을 마쳤습니다.' };
   }

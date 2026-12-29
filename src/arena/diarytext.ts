@@ -38,7 +38,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 function device(): string {
   const size = typeof window !== 'undefined' && window.innerWidth ? `화면 ${window.innerWidth}x${window.innerHeight} (배율 ${Math.round((window.devicePixelRatio || 1) * 100) / 100}), ` : '';
-  const hands = ([['터치', seen.touch], ['마우스', seen.mouse], ['글쇠', seen.key]] as const).filter(([, n]) => n).map(([k, n]) => `${k} ${n}번`).join(', ');
+  const hands = ([['터치', seen.touch], ['마우스', seen.mouse], ['키보드', seen.key]] as const).filter(([, n]) => n).map(([k, n]) => `${k} ${n}번`).join(', ');
   return `${size}화질 ${GFX_LABEL[loadGfx()]}, 조작 ${hands || '없음'}${speed()}`;
 }
 

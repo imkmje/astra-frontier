@@ -30,7 +30,7 @@ export function changes(h: HeroSt, it: Item): Change[] {
   const left = [...h.items]; for (const id of priceOf(h.items, it).uses) left.splice(left.indexOf(id), 1);
   const g = gearOf([...left, it.id]), then: HeroSt = { ...h, gear: g }, pct = (v: number) => `${+(v * 100).toFixed(1)}%`, whole = (v: number) => `${Math.round(v)}`;
   const rows: Array<[string, number, number, (v: number) => string]> = [
-    ['공격력', heroAtk(h), heroAtk(then), whole], ['스킬 피해', h.gear.power, g.power, pct], ['대기시간 단축', h.gear.haste, g.haste, pct], ['공격 속도', h.gear.aspd, g.aspd, pct], ['흡혈', h.def.lifesteal + h.gear.steal, h.def.lifesteal + g.steal, pct], ['방어 무시', h.gear.pen, g.pen, pct],
+    ['공격력', heroAtk(h), heroAtk(then), whole], ['스킬 피해', h.gear.power, g.power, pct], ['대기 시간 단축', h.gear.haste, g.haste, pct], ['공격 속도', h.gear.aspd, g.aspd, pct], ['흡혈', h.def.lifesteal + h.gear.steal, h.def.lifesteal + g.steal, pct], ['방어 무시', h.gear.pen, g.pen, pct],
     ['체력', heroHp(h), heroHp(then), whole], ['방어력', heroArmor(h), heroArmor(then), whole], ['싸움 밖 초당 회복', h.gear.regen, g.regen, pct], ['이동 속도', h.def.speed + h.gear.speed, h.def.speed + g.speed, whole],
   ];
   return rows.filter(([, p, q, f]) => f(p) !== f(q)).map(([name, p, q, f]) => ({ name, now: f(p), next: f(q), up: q > p }));

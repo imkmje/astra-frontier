@@ -123,11 +123,11 @@ describe('비아토르·나디르: 글과 소리, 컴퓨터', () => {
   it('설명의 숫자는 규칙의 숫자와 같고, 스킬마다 소리가 있다', () => {
     const has = (t: string, ...w: Array<string | number>) => w.forEach((x) => expect(t, String(x)).toContain(String(x))), [V, N] = NEW.map((k) => HEROES[k]), p = (v: number) => `${Math.round(v * 1000) / 10}%`;
     has(V.blurb, `${STEPS.per}만큼`, p(STEPS.atk), p(STEPS.taken), `${STEPS.keep}초`, `${STEPS.drop}초`, '여덟'); expect(STEPS.max).toBe(8);
-    has(V.skills[0].desc, `${STAFF.late}초`, `${STAFF.stun}초`, p(STAFF.more)); has(V.skills[1].desc, `${POST.sec}초`, p(POST.speed), p(POST.taken), p(POST.heal), `둘레 ${V.skills[1].size}`, `${POST.slowFor}초`, p(POST.slow));
+    has(V.skills[0].desc, `${STAFF.late}초`, `${STAFF.stun}초`, p(STAFF.more)); has(V.skills[1].desc, `${POST.sec}초`, p(POST.speed), p(POST.taken), p(POST.heal), `반경 ${V.skills[1].size}`, `${POST.slowFor}초`, p(POST.slow));
     has(V.skills[2].desc, `반경 ${V.skills[2].size}`, `${LEAD.sec}초`, p(LEAD.speed), p(LEAD.aspd), '셋'); expect(LEAD.steps).toBe(3);
     has(V.skills[3].desc, `길이 ${V.skills[3].range}`, `폭 ${V.skills[3].size}`, `${MARCH.sec}초`, `${MARCH.every}초`, p(MARCH.slow), p(MARCH.heal), `${MARCH.step}초마다 걸음`);
     has(N.blurb, `${WEIGHT.sec}초`, p(WEIGHT.slow), p(WEIGHT.taken));
-    has(N.skills[0].desc, `${LIFT.late}초`, `${LIFT.sec}초`, `${LIFT.far} 안`, `둘레 ${LIFT.land}`, `${p(LIFT.more)}씩`, `${p(LIFT.top)}까지`, `피해의 ${p(LIFT.drop)}`); has(N.skills[1].desc, `${PRESS.late}초`, `${PRESS.slowFor}초`, p(PRESS.slow), p(PRESS.up));
+    has(N.skills[0].desc, `${LIFT.late}초`, `${LIFT.sec}초`, `${LIFT.far} 안`, `반경 ${LIFT.land}`, `${p(LIFT.more)}씩`, `${p(LIFT.top)}까지`, `피해의 ${p(LIFT.drop)}`); has(N.skills[1].desc, `${PRESS.late}초`, `${PRESS.slowFor}초`, p(PRESS.slow), p(PRESS.up));
     has(N.skills[2].desc, `${PULL.sec}초`, `${PULL.by}만큼`); has(N.skills[3].desc, `${FLIP.late}초`, `${FLIP.every}초`, `${FLIP.up}초`, p(FLIP.last), '세 번');
     for (const k of NEW) for (const s of HEROES[k].skills) expect(SKILL_SOUND[s.id], s.id).toBeTruthy();
   });

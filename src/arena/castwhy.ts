@@ -20,7 +20,7 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
   if (inSky(a, u)) return '떠 있는 동안에는 쓸 수 없습니다';
   if (frozen(a, u)) return '얼어붙어 쓸 수 없습니다';
   if (stunned(a, u)) return '묶여 있어 쓸 수 없습니다';
-  if (feared(a, u)) return '겁에 질려 쓸 수 없습니다';
+  if (feared(a, u)) return '공포에 질려 쓸 수 없습니다';
   if (taunted(a, u)) return '도발당해 쓸 수 없습니다';
   if (raying(h)) return '광선을 쏘는 동안에는 쓸 수 없습니다';
   if (shelled(h)) return '고치 안에서는 쓸 수 없습니다';
