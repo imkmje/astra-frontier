@@ -170,8 +170,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mar_deputyRipple',
       name: '옅은 물장구',
-      description: '모든 아군 병력의 이동 속도가 6% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+      description: '모든 아군 병력의 이동 속도가 6% 빨라지고, 초당 최대 체력의 0.3%를 회복합니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'regen', op: 'add', value: 0.003 }],
     },
     skill: {
       id: 'mar_deputyJet',

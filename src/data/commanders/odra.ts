@@ -169,8 +169,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'odr_deputyPaths',
       name: '땅속 길잡이',
-      description: '모든 아군 병력의 이동 속도가 6% 빨라지고 공격력이 3% 늘어납니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }],
+      description: '모든 아군 병력의 이동 속도가 6% 빨라지고 공격력이 5% 늘어납니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.05 }],
     },
     skill: {
       id: 'odr_deputyQuake',

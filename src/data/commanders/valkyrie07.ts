@@ -164,11 +164,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'v07_deputyDropReflex',
       name: '강하 반사신경',
-      description: '모든 아군 병력의 이동 속도 +4%, 강하 부대는 이동 속도가 8% 더 빨라집니다.',
-      modifiers: [
-        { stat: 'moveSpeed', op: 'mul', value: 0.04 },
-        { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: { tagsAny: ['dropTroop'] } },
-      ],
+      description: '모든 아군 병력의 최대 체력이 3%, 이동 속도가 4% 늘어납니다. 강하 부대는 이동 속도가 8% 더 빨라집니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'moveSpeed', op: 'mul', value: 0.04 }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: { tagsAny: ['dropTroop'] } }],
     },
     skill: {
       id: 'v07_supplyDrop',

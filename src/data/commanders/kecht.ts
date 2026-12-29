@@ -161,8 +161,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'kt_deputySkin',
       name: '묵은 껍질',
-      description: '케흐트가 껍질을 두껍게 하는 법을 일러 줍니다. 모든 병력의 최대 체력이 3% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }],
+      description: '케흐트가 껍질을 두껍게 하는 법을 일러 줍니다. 모든 병력의 최대 체력이 4% 늘어나고, 초당 최대 체력의 0.2%를 회복합니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'regen', op: 'add', value: 0.002 }],
     },
     skill: {
       id: 'kt_deputyShed',

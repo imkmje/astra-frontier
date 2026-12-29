@@ -189,8 +189,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'rh_deputyLegs',
       name: '발 빠른 전령',
-      description: '모든 병력의 이동 속도가 6%, 공격 속도가 3% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackCooldown', op: 'mul', value: -0.03 }],
+      description: '모든 병력의 이동 속도가 6%, 공격 속도가 5% 빨라집니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }, { stat: 'attackCooldown', op: 'mul', value: -0.05 }],
     },
     skill: {
       id: 'rh_deputyJavelin',

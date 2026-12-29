@@ -167,8 +167,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'vk_deputyDrone',
       name: '빌려준 드론',
-      description: '기계(기계 보행·차량·드론) 병력마다 볼코바의 드론 1기가 따라다니며 함께 쏩니다(1초마다 5 피해).',
-      modifiers: [{ stat: 'drone', op: 'add', value: 1, filter: MACHINE }],
+      description: '모든 병력의 공격력이 5% 늘어납니다. 기계(기계 보행·차량·드론) 병력마다 볼코바의 드론 1기가 따라다니며 함께 쏩니다(1초마다 5 피해).',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05 }, { stat: 'drone', op: 'add', value: 1, filter: MACHINE }],
     },
     skill: {
       id: 'vk_deputyAnalyze',

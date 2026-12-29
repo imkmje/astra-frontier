@@ -145,8 +145,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'vn_deputyHide',
       name: '달궈진 가죽',
-      description: '벨켄이 불 곁에서 견디는 법을 일러 줍니다. 모든 병력의 최대 체력이 4% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }],
+      description: '벨켄이 불 곁에서 견디는 법을 일러 줍니다. 모든 병력의 최대 체력이 4% 늘어나고 받는 피해가 2% 줄어듭니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'damageTaken', op: 'mul', value: -0.02 }],
     },
     skill: {
       id: 'vn_deputyBombs',

@@ -289,9 +289,9 @@ describe('카논 (5.31)', () => {
     expect(markOf(s, big)).toBeUndefined();
   });
 
-  it('부관: 사본 보관(공격력 +3%)과 약한 증거 제출', () => {
+  it('부관: 사본 보관(공격력 +5%)과 약한 증거 제출', () => {
     const { s } = setup(5, 'logan', 'canon');
-    expect(s.modifiers.player.some((m) => m.stat === 'attackDamage' && m.value === 0.03)).toBe(true);
+    expect(s.modifiers.player.some((m) => m.stat === 'attackDamage' && m.value === 0.05)).toBe(true);
     expect(s.skills.some((k) => k.skillId === 'cn_deputyEvidence')).toBe(true);
     const c = commanderById.get('canon')!;
     const dep = c.deputy!.skill.effects.find((x) => x.kind === 'evidence'), main = c.skills[0].effects.find((x) => x.kind === 'evidence');

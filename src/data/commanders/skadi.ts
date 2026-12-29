@@ -165,8 +165,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ska_deputyHunt',
       name: '사냥 본능',
-      description: '모든 아군 병력이 느려진 적을 칠 때 피해가 10% 커집니다.',
-      modifiers: [{ stat: 'shatter', op: 'add', value: 0.1 }],
+      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 3% 느리게 하고, 느려진 적을 칠 때 피해가 12% 커집니다. 최대 체력도 2% 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.02 }, { stat: 'chill', op: 'add', value: 0.03 }, { stat: 'shatter', op: 'add', value: 0.12 }],
     },
     skill: {
       id: 'ska_deputyVolley',

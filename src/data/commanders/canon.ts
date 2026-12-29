@@ -165,8 +165,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'cn_deputyCopy',
       name: '사본 보관',
-      description: '카논이 판결문 사본을 맡아 둡니다. 모든 병력의 공격력이 3% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.03 }],
+      description: '카논이 판결문 사본을 맡아 둡니다. 모든 병력의 공격력이 5% 늘어나고 받는 피해가 2% 줄어듭니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05 }, { stat: 'damageTaken', op: 'mul', value: -0.02 }],
     },
     skill: {
       id: 'cn_deputyEvidence',

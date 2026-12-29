@@ -169,8 +169,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ign_deputyTemper',
       name: '옅은 불기운',
-      description: '모든 아군 병력의 공격력이 5% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05 }],
+      description: '모든 아군 병력의 공격력이 7%, 적 시설에 주는 피해가 15% 늘어납니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.07 }, { stat: 'siegeDamage', op: 'mul', value: 0.15 }],
     },
     skill: {
       id: 'ign_deputyBreath',

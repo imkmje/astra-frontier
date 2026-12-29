@@ -162,8 +162,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'ksh_deputyPatience',
       name: '사냥꾼의 인내',
-      description: '모든 아군 병력이 진형을 지키는 동안(제자리에 멈춰 있을 때) 공격력이 6% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, whenHolding: true }],
+      description: '모든 아군 병력의 최대 체력이 3% 늘어납니다. 진형을 지키는 동안(제자리에 멈춰 있을 때)에는 공격력도 10% 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.1, whenHolding: true }],
     },
     skill: {
       id: 'ksh_deputyLure',

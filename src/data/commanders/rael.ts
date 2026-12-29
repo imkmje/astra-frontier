@@ -147,8 +147,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'rl_deputyGuide',
       name: '길잡이 별',
-      description: '라엘이 길을 짚어 줍니다. 모든 병력의 이동 속도가 4% 빨라집니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.04 }],
+      description: '라엘이 길을 짚어 줍니다. 모든 병력의 이동 속도가 4%, 사거리가 3%, 최대 체력이 3% 늘어납니다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.04 }, { stat: 'attackRange', op: 'mul', value: 0.03 }, { stat: 'maxHp', op: 'mul', value: 0.03 }],
     },
     skill: {
       id: 'rl_deputyFall',

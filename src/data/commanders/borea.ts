@@ -165,8 +165,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'bor_deputyCold',
       name: '찬 바람',
-      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 5% 느리게 합니다(서리족 냉기와 겹쳐 최대 30%).',
-      modifiers: [{ stat: 'chill', op: 'add', value: 0.05 }],
+      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 6% 느리게 합니다(서리족 냉기와 겹쳐 최대 30%). 모든 병력의 받는 피해도 3% 줄어듭니다.',
+      modifiers: [{ stat: 'chill', op: 'add', value: 0.06 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }],
     },
     skill: {
       id: 'bor_deputyShard',

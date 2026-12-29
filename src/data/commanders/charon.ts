@@ -198,8 +198,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'cha_deputyWeight',
       name: '거두는 손',
-      description: '모든 아군 보병의 최대 체력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['infantry'] } }],
+      description: '모든 아군 병력의 최대 체력이 3% 늘어납니다. 보병은 6% 더 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'maxHp', op: 'mul', value: 0.06, filter: { tagsAny: ['infantry'] } }],
     },
     skill: {
       id: 'cha_deputyToll',
