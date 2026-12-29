@@ -230,6 +230,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '따가운 옷자락', describe: (n) => `질주하며 스친 적에게 주는 피해 +${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'boltDash' ? { ...m, graze: m.graze * (1 + 0.02 * n) } : m) },
   },
+  dor: {
+    troops: { name: '단단한 돌', describe: (n) => `도르의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['dr_shield', 'dr_pike', 'dr_gate'] } }] },
+    command: { name: '빠른 정렬', describe: (n) => `어깨 맞대기를 다시 쓰기까지 걸리는 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'phalanx' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '무거운 걸음', describe: (n) => `어깨 맞대기에 밀리는 적이 받는 피해 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'phalanx' ? { ...m, dps: m.dps * (1 + 0.03 * n) } : m) },
+  },
   irma: {
     troops: { name: '묵묵한 관측대', describe: (n) => `이르마의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ir_warder', 'ir_gunner', 'ir_cannon'] } }] },

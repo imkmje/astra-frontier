@@ -24,6 +24,7 @@ import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { lineToEdge, rayInside } from '../engine/ultRun';
 import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
+import { callPhalanx, drDocOf, phalanxPlan, slotsOf } from '../engine/phalanx';
 import { callWind, tmDocOf, WIND_BACK, windFrom } from '../engine/storm';
 import { launchFrom, useAvalanche } from '../engine/avalanche';
 import { bulkAim } from '../engine/bulkhead';
@@ -238,6 +239,18 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
             return;
           }
         }
+        if (mm?.type === 'phalanx') {
+          // 5.193 어깨 맞대기: 줄이 설 자리 → 밀고 나갈 길
+          const plan = phalanxPlan(loop.state, w);
+          if (plan) {
+            const half = Math.max(...slotsOf(loop.state.units.filter((u) => plan.uids.includes(u.uid)), plan.ang).map((q) => Math.abs(q.l))) + 14;
+            loop.overlay.aim = {
+              pos: { x: plan.x, y: plan.y }, dir: plan.ang, targeting: { type: 'line', length: drDocOf(loop.state, 'player') === 'wall' ? 60 : mm.speed * mm.duration + 40, width: half * 2 },
+              color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w), at: w,
+            };
+            return;
+          }
+        }
         if (mm?.type === 'windCall' && tmDocOf(loop.state, 'player') !== 'eye') {
           // 5.190 바람 부르기: 가장 가까운 내 병력 → 손가락 쪽으로 열릴 바람길
           const lane = windFrom(loop.state, w);
@@ -444,6 +457,13 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
           // 5.35 눈사태: 보인 길 그대로 (시작점 → 그 방향)
           const to = { x: aim.pos.x + Math.cos(aim.dir) * aim.targeting.length, y: aim.pos.y + Math.sin(aim.dir) * aim.targeting.length };
           const r = useAvalanche(loop.state, loop.ctx, to, 'player', aim.pos);
+          if (r.ok) loop.state.sounds.push({ kind: 'ready' });
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
+        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'phalanx' && aim.targeting.type === 'line') {
+          // 5.193 어깨 맞대기: 손가락이 있던 자리로 다시 셈한다 (보인 줄과 같다)
+          const r = callPhalanx(loop.state, aim.at ?? aim.pos, 'player');
           if (r.ok) loop.state.sounds.push({ kind: 'ready' });
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;
