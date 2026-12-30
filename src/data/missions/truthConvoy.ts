@@ -74,7 +74,7 @@ const mission: MissionDef = {
   waves: [
     { id: 't01', label: '체온을 맡은 유충 떼', trigger: { type: 'time', at: 55 }, spawnPointId: 'spN', targetPointId: 'cvW1', warningLead: 15,
       groups: [{ unitId: 'en_leech', count: 12, spawnInterval: 0.3 }, { unitId: 'en_siphon', count: 2, spawnInterval: 1 }] },
-    { id: 't02', label: '거점 뒤쪽 습격', trigger: { type: 'time', at: 165 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18,
+    { id: 't02', label: '거점 뒤쪽 습격', trigger: { type: 'time', at: 110 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18,
       groups: [{ unitId: 'en_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'en_leech', count: 6, spawnInterval: 0.3 }] },
     { id: 't03', label: '남쪽 무리', trigger: { type: 'time', at: 230 }, spawnPointId: 'spS', targetPointId: 'cvW1', warningLead: 16, tactic: 'flank',
       groups: [{ unitId: 'en_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'en_voice', count: 2, spawnInterval: 1 }, { unitId: 'en_leech', count: 8, spawnInterval: 0.3 }] },

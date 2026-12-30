@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { commanders, missions } from '../src/data/registry';
 import { createBattle, step } from '../src/engine/simulation';
+import { spawnUnit } from '../src/engine/spawn';
 import { MUSTER_WAIT, tacticOf } from '../src/engine/tactics';
 import type { Difficulty, MissionDef, WaveDef, WaveTactic } from '../src/engine/types';
 
@@ -36,6 +37,23 @@ describe('적 지휘 (4.16)', () => {
     expect(a.ctx.mission.waves.map((w) => tacticOf(a.state, a.ctx, w))).toEqual(['flank', 'muster', 'weakest', 'flank']);
     const e = make([wave('w0'), wave('w1')], 'extreme');
     expect(e.ctx.mission.waves.map((w) => tacticOf(e.state, e.ctx, w))).toEqual(['flank', 'muster']);
+  });
+
+  it('5.197.8 쥘 것이 없는 자리에 닿은 적은 멈춰 선다', () => {
+    const mission = missions.find((m) => m.id === 'firstTunnel')!;
+    const { state, ctx } = createBattle({ mission, loadout: { mainCommanderId: commanders[0].id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10, difficulty: 'normal', seed: 3 });
+    const at = ctx.pointDefs.get('node1')!.pos;
+    const us = [0, 1, 2].map((i) => spawnUnit(state, 'cd_worm', 'enemy', 'enemyAI', { x: at.x + 200, y: at.y + i * 40 }, { type: 'advance', pointId: 'node1' })!);
+    for (let i = 0; i < 30 * 12; i++) step(state, ctx);
+    for (const u of us) expect(Math.hypot(u.pos.x - at.x, u.pos.y - at.y)).toBeLessThan(110);
+    expect(us.some((u) => u.vel.x === 0 && u.vel.y === 0)).toBe(true);
+  });
+
+  it('5.197.7 이야기상 갈 곳이 정해진 무리는 난이도 때문에 다른 곳으로 방향을 틀지 않는다', () => {
+    const mission = missions.find((m) => m.id === 'truthConvoy')!;
+    const { state, ctx } = createBattle({ mission, loadout: { mainCommanderId: commanders[0].id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10, difficulty: 'hard', seed: 3 });
+    expect(tacticOf(state, ctx, mission.waves.find((w) => w.id === 't08')!)).toBeUndefined(); // 본기지로 가는 무리
+    expect(tacticOf(state, ctx, mission.waves.find((w) => w.id === 't05')!)).toBe('weakest');  // 작전이 직접 적은 수법은 그대로
   });
 
   it('매우 어려움 적은 어려움보다 체력·공격력·장갑이 높다', () => {

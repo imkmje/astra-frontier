@@ -14,7 +14,7 @@ const mission: MissionDef = {
   briefing:
     '크쉬르가 떠나온 옛 사냥 무리가 굶주림의 뿌리에 먹혀 돌아왔다. 세 무리가 굴을 따라 마을로 이어진 수직굴을 향해 달린다. 셋 모두 막아라. 다 막으면 굴이 무너지기 시작한다. 오드라가 열어 둔 남동쪽 굴로 병력을 빼내라.',
   notes: [
-    '수직굴에 닿는 짐승이 여덟을 넘으면 마을이 위험하다.',
+    '수직굴에 닿는 짐승이 열하나를 넘으면 마을이 위험하다.',
     '남동쪽 굴(푸른 원)로 빠져나가는 데에는 시간제한이 있다. 오드라의 지름길이 그때 열린다.',
     '붉은 원은 곧 무너진다.',
   ],
@@ -73,7 +73,7 @@ const mission: MissionDef = {
     ],
   },
   objectives: [
-    { id: 'hunt', type: 'intercept', waveIds: ['pack1', 'pack2', 'pack3'], maxLeaks: 8, label: '옛 사냥 무리 셋 막기 (수직굴 통과 8마리까지)' },
+    { id: 'hunt', type: 'intercept', waveIds: ['pack1', 'pack2', 'pack3'], maxLeaks: 11, label: '옛 사냥 무리 셋 막기 (수직굴 통과 11마리까지)' },
     { id: 'out', type: 'escape', label: '굴이 무너지기 전에 남동쪽 굴로 빠져나가기', zone: { pos: { x: 2750, y: 1500 }, radius: 140 }, timeLimit: 300, need: 10, hero: true, tunnel: true },
   ],
   failConditions: [

@@ -46,6 +46,21 @@ describe('교전 후 원위치 복귀 (3.30)', () => {
     run(s, ctx, 6);
     expect(d(u.pos, post)).toBeLessThan(45);
   });
+  it('5.197.6 멀리서 때린 보스에게는 근접 병력도 반격하러 나간다', () => {
+    const near = (id: string) => {
+      const { s, ctx, u, post } = setup();
+      run(s, ctx, 0.5);
+      u.stats.attackRange = 40;
+      const e = spawnUnit(s, id, 'enemy', 'enemyAI', { x: post.x, y: post.y + 300 })!;
+      e.order = { type: 'idle' }; e.stats.attackDamage = 0; e.stats.moveSpeed = 0; e.spawner = undefined as never;
+      let farthest = 0;
+      for (let i = 0; i < 30 * 6; i++) { u.hp = u.stats.maxHp; u.stats.attackRange = 40; u.lastAttacker = e.uid; step(s, ctx); farthest = Math.max(farthest, d(u.pos, post)); }
+      return farthest;
+    };
+    expect(near('en_cradle')).toBeGreaterThan(120);
+    expect(near('en_artillery')).toBeLessThan(60); // 보스가 아니면 예전처럼 자리를 지킨다
+    expect(near('ug_hawkeye')).toBeLessThan(60);   // 아주 멀리서 쏘는 보스는 쫓지 않는다
+  });
   it('직접 내린 이동 명령은 초소를 지운다', () => {
     const { s, ctx, u, post } = setup();
     run(s, ctx, 0.5);

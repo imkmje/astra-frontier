@@ -1159,6 +1159,14 @@ function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec
 
 /** (3.30) 제자리 대기 중 알아서 쫓아가는 한도: 초소에서 사거리 + 이만큼 */
 export const POST_LEASH = 180;
+/** (5.197.6) 나를 때린 보스는 그 사거리 끝까지 반격하러 나간다. 이보다 멀리서 쏘는 보스는 쫓지 않는다 */
+const BOSS_LEASH_MAX = 460;
+/** 초소에서 이 적까지 쫓아 나가도 되는 거리의 제곱 */
+function leashTo(t: UnitState, base2: number): number {
+  if (!unitById.get(t.defId)?.tags.includes('boss')) return base2;
+  const r = t.stats.attackRange + t.radius + 60;
+  return r > BOSS_LEASH_MAX ? base2 : Math.max(base2, r * r);
+}
 /** 초소에서 이 정도 밀려난 것은 복귀하지 않는다 (서로 밀치며 떨지 않게) */
 const POST_SLACK = 36;
 
@@ -1268,11 +1276,11 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
         const atk = u.lastAttacker !== null ? units.get(u.lastAttacker) : undefined;
         if (atk && atk.hp > 0 && u.targetUid === null) u.chaseUid = atk.uid;
         const c = u.chaseUid != null ? units.get(u.chaseUid) : undefined;
-        if (!c || c.hp <= 0 || dist2(c.pos, post) > leash2) u.chaseUid = null;
+        if (!c || c.hp <= 0 || dist2(c.pos, post) > leashTo(c, leash2)) u.chaseUid = null;
         else if (u.targetUid === null && !u.targetPointId) u.targetUid = c.uid;
         // 목줄: 초소에서 너무 먼 적은 놓아준다
         const t = u.targetUid !== null ? units.get(u.targetUid) : undefined;
-        if (t && dist2(t.pos, post) > leash2) { u.targetUid = null; u.chaseUid = null; }
+        if (t && dist2(t.pos, post) > leashTo(t, leash2)) { u.targetUid = null; u.chaseUid = null; }
       }
       if (!engage()) {
         if (mobile && dist2(u.pos, post) > POST_SLACK * POST_SLACK) travel(s, ctx, u, post, speed, dt); // 초소로 복귀
@@ -1309,6 +1317,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
         const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
         if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
       }
+      // (5.197.8) 쥐거나 부술 것이 없는 자리에 다 왔으면 선다 (한 점에 서려고 끝없이 서로 밀치지 않게)
+      if (pt.kind === 'waypoint' && dist2(u.pos, pt.pos) <= Math.min(pt.radius, 60) ** 2) { u.vel.x = 0; u.vel.y = 0; break; }
       travel(s, ctx, u, pt.pos, speed, dt, laneOf(u));
       break;
     }

@@ -58,7 +58,7 @@ const mission: MissionDef = {
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 봉인 아래 진지', hp: 11000, turret: { damage: 72, cooldown: 0.8, range: 300 } },
       { id: 'odraNest', kind: 'waypoint', pos: { x: 520, y: 1500 }, radius: 60, label: '오드라의 새 둥지' },
       { id: 'edge', kind: 'relay', post: 'tunnel', pos: { x: 1500, y: 900 }, radius: 95, label: '봉인 가장자리 굴방', captureTime: 16,
-        garrison: [{ unitId: 'cd_tentacle', count: 2 }, { unitId: 'cd_inker', count: 3 }, { unitId: 'cd_tendril', count: 8 }, { unitId: 'cd_rootNode', count: 1 }] },
+        garrison: [{ unitId: 'cd_tentacle', count: 1 }, { unitId: 'cd_inker', count: 3 }, { unitId: 'cd_tendril', count: 8 }, { unitId: 'cd_rootNode', count: 1 }] },
       { id: 'armN', kind: 'waypoint', ally: true, pos: { x: 2100, y: 480 }, radius: 80, label: '우르샤의 촉수 · 북', hp: 11000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
       { id: 'armC', kind: 'waypoint', ally: true, pos: { x: 2350, y: 900 }, radius: 80, label: '우르샤의 촉수 · 가운데', hp: 18000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
       { id: 'armS', kind: 'waypoint', ally: true, pos: { x: 2100, y: 1320 }, radius: 80, label: '우르샤의 촉수 · 남', hp: 11000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
@@ -151,7 +151,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bHhBase', type: 'baseHpAbove', ratio: 0.6, label: '진지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 200, frontierData: 32 } },
     { id: 'bHhFast', type: 'finishWithin', seconds: 900, label: '15분 안에 승리', reward: { commanderExp: 240, frontierData: 40 } },
-    { id: 'bHhKills', type: 'kills', count: 64, label: '적 64기 처치', reward: { commanderExp: 220, frontierData: 36 } },
+    { id: 'bHhKills', type: 'kills', count: 63, label: '적 63기 처치', reward: { commanderExp: 220, frontierData: 36 } },
   ],
   rewards: {
     commanderExp: 3600,

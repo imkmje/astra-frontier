@@ -40,7 +40,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 고리 전초', hp: 7000, turret: { damage: 42, cooldown: 0.8, range: 270 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 고리 전초', hp: 8400, turret: { damage: 50, cooldown: 0.8, range: 270 } },
       { id: 'otelCamp', kind: 'waypoint', pos: { x: 520, y: 1500 }, radius: 60, label: '오텔 부대 야영지' },
       { id: 'eng1', kind: 'core', look: 'engine', pos: { x: 1350, y: 420 }, radius: 90, label: '북쪽 개문 기관', hp: 6000,
         garrison: [{ unitId: 'hg_tentacle', count: 2 }, { unitId: 'un_rifle', count: 6 }, { unitId: 'en_leech', count: 8 }] },
