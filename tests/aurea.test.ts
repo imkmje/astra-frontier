@@ -163,7 +163,7 @@ describe('아우레아 (5.15)', () => {
     expect(far.hp / far.stats.maxHp).toBeCloseTo(0.2, 2);
   });
 
-  it('공평한 판: 적의 보호막과 이로운 강화를 걷어 내고, 8초 동안 보호막이 안 차고 12% 더 맞는다', () => {
+  it('공평한 판: 적의 보호막과 이로운 강화를 걷어 내고, 8초 동안 보호막이 안 차고 12% 더 맞으며 30% 느려진다', () => {
     const { s, ctx, at } = setup(1);
     const e = tough(s, spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { ...at }, idle)!);
     const other = tough(s, spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x, y: at.y + 600 }, idle)!);
@@ -171,7 +171,7 @@ describe('아우레아 (5.15)', () => {
     keyedBuff(s, e, 'mark', 30, [{ stat: 'damageTaken', op: 'mul', value: 0.1 }]); // 해로운 것은 남긴다
     keyedBuff(s, e, 'shell', 30, [{ stat: 'maxShield', op: 'add', value: 300 }, { stat: 'shieldRegen', op: 'add', value: 50 }]);
     e.shield = 300;
-    const atk = e.stats.attackDamage;
+    const atk = e.stats.attackDamage, spd = e.stats.moveSpeed;
     startEffect(s, skillById.get('au_level')!.effects[0], 'player', at, 0, 1, 'au_level');
     run(s, ctx, 0.05);
     expect(e.shield).toBe(0);
@@ -179,6 +179,7 @@ describe('아우레아 (5.15)', () => {
     expect(e.buffs.some((b) => b.key === 'mark')).toBe(true);
     expect(e.buffs.some((b) => b.key === LEVELLED_KEY)).toBe(true);
     expect(e.stats.attackDamage).toBeLessThan(atk);
+    expect(e.stats.moveSpeed).toBeCloseTo(spd * 0.7, 1); // 5.197.11 무게에 눌려 느려진다
     expect(e.stats.maxShield ?? 0).toBe(0);
     run(s, ctx, 1);
     expect(e.shield).toBe(0);

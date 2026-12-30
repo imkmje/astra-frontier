@@ -74,7 +74,7 @@ export function RecordsScreen({ save, onBack }: Props) {
                         <b>{m.name}</b>
                         <span className="tnum">
                           {m.mode === 'endless'
-                            ? `최고 ${rec?.bestWaves ?? 0}웨이브`
+                            ? (rec?.bestWaves ? `최고 ${rec.bestWaves}웨이브` : '아직 기록 없음')
                             : rec?.clears ? `성공 ${rec.clears}회${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '아직 성공 못 함'}
                         </span>
                         {m.mode !== 'endless' && rec?.bestDifficulty && <span className="rec-diff" data-top={rec.bestDifficulty === 'extreme' || undefined}>{difficultyOf(rec.bestDifficulty).label}</span>}

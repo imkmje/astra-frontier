@@ -212,7 +212,7 @@ function ShopTab({ save, onCommit, setMsg }: { save: SaveData; onCommit: (s: Sav
                 <span aria-hidden style={{ width: 26, height: 26, borderRadius: '50%', background: x.color, flex: 'none' }} />
                 <b>{x.name}</b>
               </div>
-              <p>{has ? '가지고 있습니다.' : '전장에서 내 병력을 이 색으로 그립니다.'}</p>
+              <p>{has ? '가지고 있습니다.' : ''}</p>
               <button className={can ? 'can' : undefined} data-sfx="buy" disabled={!can} onClick={() => buy(x.id, price, x.name)}
                 aria-label={has ? `${x.name} 보유` : `${x.name} 구매, 데이터 ${price}`}>
                 {has ? '보유' : <><span>구매</span><b className="tnum">{price}</b></>}

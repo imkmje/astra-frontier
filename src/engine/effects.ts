@@ -630,7 +630,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     }
     case 'strip': {
       // 5.15 공평한 판 (아우레아)
-      stripArea(s, fx.side, fx.pos, e.radius, e.duration, e.damageTaken * fx.scale);
+      stripArea(s, fx.side, fx.pos, e.radius, e.duration, e.damageTaken * fx.scale, e.slow ?? 0);
       fx.done = true;
       return;
     }
