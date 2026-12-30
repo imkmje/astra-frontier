@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRun, readRun } from '../src/arena/gates';
 import { pointsOf } from '../src/arena/mastery';
-import { LEVELS, isLevel, type Level } from '../src/arena/rules';
+import { LEVELS, PAL, isLevel, type Level } from '../src/arena/rules';
 import { sanitizeArenaLog } from '../src/store/arenaRecords';
 import type { ArenaLog } from '../src/engine/types';
 
@@ -11,6 +11,13 @@ describe('난이도', () => {
     expect(ALL).toEqual(['easy', 'normal', 'firm', 'hard']);
     for (let i = 1; i < ALL.length; i++) { const p = LEVELS[ALL[i - 1]], q = LEVELS[ALL[i]]; expect(q.think).toBeLessThan(p.think); expect(q.wait).toBeLessThan(p.wait); expect(q.miss).toBeLessThan(p.miss); expect(q.dodge).toBeGreaterThan(p.dodge); expect(q.income).toBeGreaterThan(p.income); expect(q.dmg).toBeGreaterThan(p.dmg); expect(q.team).toBeGreaterThan(p.team); expect(pointsOf(log(ALL[i]))).toBeGreaterThan(pointsOf(log(ALL[i - 1]))); }
   });
+  it('설명이 우리 편 동료에 견준 실제 솜씨와 맞는다', () => {
+    const { normal, firm, hard } = LEVELS, near = (x: number, y: number) => Math.max(x, y) / Math.min(x, y);
+    expect(normal.think).toBeGreaterThan(PAL.think * 1.5); expect(normal.wait).toBeGreaterThan(PAL.wait * 1.5); expect(normal.miss).toBeGreaterThan(PAL.miss * 1.5); // 서툴다
+    for (const k of ['think', 'wait', 'dodge', 'miss', 'team'] as const) expect(near(firm[k], PAL[k]), k).toBeLessThan(1.25); // 동료만큼
+    expect(hard.think).toBeLessThan(PAL.think); expect(hard.wait).toBeLessThan(PAL.wait); expect(hard.miss).toBeLessThan(PAL.miss); expect(hard.team).toBeGreaterThan(PAL.team); expect(hard.income).toBeGreaterThan(PAL.income); // 더 잘 싸우고 더 번다
+  });
+  it('조금 어려움은 골드와 피해가 아니라 솜씨로 어려워진다', () => { expect(LEVELS.firm.income).toBeLessThan(0.9); expect(LEVELS.firm.dmg).toBeLessThan(0.8); });
   it('어느 난이도의 판도 전적과 하던 관문에서 버려지지 않는다', () => {
     expect(sanitizeArenaLog(ALL.map(log))).toHaveLength(ALL.length); for (const g of ALL) expect(readRun(JSON.stringify(newRun('velo', g, 5)))?.level).toBe(g);
     expect(isLevel('constructor')).toBe(false); expect(isLevel(null)).toBe(false);

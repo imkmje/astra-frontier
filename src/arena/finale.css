@@ -43,7 +43,7 @@
 .rs-out { grid-area: out; display: flex; justify-content: flex-end; margin-right: -16px; } .rs-out .ar-btn { color: var(--bone); text-shadow: 0 1px 4px var(--night), 0 0 10px var(--night); }
 .rs-next { grid-area: next; display: grid; gap: 10px; padding-top: 14px; } .rs-next > p { min-height: 18px; font-size: 13px; line-height: 18px; color: var(--bone-3); text-align: center; }
 .rs-faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .rs-faces button { overflow: hidden; } .rs-faces img { display: block; width: 100%; height: 60px; object-fit: cover; object-position: 50% 16%; } .rs-faces small { display: block; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; letter-spacing: -0.04em; } .rs-faces .one.one::after { bottom: 20px; }
-.rs-next .ar-lv { margin: 0; }
+.rs-next .ar-lv, .rs-next .pk-lvnote { margin: 0; }
 
 /* 점수: 얼굴 옆에 이름, 그 밑에 산 물건 */
 .sc { width: 100%; border-collapse: collapse; font-size: 15px; color: var(--bone-2); font-variant-numeric: tabular-nums; } .sc th { padding: 0 0 4px 10px; font-size: 13px; font-weight: 500; text-align: right; color: var(--bone-3); white-space: nowrap; } .sc td { padding: 4px 0 4px 10px; text-align: right; white-space: nowrap; }
