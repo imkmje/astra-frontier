@@ -19,6 +19,7 @@ import './finale.css';
 import './ultcut.css';
 import './shop.css';
 import './phoneout.css'; // 손안의 작은 가로 화면에서 싸움 밖 화면. 위의 것을 덮어쓰므로 뒤에 둔다
+import './phoneplay.css';
 import { sfx } from '../audio/sfx';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ArenaApp } from './ArenaApp';

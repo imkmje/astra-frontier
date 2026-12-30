@@ -35,6 +35,7 @@ import { Pick } from './Pick';
 import { Cover } from './Cover';
 import { land } from './pics';
 import { Stick, Pad, TopBar, Mini, Allies, Signals, Errand, Siege, Me, Low, Notes, Dead } from './Hud';
+import { Turn, useTurned } from './Turn';
 import { Menu } from './PauseMenu';
 import { Result, type Next } from './Result';
 
@@ -57,7 +58,10 @@ const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY
 /** 지금 하는 판. run: 적어 두었다가 되살린 판 */
 interface Game { hero: HeroKey; level: Level; map: MapId; rule: RuleKey; practice: boolean; /** 무작위로 뽑은 전장. 다시 하면 새로 뽑는다 */ any?: boolean; run?: { a: ArenaState; id: string }; /** 관문 돌파의 관문 */ gate?: GateRun }
 
-export function ArenaApp() {
+/** 맨 바깥: 휴대폰을 세로로 들면 어느 화면에서나 돌려 달라는 안내가 덮는다 */
+export const ArenaApp = () => <><Arena /><Turn /></>;
+
+function Arena() {
   const [level, pickLevel] = useState<Level>(savedLevel);
   const setLevel = (v: Level) => { pickLevel(v); try { localStorage.setItem(LEVEL_KEY, v); } catch { /* 이번만 */ } };
   const [pickedMap, pickMap] = useState<MapPick>(savedMap);
@@ -108,12 +112,16 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   const [menu, setMenu] = useState(false), [grip, letGo] = useReducer((n: number) => n + 1, 0); // grip: 쥐고 있던 손을 모두 놓은 횟수
   const keep = useRef<Keeper | null>(null), [from] = useState(run?.a.b.time);
   const [team, setTeam] = useState<Array<{ k: HeroKey; foe: boolean; me: boolean }>>([]);
+  const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false), [card, setCard] = useState<HeroSt | null>(null);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [guide, setGuideNow] = useState<Guide | null>(() => (!practice && !gate && !(run && run.a.b.time > 120) && guideOn(readArenaLogs().length) ? new Guide() : null)), tick = useRef(guide); tick.current = guide;
 
   // 다 불러온 뒤 전장으로 들어간다. 판의 시계는 이때부터 흐른다. 기다리는 사이에 다른 앱에 다녀와 멈춤 창이 떠 있으면 멈춘 채로 연다
-  const ready = useRef(false), held = useRef(false); held.current = menu;
+  const ready = useRef(false), held = useRef(false), turned = useTurned(); held.current = menu || turned;
   const enter = useCallback((v: ArenaView) => { if (!ready.current) return; ready.current = false; v.paused = held.current; setStage('play'); sfx.startMusic(); }, []);
+
+  // 휴대폰을 세로로 돌리면 멈춘다. 도로 돌려도 멈춤 창에서 이어 간다. 불러오는 중이었으면 들어서는 순간 멈춘다
+  useEffect(() => { if (!turned) return; letGo(); if (stage !== 'play' || !view || view.a.winner) return; view.paused = true; setMenu(true); setShop(false); setBoard(false); setCard(null); keep.current?.save(); }, [turned, stage, view]);
 
   useEffect(() => {
     if (!canUse3D()) { setStage('nogl'); return; }
@@ -147,7 +155,6 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   // 상점을 처음 열 때 물건 그림이 빈 칸으로 보였다 뜨지 않게, 문턱에 서 있는 동안 받아 둔다
   useEffect(() => { if (stage === 'ready') for (const x of ITEMS) { const src = paintedIcon(x.icon); if (src) new Image().src = src; } }, [stage]);
   const giveUp = () => { const f = view?.a; if (!f || f.winner) return; f.winner = 'enemy'; f.b.outcome = 'defeat'; keep.current?.settle(); onGate(); }; // 포기한 관문은 진 것으로 친다
-  const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false), [card, setCard] = useState<HeroSt | null>(null);
   const flipBoard = () => { sfx.ui(board ? 'back' : 'open'); setBoard(!board); setCard(null); };
   const pause = useCallback((on: boolean) => { if (view) view.paused = on; if (on) keep.current?.save(); setMenu(on); setBoard(false); setCard(null); sfx.ui(on ? 'open' : 'back'); }, [view]);
   const a = view?.a, pc = usePc();

@@ -4,3 +4,6 @@ export type Sight = keyof typeof SIGHTS;
 export const SIGHT_KEY = 'astra-arena.sight';
 export const saveSight = (s: Sight): void => { try { localStorage.setItem(SIGHT_KEY, s); } catch { /* 이번만 */ } };
 export const savedSight = (): Sight => { try { const v = localStorage.getItem(SIGHT_KEY); return v === 'near' || v === 'far' ? v : 'mid'; } catch { return 'mid'; } };
+/** 휴대폰에서는 같은 시야라도 이만큼만 담는다. 화면이 작아 영웅이 태블릿의 절반 크기로 보이기 때문이다. 더 좁히면 사거리 400인 스킬의 끝이 위아래로 잘린다 */
+export const PHONE_SIGHT = 0.88;
+export const spanOf = (s: Sight, phone: boolean): number => SIGHTS[s].w * (phone ? PHONE_SIGHT : 1);

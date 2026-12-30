@@ -23,9 +23,10 @@ import { coverFor, type Cover } from './grass';
 import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
-import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
+import { SIGHT_KEY, savedSight, spanOf, type Sight } from './sight';
+import { isPhone } from './phone';
 import { dangers, gapTo, type Zone } from './danger';
-import { deck, inView, shy, topBar, type Rect } from './shy';
+import { deck, inView, isLow, shy, topBar, type Rect } from './shy';
 import { Nudge } from './nudge';
 import { FINISH, finishing } from './finish';
 import { Numbers } from './numbers';
@@ -120,6 +121,8 @@ type Box = Rect;
 /** exact: 마우스로 겨눈 자리 (가까워도 자동으로 노리지 않는다) */
 export interface AimInput { slot: number; x: number; y: number; cancel: boolean; exact?: boolean }
 
+/** 내 영웅보다 이만큼 앞(오른쪽)을 화면 가운데에 둔다. 휴대폰에서는 스킬 단추들이 오른쪽을 많이 덮어 더 앞을 본다 */ const LEAD = [50, 110];
+
 export class ArenaView {
   cam: Camera = { x: 300, y: MAP_H / 2, zoom: 0.8 };
   vp: Viewport = { width: 1, height: 1, dpr: 1 };
@@ -130,7 +133,8 @@ export class ArenaView {
   set paused(on: boolean) { this.still = on; sfx.hush(on, document.hidden); }
   private ownHits = new OwnHits(); private alarm = new Alarm();
   private sight: Sight = savedSight();
-  private span: number = SIGHTS[this.sight].w;
+  /** 휴대폰을 가로로 들었나. 크기가 바뀔 때 다시 본다 */ private phone = isPhone();
+  private span: number = spanOf(this.sight, this.phone);
   setSight(s: Sight): void { this.sight = s; try { localStorage.setItem(SIGHT_KEY, s); } catch { /* 이번만 */ } }
   aim: AimInput | null = null;
   /** 조이스틱·글쇠 (길이 0~1) */
@@ -293,6 +297,7 @@ export class ArenaView {
   resize(): void {
     const r = this.canvas.getBoundingClientRect();
     if (r.width < 2) return;
+    this.phone = isPhone();
     const dpr = Math.min(loadGfx() === 'saver' ? 1.5 : 2, window.devicePixelRatio || 1);
     this.vp = { width: r.width, height: r.height, dpr: Math.min(dpr, STEPS[this.thrift.level].dpr) };
     this.canvas.width = Math.round(r.width * this.vp.dpr); this.canvas.height = Math.round(r.height * this.vp.dpr);
@@ -314,9 +319,9 @@ export class ArenaView {
     if (this.glance) to = this.glance;
     // 끝난 뒤에는 무너진 핵을 비춘다
     if (this.a.winner && !this.a.gate) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
-    this.span += (SIGHTS[this.sight].w - this.span) * k;
+    this.span += (spanOf(this.sight, this.phone) - this.span) * k;
     const zoom = Math.max(this.vp.width / this.span, this.vp.height / (this.span * 0.81)) / this.mag * (1 + CUT.zoom * this.cuts.pull(this.real));
-    this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
+    this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? LEAD[+this.phone] : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
   /** 포탑부터 치기 (siege.ts). work: 지금 칠 수 있는 건물, siege: 그 건물을 치는 중 */ work: UnitState | null = null; siege = false;
@@ -815,7 +820,7 @@ export class ArenaView {
   private spread(list: UnitState[], W: number, H: number, prey: number): void {
     const g = this.top, a = this.a, put: Box[] = [], shown: Box[] = [];
     for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); put.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
-    const bar = topBar(W, !!a.gate); put.push(bar);
+    const bar = topBar(W, !!a.gate, H); put.push(bar);
     if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다. 이름표끼리 조금 겹치는 것보다 카드에 가리는 것이 더 나쁘다
     if (this.note) put.push(this.note);
     put.push(...this.corner);
@@ -848,7 +853,7 @@ export class ArenaView {
   private readonly woes = new PlightWatch(); private woe: { p: PlightNow; more: boolean; x: number; box: Box } | null = null; private readonly purse = new PurseWatch(); private readonly gang = new GangWatch(); private readonly homing = new HomeWatch();
   private plight(u: UnitState | null, W: number, H: number): void {
     const p = this.woes.step(u && plightOf(this.a, u), this.a.b.time), s = p && u && this.at(u.pos); this.woe = null; if (!p || !u || !s) return;
-    const now = this.a.b.time, more = MUTE.has(p.word) && this.asked <= now && now - this.asked < 1.2, w = more ? 148 : p.hard ? 132 : 112, h = more ? 54 : p.hard ? 34 : 28, low = s.y + 34 + (MUTE.has(p.word) ? 54 : h) > H - 172, y = low ? Math.max(8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34, x = clearOfThumb(s.x, w, y + h, W, H); // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다. 까닭 줄이 더해져 칸이 커질 때 자리가 튀지 않게 큰 쪽으로 셈한다
+    const now = this.a.b.time, more = MUTE.has(p.word) && this.asked <= now && now - this.asked < 1.2, w = more ? 148 : p.hard ? 132 : 112, h = more ? 54 : p.hard ? 34 : 28, low = s.y + 34 + (MUTE.has(p.word) ? 54 : h) > H - (isLow(H) ? 92 : 172), y = low ? Math.max(isLow(H) ? 50 : 8, (this.headY(u)?.y ?? s.y) - 28 - h) : s.y + 34, x = clearOfThumb(s.x, w, y + h, W, H); // 화면 아래쪽에 서 있으면 내 정보 칸에 가리므로 머리 위에 적는다. 까닭 줄이 더해져 칸이 커질 때 자리가 튀지 않게 큰 쪽으로 셈한다
     this.woe = { p, more, x, box: { x0: x - w / 2, x1: x + w / 2, y0: y, y1: y + h } };
   }
   private drawPlight(): void {
