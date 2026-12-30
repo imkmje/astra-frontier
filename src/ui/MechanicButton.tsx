@@ -866,7 +866,8 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     ready = (s.mechanic.charge >= 1 && !pace) || ff;
     title = MOVEMENT_LABEL[mv];
     const ffText = ffLeft > 0 ? '포르티시모 울리는 중' : ff ? '포르티시모 준비' : `포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`;
-    sub = `${pace ? `${paceOf(s)}겹` : s.mechanic.charge >= 1 ? '바꾸기 가능' : `${Math.floor(s.mechanic.charge * 100)}%`} · ${ffText}${roundArmed(s) ? ' · 돌림노래' : ''}`;
+    // 5.198.11 둘 다 차면 한마디로 줄인다 (1024 너비에서 글 끝이 단추 모서리에 닿았다)
+    sub = !pace && ff && ffLeft <= 0 && s.mechanic.charge >= 1 ? `악장과 포르티시모 준비${roundArmed(s) ? ' · 돌림노래' : ''}` : `${pace ? `${paceOf(s)}겹` : s.mechanic.charge >= 1 ? '바꾸기 가능' : `${Math.floor(s.mechanic.charge * 100)}%`} · ${ffText}${roundArmed(s) ? ' · 돌림노래' : ''}`;
     onClick = () => {
       if (!ready && pace) { onToast(`알레그로로 고정됩니다(점점 빠르게 교리). 포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`); return; }
       if (!ready) { onToast(`악장 바꾸기 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%). 포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`); return; }
@@ -975,14 +976,14 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
               {/* 5.185 이름 끝을 덮지 않게 이름 옆에 나란히 둔다 */}
               {s.auto.mechanic && <span aria-hidden style={{ ...S.autoTag, position: 'static' }}>자동</span>}
             </span>
-            <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+            <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
             {handRow}
             {pipRow}
           </span>
         </span>
       ) : (<>
         <span style={{ fontSize: 14, lineHeight: cards ? 1.1 : undefined, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-        <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+        <span className="tnum" style={{ fontSize: 12, lineHeight: cards ? 1.1 : undefined, color: 'var(--ink-dim)', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</span>
         {handRow}
       </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
@@ -1028,12 +1029,12 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
 
 const S = {
   btn: {
-    flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
+    flex: '0 1 auto', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignContent: 'center', justifyItems: 'center',
     gap: 1, minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
-  row: { display: 'flex', alignItems: 'center', gap: 7 },
-  col: { display: 'grid', gap: 1, justifyItems: 'start' },
+  row: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, maxWidth: '100%' },
+  col: { display: 'grid', gap: 1, justifyItems: 'start', minWidth: 0 },
   art: { width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
   hand: { display: 'flex', gap: 2, height: 13, marginBottom: 2 },
   card: { width: 12, height: 13, borderRadius: 3, border: '1px solid', boxSizing: 'border-box', display: 'grid', placeItems: 'center', color: '#14120e' },
