@@ -1210,7 +1210,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (a.gate) { const t = art(); enter(); boonCast(a, h, i); enter(t); } // 축복은 강화를 타지 않는다
   h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
-  cue(a, `s:${sk.id}`, u.pos, h.me); witness(a, h, i);
+  cue(a, `s:${sk.id}`, u.pos, h.me, h.id); witness(a, h, i);
   if (i === 3) {
     // 눈앞에서 터진 궁극기만 크게 알리고, 멀리서 쓴 것은 한 줄로 적는다
     const mine = bodyOf(a, a.heroes[0]);

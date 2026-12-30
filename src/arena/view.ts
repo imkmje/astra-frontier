@@ -37,7 +37,9 @@ import { crawlAt, crawling, gateOpen } from './gatecrawl';
 import { closeShop, recallOrders } from './hero/smith';
 import { loadTroops, reelsReady, Troops } from './hero/troops';
 import { ahead, bespeak, Troupe, type Mood } from './hero/troupe';
-import { cue, playCues } from './audio';
+import { DIM, cue, endLong, playCues, tendLong } from './audio';
+import { OwnHits } from './soundmix';
+import { Alarm } from './alarm';
 import { SIGNALS, SIGNAL_CD, orderFor, signal } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { Skirter } from './skirt';
@@ -122,6 +124,7 @@ export class ArenaView {
   vp: Viewport = { width: 1, height: 1, dpr: 1 };
   overlay: RenderOverlay = { selected: new Set(), dragBox: null, aim: null, markers: [] };
   paused = false;
+  private ownHits = new OwnHits(); private alarm = new Alarm();
   private sight: Sight = savedSight();
   private span: number = SIGHTS[this.sight].w;
   setSight(s: Sight): void { this.sight = s; try { localStorage.setItem(SIGHT_KEY, s); } catch { /* 이번만 */ } }
@@ -263,6 +266,7 @@ export class ArenaView {
   }
 
   stop(): void {
+    endLong();
     recallOrders(); armMotions(); // 동작 고리가 끝난 판을 통째로 붙들지 않게
     this.pins?.release(); this.pins = null;
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
@@ -472,7 +476,9 @@ export class ArenaView {
       this.fin?.update(this.endedFor, dt);
       const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
     }
-    if (b.sounds.length) { const ev = b.sounds; b.sounds = []; sfx.playEvents(ev, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }); }
+    const ear = { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag), dim: DIM }, heard = this.ownHits.take(b.effects, b.sounds);
+    if (b.sounds.length) { b.sounds = []; sfx.playEvents(heard, ear); }
+    tendLong((i) => !bodyOf(a, a.heroes[i]));
     const mine = bodyOf(a, me);
     if (!this.paused && mine && !a.winner && mine.hp < mine.stats.maxHp * 0.25 && b.time - me.lastHurt < 5) cue(a, 'lowHp', undefined, true);
     // 다시 쓸 수 있게 된 스킬, 멀리서 공격받는 우리 건물을 소리로 알린다
@@ -481,7 +487,8 @@ export class ArenaView {
     if (!me.ai) tellMe(a, this.homing.step(a));
     if (!this.paused && !me.ai) { this.purse.step(a); if (coachOn()) this.gang.step(a); }
     if (!this.paused && [...b.units, a.cores.player].some((u) => u.side === 'player' && u.hp > 0 && u.hurtAt !== undefined && b.time - u.hurtAt < 0.2 && (kindOf(a, u) === 'tower' || kindOf(a, u) === 'core') && (!mine || dist(u.pos, mine.pos) > 800))) cue(a, 'siege', undefined, true);
-    if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
+    if (!this.paused && !me.ai && !a.winner && this.alarm.step(a)) cue(a, 'danger', undefined, true);
+    if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, ear, this.real); }
     // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
     sfx.setTempo(towersLeft(a, 'player') === 0 || towersLeft(a, 'enemy') === 0 ? 1.08 : 1);
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다

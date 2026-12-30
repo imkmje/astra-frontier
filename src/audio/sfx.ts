@@ -29,10 +29,12 @@ export interface SoundPrefs { master: number; sfx: number; music: number; muted:
 const PREF_KEY = 'astra-frontier.sound';
 const DEFAULT_PREFS: SoundPrefs = { master: 0.8, sfx: 0.8, music: 0.45, muted: false };
 
-export interface Listener { x: number; y: number; halfWidth: number }
+export interface Listener { x: number; y: number; halfWidth: number; /** 화면 안에서도 가운데에서 멀수록 이만큼까지 작게 (0~1, 없으면 그대로). 아레나만 쓴다 */ dim?: number }
 
 /** 아레나처럼 바깥에서 지은 소리. f: 녹음 파일 하나를 (이름, 때, 크기, 높이)로 겹친다 */
 export type Custom = (kit: AudioCtxKit, at: number, vol: number, f: (name: string, at: number, gain: number, rate: number) => void) => void;
+/** 울리고 있는 소리의 손잡이. end 는 다 끝나는 때, stop 은 부드럽게 줄여 끈다 */
+export interface Playing { end: number; now: () => number; stop: () => void }
 type Recipe = (a: AudioCtxKit, at: number, vol: number) => void;
 
 /** 종류별 동시 재생 제한: window 초 안에 max 번까지 */
@@ -57,6 +59,10 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
 /* ───────────── 합성 도구 ───────────── */
 
 export class AudioCtxKit {
+  /** 긴 바람 소리가 2초짜리 잡음이 바닥나 중간에 끊기지 않게 되감아 잇는다. 바깥에서 지은 소리(custom)만 켠다 */
+  loop = false;
+  /** 지금까지 얹은 소리 가운데 가장 늦게 끝나는 때 */
+  until = 0;
   constructor(public ctx: AudioContext, public out: AudioNode, private noise: AudioBuffer) {}
 
   /** 소리 크기 봉투: 0 → peak (attack 초) → 0 (decay 초) */
@@ -77,12 +83,13 @@ export class AudioCtxKit {
     o.connect(g).connect(dest);
     o.start(at);
     o.stop(at + attack + dur + 0.05);
+    this.until = Math.max(this.until, at + attack + dur);
   }
 
   /** 잡음을 필터로 깎은 소리 (총성·폭발·바람). 필터 주파수가 f0 → f1 로 움직인다 */
   hiss(filter: BiquadFilterType, f0: number, f1: number, at: number, dur: number, peak: number, q = 1, dest: AudioNode = this.out): void {
     const src = this.ctx.createBufferSource();
-    src.buffer = this.noise;
+    src.buffer = this.noise; src.loop = this.loop;
     src.playbackRate.value = 0.8 + Math.random() * 0.4;
     const f = this.ctx.createBiquadFilter();
     f.type = filter;
@@ -94,6 +101,7 @@ export class AudioCtxKit {
     src.connect(f).connect(g).connect(dest);
     src.start(at, Math.random() * 1.5);
     src.stop(at + dur + 0.05);
+    this.until = Math.max(this.until, at + dur);
   }
 
   /** 음 여러 개를 차례로 (알림음) */
@@ -287,6 +295,14 @@ function makeImpulse(ctx: AudioContext, sec = 1.8): AudioBuffer {
 }
 
 
+/** 넘침 막이: 0.8 까지는 그대로 지나가고, 그 위는 1 을 넘지 않게 둥글게 눕는다. 재는 폭을 3 배로 잡아 크게 넘친 것도 받는다 */
+export const bend = (x: number): number => { const a = Math.abs(x), k = 0.8; return a <= k ? x : Math.sign(x) * (k + (1 - k) * Math.tanh((a - k) / (1 - k)) * 0.98); };
+function ceiling(ctx: AudioContext, from: AudioNode): AudioNode {
+  const pre = ctx.createGain(), sh = ctx.createWaveShaper(), n = 6001, c = new Float32Array(n), W = 3; pre.gain.value = 1 / W;
+  for (let i = 0; i < n; i++) c[i] = bend((i / (n - 1) * 2 - 1) * W);
+  sh.curve = c; from.connect(pre).connect(sh); return sh;
+}
+
 /* ───────────── 본체 ───────────── */
 
 class Sfx {
@@ -305,6 +321,8 @@ class Sfx {
   private verbIn: GainNode | null = null;
   /** 5.61 전장 소리만 지나는 길. 경고·궁극기가 울리는 동안 이 길만 잠깐 낮춘다 */
   private field: GainNode | null = null;
+  /** 켜 두면 마지막에 넘친 소리의 끝을 둥글게 눌러 찢어지지 않게 한다. 여럿이 한꺼번에 터뜨리는 아레나만 켠다 (unlock 전에) */
+  soft = false;
   prefs: SoundPrefs = loadPrefs();
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
@@ -322,7 +340,7 @@ class Sfx {
     // 너무 커지지 않게 마지막에 압축기
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.ratio.value = 6;
-    comp.connect(ctx.destination);
+    if (this.soft) ceiling(ctx, comp).connect(ctx.destination); else comp.connect(ctx.destination);
     this.masterGain = ctx.createGain();
     this.masterGain.connect(comp);
     this.sfxGain = ctx.createGain();
@@ -389,6 +407,7 @@ class Sfx {
     g.gain.value = gain;
     src.connect(g).connect(out);
     src.start(at);
+    if (this.kit) this.kit.until = Math.max(this.kit.until, at + src.buffer.duration / src.playbackRate.value);
     src.onended = () => g.disconnect();
     return true;
   }
@@ -423,6 +442,7 @@ class Sfx {
         // 화면 안은 거의 그대로, 화면 밖은 멀수록 작게 (화면 폭 2배 거리에서 안 들림)
         vol = dist <= R ? 1 : Math.max(0, 1 - (dist - R) / (R * 1.6));
         if (vol < 0.04) continue;
+        if (listener.dim) vol *= 1 - listener.dim * Math.min(1, dist / R);
         pan = Math.max(-1, Math.min(1, dx / R)) * 0.7;
         far = Math.min(1, dist / (R * 2));
       }
@@ -484,9 +504,10 @@ class Sfx {
   }
 
   /** 바깥에서 지은 소리를 낸다. lead: 전장 소리에 묻히지 않게 (알림·내 영웅) */
-  custom(play: Custom, vol: number, pan: number, far: number, send: number, lead: boolean): void {
-    if (!this.kit || !this.ctx || this.prefs.muted || this.ctx.state !== 'running' || (!lead && !hasRoom(2, this.voices))) return;
-    this.route(pan, far, send, (kit, t, input) => play(kit, t, vol, (name, at, gain, rate) => { this.playFile(name, at, gain, rate, input); }), 0, lead);
+  custom(play: Custom, vol: number, pan: number, far: number, send: number, lead: boolean): Playing | null {
+    if (!this.kit || !this.ctx || this.prefs.muted || this.ctx.state !== 'running' || (!lead && !hasRoom(2, this.voices))) return null;
+    const kit = this.kit; kit.loop = true; kit.until = 0;
+    try { return this.route(pan, far, send, (k, t, input) => play(k, t, vol, (name, at, gain, rate) => { this.playFile(name, at, gain, rate, input); }), 0, lead, true); } finally { kit.loop = false; }
   }
 
   /** 맞는 소리 하나 (5.77): 때리는 느낌 + 맞은 재질 + 세력 색 */
@@ -520,7 +541,7 @@ class Sfx {
   }
 
   /** 소리 길 하나를 깔고 그 위에 소리를 얹는다: 거리 → 좌우 → 바로 듣기 / 잔향 */
-  private route(pan: number, far: number, verb: number, put: (kit: AudioCtxKit, t: number, input: AudioNode) => void, delay = 0, global = false): void {
+  private route(pan: number, far: number, verb: number, put: (kit: AudioCtxKit, t: number, input: AudioNode) => void, delay = 0, global = false, whole = false): Playing {
     const ctx = this.ctx!, kit = this.kit!, out = kit.out;
     const input = ctx.createGain();
     const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 16000 - 12500 * far; air.Q.value = 0.5;
@@ -535,7 +556,10 @@ class Sfx {
     kit.out = out;
     this.voices++;
     setTimeout(() => { this.voices--; }, 350);   // 귀에 또렷이 들리는 동안만 센다 (꼬리 여운은 빼고)
-    setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, 3000);
+    // 바깥에서 지은 소리는 3초를 넘는 것도 있다. 끝날 때까지 길을 걷지 않는다
+    const end = whole ? kit.until : 0;
+    setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, Math.max(3000, (end - ctx.currentTime) * 1000 + 200));
+    return { end, now: () => ctx.currentTime, stop: () => { input.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } };
   }
 
   /**
