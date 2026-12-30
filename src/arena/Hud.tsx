@@ -42,6 +42,7 @@ import { towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import type { ArenaView } from './view';
 import { isPhone } from './phone';
+import { useCalmTouch } from './touch';
 import { SOON, castBlock, overNix, tellMe } from './castwhy';
 import { CRAWL } from './gatecrawl';
 import { ultCut } from './ultcut';
@@ -72,9 +73,10 @@ export const Stick = memo(function Stick({ view }: { view: ArenaView }) {
     view.stick = m < 9 ? { x: 0, y: 0 } : { x: dx / m, y: dy / m };
     setS({ x, y, dx: dx * k, dy: dy * k });
   };
+  const el = useRef<HTMLDivElement>(null); useCalmTouch(el);
   const end = (e: PE<HTMLDivElement>) => { if (e.pointerId !== id.current) return; id.current = null; view.stick = { x: 0, y: 0 }; setS(null); };
   return (
-    <div className="ar-stick" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
+    <div ref={el} className="ar-stick" onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}>
       <div className={`ar-ring${s ? ' on' : ''}`} style={s ? { left: s.x, top: s.y, bottom: 'auto' } : undefined}><i style={{ transform: `translate(${s?.dx ?? 0}px, ${s?.dy ?? 0}px)` }} /></div>
     </div>
   );

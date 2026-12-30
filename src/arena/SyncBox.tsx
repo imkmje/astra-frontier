@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
 import { TOKEN_CREATE_URL } from '../store/cloudSync';
 import { Sure } from './DrillPanel';
+import { useKeyRoom } from './keyroom';
 import { Show } from './motion';
 import { Panel } from './Panel';
 import { syncArena } from './record';
@@ -41,8 +42,9 @@ export function SyncRow({ auto, onDone }: { auto?: boolean; onDone?: () => void 
 function SyncBox({ look, busy, onMatch, onLink, onOff, onClose }: { look: SyncLook; busy: Busy; onMatch: () => void; onLink: (token: string) => Promise<string | null>; onOff: () => void; onClose: () => void }) {
   const [token, setToken] = useState(''), [bad, setBad] = useState('');
   const link = async () => { if (busy || !token.trim()) return; sfx.ui('confirm'); setBad(''); const t = token; setToken(''); setBad(await onLink(t) ?? ''); };
+  const room = useKeyRoom(); // 휴대폰에서 글자판이 올라와 있으면 남은 자리에 입력 칸과 단추만 남긴다
   return (
-    <Panel title="기기 연동" width={620} className="sy" onClose={onClose} side={look.on
+    <Panel title="기기 연동" width={620} className={room ? 'sy typing' : 'sy'} style={room ? { marginTop: room.top, height: room.h } : undefined} onClose={onClose} side={look.on
       ? <><Sure className="ar-btn low" label="연결 해제" ask="정말 끊을까요? 전적은 남습니다" onYes={() => { sfx.ui('back'); onOff(); }} /><button className="ar-btn low" disabled={!!busy} onClick={() => { sfx.ui('select'); onMatch(); }}>지금 맞추기</button></>
       : <a className="ar-btn" href={TOKEN_CREATE_URL} target="_blank" rel="noreferrer">토큰 만들기</a>}
       main={!look.on && <button className="ar-btn main" type="submit" form="sy-form" disabled={!!busy || !token.trim()}>연결</button>}>

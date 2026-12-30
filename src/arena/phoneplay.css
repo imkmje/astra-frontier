@@ -53,11 +53,11 @@
   .ar-skill b, .ar-skill em { font-size: 20px; } .ar-skill em { font-size: 13px; } .ar-skill b.up { inset: 0 0 24px; }
   .ar-skill strong { bottom: 20px; font-size: 13px; line-height: 15px; } .ar-pips { bottom: 4px; gap: 2px; } .ar-pips > span { width: 5px; height: 5px; }
   .ar-pad .ar-up { width: 46px; height: 46px; font-size: 13px; }
-  .ar-pad .ar-up.s0 { right: 208px; bottom: 13px; } .ar-pad .ar-up.s1 { right: 187px; bottom: 92px; } .ar-pad .ar-up.s2 { right: 0; bottom: 178px; width: 44px; height: 44px; }
+  .ar-pad .ar-up.s0 { right: 210px; bottom: 13px; } .ar-pad .ar-up.s1 { right: 187px; bottom: 92px; } .ar-pad .ar-up.s2 { right: 0; bottom: 186px; width: 44px; height: 44px; } /* 한 번 고르면 되돌리지 못하므로 스킬과 12px 넘게 뗀다 */
   .ar-pad .ar-pas { right: 0; bottom: 108px; } .ar-pas img { width: 32px !important; height: 32px !important; } /* 고유 패시브: 공격과 둘째 스킬 사이의 바깥 틈 */
   .ar-match .ar-errand { right: calc(188px + var(--sr)); bottom: calc(157px + var(--sb)); width: 52px; height: 52px; font-size: 12px; } .ar-errand svg { width: 20px; height: 20px; } .ar-errand.shop { font-size: 14px !important; }
   .ar-match .ar-siege { right: calc(180px + var(--sr)); bottom: calc(219px + var(--sb)); width: 56px; height: 56px; font-size: 12px; } .ar-siege svg { width: 22px; height: 22px; }
-  .ar-match:not(.pc) .ar-sign { right: var(--sr); bottom: min(235px + var(--sb), 100% - 102px); z-index: 7; } .ar-match:not(.pc) .ar-sign > button { width: 48px; height: 48px; font-size: 14px; }
+  .ar-match:not(.pc) .ar-sign { right: var(--sr); bottom: min(243px + var(--sb), 100% - 102px); z-index: 7; } .ar-match:not(.pc) .ar-sign > button { width: 48px; height: 48px; font-size: 14px; }
   /* 취소: 오른쪽 끝, 스킬 넷 모두에서 오른쪽 위로 비스듬히. 가장 자주 겨누는 오른쪽과 곧은 위쪽을 비킨다 */
   .ar-cancel { right: 0; bottom: 234px; width: 72px; height: 72px; font-size: 18px; }
   .ar-hand { right: calc(214px + var(--sr)); bottom: calc(66px + var(--sb)); } .ar-hand > i { width: 28px; height: 36px; } .ar-hand > b { font-size: 13px; }
@@ -95,8 +95,8 @@
   .ar-guide > h3 > :is(span, button) { min-height: 44px; font-size: 16px; } .ar-guide:not(.fold) > h3 { padding-right: 150px; } .ar-guide.ok > h3 { padding-right: 0; }
   .ar-guide p { margin: 0; font-size: 14px; line-height: 1.45; } .ar-guide div { position: absolute; top: 0; right: 12px; margin: 0; gap: 0; } .ar-match .ar-guide div button { font-size: 13px; }
   .ar-guide.fold { top: 0; left: auto; right: calc(66px + var(--sr)); padding: 0 12px; } .ar-guide.fold h3 button { gap: 7px; font-size: 14px; }
-  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 146px; }
-  .ar-match:has(.ar-sign > div) .ar-guide { visibility: hidden; }
+  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 164px; } /* 석 줄짜리 안내 밑 */
+  .ar-match:has(.ar-sign > div, .ulc-side, .ulc-mine) .ar-guide { visibility: hidden; } /* 컷신이 뜬 1초 동안도 비켜 준다 */
 
   /* 연습 도구: 접어 두면 동료 얼굴 옆 한 줄 */
   .ar-drill { top: calc(12px + var(--mini-h)); left: calc(100px + var(--sl)); width: 100px; max-height: calc(100% - 82px - var(--mini-h) - var(--sb)); padding: 0 10px; box-shadow: none; } .ar-drill.shut { padding-bottom: 0; } .ar-drill.shut .ar-drill-top span { display: none; } .ar-match .ar-drill .ar-drill-top { font-size: 14px; }
@@ -104,8 +104,10 @@
 
   /* 궁극기 컷신 */
   .ulc-band { --h: 128px; } .ulc-text small { font-size: 14px; } .ulc-text b { font-size: 32px; } .ulc-face { right: 37%; } .ulc-text, .ulc-mine.wide .ulc-text { left: 13%; right: auto; } /* 초상이 스킬 단추 밑에 깔리지 않게 가운데로 */
-  .ulc-side { top: calc(58px + var(--mini-h) + var(--row) * 52px); height: 46px; min-width: 190px; gap: 10px; padding: 0 34px 0 var(--sl); } .ulc-side.drill { left: 0; padding-left: var(--sl); } .ulc-side.them { top: calc(1px + var(--row) * 50px); right: calc(64px + var(--sr)); padding: 0 8px 0 34px; } /* 점수와 멈춤 단추 사이 */
-  .ulc-pic { width: 48px; height: 38px; } .ulc-side small { font-size: 12px; } .ulc-side b { font-size: 16px; } .ulc-note p { top: 96px; } .ulc-note b { font-size: 24px; }
+  /* 우리 편 띠: 작은 지도 바로 밑, 동료 얼굴 자리. 둘이면 옆으로 나란히 서서 그 밑에 뜨는 내 궁극기의 이름을 가리지 않는다 */
+  .ulc-side, .ulc-side.drill { top: calc(8px + var(--mini-h)); left: calc(var(--row) * (var(--sl) + 232px)); height: 40px; min-width: 190px; gap: 10px; padding: 0 34px 0 calc(var(--sl) - var(--row) * (var(--sl) - 12px)); } .ar-match:has(.ulc-side.us) .ar-allies { visibility: hidden; } .ar-match.gated .ulc-side.us { top: max(68px, 8px + var(--mini-h)); }
+  .ulc-side.them { left: auto; height: 46px; top: calc(1px + var(--row) * 50px); right: calc(64px + var(--sr)); padding: 0 8px 0 34px; } /* 점수와 멈춤 단추 사이 */
+  .ulc-pic { width: 48px; height: 34px; } .ulc-side.them .ulc-pic { height: 38px; } .ulc-side small { font-size: 12px; } .ulc-side b { font-size: 16px; } .ulc-note p { top: 96px; } .ulc-note b { font-size: 24px; }
   .gt-end b { font-size: 32px; } .gt-end p { margin: 4px 0 0; font-size: 16px; }
 
   /* ── 상점 ── 왼쪽은 물건, 오른쪽은 고른 것. 가방과 사기는 늘 보인다 */
@@ -122,8 +124,14 @@
 /* 폭이 좁은 휴대폰 */
 @media (max-height: 560px) and (max-width: 899px) and (orientation: landscape) {
   .ar-match { --mini-w: 184px; --me-w: 296px; --me-x: 41.5%; }
-  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 206px; }
+  .ar-notes { left: 47%; } .ar-calls > div { padding: 2px 24px; } /* 귀환 단추와 닿지 않게 */
+  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 224px; } .ar-match:has(.ar-guide:not(.fold)):has(.ar-calls > div) .ar-feed { display: none; } .ar-guide.fold small { display: none; } /* 점수 칸과 멈춤 단추 사이에 들도록 */
+  /* 신호: 점수 칸 밑, 스킬 단추들 왼쪽 */
+  .ar-match:not(.pc) .ar-sign > div { top: 48px; right: calc(246px + var(--sr)); } .ar-match.gated:not(.pc) .ar-sign > div { top: 68px; } .ar-match.ar-match:has(.ar-sign > div) .ar-notes { top: 150px; } .ar-match.gated:has(.ar-sign > div) .ar-notes { top: 170px; }
+  .ulc-side.them { top: calc(47px + var(--row) * 42px); height: 40px; } .ulc-side.them .ulc-pic { height: 34px; } .ar-match.gated .ulc-side.them { top: calc(67px + var(--row) * 42px); }
   .ar-guide:not(.fold) { left: calc(var(--mini-w) + 14px + var(--sl)); width: 274px; } .ar-guide:not(.fold) > h3 { padding-right: 0; } .ar-guide:not(.fold) div { position: static; margin: 0 -8px; } .ar-guide:not(.fold) { padding-bottom: 0; }
+  /* 쓰러졌을 때는 쓰러짐 창 위에 들도록 낮고 넓게 */
+  .ar-match:has(.ar-dead) .ar-guide:not(.fold) { width: 326px; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) > h3 { padding-right: 132px; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) div { position: absolute; margin: 0; }
   .ar-match .ar-buffs button { gap: 3px; padding: 0 9px; } .ar-buffs { margin-left: -14px; }
   .ar-dead { padding: 7px 14px; column-gap: 14px; } .ar-dead h3 { grid-column: 1 / 3; } .ar-dead p { font-size: 13px; line-height: 1.35; } .ar-dead > small { grid-row: 2; } .ar-dead > ul { grid-row: 3 / 6; } .ar-dead > p { grid-row: 2 / 4; } .ar-dead ul { gap: 1px; }
   .ar-me .ar-bag > span { width: 22px; height: 22px; } .ar-me .ar-bag { gap: 2px; }
@@ -133,10 +141,11 @@
 @media (max-height: 389px) and (orientation: landscape) { .ar-match:has(.ar-cancel.on) .ar-menu { visibility: hidden; } }
 /* 아주 낮을 때 (주소줄이 있는 작은 휴대폰): 신호가 멈춤 단추와 강화 단추 사이에 들도록 */
 @media (max-height: 359px) and (orientation: landscape) {
-  .ar-match:has(.ar-dead) .ar-notes, .ar-dead li:nth-child(n + 4) { display: none; }
+  .ar-match:has(.ar-dead) .ar-notes, .ar-dead li:nth-child(n + 4) { display: none; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) { visibility: hidden; } /* 상점 단추가 빛나는 것으로 알린다 */
   .ar-tip .ar-tip-end { display: none; }
-  .ar-match:not(.pc) .ar-sign > div { grid-template-columns: repeat(5, auto); top: 0; right: calc(52px + var(--sr)); } .ar-match:not(.pc) .ar-sign > div button { padding: 0 9px; }
-  .ar-match:not(.pc) .ar-sign { bottom: calc(100% - 94px); } .ar-match:not(.pc) .ar-sign > button { width: 44px; height: 44px; }
+  .ar-match:not(.pc) .ar-sign { right: calc(48px + var(--sr)); bottom: calc(100% - 98px); } .ar-match:not(.pc) .ar-sign > button { width: 44px; height: 44px; } /* 강화 단추와 멀어지게 안쪽으로 */
+  .ulc-text { top: 58%; } .ulc-side.them { right: calc(246px + var(--sr)); } .ar-match:has(.ulc-side.them) .ar-notes { top: 134px; }
+  .ar-match.gated .ar-feed li:nth-last-child(n + 2) { display: none; }
 }
 
 /* ── 휴대폰을 세로로 들었을 때 (Turn.tsx) ── */
