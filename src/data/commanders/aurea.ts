@@ -26,7 +26,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'au_scribe', count: 4 }, { unitId: 'au_weight', count: 1 }],
   ultimate: {
     name: '최후의 저울',
-    description: '천칭이 하늘 가득 펼쳐집니다. 6초 동안 내 병력이 받는 피해를 모두 접시에 담습니다(피해는 그대로 받습니다). 끝나는 순간 담은 피해의 1.5배를 빛으로 바꿔, 내 병력 곁(280)의 적에게 고르게 나눠 내립니다. 담을 수 있는 피해는 8000까지, 보스에게는 70%만 들어갑니다.',
+    description: '천칭이 하늘 가득 펼쳐집니다. 6초 동안 내 병력이 받는 피해를 모두 접시에 담습니다(피해는 그대로 받습니다). 끝나는 순간 담은 피해의 1.5배를 빛으로 바꿔, 내 병력 곁(280)의 적에게 고르게 나눠 내립니다. 담을 수 있는 피해는 8000까지입니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'lastScales', duration: 6, mul: 1.5, reach: 280, cap: 8000, bossMul: 0.7 },

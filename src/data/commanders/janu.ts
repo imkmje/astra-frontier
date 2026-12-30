@@ -124,7 +124,7 @@ const commander: CommanderDef = {
     {
       id: 'jn_spear',
       name: '쌍둥이 창병',
-      description: '빛의 층에 선 곧은 창병. 앞줄에서 창으로 찌릅니다. 뽑으면 그늘 쪽 짝인 위상 사수(체력 180, 사거리 220)가 함께 따라옵니다.',
+      description: '빛의 층에 선 곧은 창병. 앞줄에서 창으로 찌릅니다. 뽑으면 그늘 쪽 짝인 위상 사수(체력 260, 사거리 220)가 함께 따라옵니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 95, ether: 0 },

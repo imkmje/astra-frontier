@@ -15,8 +15,8 @@ const mission: MissionDef = {
   briefing:
     '닫힌 하늘문 안쪽에서 누군가 두드린다. 느리게 두 번, 한 번 쉬고, 다시 두 번. 선주의 방에 새겨진 무늬와 같은 박자다. 함정일 수 있어 문은 짧게만 연다. 문 둘레의 거울탑 셋을 이어 빛을 모으고, 문이 열릴 때까지 문 앞을 지켜라. 문을 지키라는 명령을 받은 파수대가 막아설 것이다.',
   startResources: { alloy: 560, ether: 240 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 2.2,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.3,
   map: {
     width: 2900,
     height: 1700,

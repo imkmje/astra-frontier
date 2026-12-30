@@ -28,7 +28,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'tn_choir', count: 4 }, { unitId: 'tn_string', count: 1 }],
   ultimate: {
     name: '레퀴엠',
-    description: '토니카가 마지막 악장을 지휘합니다. 20초 동안 모든 박이 강박이 되고, 박(0.75초)마다 지도 위의 적 모두가 22 피해를 받습니다(장갑 무시, 보스 70%). 그동안 쓰러진 적은 음표가 되어 곁(180)의 내 병력에게 보호막 10을 줍니다(병력마다 60까지).',
+    description: '토니카가 마지막 악장을 지휘합니다. 20초 동안 모든 박이 강박이 되고, 박(0.75초)마다 지도 위의 적 모두가 22 피해를 받습니다(장갑 무시). 그동안 쓰러진 적은 음표가 되어 곁(180)의 내 병력에게 보호막 10을 줍니다(병력마다 60까지).',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'requiem', duration: 20, damage: 22, bossMul: 0.7, noteRadius: 180, noteShield: 10, shieldCap: 60 },
@@ -98,7 +98,7 @@ const commander: CommanderDef = {
     {
       id: 'tn_timpani',
       name: '팀파니 거상',
-      description: '커다란 팀파니 둘을 몸에 단 거대한 메아리. 강박에만 북을 내리쳐, 노린 곳 주변(반경 90)의 적 모두에게 60 피해를 줍니다. 그 사이에는 박을 셉니다. 동시에 4기까지 둘 수 있습니다.',
+      description: '커다란 팀파니 둘을 몸에 단 거대한 메아리. 강박에만 북을 내리쳐, 노린 곳 주변(반경 90)의 적 모두에게 66 피해를 줍니다. 그 사이에는 박을 셉니다. 동시에 4기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 210, ether: 45 },

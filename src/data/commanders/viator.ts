@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'wa_companion', count: 3 }, { unitId: 'wa_bellman', count: 2 }],
   ultimate: {
     name: '끝없는 행렬',
-    description: '앞서 걸어간 순례자들의 행렬이 누른 곳을 지나 길이 900, 폭 190의 길을 10초 동안 걷습니다. 길 위의 적은 1초마다 75 피해를 받고 이동 속도가 55% 느려집니다(보스는 피해 70%, 감속 20%). 길 위의 아군은 1초마다 최대 체력의 4%를 회복하고, 비아토르의 병력은 0.5초마다 한 걸음씩 쌓습니다.',
+    description: '앞서 걸어간 순례자들의 행렬이 누른 곳을 지나 길이 900, 폭 190의 길을 10초 동안 걷습니다. 길 위의 적은 1초마다 75 피해를 받고 이동 속도가 55% 느려집니다(보스는 20%). 길 위의 아군은 1초마다 최대 체력의 4%를 회복하고, 비아토르의 병력은 0.5초마다 한 걸음씩 쌓습니다.',
     targeting: { type: 'point', previewRadius: 200, fixed: true },
     effects: [],
     special: { kind: 'endlessParade', length: 900, duration: 10, dps: 75, heal: 0.04 },

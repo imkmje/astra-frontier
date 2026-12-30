@@ -22,8 +22,8 @@ const mission: MissionDef = {
   order: 50,
   recommendedLevel: 20,
   startResources: { alloy: 560, ether: 210 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 1.8,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.3,
   reinforcements: [
     { id: 'odraBrood', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 60 }, spawnPointId: 'odraNest', targetPointId: 'armS', label: '오드라가 보낸 굴의 무리',
       groups: [{ unitId: 'odr_worm', count: 6 }, { unitId: 'odr_spitter', count: 3 }, { unitId: 'odr_digger', count: 1 }],

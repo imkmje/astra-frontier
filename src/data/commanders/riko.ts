@@ -26,7 +26,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'rk_bouncer', count: 3 }, { unitId: 'rk_dealer', count: 2 }],
   ultimate: {
     name: '올인',
-    description: '가진 것을 모두 겁니다. 여섯 가지 패를 한꺼번에 펴서(각각 여섯 장 세기) 15초 동안 내 병력 모두를 강하게 하고, 큰 주사위 여섯 개를 적이 몰린 곳에 차례로 떨굽니다. 주사위는 나온 눈 × 55만큼 주변(130)의 적에게 피해를 줍니다(장갑 무시, 보스 절반).',
+    description: '가진 것을 모두 겁니다. 여섯 가지 패를 한꺼번에 펴서(각각 여섯 장 세기) 15초 동안 내 병력 모두를 강하게 하고, 큰 주사위 여섯 개를 적이 몰린 곳에 차례로 떨굽니다. 주사위는 나온 눈 × 55만큼 주변(130)의 적에게 피해를 줍니다(장갑 무시).',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'allIn', duration: 15, dice: 6, interval: 0.55, radius: 130, perPip: 55, bossMul: 0.5 },

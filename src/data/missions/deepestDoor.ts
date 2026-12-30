@@ -18,8 +18,8 @@ const mission: MissionDef = {
   order: 51,
   recommendedLevel: 20,
   startResources: { alloy: 580, ether: 260 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 2.2,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.2,
   tunnels: [
     { id: 'odraN', a: { x: 620, y: 520 }, b: { x: 1700, y: 280 }, radius: 75, travel: 3, label: '오드라가 받친 북쪽 굴' },
     { id: 'odraS', a: { x: 620, y: 1300 }, b: { x: 1700, y: 1540 }, radius: 75, travel: 3, openAfter: 'capN', label: '오드라가 받친 남쪽 굴' },

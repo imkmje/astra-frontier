@@ -24,8 +24,8 @@ const mission: MissionDef = {
   order: 53,
   recommendedLevel: 20,
   startResources: { alloy: 600, ether: 280 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 2.5,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.2,
   reinforcements: [
     { id: 'odraBrood', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 8 }, spawnPointId: 'deepCamp', targetPointId: 'rim', label: '오드라의 굴의 무리',
       groups: [{ unitId: 'odr_worm', count: 6 }, { unitId: 'odr_spitter', count: 3 }, { unitId: 'odr_digger', count: 2 }],

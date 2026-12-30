@@ -20,8 +20,8 @@ const mission: MissionDef = {
   order: 49,
   recommendedLevel: 19,
   startResources: { alloy: 560, ether: 260 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 1.8,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.3,
   tunnels: [
     // 오드라가 뚫어 준 굴: 진지 남쪽에서 남쪽 매듭 곁으로
     { id: 'odraS', a: { x: 560, y: 1420 }, b: { x: 1500, y: 1520 }, radius: 75, travel: 3, label: '오드라의 굴' },

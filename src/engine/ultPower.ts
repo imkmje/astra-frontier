@@ -103,9 +103,26 @@ export function scaleUltSpecial(sp: UltSpecial, mul: number): UltSpecial {
   return out as unknown as UltSpecial;
 }
 
+/** 5.198.2 보스에게도 피해가 그대로 들어가는 궁극기 (special 에 bossMul 이 없고, 엔진도 깎지 않는다) */
+const BOSS_FULL = new Set(['lowSky', 'replySky', 'maskStage', 'greatTree', 'stormFront', 'skyPick', 'twelveCross', 'gateWalk']);
+/** 보스를 따로 셈하는 궁극기: 설명 글이 직접 밝힌다 */
+const BOSS_OWN = new Set(['verdictReading', 'openBook', 'poleStar', 'wokenPeak']);
+/** 이 궁극기의 고정 피해를 보스가 얼마나 받나 (1 = 그대로, null = 설명 글이 직접 밝힌다). tests/ultBossRate 가 실제 전투로 맞춰 본다 */
+export function ultBossRate(u: UltimateDef): number | null {
+  const sp = u.special;
+  if (!sp) return ULT_BOSS_MUL;
+  if (BOSS_OWN.has(sp.kind)) return null;
+  if ('bossMul' in sp && typeof sp.bossMul === 'number') return sp.bossMul;
+  return BOSS_FULL.has(sp.kind) ? 1 : ULT_BOSS_MUL;
+}
+
 /** 화면 설명용: 이 궁극기의 세기 규칙 한 줄 */
 export function ultPowerNote(u: UltimateDef, level: number): string {
-  if (isDamageUlt(u)) return '적의 최대 체력에 비례하는 피해가 더해져, 체력이 많은 적일수록 큰 피해를 받습니다. 보스는 피해를 70%만 받고, 체력 비례 피해는 20초 동안 최대 체력의 5%까지만 받습니다(「보스 관통 탄두」 연구 시 8%).';
+  if (isDamageUlt(u)) {
+    const r = ultBossRate(u);
+    const boss = r === null ? '보스는' : r === 1 ? '보스도 피해를 그대로 받지만,' : `보스는 피해를 ${Math.round(r * 100)}%만 받고,`;
+    return `적의 최대 체력에 비례하는 피해가 더해져, 체력이 많은 적일수록 큰 피해를 받습니다. ${boss} 체력 비례 피해는 20초 동안 최대 체력의 5%까지만 받습니다(「보스 관통 탄두」 연구 시 8%).`;
+  }
   const m = ultLevelMul(level);
   const ch = '3장부터는 장마다 10%씩 더 강해집니다(7장에서 최대 1.5배).';
   return m > 1.0001

@@ -15,8 +15,8 @@ const mission: MissionDef = {
   briefing:
     '하늘문 안쪽은 별 사이에 뜬 돌길이다. 길은 두 군데가 끊겨 있다. 다리 장치 둘을 차지해 길을 잇고, 건너편 회랑 등불까지 나아가라. 다리가 없어도 돌길 끝의 좁은 길로 돌아갈 수 있지만 멀다. 이따금 빛바람이 회랑을 훑는다. 바위 뒤 푸른 그늘로 피하라.',
   startResources: { alloy: 580, ether: 250 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 2.3,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.3,
   map: {
     width: 3200,
     height: 1500,

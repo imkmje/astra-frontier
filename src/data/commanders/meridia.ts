@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'md_ward', count: 3 }, { unitId: 'md_archer', count: 2 }],
   ultimate: {
     name: '열두 번의 정오',
-    description: '누른 곳 주변(360)에 커다란 해시계판이 펼쳐집니다. 열두 시 방향부터 시계 방향으로 0.6초마다 한 시각씩 볕이 내리쳐, 그 방향의 적에게 160 피해를 줍니다. 이웃한 시각이 겹쳐서 적마다 두 번쯤 맞습니다. 열두 번이 끝나면 판 전체가 260 피해로 터집니다. 판 안의 아군은 공격 속도가 25% 빨라집니다. 보스는 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(360)에 커다란 해시계판이 펼쳐집니다. 열두 시 방향부터 시계 방향으로 0.6초마다 한 시각씩 볕이 내리쳐, 그 방향의 적에게 160 피해를 줍니다. 이웃한 시각이 겹쳐서 적마다 두 번쯤 맞습니다. 열두 번이 끝나면 판 전체가 260 피해로 터집니다. 판 안의 아군은 공격 속도가 25% 빨라집니다.',
     targeting: { type: 'point', previewRadius: 360 },
     effects: [],
     special: { kind: 'twelveNoons', every: 0.6, reach: 360, damage: 160, last: 260, bossMul: 0.5 },
@@ -39,7 +39,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'md_hourBell',
     name: '정각의 종',
-    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 회복하고, 적은 80 피해를 입습니다.',
+    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 회복하고, 적은 80 피해를 입습니다(보스는 60%만).',
     modifiers: [],
   },
   doctrines: [

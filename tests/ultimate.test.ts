@@ -329,6 +329,16 @@ describe('궁극기 (4.48)', () => {
       expect(far.siegeState).toBe('sieged');
     });
 
+    it('5.198.4 에코: 설명에 적힌 수만큼 모두 일어난다', () => {
+      const { s, ctx, go } = cast('echo');
+      const p = center(s), want = (commanders.find((c) => c.id === 'echo')!.ultimate!.special as { count: number }).count;
+      for (let i = 0; i < want + 6; i++) ultOnKill(s, spawnUnit(s, 'en_crusher', 'enemy', 'enemyAI', p)!);
+      s.units = s.units.filter((u) => u.side !== 'enemy');
+      expect(go(p).ok).toBe(true);
+      runFor(s, ctx, 3);
+      expect(s.units.filter((u) => u.controller === 'player' && u.defId === 'en_crusher').length).toBe(want);
+    });
+
     it('에코: 쓰러진 강한 적이 행렬로 일어나고, 망령 상한에 들지 않는다', () => {
       const { s, ctx, go } = cast('echo');
       const p = center(s);

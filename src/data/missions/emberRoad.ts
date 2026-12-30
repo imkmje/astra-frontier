@@ -21,8 +21,8 @@ const mission: MissionDef = {
     '불씨가 꺼지면 작전 실패다.',
   ],
   startResources: { alloy: 680, ether: 300 },
-  baseAlloyPerSecond: 10,
-  baseEtherPerSecond: 2.7,
+  baseAlloyPerSecond: 11,
+  baseEtherPerSecond: 1.2,
   map: {
     width: 3300,
     height: 1600,

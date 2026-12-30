@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'nd_plumb', count: 3 }, { unitId: 'nd_slinger', count: 2 }],
   ultimate: {
     name: '세 번 뒤집히는 하늘',
-    description: '누른 곳 주변(310)의 위아래가 1.5초마다 한 번씩, 세 번 뒤집힙니다. 뒤집힐 때마다 적이 떠올랐다가 땅에 처박혀 170 피해를 입고, 마지막에는 300 피해를 입습니다. 떠 있는 동안에는 움직이지도 쏘지도 못합니다. 보스는 뜨지 않고 느려지며, 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(310)의 위아래가 1.5초마다 한 번씩, 세 번 뒤집힙니다. 뒤집힐 때마다 적이 떠올랐다가 땅에 처박혀 170 피해를 입고, 마지막에는 300 피해를 입습니다. 떠 있는 동안에는 움직이지도 쏘지도 못합니다. 보스는 뜨지 않고 느려집니다.',
     targeting: { type: 'point', previewRadius: 310 },
     effects: [],
     special: { kind: 'threeFalls', falls: 3, every: 1.5, reach: 310, damage: 170, last: 300, bossMul: 0.5 },
