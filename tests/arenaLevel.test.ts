@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newRun, readRun } from '../src/arena/gates';
 import { pointsOf } from '../src/arena/mastery';
-import { LEVELS, PAL, isLevel, type Level } from '../src/arena/rules';
+import { GATE_FIRM, LEVELS, PAL, foeSkill, isLevel, levelNote, type ArenaState, type Level } from '../src/arena/rules';
 import { sanitizeArenaLog } from '../src/store/arenaRecords';
 import type { ArenaLog } from '../src/engine/types';
 
@@ -18,6 +18,12 @@ describe('난이도', () => {
     expect(hard.think).toBeLessThan(PAL.think); expect(hard.wait).toBeLessThan(PAL.wait); expect(hard.miss).toBeLessThan(PAL.miss); expect(hard.team).toBeGreaterThan(PAL.team); expect(hard.income).toBe(PAL.income); // 더 잘 싸운다. 골드는 똑같이 번다
   });
   it('조금 어려움은 골드와 피해가 아니라 솜씨로 어려워진다', () => { expect(LEVELS.firm.income).toBeLessThan(0.9); expect(LEVELS.firm.dmg).toBeLessThan(0.8); });
+  it('관문의 「조금 어려움」은 보통과 한 판짜리 「조금 어려움」의 사이다', () => {
+    const { normal, firm } = LEVELS; for (const k of ['think', 'wait', 'miss'] as const) { expect(GATE_FIRM[k], k).toBeLessThan(normal[k]); expect(GATE_FIRM[k], k).toBeGreaterThan(firm[k]); }
+    const at = (gate: boolean, level: Level) => foeSkill({ level, heroes: [], ...(gate ? { gate: {} } : {}) } as unknown as ArenaState);
+    expect(at(true, 'firm')).toBe(GATE_FIRM); expect(at(false, 'firm')).toBe(firm); for (const l of ['easy', 'normal', 'hard'] as const) expect(at(true, l)).toBe(LEVELS[l]);
+    expect(levelNote('firm', true)).not.toBe(levelNote('firm', false)); expect(levelNote('hard', true)).toBe(LEVELS.hard.note);
+  });
   it('어느 난이도의 판도 전적과 하던 관문에서 버려지지 않는다', () => {
     expect(sanitizeArenaLog(ALL.map(log))).toHaveLength(ALL.length); for (const g of ALL) expect(readRun(JSON.stringify(newRun('velo', g, 5)))?.level).toBe(g);
     expect(isLevel('constructor')).toBe(false); expect(isLevel(null)).toBe(false);

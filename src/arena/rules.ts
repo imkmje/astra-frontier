@@ -345,6 +345,11 @@ export const LEVELS: Record<Level, { name: string; note: string; think: number; 
   hard: { name: '어려움', note: '적이 우리 편 동료보다 잘 싸우고 한 명을 함께 노립니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1, dmg: 0.92, team: 1 },
 };
 
+/** 관문 돌파의 「조금 어려움」: 다섯 판을 이어서 이겨야 해 같은 솜씨라도 훨씬 어렵다. 한 판짜리 솜씨를 그대로 쓰면 「어려움」과 거의 같아져, 보통과의 사이에 둔다 */
+export const GATE_FIRM: typeof LEVELS.firm = { ...LEVELS.firm, note: '적이 우리 편 동료보다 조금 서툽니다', think: 0.28, wait: 1.25, dodge: 6, miss: 50, team: 0.4 };
+/** 고르는 화면의 한 줄 */
+export const levelNote = (l: Level, gate: boolean): string => (gate && l === 'firm' ? GATE_FIRM : LEVELS[l]).note;
+
 /** 쓰러진 뒤 다시 나오기까지 (초): 레벨 1에 7초쯤, 레벨 10에 27초쯤 */
 export const respawnSec = (level: number, t: number): number => 5 + level * 1.5 + Math.min(8, t / 90);
 /** 우리 편 동료의 솜씨. 난이도와 상관없이 늘 같다 */
@@ -352,7 +357,7 @@ export const PAL = { think: 0.2, wait: 1, dodge: 6, miss: 36, brave: 1, income: 
 /** 저장된 글자가 난이도인가 */
 export const isLevel = (v: unknown): v is Level => typeof v === 'string' && Object.hasOwn(LEVELS, v);
 /** 적 컴퓨터의 솜씨. 「보통」은 사람에 맞춰 낮춘 것이라, 컴퓨터끼리 겨루는 모의전에서는 양쪽을 같게 둔다 */
-export const foeSkill = (a: ArenaState) => (a.level === 'normal' && a.heroes[0]?.ai ? PAL : LEVELS[a.level]);
+export const foeSkill = (a: ArenaState) => (a.level === 'normal' && a.heroes[0]?.ai ? PAL : a.gate && a.level === 'firm' ? GATE_FIRM : LEVELS[a.level]);
 export const FALLEN_KEEP = 20;
 /** 경험치를 나눠 갖는 거리 */
 export const XP_RANGE = 640;
