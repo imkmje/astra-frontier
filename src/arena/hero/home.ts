@@ -906,7 +906,7 @@ export const HOMES: Record<string, Home> = {
     turn: -1.57,
     act: taraeHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: (g) => { // 갈고리가 하늘로 솟아 구름 위 무언가에 걸리고, 두 번 당기니 줄이 팽팽해진다. 삯으로 받은 나사 하나를 튕겨 주머니에 넣고 줄에 매달려 끌려 올라간다
+    build: (g) => { // 갈고리가 하늘로 솟아 구름 위 무언가에 걸리고, 두 번 당기니 줄이 팽팽해진다. 품값으로 받은 나사 하나를 튕겨 주머니에 넣고 줄에 매달려 끌려 올라간다
       const mix = (a: number, b: number, k: number): number => a + (b - a) * k, hemp = solid(0xe6dcc4, 0.95, 0, { vertexColors: true, emissive: 0x4a4030, emissiveIntensity: 0.5 }), iron = solid(0xffffff, 0.5, 0.35, { vertexColors: true }), brass = solid(0xf0c060, 0.35, 0.6, { emissive: 0x6a4210, emissiveIntensity: 0.7 }), K = 1 / 1.83, cord = new Cord(hemp, 60), hook = mesh(g, hookGeo(), iron), bolt = kid(g), pool = mesh(g, pond(0.6, 0.1), fading(light(0xe0704c, 0.4, 1.2)), [0, Y, 0]); g.add(cord.mesh); mesh(bolt, turn([[0.001, 0], [0.011, 0], [0.011, 0.05], [0.026, 0.05], [0.026, 0.068], [0.001, 0.07]], 6, 0.3), brass);
       g.addEventListener('removed', () => { cord.mesh.dispose(); hemp.dispose(); iron.dispose(); brass.dispose(); });
       return (t, B) => {
