@@ -124,7 +124,10 @@ export class ArenaView {
   cam: Camera = { x: 300, y: MAP_H / 2, zoom: 0.8 };
   vp: Viewport = { width: 1, height: 1, dpr: 1 };
   overlay: RenderOverlay = { selected: new Set(), dragBox: null, aim: null, markers: [] };
-  paused = false;
+  private still = false;
+  /** 멈춤. 어디서 멈추든 싸움 소리도 함께 잦아들고 돌아온다 */
+  get paused(): boolean { return this.still; }
+  set paused(on: boolean) { this.still = on; sfx.hush(on, document.hidden); }
   private ownHits = new OwnHits(); private alarm = new Alarm();
   private sight: Sight = savedSight();
   private span: number = SIGHTS[this.sight].w;
@@ -268,7 +271,7 @@ export class ArenaView {
   }
 
   stop(): void {
-    endLong();
+    endLong(); sfx.hush(false); // 멈춘 채로 떠나도 다음 화면의 소리는 온전하게
     recallOrders(); armMotions(); // 동작 고리가 끝난 판을 통째로 붙들지 않게
     this.pins?.release(); this.pins = null;
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);

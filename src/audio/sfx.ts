@@ -303,6 +303,9 @@ function ceiling(ctx: AudioContext, from: AudioNode): AudioNode {
   sh.curve = c; from.connect(pre).connect(sh); return sh;
 }
 
+/** 멈춤: 싸움 소리가 잦아드는 빠르기와 돌아오는 빠르기(초), 멈춘 동안의 배경음 크기와 그 빠르기, 이보다 짧게 멈추면 울리던 소리를 그대로 잇는다(초) */
+export const HUSH = { out: 0.06, back: 0.08, music: 0.3, fade: 0.2, rise: 0.6, slack: 0.4 };
+
 /* ───────────── 본체 ───────────── */
 
 class Sfx {
@@ -323,6 +326,10 @@ class Sfx {
   private field: GainNode | null = null;
   /** 켜 두면 마지막에 넘친 소리의 끝을 둥글게 눌러 찢어지지 않게 한다. 여럿이 한꺼번에 터뜨리는 아레나만 켠다 (unlock 전에) */
   soft = false;
+  /** 싸움 소리만 모이는 길. 판을 멈추면 여기만 잠근다. soft 일 때만 만들고, 없으면(본편) 싸움 소리는 전처럼 sfxGain 으로 곧장 간다 */
+  private pit: GainNode | null = null;
+  /** 판이 멈춘 때(소리 시계). 멈추지 않았으면 null. 지금 울리는 싸움 소리의 입구들 */
+  private hushAt: number | null = null; private hushed = false; private ringing = new Set<GainNode>();
   prefs: SoundPrefs = loadPrefs();
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
@@ -354,12 +361,13 @@ class Sfx {
     const verb = ctx.createConvolver(); verb.buffer = makeImpulse(ctx);
     this.verbIn = ctx.createGain(); this.verbIn.gain.value = 0.55;
     const verbHp = ctx.createBiquadFilter(); verbHp.type = 'highpass'; verbHp.frequency.value = 140; // 울림에 낮은 웅웅거림이 쌓이지 않게
-    this.verbIn.connect(verbHp).connect(verb).connect(this.sfxGain);
+    if (this.soft) { this.pit = ctx.createGain(); this.pit.gain.value = this.hushed ? 0 : 1; this.pit.connect(this.sfxGain); if (this.hushed) this.hushAt = ctx.currentTime; }
+    this.verbIn.connect(verbHp).connect(verb).connect(this.pit ?? this.sfxGain);
     // 효과음 전체 다듬기: 귀를 찌르는 쇳소리(7kHz 위)는 살짝 깎고, 몸통(250Hz 근처)은 살짝 살린다
     const tame = ctx.createBiquadFilter(); tame.type = 'highshelf'; tame.frequency.value = 7000; tame.gain.value = -4;
     const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 260; body.Q.value = 0.8; body.gain.value = 2.5;
     this.sfxGain.disconnect(); this.sfxGain.connect(tame).connect(body).connect(this.masterGain);
-    this.field = ctx.createGain(); this.field.connect(this.sfxGain);
+    this.field = ctx.createGain(); this.field.connect(this.pit ?? this.sfxGain);
     this.ctx = ctx;
     this.kit = new AudioCtxKit(ctx, this.sfxGain, noise);
     this.applyPrefs();
@@ -418,12 +426,12 @@ class Sfx {
     this.applyPrefs();
   }
 
-  private applyPrefs(): void {
+  private applyPrefs(tau = 0.1): void {
     if (!this.ctx || !this.masterGain || !this.sfxGain || !this.musicGain) return;
     const now = this.ctx.currentTime;
     this.masterGain.gain.setTargetAtTime(this.prefs.muted ? 0 : this.prefs.master, now, 0.03);
     this.sfxGain.gain.setTargetAtTime(this.prefs.sfx, now, 0.03);
-    this.musicGain.gain.setTargetAtTime(this.prefs.music * 0.6, now, 0.1);
+    this.musicGain.gain.setTargetAtTime(this.prefs.music * 0.6 * (this.hushed ? HUSH.music : 1), now, tau);
   }
 
   /** 전투 엔진이 쌓아 둔 소리들을 재생 */
@@ -548,7 +556,8 @@ class Sfx {
     input.connect(air);
     let tail: AudioNode = air;
     if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail.connect(p); tail = p; }
-    tail.connect(global || !this.field ? out : this.field);
+    tail.connect(global || !this.field ? this.pit ?? out : this.field);
+    if (this.pit) this.ringing.add(input);
     let send: GainNode | null = null;
     if (verb && this.verbIn) { send = ctx.createGain(); send.gain.value = Math.min(1, verb * (1 + far * 1.2)); tail.connect(send).connect(this.verbIn); }
     kit.out = input;
@@ -558,7 +567,7 @@ class Sfx {
     setTimeout(() => { this.voices--; }, 350);   // 귀에 또렷이 들리는 동안만 센다 (꼬리 여운은 빼고)
     // 바깥에서 지은 소리는 3초를 넘는 것도 있다. 끝날 때까지 길을 걷지 않는다
     const end = whole ? kit.until : 0;
-    setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, Math.max(3000, (end - ctx.currentTime) * 1000 + 200));
+    setTimeout(() => { this.ringing.delete(input); input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, Math.max(3000, (end - ctx.currentTime) * 1000 + 200));
     return { end, now: () => ctx.currentTime, stop: () => { input.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } };
   }
 
@@ -606,6 +615,21 @@ class Sfx {
     if (!this.ctx) return;
     if (!on) { this.unlock(); return; }
     this.menu?.hold(); this.music?.hold(); void this.ctx.suspend().catch(() => { /* 이미 멈춤 */ });
+  }
+
+  /**
+   * 판을 멈추면(on) 싸움 소리를 짧게 잦아들게 하고 배경음을 낮춘다. 단추 소리는 이 길을 지나지 않아 그대로 난다.
+   * 판의 시계는 서 있어도 소리의 시계는 흐르므로, 조금이라도 길게 멈췄으면 울리던 소리는 되살리지 않는다 (폭발음이 그림보다 먼저 나지 않게).
+   * quick: 화면이 가려질 때. 소리 시계가 곧 서므로 잦아들 틈 없이 닫아, 돌아왔을 때 옛 소리가 새지 않게 한다.
+   */
+  hush(on: boolean, quick = false): void {
+    if (on === this.hushed) return;
+    this.hushed = on; if (!this.ctx || !this.pit) return;
+    const g = this.pit.gain, now = this.ctx.currentTime;
+    if (!on) { if (this.hushAt !== null && now - this.hushAt > HUSH.slack) { for (const i of this.ringing) i.disconnect(); this.ringing.clear(); } this.hushAt = null; } else this.hushAt = now;
+    g.cancelScheduledValues(now);
+    if (on && quick) g.setValueAtTime(0, now); else g.setTargetAtTime(on ? 0 : 1, now, on ? HUSH.out : HUSH.back);
+    this.applyPrefs(on ? HUSH.fade : HUSH.rise);
   }
 
   private wantMusic = false;

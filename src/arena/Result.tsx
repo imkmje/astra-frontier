@@ -86,6 +86,7 @@ export function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState;
       <section className="rs-next" aria-label="다음 판">
         {faces.length > 1 && <div className="rs-faces" role="radiogroup" aria-label="다음 판의 영웅">{faces.map((k) => <button key={k} className="one" role="radio" aria-checked={hero === k} aria-label={HEROES[k].name} onClick={() => { sfx.ui('select'); setHero(k); }}><img src={face(k)} alt="" draggable={false} /><small>{HEROES[k].name}</small></button>)}</div>}
         <div className="ar-lv" role="radiogroup" aria-label="다음 판의 난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={level === l} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
+        <small className="pk-lvnote">{LEVELS[level].note}</small>
         <button className="ar-btn main" onClick={() => onAgain({ ...(hero !== me ? { hero } : {}), ...(level !== a.level ? { level } : {}) })}>{a.drill ? `${again} 다시 연습` : `${again} 한 판 더`}</button>
         <p role="status">{saved}</p>
       </section>

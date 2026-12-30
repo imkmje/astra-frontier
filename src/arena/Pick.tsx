@@ -24,7 +24,7 @@ import { News } from './News';
 import { freshNews, goPlan, lastKind, noteKind, sawNews, type Kind } from './picker';
 import { GATES } from './gate';
 import { ORIGINAL_MARK, originalOf } from './originals';
-import { LEVELS, type Level } from './rules';
+import { LEVELS, levelNote, type Level } from './rules';
 import { gradeNote } from './GradeBits';
 import { growWords } from './gradeinfo';
 import { RULES, type RuleKey } from './modes';
@@ -137,7 +137,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
         {way === 'one' ? <Fields at={any ? 'any' : map} set={setMap} rule={RULES[rule].name} />
           : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(day)).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}{done && <em>{done}</em>}</small></div>}
         <div className="ar-lv" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={l === level} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
-        <small className="pk-lvnote">{LEVELS[level].note}</small>
+        <small className="pk-lvnote">{levelNote(level, way !== 'one')}</small>
         {(run || climb) && <Unfinished run={run} climb={climb} back={go.back} onPick={setWant} onDropRun={forget} onDropClimb={quit} />}
         <div className="ar-go">{go.back ? <button className="ar-btn main ar-start" onClick={() => resume(go.back!)}>{go.back === 'gate' ? '관문 이어하기' : '하던 판 이어하기'}</button> : begin('ar-btn main ar-start', go.label)}</div>
         <div className="pk-more"><button className="ar-btn low ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}>방식과 규칙</button><button className="ar-btn low" onClick={() => onStart('drill')}>연습 판</button>{go.back && begin('ar-btn low', go.label)}</div>

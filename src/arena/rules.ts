@@ -341,9 +341,14 @@ export type Level = 'easy' | 'normal' | 'firm' | 'hard';
 export const LEVELS: Record<Level, { name: string; note: string; think: number; wait: number; dodge: number; miss: number; brave: number; income: number; dmg: number; /** 손발 맞추기 0~1: 같은 적을 함께 노리고, 궁극기를 아끼고, 홀로 떨어진 적을 덮친다 */ team: number }> = {
   easy: { name: '쉬움', note: '적이 늦게 움직이고 자주 빗맞힙니다', think: 0.6, wait: 2.8, dodge: 1, miss: 120, brave: 1.25, income: 0.6, dmg: 0.5, team: 0 },
   normal: { name: '보통', note: '적이 우리 편 동료보다 서툽니다', think: 0.45, wait: 2.1, dodge: 3, miss: 90, brave: 1, income: 0.72, dmg: 0.65, team: 0.1 },
-  firm: { name: '조금 어려움', note: '적이 보통보다 자주 맞히고 서로 돕기 시작합니다', think: 0.36, wait: 1.7, dodge: 5, miss: 68, brave: 1, income: 0.82, dmg: 0.74, team: 0.3 },
-  hard: { name: '어려움', note: '적이 정확히 맞히고 한 명을 함께 노립니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1.15, dmg: 1, team: 1 },
+  firm: { name: '조금 어려움', note: '적이 우리 편 동료만큼 잘 싸웁니다', think: 0.2, wait: 0.85, dodge: 7, miss: 36, brave: 1, income: 0.82, dmg: 0.74, team: 0.45 }, // 솜씨는 동료(PAL)만큼, 골드와 피해는 그보다 적게
+  hard: { name: '어려움', note: '적이 우리 편 동료보다 잘 싸우고 한 명을 함께 노립니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1, dmg: 0.92, team: 1 },
 };
+
+/** 관문 돌파의 「조금 어려움」: 다섯 판을 이어서 이겨야 해 같은 솜씨라도 훨씬 어렵다. 한 판짜리 솜씨를 그대로 쓰면 「어려움」과 거의 같아져, 보통과의 사이에 둔다 */
+export const GATE_FIRM: typeof LEVELS.firm = { ...LEVELS.firm, note: '적이 우리 편 동료보다 조금 서툽니다', think: 0.28, wait: 1.25, dodge: 6, miss: 50, team: 0.4 };
+/** 고르는 화면의 한 줄 */
+export const levelNote = (l: Level, gate: boolean): string => (gate && l === 'firm' ? GATE_FIRM : LEVELS[l]).note;
 
 /** 쓰러진 뒤 다시 나오기까지 (초): 레벨 1에 7초쯤, 레벨 10에 27초쯤 */
 export const respawnSec = (level: number, t: number): number => 5 + level * 1.5 + Math.min(8, t / 90);
@@ -352,7 +357,7 @@ export const PAL = { think: 0.2, wait: 1, dodge: 6, miss: 36, brave: 1, income: 
 /** 저장된 글자가 난이도인가 */
 export const isLevel = (v: unknown): v is Level => typeof v === 'string' && Object.hasOwn(LEVELS, v);
 /** 적 컴퓨터의 솜씨. 「보통」은 사람에 맞춰 낮춘 것이라, 컴퓨터끼리 겨루는 모의전에서는 양쪽을 같게 둔다 */
-export const foeSkill = (a: ArenaState) => (a.level === 'normal' && a.heroes[0]?.ai ? PAL : LEVELS[a.level]);
+export const foeSkill = (a: ArenaState) => (a.level === 'normal' && a.heroes[0]?.ai ? PAL : a.gate && a.level === 'firm' ? GATE_FIRM : LEVELS[a.level]);
 export const FALLEN_KEEP = 20;
 /** 경험치를 나눠 갖는 거리 */
 export const XP_RANGE = 640;
