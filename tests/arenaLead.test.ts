@@ -29,12 +29,12 @@ function lands(me: string, i: number, k: number, walk: number, at?: (v: Vec2) =>
 
 describe('짧게 누른 스킬이 내다보는 시간', () => {
   it('적어 둔 시간이 지금 규칙과 맞다', () => {
-    for (const { me, i, id } of WHERE) { if (id === 'liftup') continue; // 들어 올리는 때를 적었다 (다치는 것은 떨어질 때)
+    for (const { me, i, id } of WHERE) { if (id === 'liftup' || id === 'haulall') continue; // 들어 올리는 때와 줄이 나가는 때를 적었다 (피해는 떨어질 때, 다 끌었을 때)
       for (const k of [0.4, 0.9]) { const t = lands(me, i, k, 0, (p) => ({ ...p })); expect(t, `${me} ${id}`).not.toBeNull(); expect(Math.abs(Math.min(MOST, t!) - leadOf(id, k)), `${me} ${id} ${k}`).toBeLessThan(0.09); } }
   }, 120000);
   // 모두 0.25초로 보던 때는 넷에 하나꼴로 빗나갔다. 남은 것은 아주 멀리 가는 궁극기 몇이다
   it.each([['혼자', false, 0.03], ['곁에 병사 셋이 있을 때', true, 0.06]] as const)('옆으로 걸어가는 적 영웅을 거의 맞힌다: %s', (_, crowd, most) => {
-    const miss: string[] = []; let n = 0; for (const { me, i, id } of WHERE) for (const k of [0.5, 0.8]) for (const w of [1, -1]) { if (id === 'liftup') continue; n++; if (lands(me, i, k, w, undefined, crowd) === null) miss.push(`${me} ${id} ${k} ${w}`); }
+    const miss: string[] = []; let n = 0; for (const { me, i, id } of WHERE) for (const k of [0.5, 0.8]) for (const w of [1, -1]) { if (id === 'liftup' || id === 'haulall') continue; n++; if (lands(me, i, k, w, undefined, crowd) === null) miss.push(`${me} ${id} ${k} ${w}`); }
     expect(miss.length / n, miss.join(', ')).toBeLessThan(most);
   }, 180000);
 });

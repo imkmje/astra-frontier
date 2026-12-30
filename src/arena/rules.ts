@@ -38,7 +38,7 @@ import { ERRANDS, clearErrand, dialAim, flockAim, newErrand, noted, NOTE, sunlit
 import { FATES, clearFate, fateNo, fateReady, newFate, staked, stakeMul, starred, tickFate, useFate, wonStake, type Fate, type HeroFate, type Stake } from './fate';
 import { BOUNDS, LINE, clearBound, crossMul, tickBound, useBound, wallHit, wallMul, type Bound, type Crossed } from './bound';
 import { DUSKS, clearDusk, kindled, newDusk, tickDusk, useDusk, type Dusk, type HeroDusk } from './dusk';
-import { TOWS, clearTow, hookAim, newTow, pegHit, slipTow, tickTow, towCut, useTow, type HeroTow, type Tow } from './tow';
+import { TOWS, clearTow, hookAim, newTow, pegHit, slipTow, tickTow, towCut, towNo, useTow, type HeroTow, type Tow } from './tow';
 import { ANNALS, bookSees, clearAnnal, knownMul, newAnnal, tickAnnal, traded, useAnnal, witness, type Annal, type HeroAnnal } from './annal';
 import { GUSTS, clearGust, newGust, sparked, tickGust, useGust, type Gust, type HeroGust } from './gust';
 import { HUNTS, campFell, clearHunt, cracked, heroFell, huntMul, newHunt, poised, siegeFell, tickHunt, tracked, useHunt, type HeroHunt, type Hunt } from './hunt';
@@ -1215,7 +1215,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (!u || !canCast(a, h, i)) return false;
   const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
   const stay = swapNo(a, h, u, h.def.skills[i]); if (stay) { if (h.me) pop(a, u.pos, stay, 'take'); return false; } // 분신과 자리 바꾸기
-  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
+  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
   openArt(a, h, i, stepsOf(h, i)); // 여기서부터 이 스킬의 표를 든다 (cast 가 되돌려 놓는다)
   const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * power() * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;

@@ -3,6 +3,7 @@ import { FRONT, SCENT, STATIC, WIND as GUST } from '../../src/arena/gust';
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
+import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../../src/arena/tow';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
@@ -119,6 +120,16 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `전리품은 저마다 하나씩, 모두 넷뿐입니다. 쓰러져도 잃지 않습니다.`,
     `적 영웅을 쓰러뜨리거나 도우면 쇳조각 ${SPOIL.hero}개, 반경 ${SPOIL.near} 안에서 적 공성 병사가 쓰러지면 ${SPOIL.siege}개를 줍습니다. ${SPOIL.need}개가 모이면 ${SPOIL.order.map((k) => TROPHY[k].name).join(', ')} 차례로 아직 없는 것을 만듭니다. 넷을 다 얻으면 더 줍지 않습니다.`,
     '거수의 줄은 병사를 지나쳐 영웅과 괴수에게만 걸립니다. 괴수는 끌려오지 않고 도하만 끌려갑니다.',
+  ]],
+  tarae: ['견인', [
+    `줄은 손에 하나만 쥡니다. ${LINE_ON.sec}초 동안 이어지고, 새로 걸면 앞의 줄은 풀립니다. 말뚝에 옮겨 맨 줄은 따로 셉니다.`,
+    `걸린 이가 ${LINE_ON.slack}보다 멀 때만 끌립니다. 적 영웅은 1초에 ${TOWED.foe}까지, 우리 영웅은 ${TOWED.mate}까지 끌려오고, 타래가 멈추면 끌리지 않습니다. 타래가 걸린 이 쪽으로 걸으면 거의 끌리지 않습니다.`,
+    `적 하나를 끄는 거리는 줄과 궁극기를 합쳐 ${TOWED.cap}까지입니다. ${TOWED.reset}초 동안 끌리지 않으면 처음부터 다시 셉니다.`,
+    `우리 포탑과 본진의 사거리 안에서는 적을 끄는 힘이 ${pc(TOWED.tower)}로 줄어듭니다.`,
+    `이동 스킬을 쓰거나, 타래와 ${LINE_ON.snap}보다 멀어지면 줄이 끊깁니다. 타래가 묶이거나 공포에 걸리거나 쓰러져도 손에 쥔 줄이 풀립니다.`,
+    `우리 영웅은 끌려가는 반대쪽으로 움직이면 바로 풀려납니다. 컴퓨터가 움직이는 타래는 사람의 체력이 30% 아래이고 방금 피해를 입었을 때만 그 사람에게 줄을 겁니다.`,
+    `말뚝은 피해량과 상관없이 적 영웅이 ${PEG.hits}번 치면 뽑힙니다. 병사와 포탑은 말뚝을 치지 않습니다. 말뚝에 매인 우리 영웅은 말뚝에서 멀리 걸어 나가도 막히지 않습니다.`,
+    `모두 끌어내기는 줄이 나간 뒤 ${REEL.sec}초 동안 이어집니다. 그동안 줄 걸기와 말뚝 박기는 쓰지 못합니다.`,
   ]],
   vesper: ['노을', [
     `노을은 적 영웅을 맞히면 ${GLOW.hit}, 다른 적을 맞히면 ${GLOW.tap}, 적 영웅에게 맞으면 ${GLOW.hurt}, 다른 적에게 맞으면 ${GLOW.nick}씩 찹니다. 여럿을 한꺼번에 맞혀도 1초에 ${GLOW.rate}쯤까지만 찹니다. 건물을 때려서는 차지 않습니다.`,
