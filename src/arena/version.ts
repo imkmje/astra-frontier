@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.27.0', date: '2026-12-30', title: '고른 계단',
+    changes: [
+      { category: '밸런스', text: '「조금 어려움」의 적이 우리 편 동료만큼 잘 싸웁니다. 보통과 어려움 사이가 전보다 고르게 이어집니다. 적이 버는 골드와 내가 받는 피해는 그대로입니다.' },
+      { category: '밸런스', text: '「어려움」의 적이 골드를 더 벌지 않고 우리와 똑같이 법니다. 내 영웅이 받는 피해도 8% 줄었습니다. 쉬움과 보통은 그대로입니다.' },
+      { category: '변경', text: '난이도 설명을 우리 편 동료에 견주어 다시 썼고, 결과 화면에서 다음 판의 난이도를 고를 때도 보입니다.' },
+      { category: '수정', text: '판을 멈추면 싸움 소리가 잦아들고 배경음이 낮아집니다. 이어 하면 다시 돌아옵니다.' },
+    ],
+  },
+  {
     version: '1.26.0', date: '2026-12-30', title: '손맛과 손발',
     changes: [
       { category: '변경', text: '영웅마다 평타가 제 무기에 맞는 모양으로 날아가고, 맞은 자리에 자국이 뜹니다. 패시브나 연타로 세진 평타는 더 크고 밝습니다.' },
