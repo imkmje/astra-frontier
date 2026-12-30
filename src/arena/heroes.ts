@@ -15,9 +15,10 @@
  * 도하는 원작에 없는 아레나 오리지널이다. 신상과 이야기는 originals/doha.ts, 전리품과 사냥 규칙은 hunt.ts 에 있다.
  * 메이든 아레도 오리지널이다. 신상은 originals/arae.ts, 선과 넘은 자·결투장 규칙은 bound.ts 에 있다.
  * 베스페르도 아레나 오리지널이다. 신상과 이야기는 originals/vesper.ts, 노을과 일몰의 규칙은 dusk.ts 에 있다.
+ * 타래도 아레나 오리지널이다. 신상과 이야기는 originals/tarae.ts, 줄과 말뚝의 규칙은 tow.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -830,6 +831,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'annotate', icon: 'cx_note', name: '주석 달기', desc: '금빛 글자 띠를 날려 처음 닿은 적 영웅을 감습니다. 병사는 지나칩니다. 4.5초 동안 그 적이 주는 피해가 20% 줄어듭니다. 익힌 적은 그동안 스킬을 쓰는 순간 띠가 죄어 처음 피해의 70%를 더 입고 0.7초 동안 묶입니다.', aim: 'dir', range: 430, size: 48, cd: 11, dmg: 92 },
       { id: 'oldslabs', use: 'aid', icon: 'cx_slabs', name: '옛 기록 펼치기', desc: '5초 동안 돌판 여섯이 둘레를 돕니다. 반경 190 안의 우리 영웅은 적 영웅에게 받는 피해가 25% 줄어듭니다. 적 영웅이 때리면 돌판이 하나 깨지고 그 적의 기록이 한 줄 늡니다. 익힌 적은 돌판을 깨지 못합니다.', aim: 'self', range: 190, size: 190, cd: 15, dmg: 0 },
       { id: 'thousandyears', use: 'mass', icon: 'ult_calix', name: '천 년의 기록', desc: '0.7초 뒤 하늘에 돌판이 책처럼 펼쳐집니다. 반경 620 안의 적 영웅은 기록이 세 줄 늡니다. 5초 동안 익힌 적은 어디 있든 보이고, 우리 영웅 모두가 칼릭스처럼 익힌 적에게 피해를 15% 더 주고 12% 덜 입습니다. 책을 덮을 때 반경 900 안의 익힌 적마다 반경 110의 빛기둥이 떨어져 큰 피해를 주고 1.2초 동안 40% 느리게 합니다. 떨어질 자리는 0.7초 먼저 보이고, 기둥이 겹쳐도 한 번만 피해를 입습니다.', aim: 'self', range: 620, size: 620, cd: 90, dmg: 230 },
+    ],
+  },
+  tarae: {
+    key: 'tarae', unitId: 'atar_hero', born: { style: 'tracer', speed: 0 }, name: '타래', role: '유랑단의 견인꾼', cls: 'bulwark', color: '#b5523f',
+    blurb: '줄을 걸고 걸어서 끌어내는 견인꾼. 우리 편은 위험한 자리에서 끌어내고, 적은 우리 쪽으로 끌고 옵니다. 「견인」: 줄은 한 번에 하나, 3초 동안 이어집니다. 걸린 영웅은 타래와 150보다 멀어지면 타래가 걷는 대로 끌려오고, 타래가 멈추면 끌리지 않습니다. 걸린 우리 영웅은 피해를 12% 덜 입고, 끌려가는 반대쪽으로 움직이면 줄을 풉니다. 걸린 적 영웅은 260 밖으로 걸어 나가지 못하지만 공격과 스킬은 쓸 수 있고, 이동 스킬을 쓰면 줄이 끊깁니다. 적 하나를 끄는 거리는 합쳐 220까지이고, 우리 포탑의 사거리 안에서는 끄는 힘이 절반입니다. 적을 끄는 동안 타래는 이동 속도가 15% 줄어듭니다.',
+    melee: true, hp: 1560, hpUp: 168, atk: 84, atkUp: 7.6, armor: 42, armorUp: 4.5, speed: 118, range: 78, atkCd: 1.12, lifesteal: 0, splash: 0, body: 14,
+    skills: [
+      { id: 'hookline', icon: 'tar_hook', name: '줄 걸기', desc: '고른 자리로 갈고리를 던져 처음 닿은 적 영웅에게 피해를 주고 3초 동안 줄을 겁니다. 고른 자리에 우리 영웅이 더 가까우면 피해 없이 그 영웅에게 겁니다. 영웅이 없으면 병사 하나를 타래 앞까지 끌어옵니다. 짧게 누르면 싸우다 체력이 절반 아래로 떨어진 우리 영웅에게, 없으면 가장 가까운 적 영웅에게 던집니다.', aim: 'point', range: 330, size: 60, cd: 13, dmg: 80 },
+      { id: 'ironswing', use: 'close', icon: 'tar_swing', name: '쇠뭉치 돌리기', desc: '0.3초 뒤 줄 끝의 쇠뭉치를 크게 돌려 반경 135 안의 적에게 피해를 주고 60만큼 밀쳐 냅니다. 줄에 걸린 적은 밀려나지 않고 피해를 30% 더 입습니다.', aim: 'self', range: 135, size: 135, cd: 9, dmg: 110 },
+      { id: 'groundstake', icon: 'tar_stake', name: '말뚝 박기', desc: '0.25초 뒤 고른 자리에 5초 동안 말뚝을 박아 반경 90 안의 적에게 피해를 주고 1.2초 동안 30% 느리게 합니다. 줄이 이어져 있으면 말뚝에 옮겨 매고, 줄 걸기를 곧바로 다시 쓸 수 있습니다. 말뚝에 매인 적은 말뚝에서 170 밖으로 걸어 나가지 못하고, 매인 우리 영웅은 말뚝에서 170 안에 있으면 피해를 12% 덜 입습니다. 적 영웅이 말뚝을 네 번 치면 뽑힙니다.', aim: 'point', range: 200, size: 90, cd: 14, dmg: 90 },
+      { id: 'haulall', use: 'mass', icon: 'ult_tarae', name: '모두 끌어내기', desc: '0.6초 뒤 고른 자리의 반경 200 안에 있는 모든 영웅에게 줄을 겁니다. 3초 동안 적 영웅은 타래의 앞으로, 우리 영웅은 등 뒤로 끌려옵니다. 끝나는 순간 줄을 감아, 끌려온 적은 피해를 입고 0.8초 동안 묶이며 끌려온 우리 영웅은 4초 동안 최대 체력의 10%만큼 보호막을 얻습니다. 타래가 묶이거나 밀려나면 줄이 모두 풀립니다.', aim: 'point', range: 420, size: 200, cd: 95, dmg: 190 },
     ],
   },
 };
