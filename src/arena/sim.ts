@@ -368,7 +368,7 @@ export const FORGET = { every: 10, wait: 60 };
 function forget(a: ArenaState, dt: number): void {
   const t = a.b.time; if (Math.floor(t / FORGET.every) === Math.floor((t - dt) / FORGET.every)) return;
   const up = new Set(a.b.units.map((u) => u.uid)); for (const side of SIDES) up.add(a.cores[side].uid); for (const h of a.heroes) if (h.uid !== null) up.add(h.uid);
-  for (const [uid, i] of a.info) { if (up.has(uid)) continue; if (i.goneAt === undefined) i.goneAt = t; else if (t - i.goneAt >= FORGET.wait) a.info.delete(uid); }
+  for (const [uid, i] of a.info) { if (up.has(uid)) { if (i.goneAt !== undefined) delete i.goneAt; continue; } if (i.goneAt === undefined) i.goneAt = t; else if (t - i.goneAt >= FORGET.wait) a.info.delete(uid); }
 }
 
 /**

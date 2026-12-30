@@ -3,6 +3,18 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.26.0', date: '2026-12-30', title: '손맛과 손발',
+    changes: [
+      { category: '변경', text: '영웅마다 평타가 제 무기에 맞는 모양으로 날아가고, 맞은 자리에 자국이 뜹니다. 패시브나 연타로 세진 평타는 더 크고 밝습니다.' },
+      { category: '수정', text: '근접 영웅의 무기가 닿는 순간과 피해가 들어가는 순간을 맞췄습니다.' },
+      { category: '변경', text: '평타에 맞을 때마다 온몸이 하얘지던 번쩍임을 크게 줄였습니다. 스킬에 맞았을 때와 구별하기 쉽습니다.' },
+      { category: '변경', text: '동료가 수가 모자랄 때 홀로 들어가지 않고 우리 포탑 앞에서 기다립니다. 곁에서 싸움이 붙으면 도우러 옵니다.' },
+      { category: '변경', text: '싸움에 이겨 적이 비면 동료가 흩어지지 않고 함께 포탑을 칩니다. 어려움의 적도 그렇게 하고, 쉬움과 보통의 적은 그대로입니다.' },
+      { category: '수정', text: '동료가 물건을 사러 가다가도 신호를 받으면 돌아와 따릅니다.' },
+      { category: '수정', text: '판이 길어질수록 무거워지던 이어하기 저장을 가볍게 했습니다.' },
+    ],
+  },
+  {
     version: '1.25.0', date: '2026-12-30', title: '귀에 닿는 싸움',
     changes: [
       { category: '변경', text: '스킬 소리 18개를 그림에 맞춰 새로 지었습니다. 종은 땅에 닿을 때 울리고, 유리는 터질 때 깨집니다.' },
