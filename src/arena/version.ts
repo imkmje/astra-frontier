@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.28.2', date: '2026-12-31', title: '손끝 다듬기',
+    changes: [
+      { category: '신규', text: '싸우는 동안에는 화면이 저절로 꺼지지 않습니다. 판을 멈추거나 나가면 평소대로 돌아갑니다.' },
+      { category: '수정', text: '휴대폰에서 기기 연동의 토큰을 넣을 때 입력 칸과 「연결」이 글자판에 가리지 않습니다.' },
+      { category: '수정', text: '휴대폰에서 우리 편의 궁극기 알림이 내 궁극기 이름을 가리지 않습니다. 작은 휴대폰에서는 신호 창과 알림이 점수와 단추를 덮지 않습니다.' },
+      { category: '변경', text: '휴대폰에서 강화 단추와 스킬 단추 사이를 벌려 잘못 누를 일을 줄였습니다.' },
+      { category: '변경', text: '휴대폰에서 걸으려고 화면 왼쪽 끝을 끌 때 브라우저의 뒤로 가기가 되지 않게 막았습니다.' },
+    ],
+  },
+  {
     version: '1.28.1', date: '2026-12-31', title: '가벼운 뒷정리',
     changes: [
       { category: '수정', text: '한 판을 오래 하거나 여러 판을 이어 할 때 메모리가 계속 쌓이던 것을 고쳤습니다. 쓰러졌다 되살아난 영웅의 옛 몸과 무기를 바로 치우고, 끝난 판이 통째로 남지 않습니다.' },

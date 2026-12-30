@@ -21,6 +21,7 @@ import { DrillPanel } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
+import { useAwake } from './awake';
 import { Shop } from './Shop';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
@@ -158,6 +159,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   const flipBoard = () => { sfx.ui(board ? 'back' : 'open'); setBoard(!board); setCard(null); };
   const pause = useCallback((on: boolean) => { if (view) view.paused = on; if (on) keep.current?.save(); setMenu(on); setBoard(false); setCard(null); sfx.ui(on ? 'open' : 'back'); }, [view]);
   const a = view?.a, pc = usePc();
+  useAwake(stage === 'play' && !menu && !a?.winner);
   const flip = useCallback(() => { setCard(null); setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }); }, []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
   const open = useCallback((h: HeroSt) => { sfx.ui('open'); setBoard(false); setCard(h); }, []), shut = useCallback(() => { sfx.ui('back'); setCard(null); }, []);
   usePcPlay(stage === 'play' ? view : null, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });

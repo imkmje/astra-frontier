@@ -17,7 +17,7 @@ export const topBar = (W: number, gate = false, H = 1000): Rect => isLow(H) ? { 
 const PAD = { w: 250, h: 300 }, LOW_PAD = { w: 318, h: 284 };
 const pad = (H: number) => (isLow(H) ? LOW_PAD : PAD);
 /** 신호 단추(hud.css .ar-sign)가 오른쪽 끝에서 차지하는 너비와, 화면 아래에서 단추 위 끝까지의 높이 */
-const HIGH_SIGN = { w: 116, top: 376 }, LOW_SIGN = { w: 124, top: 310 };
+const HIGH_SIGN = { w: 116, top: 376 }, LOW_SIGN = { w: 124, top: 316 };
 /**
  * 괴수 이름과 설명이 화면 옆에서 잘리거나 스킬 단추 밑에 깔리지 않게 옮길 만큼.
  */

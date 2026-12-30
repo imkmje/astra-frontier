@@ -55,6 +55,8 @@
   .st { gap: 14px 32px; } .st > div { gap: 14px; } .st section { gap: 2px; } .st h3 { margin: 0; }
   .st-home { display: block; margin: 0; font-size: 14px; line-height: 1.5; color: var(--bone-2); } .st-home b { color: var(--bone); }
   .sy > .pn-body { gap: 10px; } .sy p, .sy ol { font-size: 14px; } .sy ol { gap: 8px; } .sy input { height: 48px; }
+  /* 글자판이 올라와 있는 동안 (keyroom.ts): 첫 줄에 제목과 단추, 그 밑에 입력 칸과 까닭만 둔다. 글자판을 내리면 설명이 돌아온다 */
+  .ar-modal > .pn.sy.typing:not(.ar-shop) { grid-template-rows: 48px minmax(0, 1fr) 0; padding-bottom: 0; } .pn.sy.typing:not(.ar-shop) > .pn-foot.pn-foot { grid-area: 1 / 2 / 2 / 4; } .sy.typing :is(.pn-side, ol) { display: none; } .sy.typing .sy-row { order: 1; } .sy.typing > .pn-body { gap: 4px; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
   /* 새 업데이트 */
   .nw h3 button { min-height: 44px; padding: 8px 0; } .nw dl { margin: 0 0 14px 68px; gap: 10px; font-size: 14px; }
   /* 전적 */

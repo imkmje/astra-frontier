@@ -18,13 +18,14 @@ import type { ArenaView } from './view';
 import { Sure } from './DrillPanel';
 import { splitWords } from './wordorder';
 import { Boons } from './GateRoom';
-import { clock, WORDS, TOUCH_HELP } from './words';
+import { cancelAt, clock, WORDS, TOUCH_HELP } from './words';
+import { isPhone } from './phone';
 import { Settings } from './Settings';
 import { BUFF } from './Hud';
 
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
-const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
+const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{n === '조준 취소' ? cancelAt(isPhone()) : k}</dd></div>)}</dl>;
 
 /** 이 판이 어디까지 왔는지: 시간, 점수, 남은 포탑. 관문이면 할 일과 남은 시간, 채운 만큼 */
 function Where({ a }: { a: ArenaState }) {
