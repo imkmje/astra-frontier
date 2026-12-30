@@ -15,7 +15,7 @@ describe('난이도', () => {
     const { normal, firm, hard } = LEVELS, near = (x: number, y: number) => Math.max(x, y) / Math.min(x, y);
     expect(normal.think).toBeGreaterThan(PAL.think * 1.5); expect(normal.wait).toBeGreaterThan(PAL.wait * 1.5); expect(normal.miss).toBeGreaterThan(PAL.miss * 1.5); // 서툴다
     for (const k of ['think', 'wait', 'dodge', 'miss', 'team'] as const) expect(near(firm[k], PAL[k]), k).toBeLessThan(1.25); // 동료만큼
-    expect(hard.think).toBeLessThan(PAL.think); expect(hard.wait).toBeLessThan(PAL.wait); expect(hard.miss).toBeLessThan(PAL.miss); expect(hard.team).toBeGreaterThan(PAL.team); expect(hard.income).toBeGreaterThan(PAL.income); // 더 잘 싸우고 더 번다
+    expect(hard.think).toBeLessThan(PAL.think); expect(hard.wait).toBeLessThan(PAL.wait); expect(hard.miss).toBeLessThan(PAL.miss); expect(hard.team).toBeGreaterThan(PAL.team); expect(hard.income).toBe(PAL.income); // 더 잘 싸운다. 골드는 똑같이 번다
   });
   it('조금 어려움은 골드와 피해가 아니라 솜씨로 어려워진다', () => { expect(LEVELS.firm.income).toBeLessThan(0.9); expect(LEVELS.firm.dmg).toBeLessThan(0.8); });
   it('어느 난이도의 판도 전적과 하던 관문에서 버려지지 않는다', () => {

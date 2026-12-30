@@ -342,7 +342,7 @@ export const LEVELS: Record<Level, { name: string; note: string; think: number; 
   easy: { name: '쉬움', note: '적이 늦게 움직이고 자주 빗맞힙니다', think: 0.6, wait: 2.8, dodge: 1, miss: 120, brave: 1.25, income: 0.6, dmg: 0.5, team: 0 },
   normal: { name: '보통', note: '적이 우리 편 동료보다 서툽니다', think: 0.45, wait: 2.1, dodge: 3, miss: 90, brave: 1, income: 0.72, dmg: 0.65, team: 0.1 },
   firm: { name: '조금 어려움', note: '적이 우리 편 동료만큼 잘 싸웁니다', think: 0.2, wait: 0.85, dodge: 7, miss: 36, brave: 1, income: 0.82, dmg: 0.74, team: 0.45 }, // 솜씨는 동료(PAL)만큼, 골드와 피해는 그보다 적게
-  hard: { name: '어려움', note: '적이 우리 편 동료보다 잘 싸우고 골드도 더 법니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1.15, dmg: 1, team: 1 },
+  hard: { name: '어려움', note: '적이 우리 편 동료보다 잘 싸우고 한 명을 함께 노립니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1, dmg: 0.92, team: 1 },
 };
 
 /** 쓰러진 뒤 다시 나오기까지 (초): 레벨 1에 7초쯤, 레벨 10에 27초쯤 */
