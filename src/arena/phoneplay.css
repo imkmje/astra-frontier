@@ -122,6 +122,7 @@
 /* 폭이 좁은 휴대폰 */
 @media (max-height: 560px) and (max-width: 899px) and (orientation: landscape) {
   .ar-match { --mini-w: 184px; --me-w: 296px; --me-x: 41.5%; }
+  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 206px; }
   .ar-guide:not(.fold) { left: calc(var(--mini-w) + 14px + var(--sl)); width: 274px; } .ar-guide:not(.fold) > h3 { padding-right: 0; } .ar-guide:not(.fold) div { position: static; margin: 0 -8px; } .ar-guide:not(.fold) { padding-bottom: 0; }
   .ar-match .ar-buffs button { gap: 3px; padding: 0 9px; } .ar-buffs { margin-left: -14px; }
   .ar-dead { padding: 7px 14px; column-gap: 14px; } .ar-dead h3 { grid-column: 1 / 3; } .ar-dead p { font-size: 13px; line-height: 1.35; } .ar-dead > small { grid-row: 2; } .ar-dead > ul { grid-row: 3 / 6; } .ar-dead > p { grid-row: 2 / 4; } .ar-dead ul { gap: 1px; }
