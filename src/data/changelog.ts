@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.8',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '늦는 두 사람',
+    changes: [
+      { category: '밸런스', text: '마르타: 마르타의 공격력 41→48, 갑판원 19→22, 리벳 사수 28→32, 하역 보행기 76→86. 잘 버티지만 때리는 힘이 모자라 싸움이 늘어지고, 뿌리밭처럼 서 있기만 해도 다치는 곳에서 자주 밀렸습니다.' },
+      { category: '밸런스', text: '린네아: 수호 창병의 공격력 14→17, 쇄빙 전차 39→46, 성소 수호상 57→66. 지키는 힘은 그대로 두고, 작전이 다른 사령관보다 오래 걸리던 것을 줄였습니다.' },
+    ],
+  },
+  {
     version: '5.198.7',
     date: '2026-12-30',
     kind: 'patch',
