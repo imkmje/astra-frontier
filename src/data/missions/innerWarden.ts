@@ -19,8 +19,8 @@ const mission: MissionDef = {
     '가운데 벽을 부수면 곧장 맞붙고, 그대로 두면 위아래로 돌아와야 한다.',
   ],
   startResources: { alloy: 600, ether: 270 },
-  baseAlloyPerSecond: 9.5,
-  baseEtherPerSecond: 2.5,
+  baseAlloyPerSecond: 10.5,
+  baseEtherPerSecond: 1.1,
   map: {
     width: 3000,
     height: 1600,

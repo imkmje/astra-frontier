@@ -20,8 +20,8 @@ const mission: MissionDef = {
     '마지막 탑을 켠 뒤에는 빛이 자리 잡을 때까지 지켜야 한다.',
   ],
   startResources: { alloy: 620, ether: 280 },
-  baseAlloyPerSecond: 9.5,
-  baseEtherPerSecond: 2.6,
+  baseAlloyPerSecond: 10.5,
+  baseEtherPerSecond: 1.2,
   map: {
     width: 3000,
     height: 1700,

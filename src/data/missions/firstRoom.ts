@@ -20,8 +20,8 @@ const mission: MissionDef = {
   order: 52,
   recommendedLevel: 20,
   startResources: { alloy: 580, ether: 260 },
-  baseAlloyPerSecond: 9,
-  baseEtherPerSecond: 2.2,
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 1.2,
   tunnels: [
     // 진지에서 방 서쪽 문간으로 곧장 이어진 오드라의 굴
     { id: 'toRoom', a: { x: 620, y: 900 }, b: { x: 1700, y: 900 }, radius: 80, travel: 3, label: '오드라의 굴' },

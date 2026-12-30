@@ -21,8 +21,8 @@ const mission: MissionDef = {
     '등불이 꺼지면 작전 실패다.',
   ],
   startResources: { alloy: 620, ether: 280 },
-  baseAlloyPerSecond: 10,
-  baseEtherPerSecond: 2.7,
+  baseAlloyPerSecond: 11,
+  baseEtherPerSecond: 1.4,
   map: {
     width: 3200,
     height: 1600,

@@ -20,8 +20,8 @@ const mission: MissionDef = {
     '제단 뒤 셋째 탑까지 켜 두면 싸움이 한결 쉬워진다.',
   ],
   startResources: { alloy: 660, ether: 300 },
-  baseAlloyPerSecond: 10,
-  baseEtherPerSecond: 2.8,
+  baseAlloyPerSecond: 11,
+  baseEtherPerSecond: 1,
   map: {
     width: 3000,
     height: 1700,

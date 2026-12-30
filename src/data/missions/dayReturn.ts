@@ -20,8 +20,8 @@ const mission: MissionDef = {
     '해의 조각들은 아직 추위에 떨며 빛에 달려든다. 다 쓰러뜨릴 필요는 없다. 빛을 끝까지 돌려주면 된다.',
   ],
   startResources: { alloy: 740, ether: 330 },
-  baseAlloyPerSecond: 11,
-  baseEtherPerSecond: 2.9,
+  baseAlloyPerSecond: 12,
+  baseEtherPerSecond: 1.4,
   giveBack: {
     after: 'm3', pointIds: ['mirror1', 'mirror2', 'mirror3'], seconds: 210, calmAt: 75, calmSeconds: 34,
     said: [

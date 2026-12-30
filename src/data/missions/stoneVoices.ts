@@ -18,8 +18,8 @@ const mission: MissionDef = {
     '가운데 무너진 벽을 부수면 지름길이 열린다.',
   ],
   startResources: { alloy: 620, ether: 270 },
-  baseAlloyPerSecond: 9.5,
-  baseEtherPerSecond: 2.4,
+  baseAlloyPerSecond: 10.5,
+  baseEtherPerSecond: 1.3,
   map: {
     width: 3100,
     height: 1500,

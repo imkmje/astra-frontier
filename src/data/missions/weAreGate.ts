@@ -18,8 +18,8 @@ const mission: MissionDef = {
     '거대한 손이 문을 움켜쥐면 세 곳이 필요하다. 손을 죽이려 하지 말고, 놓게 하라.',
   ],
   startResources: { alloy: 680, ether: 300 },
-  baseAlloyPerSecond: 10,
-  baseEtherPerSecond: 2.6,
+  baseAlloyPerSecond: 11,
+  baseEtherPerSecond: 1.4,
   strain: { after: 'holdE', need: 2, bossNeed: 3, start: 60, fall: 0.4, rise: 0.4 },
   map: {
     width: 2900,

@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.1',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '모자라던 자재',
+    changes: [
+      { category: '밸런스', text: '15장 「얽힘」부터 20장까지 작전 15곳에서 들어오는 자원의 비율을 바로잡았습니다. 에테르가 앞 장들보다 훨씬 많이 들어와 늘 수백씩 남고 자재는 모자랐습니다. 기본으로 들어오는 자재를 초마다 1씩 늘리고 에테르를 줄였습니다. 거점에서 나오는 양은 그대로입니다.' },
+      { category: '변경', text: '도르의 가로로 넓은 초상을 새로 넣었습니다. 궁극기 띠와 전투 불러오기 화면, 결말에 나옵니다.' },
+    ],
+  },
+  {
     version: '5.198.0',
     date: '2026-12-30',
     kind: 'minor',
