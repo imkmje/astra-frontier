@@ -21,6 +21,7 @@ import { MAPS } from './map';
 import { Show } from './motion';
 import { syncArena } from './record';
 import { Records } from './Records';
+import { useSettle } from './Result';
 import { Ranks } from './Ranks';
 import { LEVELS, bodyOf, type ArenaState } from './rules';
 import './gate.css';
@@ -72,18 +73,18 @@ export function Boons({ list, empty }: { list: BoonId[]; empty?: string }) {
 }
 
 const PICK_KEY = 'astra-arena.gate.pick', r0 = loadRun;
-export function GateRoom({ gone, onFight, onAgain, onLeave }: { /** 싸우던 판이 남아 있지 않아 여기로 왔다 */ gone?: boolean; onFight: (r: GateRun) => void; /** 같은 영웅으로 새 도전 */ onAgain: (r: GateRun) => void; onLeave: () => void }) {
+export function GateRoom({ gone, hot = false, onFight, onAgain, onLeave }: { /** 싸우던 판이 남아 있지 않아 여기로 왔다 */ gone?: boolean; /** 방금 싸움이 끝나 넘어왔다: 아직 두드리는 손이 다음 관문을 열지 않게, 손이 잠깐 멎은 뒤부터 듣는다 */ hot?: boolean; onFight: (r: GateRun) => void; /** 같은 영웅으로 새 도전 */ onAgain: (r: GateRun) => void; onLeave: () => void }) {
   // 눌러 둔 축복은 나갔다 와도 남는다 (같은 도전, 같은 관문에서만)
   const [r] = useState(loadRun), [pick, pickNow] = useState<BoonId | null>(() => { try { const [id, n, b] = (localStorage.getItem(PICK_KEY) ?? '').split('|'); return r0() && id === r0()!.id && Number(n) === r0()!.n && r0()!.offer.includes(b as BoonId) ? b as BoonId : null; } catch { return null; } });
   const setPick = (b: BoonId) => { pickNow(b); try { if (r) localStorage.setItem(PICK_KEY, `${r.id}|${r.n}|${b}`); } catch { /* 이번만 */ } };
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   useEffect(() => { if (!r) onLeave(); }, [r, onLeave]);
-  const [book, setBook] = useState(false), calm = useCalm();
+  const [book, setBook] = useState(false), calm = useCalm(), hush = useSettle(hot, Infinity);
   if (!r) return null;
   const over = r.stage === 'over' || r.stage === 'clear', chances = Math.max(0, GATE_FALLS - r.falls), last = r.log[r.log.length - 1], n = r.stage === 'pick' ? r.n + 1 : r.n;
   const go = () => { let next = r; if (r.stage === 'pick') { if (!pick) return; next = choose(r, pick); saveRun(next); } sfx.ui('confirm'); onFight(next); };
   return (
-    <main className="gt-room">
+    <main className="gt-room" onClickCapture={hush}>
       <header>
         <h1>{gateTitle(r)}</h1><p>{HEROES[r.hero].name}, {LEVELS[r.level].name}</p>
         {!over && <p className={chances > 1 ? 'gt-left' : 'gt-left last'}>{chances > 1 ? '한 번 져도 다시 할 수 있습니다' : '이제 지면 끝납니다'}</p>}

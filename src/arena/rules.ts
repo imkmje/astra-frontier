@@ -54,7 +54,7 @@ import { WAY, again, art, enter, noteFall, noteGold, noteHit, noteHome, noteItem
 import type { March, SkywaySt } from './skyway';
 import { litSees, shoneMul, type MirrorsSt } from './mirrors';
 import { josa } from '../engine/josa';
-import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_POS, MAP_H, MAP_W } from './map';
+import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, FOUNTAIN_R, HAVEN_BLOCKS, HAVEN_POS, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
 /** plant 는 루엔의 식물과 모르간의 자동 포탑(적이 부술 수 있는 설치물), decor 는 그림만 있는 것(폭주 기관차: 아무도 치지 못한다) */
@@ -142,6 +142,8 @@ export interface HeroSt {
   picks: number[]; auto: boolean;
   /** 쉼터에 있거나 쓰러져 있을 때 추천 아이템을 저절로 사나 (사람이 설정에서 켠다) */
   shopAuto: boolean;
+  /** 되돌린 뒤로 이번 쉼터에서는 자동 구매를 쉰다 (그대로 두면 곧바로 다시 산다). 쉼터를 떠나면 지운다 */
+  shopHold?: boolean;
   /** 이번에 쉼터에 들러 사고판 것 (되돌리기). 쉼터를 떠나면 지운다 */ undo: Array<{ id: string; sold: boolean; items: string[]; gold: number; /** 벼린 것 (HONE) */ hone?: true; /** 그때 벼려 있던 것들 */ honed?: string[] }>;
   /** 산 아이템과 그 능력 합 */
   items: string[]; gear: Gear; /** 산 것 가운데 벼린 것의 이름 (items.ts HONE). 벼리기 전에는 없다 */ honed?: string[];
@@ -581,7 +583,7 @@ export function hone(a: ArenaState, h: HeroSt, id: string): boolean {
 /** 마지막으로 사거나 팔거나 벼린 것을 온 값에 되돌린다. 판 값을 이미 써 버렸으면 되돌리지 못한다 */
 export function unbuy(a: ArenaState, h: HeroSt): boolean {
   const u = h.undo[h.undo.length - 1]; if (!u || !canShop(a, h) || h.gold + u.gold < 0) return false;
-  h.undo.pop(); h.items = u.items; if (u.honed) h.honed = u.honed; else delete h.honed; h.gold += u.gold; unnoteItem(a, h, Math.abs(u.gold)); regear(a, h); return true;
+  h.undo.pop(); if (h.shopAuto && !a.drill) h.shopHold = true; h.items = u.items; if (u.honed) h.honed = u.honed; else delete h.honed; h.gold += u.gold; unnoteItem(a, h, Math.abs(u.gold)); regear(a, h); return true;
 }
 function regear(a: ArenaState, h: HeroSt): void { if (h.me && allMade(h.items)) a.deeds.got.add('full'); h.gear = gearOf(h.items, h.honed); refreshHero(a, h); }
 /** 돈이 닿는 만큼 추천대로 사고, 여섯 칸이 차면 벼린다. 산 것과 벼린 것을 돌려준다 */
@@ -592,11 +594,12 @@ export function autoBuy(a: ArenaState, h: HeroSt): string[] {
 
 const FOE: Partial<Record<Kind, string>> = { tower: '포탑', core: '본진', beast: '괴수', wraith: '망령', larva: '유충' };
 function call(a: ArenaState, c: Omit<Call, 'at' | 'key'>): void { a.calls.push({ ...c, at: a.b.time, key: a.b.nextId++ }); if (a.calls.length > 4) a.calls.shift(); }
-/** 쓰러지기 앞 10초 동안 누가 무엇으로 얼마나 때렸나 (많은 순서) */
+/** 쓰러지기 앞 10초 동안 누가 무엇으로 얼마나 때렸나 (많은 순서).
+ *  합은 따로 적은 몫을 더한 값과 꼭 맞는다 (따로 반올림하면 1씩 어긋난다) */
 export function deathReport(h: HeroSt): Array<{ who: number | null; name: string; dmg: number; parts: string }> {
   const by = new Map<string, { who: number | null; dmg: number; what: Map<string, number> }>();
   for (const w of h.woes) { const k = w.who === null ? w.what : `h${w.who}`, e = by.get(k) ?? { who: w.who, dmg: 0, what: new Map() }; e.dmg += w.dmg; e.what.set(w.what, (e.what.get(w.what) ?? 0) + w.dmg); by.set(k, e); }
-  return [...by].map(([k, e]) => ({ who: e.who, name: k, dmg: Math.round(e.dmg), parts: e.who === null ? '' : [...e.what].sort((p, q) => q[1] - p[1]).map(([n, d]) => `${n} ${Math.round(d)}`).join(', ') })).sort((p, q) => q.dmg - p.dmg);
+  return [...by].map(([k, e]) => ({ who: e.who, name: k, dmg: [...e.what.values()].reduce((n, d) => n + Math.round(d), 0), parts: e.who === null ? '' : [...e.what].sort((p, q) => q[1] - p[1]).map(([n, d]) => `${n} ${Math.round(d)}`).join(', ') })).sort((p, q) => q.dmg - p.dmg);
 }
 export function say(a: ArenaState, text: string, side: Side | null, big = false): void {
   a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++, ...(big && { big }) });
@@ -963,6 +966,8 @@ export function blast(a: ArenaState, side: Side, pos: Vec2, r: number, dmg: numb
 /* ───────────── 평타 ───────────── */
 
 export const reach = (u: UnitState, t: UnitState): number => u.stats.attackRange + t.radius + u.radius;
+/** 우리 본진·포탑과 쉼터의 놓인 것: 자리와, 영웅이 다가설 수 있는 거리 */
+export const ourRounds = (a: ArenaState, u: UnitState): Array<{ x: number; y: number; r: number }> => [...[a.cores.player, ...a.b.units.filter((t) => t.side === 'player' && kindOf(a, t) === 'tower')].filter((t) => t.hp > 0).map((t) => ({ x: t.pos.x, y: t.pos.y, r: t.radius })), ...HAVEN_BLOCKS.map((t) => ({ x: t.pos.x, y: t.pos.y, r: t.radius }))].map((o) => ({ ...o, r: o.r + u.radius + 4 }));
 export const inReach = (u: UnitState, t: UnitState): boolean => d2(u.pos, t.pos) <= reach(u, t) ** 2;
 
 const SHOT: Record<string, SoundKind> = {

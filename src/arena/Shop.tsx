@@ -46,7 +46,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; /** 닫�
   const bag = (
     <div className="sh-bag" aria-label="가방" role="group">
       {Array.from({ length: SLOTS }, (_, k) => { const x = itemById.get(h.items[k] ?? ''); return <button key={k} className="one" disabled={!x} aria-pressed={mine === k} aria-label={x ? `가방의 ${itemName(x, h.honed)}` : '빈 칸'} onClick={() => { sfx.ui('select'); setMine(k); }}>{x && pic(x)}</button>; })}
-      {back && open && !auto && <button className="ar-btn low" onClick={() => { if (unbuy(a, h)) { sfx.ui('back'); setMine(null); setPick(back.id); } }}>{back.hone ? '벼린 것' : back.sold ? '판 것' : '산 것'} 되돌리기</button>}
+      {back && open && <button className="ar-btn low" onClick={() => { if (unbuy(a, h)) { sfx.ui('back'); setMine(null); setPick(back.id); } }}>{back.hone ? '벼린 것' : back.sold ? '판 것' : '산 것'} 되돌리기</button>}
     </div>
   );
   return (
@@ -55,6 +55,7 @@ export function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; /** 닫�
       top={<div className="sh-top">
         <span className="gold"><Pop v={h.gold} up={24} down={24}>{Math.floor(h.gold)} 골드</Pop></span>
         {wait !== null ? <p>{wait}초 뒤 나옴</p> : !open && <p>본진 쉼터에 있거나 쓰러졌을 때 살 수 있습니다</p>}
+        {auto && h.shopHold && <p>되돌려서 자동 구매를 잠시 쉽니다. 다음에 쉼터에 오면 다시 삽니다</p>}
         <button className="sh-auto" role="switch" aria-checked={auto} onClick={flip}>추천 아이템 자동 구매<i /></button>
       </div>}>
       <div className="sh-goods">

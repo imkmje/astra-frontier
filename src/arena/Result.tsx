@@ -37,13 +37,14 @@ function Scene({ hero, win }: { hero: HeroKey; win: boolean }) {
 /** 막 뜬 결과 화면을 못 알아보고 누르는 손을 흘려보낸다. 「한 판 더」가 공격 단추 자리에 뜨므로, 싸우며 두드리던 손이 결과를 보기도 전에 새 판을 시작하곤 했다.
  *  wait(ms) 뒤부터 듣고, 그 안에 또 누르면 more 만큼 미루되 most 를 넘기지는 않는다 */
 export const SETTLE = { wait: 900, more: 500, most: 2500 };
-export const settle = (born: number, until: number, now: number): number => (now < until ? Math.min(born + SETTLE.most, Math.max(until, now + SETTLE.more)) : 0);
-function useSettle() {
+export const settle = (born: number, until: number, now: number, most: number = SETTLE.most): number => (now < until ? Math.min(born + most, Math.max(until, now + SETTLE.more)) : 0);
+/** on 이 아니면 처음부터 듣는다. most 가 Infinity 면 손이 멎을 때까지 기다린다 */
+export function useSettle(on = true, most: number = SETTLE.most) {
   const born = useRef(0), until = useRef(Infinity);
   useEffect(() => { let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => { born.current = performance.now(); until.current = born.current + SETTLE.wait; }); }); return () => cancelAnimationFrame(id); }, []); // 화면에 정말 그려진 때부터 센다 (뜨는 순간 잠깐 버벅여도 볼 틈이 있게)
   return (e: MouseEvent) => {
-    if (!e.detail) return; // 글쇠로 누른 것
-    const now = performance.now(), next = settle(born.current || now, until.current, now); if (!next) return;
+    if (!on || !e.detail) return; // 글쇠로 누른 것은 거르지 않는다
+    const now = performance.now(), next = settle(born.current || now, until.current, now, most); if (!next) return;
     if (born.current) until.current = next; e.stopPropagation(); e.preventDefault();
   };
 }

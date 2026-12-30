@@ -5,17 +5,17 @@ import { CLASS_KEYS } from '../src/arena/classes';
 import { FIRSTS, FIRST_KEYS, heroFor, isNew } from '../src/arena/firsts';
 import { Guide } from '../src/arena/guide';
 import { HEROES, HERO_KEYS, type HeroKey } from '../src/arena/heroes';
-import { ARENA_MISSION, MAP_H, MAP_IDS, MAP_W, TOWER_POS } from '../src/arena/map';
+import { ARENA_MISSION, CORE_POS, MAP_H, MAP_IDS, MAP_W, TOWER_POS } from '../src/arena/map';
 import { deadTip } from '../src/arena/mystate';
 import { originalOf } from '../src/arena/originals';
 import { SETTLE, settle } from '../src/arena/Result';
-import { bodyOf, deathReport, look, recall } from '../src/arena/rules';
+import { bodyOf, deathReport, look, ourRounds, recall } from '../src/arena/rules';
 import { alikes } from '../src/arena/shoptalk';
 import { ITEMS, itemById } from '../src/arena/items';
 import { inView } from '../src/arena/shy';
 import { createArena, stepArena } from '../src/arena/sim';
 import { SIGNALS, SIGNAL_KEYS } from '../src/arena/signals';
-import { Skirter } from '../src/arena/skirt';
+import { Skirter, sidle } from '../src/arena/skirt';
 import { blockedAt, navOf } from '../src/engine/nav';
 import { edgeRails } from '../src/render3d/field/plaza';
 import { S } from '../src/render3d/terrain3d';
@@ -35,6 +35,14 @@ describe('바위 돌아가기', () => {
       for (let x = 260; x < MAP_W - 260; x += 170) for (let y = 160; y < MAP_H - 160; y += 170) if (free(x, y)) for (let k = 0; k < 8; k++) { const w = k * Math.PI / 4 + 0.1, d = { x: Math.cos(w), y: Math.sin(w) }, a = run(x, y, d, false); if (!a.touch || a.p.x < 60 || a.p.x > MAP_W - 60 || a.p.y < 80 || a.p.y > MAP_H - 80) continue; hit++; if (a.stuck) old++; if (run(x, y, d, true).stuck) now++; }
     }
     expect(hit).toBeGreaterThan(200); expect(old).toBeGreaterThan(hit * 0.06); expect(now, `${hit} ${old} ${now}`).toBeLessThan(old / 3);
+  });
+  it('우리 본진과 포탑 한가운데를 향해 곧장 밀어도 멈추지 않고 돌아 나간다. 비켜 밀 때도 늦지 않다', () => {
+    for (const map of MAP_IDS) for (const core of [true, false]) for (const w of [0, 1, 2, 3]) for (const off of [0, 4]) for (const on of [true, false]) {
+      const { a, h, u } = quiet(map), nav = navOf(ARENA_MISSION), k = new Skirter(), d = { x: Math.round(Math.cos(w * Math.PI / 2)), y: Math.round(Math.sin(w * Math.PI / 2)) }, C = core ? CORE_POS.player : TOWER_POS.player[0], along = () => (u.pos.x - C.x) * d.x + (u.pos.y - C.y) * d.y;
+      u.pos = { x: C.x - d.x * 140 - d.y * off, y: C.y - d.y * 140 + d.x * off }; if (blockedAt(nav!, u.pos)) continue; let i = 0; for (; i < 120 && along() < 60; i++) { const m = k.turn(nav, u.pos, d, MAP_W, MAP_H); h.move = on ? sidle(u.pos, m, ourRounds(a, u)) : m; stepArena(a); }
+      if (on) expect(along(), `${map} ${w} ${off} ${JSON.stringify(u.pos)}`).toBeGreaterThanOrEqual(60); else if (!off && w % 2 && core) expect(along(), `전에는 멈췄다 ${map}`).toBeLessThan(0);
+    }
+    expect(sidle({ x: 0, y: 0 }, { x: 1, y: 0 }, [{ x: 200, y: 0, r: 90 }])).toEqual({ x: 1, y: 0 }); expect(sidle({ x: 0, y: 0 }, { x: -1, y: 0 }, [{ x: 80, y: 0, r: 90 }])).toEqual({ x: -1, y: 0 });
   });
   it('앞이 트였으면 민 방향 그대로이고, 길이는 늘 1이다', () => {
     quiet(); const nav = navOf(ARENA_MISSION); expect(new Skirter().turn(nav, { x: 1500, y: 500 }, { x: 1, y: 0 }, MAP_W, MAP_H)).toEqual({ x: 1, y: 0 });
@@ -73,6 +81,9 @@ describe('안내와 결과', () => {
   it('갓 뜬 결과 화면은 두드리던 손을 흘려보내지만, 오래 막지는 않는다', () => {
     expect(settle(0, SETTLE.wait, SETTLE.wait)).toBe(0); let until: number = SETTLE.wait, t = 0, first = 0; for (; t < 9000 && !first; t += 150) { const n = settle(0, until, t); if (n) until = n; else first = t; }
     expect(first).toBeGreaterThanOrEqual(SETTLE.wait); expect(first).toBeLessThanOrEqual(SETTLE.most + 150);
+  });
+  it('관문 사이 화면은 두드리는 손이 멎을 때까지 기다리고, 멎으면 바로 듣는다', () => {
+    let until: number = SETTLE.wait, t = 0; for (; t < 30000; t += 150) { const n = settle(0, until, t, Infinity); expect(n).toBeGreaterThan(t); until = n; } expect(settle(0, until, t + SETTLE.more, Infinity)).toBe(0);
   });
   it('완성품마다 비슷한 물건이 셋은 있고, 저 자신은 없다', () => { for (const x of ITEMS.filter((i) => i.from)) { const l = alikes(x); expect(l.length, x.name).toBeGreaterThanOrEqual(3); expect(l).not.toContain(x); } expect(alikes(itemById.get('bloodsaw')!).every((x) => !!x.from)).toBe(true); });
   it('괴수 글이 신호 단추 밑에 깔리지 않는다', () => { const W = 1376, H = 1032, r = { x0: 1120, x1: 1366, y0: 640, y1: 680 }, o = inView(r, W, H); expect(r.x1 + o.dx).toBeLessThanOrEqual(1270); expect(inView({ ...r, y0: 300, y1: 340 }, W, H).dx).toBe(0); });

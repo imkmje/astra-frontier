@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SKILL_SOUND } from '../src/arena/audio';
-import { BELLOWS, BLIZZARD, BURN, CHILL, ICEAGE, ICEFALL, LASTSCALE, LEVELER, OIL, PAN, RIME, SETTLE, SHIFT, SMELTER, STORM, bared, breathing, burnBy, burnOf, chillBy, chillOf, freeze, frozen, fullOf, heavier, newElem, pansOf, rimed } from '../src/arena/elements';
-import { ElementsFx, elementsWord } from '../src/arena/elementsfx';
+import { BELLOWS, BLIZZARD, BURN, CHILL, ICEAGE, ICEFALL, LASTSCALE, LEVELER, OIL, PAN, RIME, SETTLE, SHIFT, SMELTER, STORM, bared, breathing, burnBy, burnOf, chillBy, chillOf, freeze, frozen, fullOf, heavier, newElem, pansOf, rimed , type Elem } from '../src/arena/elements';
+import { ElementsFx, beamShare, elementsWord } from '../src/arena/elementsfx';
 import { SCALE_HOLD } from '../src/arena/hero/aurea';
 import { HEROES, HERO_KEYS } from '../src/arena/heroes';
 import { cocoonOf, openSpot } from '../src/arena/links';
@@ -118,6 +118,13 @@ describe('아우레아', () => {
   it('최후의 저울: 4초 동안 받은 피해를 담았다가 1.2배로 나눠 돌려준다. 병사는 바탕만, 상한이 있다', () => {
     const { a, h, u, v, foe, s, big } = duo('aurea'); big(v); const m = troop(a, s.x + 60, s.y + 60, 'enemy', 9e5); expect(LASTSCALE.sec).toBe(SCALE_HOLD); cast(a, h, 3, u.pos); h.move = { x: 0, y: 1 }; const y = u.pos.y; run(a, 0.5); expect(u.pos.y).toBeGreaterThan(y + 20); h.move = { x: 0, y: 0 }; const hp = u.hp, got = hurt(a, u, 200, from(foe)); expect(u.hp).toBeCloseTo(hp - got, 3); run(a, 3.4); expect(v.hp).toBe(9e5); run(a, 0.2); const base = (9e5 - m.hp) / troopCut(a.info.get(m.uid)!, false); expect(base).toBeGreaterThan(0); const thin = () => hurt(a, v, 100, from(a.heroes[1])) / 100, back = 9e5 - v.hp; expect(back / thin()).toBeCloseTo(base + got * LASTSCALE.back, 0);
     const v0 = v.hp; h.cds[3] = 0; cast(a, h, 3, u.pos); h.elem.scale!.sum = 1e6; run(a, 4.05); const took = v0 - v.hp; expect(took / thin()).toBeCloseTo(base + (LASTSCALE.cap + LASTSCALE.up * 9) * dmgOf(h, 3), 0); h.cds[3] = 0; cast(a, h, 3, u.pos); run(a, 1); hurt(a, u, 1e7, from(foe)); const v1 = v.hp; run(a, 4); expect(v.hp).toBe(v1);
+  });
+});
+
+describe('최후의 저울의 빛기둥', () => {
+  it('홀로 서면 온 밝기이고, 셋이 붙으면 나눠 가져 합이 하나 반을 넘지 않는다. 멀리 떨어지면 다시 온 밝기다', () => {
+    const at = (gap: number) => [0, 1, 2].map((i) => ({ kind: 'light', at: 1, r: 60, pos: { x: i * gap, y: 0 } })) as unknown as Elem[], sum = (l: Elem[]) => l.reduce((n, e) => n + beamShare(l, e), 0);
+    const one = at(0).slice(0, 1); expect(beamShare(one, one[0])).toBe(1); expect(sum(at(0))).toBeCloseTo(1); expect(sum(at(40))).toBeLessThan(1.5); const far = at(300); for (const e of far) expect(beamShare(far, e)).toBe(1);
   });
 });
 

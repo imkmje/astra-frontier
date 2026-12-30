@@ -53,6 +53,8 @@ const pack = (P: number[], C: number[]) => { const g = new THREE.BufferGeometry(
 export const pool = () => dye(new THREE.RingGeometry(0.01, 1, 40, 5).rotateX(-PI / 2), (x, _y, z) => [1, 1, 1, 1 - S(0.72, 1, Math.hypot(x, z))]);
 /** 테 하나: 바깥선이 꼭 반지름 1 에서 끝난다 */
 export const band = (w: number, blur: number) => dye(new THREE.RingGeometry(1 - w, 1, 64, 3).rotateX(-PI / 2), (x, _y, z) => { const q = (Math.hypot(x, z) - 1 + w) / w; return [1, 1, 1, S(0, blur, q) * (1 - S(1 - blur * 0.4, 1, q) * 0.7)]; });
+/** band 를 잘라 낸 토막 하나: x 가 둘레, z 가 바깥 쪽(±0.5). 나란히 이으면 테가 된다 */
+export const slab = (w: number, blur: number) => { const g = new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-PI / 2), P = g.attributes.position; dye(g, (_x, _y, z) => { const q = z + 0.5; return [1, 1, 1, S(0, blur, q) * (1 - S(1 - blur * 0.4, 1, q) * 0.7)]; }); for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (1 - w * (0.5 - P.getZ(i)))); return g; };
 /** 적의 테: 안쪽으로 톱니가 난다 */
 export const saw = () => { const n = 36, P: number[] = [], C: number[] = [], at = (w: number, r: number): P3 => [Math.cos(w) * r, 0, Math.sin(w) * r]; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2; rows(P, C, [at(a, 1), at(b, 1), at(m, 0.89)], [1, 1, 0.25]); rows(P, C, [at(a, 1), at(m, 1), at(a, 0.975)], [1, 1, 1]); rows(P, C, [at(m, 1), at(b, 1), at(b, 0.975)], [1, 1, 1]); } return pack(P, C); };
 /** 땅이 갈라진 금 (반지름 1): 굵은 줄기에서 잔금이 갈라져 나온다 */

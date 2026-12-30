@@ -8,6 +8,7 @@ import { fornaxMoves } from '../src/arena/hero/fornax';
 import { DESIGNS, tailor } from '../src/arena/hero/index';
 import { readRig } from '../src/arena/hero/rig';
 import { elbow, swivel } from '../src/arena/hero/steady';
+import { Troupe } from '../src/arena/hero/troupe';
 
 const b = readFileSync('public/assets3d/arena/rig.bin'), R = readRig(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const place = (tall: number): Place => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall }), unit = (o = {}) => ({ uid: 1, cooldown: 9, recoil: 0, targetUid: null, cast: null, hp: 1, hitFlash: 0, stats: { maxHp: 1, attackCooldown: 1 }, ...o }) as unknown as UnitState;
@@ -36,4 +37,13 @@ describe('아레나: 포르낙스의 앞치마', () => {
     for (let i = 0; i < 120; i++) { if (i > 30) yaw += 8 / 60; m.makeRotationY(yaw); const legs: Capsule[] = [0.09, -0.09].map((x) => ({ a: V(x, 0.95, 0).applyMatrix4(m), b: V(x, 0.5, 0).applyMatrix4(m), r: 0.11 * 1.75 })); c.step(m, 1, 1 / 60, i / 60, legs, V(0, 0, 0), 0, m, m); if (i > 30) { const back = m.clone().invert(), v = V(0, 0, 0); for (let j = 0; j < P.count; j++) low = Math.min(low, v.fromBufferAttribute(P, j).applyMatrix4(back).z); } }
     expect(low).toBeGreaterThan(0.05); c.dispose();
   });
+});
+
+describe('아레나: 되살아난 영웅의 옛 몸', () => {
+  it('새 몸이 한 번 선 뒤에 치워, 오래 싸워도 쌓이지 않는다. 살아서 숨은 몸은 그대로 둔다', () => {
+    const T = new Troupe(R, 0.3, 0), scene = new THREE.Scene(); T.enter(scene, []); let t = 0, live = [1, 2]; const show = (ids: number[], sec: number) => { for (let i = 0; i < sec * 5; i++) { t += 0.2; for (const uid of ids) T.hooks.place!(unit({ uid, defId: uid === 2 ? 'odr_hero' : 'fnx_hero', side: 'player', pos: { x: 0, y: 0 } }), place(10) as never, t, t); T.sweep(t, (uid) => live.includes(uid)); } };
+    show([1, 2], 1); expect(scene.children.length).toBe(2); show([1], 6); expect(scene.children.length).toBe(2); // 2번은 살아서 숨었다
+    live = [2]; show([], 6); expect(scene.children.length).toBe(2); // 아직 새 몸이 없으니 남겨 둔다
+    for (let uid = 10; uid < 20; uid++) { live = [2, uid]; show([uid], 5); expect(scene.children.length).toBe(2); } T.dispose(); expect(scene.children.length).toBe(0);
+  }, 60000);
 });

@@ -1,11 +1,13 @@
 import fs from 'fs';
 import { describe, expect, it } from 'vitest';
-import { drawMap, ruleRows } from '../src/arena/Setup';
+import { setBuyAuto } from '../src/arena/GradeBits';
+import { drawMap, ruleRows, todayWord } from '../src/arena/Setup';
 import { ITEMS, SLOTS, itemById } from '../src/arena/items';
 import { MAP_IDS } from '../src/arena/map';
 import { buy, canShop, heroAtk, sell, unbuy } from '../src/arena/rules';
 import { FOR, SORT_KEYS, changes, gains, makes, sortsOf, whyNot } from '../src/arena/shoptalk';
 import { createArena, stepArena } from '../src/arena/sim';
+import { fromText, toText } from '../src/arena/snapshot';
 
 const start = (gold: number) => { const a = createArena({ hero: 'velo', seed: 5 }), h = a.heroes[0]; stepArena(a); h.gold = gold; return { a, h }; };
 describe('상점', () => {
@@ -23,10 +25,21 @@ describe('상점', () => {
     expect(a.diary!.bag).toEqual([]); expect(a.diary!.spent).toBe(0); expect(a.diary!.back).toBe(0);
     buy(a, h, itemById.get('edge')!); a.b.units.find((u) => u.uid === h.uid)!.pos = { x: 1500, y: a.b.units.find((u) => u.uid === h.uid)!.pos.y }; expect(canShop(a, h)).toBe(false); stepArena(a); expect(h.undo).toEqual([]);
   });
+  it('자동 구매를 켜 두어도 되돌릴 수 있고, 되돌린 뒤로는 쉼터를 떠날 때까지 다시 사지 않는다', () => {
+    const { a, h } = start(400), u = a.b.units.find((x) => x.uid === h.uid)!, home = { ...u.pos }; h.shopAuto = true; stepArena(a); expect(h.items.length).toBe(1); expect(unbuy(a, h)).toBe(true); for (let i = 0; i < 40; i++) stepArena(a); expect(h.items).toEqual([]);
+    const b = fromText(toText(a)); stepArena(b); expect(b.heroes[0].items).toEqual([]); // 이어 하기에도 남는다
+    u.pos = { x: 1500, y: u.pos.y }; stepArena(a); expect(h.shopHold).toBeUndefined(); u.pos = home; stepArena(a); expect(h.items.length).toBe(1);
+    unbuy(a, h); setBuyAuto(true, h); stepArena(a); expect(h.items.length).toBe(1); // 손으로 다시 켜면 바로 산다
+  });
   it('판 돈을 이미 썼으면 판 것을 되돌리지 못한다', () => { const { a, h } = start(1300); buy(a, h, itemById.get('starblade')!); sell(a, h, 0); h.gold = 100; expect(unbuy(a, h)).toBe(false); expect(h.items).toEqual([]); });
   it('못 사는 까닭을 말한다', () => {
     const { a, h } = start(100), e = itemById.get('edge')!; expect(whyNot(h, e, false)).toContain('쉼터'); expect(whyNot(h, e, true)).toContain('250 골드가 모자'); h.gold = 9999; expect(whyNot(h, e, true)).toBe('');
     for (let i = 0; i < SLOTS; i++) buy(a, h, itemById.get('boots')!); expect(whyNot(h, e, true)).toContain('가방이 찼'); expect(whyNot(h, itemById.get('gale')!, true)).toBe('');
+  });
+});
+describe('오늘의 관문', () => {
+  it('첫 화면에 오늘의 결과를 적는다. 아직 하지 않았으면 적지 않는다', () => {
+    const b = { runs: 0, n: 0, t: null, heroes: [] }; expect(todayWord(b)).toBe(''); expect(todayWord({ ...b, runs: 1 })).toBe('오늘 1번 도전해 아직 깬 관문이 없습니다'); expect(todayWord({ ...b, runs: 2, n: 3 })).toBe('오늘 2번 도전해 3관문까지 깼습니다'); expect(todayWord({ ...b, runs: 2, n: 5, t: 872 })).toContain('다섯을 모두 깼습니다 (14:32)');
   });
 });
 describe('무작위 전장', () => {

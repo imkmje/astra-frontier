@@ -43,7 +43,7 @@ export async function ahead(id: string, fine: number, error: number): Promise<vo
 export async function bespeak(ids: string[], fine: number, error: number): Promise<void> { const R = await loadRig(); await Promise.all(ids.map((id) => DESIGNS[id] && forge(R, id, fine, error))); }
 
 export class Troupe {
-  private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink }>(); private scene: THREE.Scene | null = null;
+  private cast = new Map<number, { id: string; actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink }>(); private scene: THREE.Scene | null = null;
   /** 이 유닛이 묶여 있나 */
   stunned: (u: UnitState) => boolean = () => false;
   /** 스킬에 맞은 티: 번쩍임과 움찔함 0~1 · 느려진 몸의 서리 0~1 */
@@ -67,10 +67,10 @@ export class Troupe {
     this.Z = await loadSimplifier(); for (const [i, id] of all.entries()) if (!done[i]) { if (!alive()) return; this.suit(id); await new Promise((r) => setTimeout(r)); }
   }
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
-  private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink } | null {
+  private of(uid: number, id: string, u?: UnitState): { id: string; actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number; blink: Blink } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
     const actor = new Actor(this.R, this.suit(id), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); if (u?.side === 'enemy' && DESIGNS[id].foe) actor.doll.live.uRimK.value = DESIGNS[id].foe; actor.group.visible = false; this.scene.add(actor.group);
-    this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1, blink: new Blink() }); return c;
+    this.cast.set(uid, c = { id, actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1, blink: new Blink() }); return c;
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }
   readonly hooks: Partial<MotionSet> = {
@@ -87,6 +87,10 @@ export class Troupe {
     fallen: (uid, sec, floor, now, t) => { const c = this.cast.get(uid); if (!c) { for (const h of this.herds) h.hooks.fallen!(uid, sec, floor, now, t); return; } c.seen = t; const sink = Math.max(0, sec - 1.6) / 0.5; c.actor.doll.live.uMelt.value = Math.min(1.1, sink * 1.1); c.actor.update(null, { ...c.at, y: c.at.y + (floor - c.at.y) * Math.min(1, sec / 0.3) }, now, t, { dead: sec }); },
   };
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */
-  sweep(t: number): void { this.homes?.update(t); for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
+  /** 되살아난 영웅은 몸을 새로 짓는다. 새 몸이 화면에 한 번 선 뒤에 옛 몸을 치운다 (먼저 치우면 그림 셈법까지 버려져, 되살아날 때 다시 짓느라 끊긴다) */
+  private bury(t: number, alive: (uid: number) => boolean): void {
+    for (const [uid, c] of this.cast) { if (t - c.actor.seen < 3 || alive(uid)) continue; let next = false; for (const [k, o] of this.cast) if (k > uid && o.id === c.id && o.actor.seen >= 0) next = true; if (!next) continue; c.actor.dispose(); this.cast.delete(uid); this.home.delete(uid); }
+  }
+  sweep(t: number, alive?: (uid: number) => boolean): void { if (alive) this.bury(t, alive); this.homes?.update(t); for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
   dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) { c.actor.dispose(); c.actor.suit.geo.dispose(); c.actor.suit.shade?.dispose(); } hush.dispose(); this.cast.clear(); this.homes?.dispose(); }
 }
