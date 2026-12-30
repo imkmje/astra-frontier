@@ -3,6 +3,18 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.29.0', date: '2026-12-31', title: '살아 있는 군세',
+    changes: [
+      { category: '변경', text: '영웅이 부른 벌레와 망령, 고철 거인이 피해를 입으면 움찔합니다. 자동 포탑도 피해를 입으면 덜컥입니다.' },
+      { category: '변경', text: '부른 벌레와 망령이 쓰러질 때 하얗게 폭발하지 않고 제 모습대로 쓰러집니다.' },
+      { category: '변경', text: '군체충과 굴벌레가 나아간 만큼 다리를 옮기며 걷고, 군체충이 물면 물린 자국이 남습니다.' },
+      { category: '변경', text: '유충이 땅에서 솟아 나오고, 무는 순간에 맞춰 피해가 들어갑니다.' },
+      { category: '수정', text: '고철 거인의 주먹이 허공에서 멈추지 않고 상대에게 닿습니다.' },
+      { category: '수정', text: '병사가 달릴 때 발이 미끄러지지 않고, 총을 든 병사는 적을 보면 바로 겨눕니다.' },
+      { category: '변경', text: '말벌 드론이 쏜 뒤 부드럽게 돌아섭니다.' },
+    ],
+  },
+  {
     version: '1.28.2', date: '2026-12-31', title: '손끝 다듬기',
     changes: [
       { category: '신규', text: '싸우는 동안에는 화면이 저절로 꺼지지 않습니다. 판을 멈추거나 나가면 평소대로 돌아갑니다.' },
