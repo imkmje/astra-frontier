@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { GATES } from './gate';
 import { useToday } from './day';
-import { bestOf, daySeed, plansOf } from './gates';
+import { bestOf, daySeed, plansOf, type GateBest } from './gates';
 import { MAPS, MAP_IDS, type MapId } from './map';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { Panel } from './Panel';
@@ -61,6 +61,9 @@ export function ruleRows(k: RuleKey): Array<[string, string, boolean]> {
 
 /** 이름과 값의 표. 셋째가 참이면 보통과 다른 것이라 밝게 적는다 */
 const Facts = ({ rows }: { rows: Array<[string, string, boolean]> }) => <dl className="su-facts">{rows.map(([k, v, on]) => <div key={k} className={on ? 'on' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+
+/** 첫 화면의 오늘의 관문 밑에 적는 오늘의 결과. 아직 하지 않았으면 빈 글 */
+export const todayWord = (b: GateBest): string => (!b.runs ? '' : `오늘 ${b.runs}번 도전해 ${b.t !== null ? `다섯을 모두 깼습니다 (${clock(b.t)})` : b.n ? `${b.n}관문까지 깼습니다` : '아직 깬 관문이 없습니다'}`);
 
 /** 관문 돌파와 오늘의 관문: 오늘 나오는 관문, 규칙, 내 기록 */
 function GateFacts({ day }: { day: boolean }) {

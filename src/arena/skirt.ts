@@ -9,6 +9,17 @@ export const SKIRT = { near: 30, clear: 150, far: 330, wide: 1.7 };
 /** 바로 앞으로 못 돌아가면 이만큼씩(라디안) 비껴 본다 */
 const LEAN = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05];
 
+/** 우리 본진과 포탑은 둥글어서 비켜 밀리지만, 한가운데를 향해 밀면 비켜 줄 쪽이 없어 그대로 서 버린다. 닿으면 가까운 쪽 옆으로 돌아 걷게 한다.
+ *  rounds: 그 자리와 다가설 수 있는 거리. 적 건물은 넣지 않는다 (때리려고 붙어 서는 곳이다) */
+export function sidle(at: Vec2, dir: Vec2, rounds: Array<{ x: number; y: number; r: number }>): Vec2 {
+  for (const o of rounds) {
+    const x = o.x - at.x, y = o.y - at.y, d = Math.hypot(x, y); if (!d || d > o.r + 6) continue;
+    const l = Math.hypot(dir.x, dir.y), into = (x * dir.x + y * dir.y) / d; if (!l || into < l * 0.3) continue; // 스치듯 지나가는 중이면 그대로 둔다
+    const s = x * dir.y - y * dir.x <= 0 ? 1 : -1; return { x: (y / d) * s * l, y: (-x / d) * s * l };
+  }
+  return dir;
+}
+
 export class Skirter {
   /** 돌아가는 동안 기억하는 것: 밀던 방향과 비껴 본 각 */ private way: { x: number; y: number; lean: number } | null = null;
   /** 밀고 있는 방향(길이 1)으로 바위를 돌아 걸을 방향. 앞이 트였거나 돌아갈 길이 없으면 그대로 돌려준다. w, h 는 싸움터 크기 */

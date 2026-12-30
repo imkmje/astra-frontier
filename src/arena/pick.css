@@ -54,7 +54,7 @@
 .ar-fields b { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 0 4px; background: linear-gradient(transparent, rgba(var(--night-rgb), 0.8)); font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: -0.03em; color: var(--bone); white-space: nowrap; }
 .ar-fields .big { grid-column: 1 / -1; } .ar-fields .big b, .ar-fields.gate b { padding: 30px 14px 14px; text-align: left; font: 800 22px/1.2 var(--title); letter-spacing: 0; } .ar-fields .big b { padding-bottom: 34px; }
 .ar-fields .big small { position: absolute; left: 14px; bottom: 13px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--bone); text-shadow: 0 1px 2px var(--night), 0 0 6px var(--night); }
-.ar-fields.gate { position: relative; grid-template: var(--big) auto / 1fr; } .ar-fields.gate b { bottom: auto; top: calc(var(--big) - 80px); height: 80px; box-sizing: border-box; } .ar-fields.gate small { padding-top: 6px; font-size: 14px; line-height: 1.5; color: var(--bone-2); }
+.ar-fields.gate { position: relative; grid-template: var(--big) auto / 1fr; } .ar-fields.gate b { bottom: auto; top: calc(var(--big) - 80px); height: 80px; box-sizing: border-box; } .ar-fields.gate small { padding-top: 6px; font-size: 14px; line-height: 1.5; color: var(--bone-2); } .ar-fields.gate em { display: block; font-style: normal; font-weight: 600; color: var(--bone); }
 .pk-mix { display: flex; } .pk-mix img { flex: 1 1 0; min-width: 0; width: 0; height: 100%; object-fit: cover; }
 .ar-pick { --big: 164px; }
 .ar-lv { margin-top: 6px; display: flex; justify-content: space-between; } .ar-lv button { font-size: 16px; white-space: nowrap; } .pk-lvnote { margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--bone-2); }

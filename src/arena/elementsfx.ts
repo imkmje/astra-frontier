@@ -63,6 +63,8 @@ export class Crowd {
 }
 interface Mark { root: THREE.Group; mats: THREE.Material[]; live: boolean }
 interface Prop { root: THREE.Group; dispose(): void; live: boolean }
+/** 빛기둥 하나의 밝기 몫: 곁에서 함께 내리는 기둥이 있으면 빛이 겹쳐 하얗게 덮이므로 나눠 갖는다 (홀로 서면 1) */
+export const beamShare = (all: Elem[], e: Elem): number => { let n = 1; for (const o of all) if (o !== e && o.kind === 'light' && Math.abs(o.at - e.at) < 0.4) n += Math.max(0, 1 - Math.hypot(o.pos.x - e.pos.x, o.pos.y - e.pos.y) / (4 * Math.max(o.r, e.r))); return 1 / n; };
 /** 화면을 바라보게 뒤로 젖힌 각도 */
 export const LEAN = -0.55;
 
@@ -114,7 +116,7 @@ export class ElementsFx {
     for (const f of this.marks.values()) f.live = false; for (const o of this.props.values()) o.live = false;
     const K = this.kit, crowd = K ? [K.smoke, K.fire, K.blob, K.snow, K.ice] : null; if (crowd) for (const c of crowd) c.begin();
     this.scales(a, real); this.bodies(a, real); this.heroes(a, real);
-    for (const e of a.elems) if (inView(a, e)) this.draw(e, a.b.time, real);
+    for (const e of a.elems) if (inView(a, e)) this.draw(e, a.b.time, real, e.kind === 'light' ? beamShare(a.elems, e) : 1);
     const Q = this.kit; if (Q) for (const c of [Q.smoke, Q.fire, Q.blob, Q.snow, Q.ice]) c.end();
     for (const [id, f] of this.marks) if (!f.live) { f.root.removeFromParent(); for (const m of f.mats) m.dispose(); this.marks.delete(id); }
     for (const [id, o] of this.props) if (!o.live) { o.dispose(); o.root.removeFromParent(); this.props.delete(id); }
@@ -193,7 +195,7 @@ export class ElementsFx {
   }
 
   /* 땅에 남거나 떨어지는 것 */
-  private draw(e: Elem, now: number, real: number): void {
+  private draw(e: Elem, now: number, real: number, share: number): void {
     const G = this.G, U = this.st.unit, R = e.r * U, x = e.pos.x * U, z = e.pos.y * U, y = this.y(e.pos), id = `e${e.id}`, t = now - e.at, wait = C01((now - e.born) / Math.max(0.01, e.at - e.born)), mine = e.side === 'player';
     switch (e.kind) {
       case 'plate': {
@@ -203,7 +205,7 @@ export class ElementsFx {
         return;
       }
       case 'light': {
-        const f = this.mark(id, (put) => { put(G.pole, light(0xffd27a, 0, 2.6)); put(G.pole, light(0xfffbe8, 0, 3)); }), k = C01(1 - t / 0.75), on = S(0, 0.06, t); this.lay(f.root, e.pos, 0.2); f.root.children[0].scale.set(R * (0.34 + 0.2 * k), 44, R * (0.34 + 0.2 * k)); f.root.children[1].scale.set(R * 0.2 * k + 0.05, 44, R * 0.2 * k + 0.05); f.mats[0].opacity = 0.42 * k * on; f.mats[1].opacity = k * on; this.wave(`${id}w`, e.pos, e.r * 1.8, 0xffe6ae, t, 0.55, 0.3);
+        const f = this.mark(id, (put) => { put(G.pole, light(0xffd27a, 0, 2.6)); put(G.pole, light(0xfffbe8, 0, 3)); }), k = C01(1 - t / 0.75), on = S(0, 0.06, t); this.lay(f.root, e.pos, 0.2); const thin = 0.5 + 0.5 * share; f.root.children[0].scale.set(R * (0.34 + 0.2 * k) * thin, 44, R * (0.34 + 0.2 * k) * thin); f.root.children[1].scale.set(R * 0.2 * k * thin + 0.05, 44, R * 0.2 * k * thin + 0.05); f.mats[0].opacity = 0.42 * k * on * share; f.mats[1].opacity = k * on * share; this.wave(`${id}w`, e.pos, e.r * 1.8, 0xffe6ae, t, 0.55, 0.3 * share);
         for (let i = 0; i < 12; i++) { const v = C01(t / 0.7 - rnd(i) * 0.25), w = i * 2.4; if (v > 0) G.snow.put(x + Math.cos(w) * R * (0.3 + v), y + 1 + 14 * v * rnd(i + 5), z + Math.sin(w) * R * (0.3 + v), 2.6 * (1 - v), 0.55, 1, 0, 0, PI / 2, 0xfff0c0); }
         return;
       }

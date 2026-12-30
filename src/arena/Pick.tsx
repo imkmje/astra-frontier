@@ -28,7 +28,7 @@ import { LEVELS, type Level } from './rules';
 import { gradeNote } from './GradeBits';
 import { growWords } from './gradeinfo';
 import { RULES, type RuleKey } from './modes';
-import { ANY, Mix, Setup, WAYS, type MapPick, type Way } from './Setup';
+import { ANY, Mix, Setup, WAYS, todayWord, type MapPick, type Way } from './Setup';
 import { arenaTally } from '../store/arenaRecords';
 import { FACE_X } from './faces';
 import { Sure } from './DrillPanel';
@@ -38,7 +38,7 @@ import { Unfinished } from './ResumeCard';
 import { bust, face, sceneWide } from './pics';
 import { quitRun } from './gatekeep';
 import { useToday } from './day';
-import { daySeed, loadRun, plansOf } from './gates';
+import { bestOf, daySeed, loadRun, plansOf } from './gates';
 import { goalOf } from './words';
 import { fetchField, FIELD_FILES, OLD_MODELS } from './fetchfield';
 import { Panel } from './Panel';
@@ -96,6 +96,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
     return () => { on = false; document.removeEventListener('visibilitychange', go); window.removeEventListener('online', go); };
   }, []);
   const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero), [fresh, setFresh] = useState(() => freshNews(ARENA_VERSION, all.n > 0));
+  const done = way === 'today' ? todayWord(bestOf(logs, day)) : '';
   const wide = Math.max(12, ...rows.map(([, keys]) => keys.length));
   return (
     <main className="ar-pick" style={vars({ '--n': String(wide) })}>
@@ -134,7 +135,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       </section>
       <section className="pk-set" aria-label="이번 판">
         {way === 'one' ? <Fields at={any ? 'any' : map} set={setMap} rule={RULES[rule].name} />
-          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(day)).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}</small></div>}
+          : <div className="ar-fields gate">{way === 'today' ? <Mix maps={plansOf(daySeed(day)).map((p) => p.map)} /> : <img src={sceneWide('stellar')} alt="" draggable={false} />}<b>{WAYS[way].name}</b><small>{way === 'today' ? plansOf(daySeed(day)).map((p) => GATES[p.kind].name).join(', ') : '시작할 때마다 관문 다섯을 새로 뽑습니다'}{done && <em>{done}</em>}</small></div>}
         <div className="ar-lv" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} className="one" role="radio" aria-checked={l === level} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}</div>
         <small className="pk-lvnote">{LEVELS[level].note}</small>
         {(run || climb) && <Unfinished run={run} climb={climb} back={go.back} onPick={setWant} onDropRun={forget} onDropClimb={quit} />}

@@ -27,7 +27,7 @@ export function GradeSetting({ h }: { h?: HeroSt }) {
 const BUY_KEY = 'astra-frontier.arena.autoBuy';
 /** 추천 아이템을 알아서 사게 두었나 (처음에는 직접 산다) */
 export const buyAuto = (): boolean => { try { return localStorage.getItem(BUY_KEY) === '1'; } catch { return false; } };
-export const setBuyAuto = (on: boolean, h?: HeroSt): void => { try { localStorage.setItem(BUY_KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } if (h) h.shopAuto = on; };
+export const setBuyAuto = (on: boolean, h?: HeroSt): void => { try { localStorage.setItem(BUY_KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } if (h) { h.shopAuto = on; delete h.shopHold; } };
 /** 설정 「추천 아이템 자동 구매」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
 export function BuySetting({ h }: { h?: HeroSt }) {
   const [on, set] = useState(buyAuto);

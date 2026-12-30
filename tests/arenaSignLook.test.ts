@@ -37,6 +37,12 @@ describe('초기 영웅들의 스킬 그림', () => {
       if (!foe) expect(kit.saw.mesh.count, icon).toBe(0); fx.dispose();
     }
   }, 120000);
+  it('울퉁불퉁한 땅에서는 퍼지는 물결을 토막으로 땅에 붙여, 끊긴 데 없이 두른다', () => {
+    const hill = (x: number, z: number) => 1.2 * Math.sin(x * 0.5) + 0.8 * Math.cos(z * 0.6), world = new THREE.Group(), fx = new SignFx({ world, unit: 0.1, heightAt: hill } as never), { a, h, u } = scene('loco', false), i = slotOf('loco', 'lc_whistle'); h.cds.fill(0); cast(a, h, i, { ...u.pos }); let seen = 0;
+    for (let n = 0; n < 40; n++) { stepArena(a); fx.update(a, n / 30); const c = (fx as unknown as { kit: Kit }).kit?.swell.mesh; if (!c) continue; expect(c.count % 32).toBe(0); expect(c.count).toBeLessThan(c.instanceMatrix.count);
+      for (let k = 0; k < c.count; k += 32) { const at = Array.from({ length: 32 }, (_, j) => { c.getMatrixAt(k + j, M); M.decompose(P, Q, S); expect(P.y - hill(P.x, P.z)).toBeGreaterThan(0.1); expect(P.y - hill(P.x, P.z)).toBeLessThan(0.6); expect(new THREE.Vector3(0, 1, 0).applyQuaternion(Q).y).toBeGreaterThan(0.3); return { x: P.x, z: P.z, w: S.x }; }); at.forEach((p, j) => { const q = at[(j + 1) % 32]; expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeLessThan(p.w + 0.02); }); seen++; } }
+    expect(seen).toBeGreaterThan(3); fx.dispose();
+  });
   it('길게 뻗는 스킬의 바닥 폭은 판정 폭과 같고, 길이를 넘지 않는다', () => {
     for (const foe of [false, true]) for (const [k, icon] of LINE) {
       const s = stage(), fx = s.fx(), { a, h, foes } = scene(k, foe), i = slotOf(k, icon); h.cds.fill(0); cast(a, h, i, { ...foes[0].pos }); let seen = 0;

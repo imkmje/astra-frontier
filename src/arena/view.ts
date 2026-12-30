@@ -42,7 +42,7 @@ import { OwnHits } from './soundmix';
 import { Alarm } from './alarm';
 import { SIGNALS, SIGNAL_CD, orderFor, signal } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
-import { Skirter } from './skirt';
+import { Skirter, sidle } from './skirt';
 import { navOf } from '../engine/nav';
 import { GARDEN, STILL, segD2, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
@@ -98,7 +98,7 @@ import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
-import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
+import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, ourRounds, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
@@ -162,6 +162,7 @@ export class ArenaView {
   /** 난전 덜기 (brawl.ts) */ private keeper = new Keeper(); private readonly letters = new Letterer();
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
+  private standing = (uid: number): boolean => this.a.heroes.some((h) => h.uid === uid) || !!unitOf(this.a, uid);
   private props: Props | null = null;
   /** 전장의 안개 */ readonly fog = new FogOfWar();
   private hud = 0;
@@ -457,7 +458,7 @@ export class ArenaView {
     const a = this.a, b = a.b, me = a.heroes[0];
     this.real += dt;
     if (!this.paused) {
-      if (!me.ai) { const s = this.steer(), at = bodyOf(a, me); me.move = at ? this.skirter.turn(navOf(ARENA_MISSION), at.pos, s.move, MAP_W, MAP_H) : s.move; me.attack = s.attack; } this.track();
+      if (!me.ai) { const s = this.steer(), at = bodyOf(a, me); me.move = at ? sidle(at.pos, this.skirter.turn(navOf(ARENA_MISSION), at.pos, s.move, MAP_W, MAP_H), ourRounds(a, at)) : s.move; me.attack = s.attack; } this.track();
       this.acc += dt * (a.winner ? paceOf(this.endedFor) : Math.min(this.cuts.pace(this.real), this.ufx?.pace() ?? 1)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.catchUp(); this.acc -= STEP; n++; }
@@ -515,7 +516,7 @@ export class ArenaView {
       const lit = this.phase ? b.units.filter((u) => u.muzzleFlash > 0 && this.phase!.armed(u)).map((u) => [u, u.muzzleFlash] as const) : []; for (const [u] of lit) u.muzzleFlash = 0; // 그 번쩍임은 제 포구에서 난다
       const fxs = b.effects, bits = b.particles, forge = b.forgeFx; if (this.sign) { const q = this.sign.keep(a); b.effects = q.effects; b.particles = q.particles; if (q.forge !== forge) b.forgeFx = q.forge; } // 초기 영웅들의 스킬은 signfx 가 그린다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.effects = fxs; b.particles = bits; if (forge) b.forgeFx = forge; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real, this.standing); } finally { b.units = all; b.rails = rails; b.effects = fxs; b.particles = bits; if (forge) b.forgeFx = forge; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }
       this.draw();
       this.fails = 0;
     } catch (e) {
