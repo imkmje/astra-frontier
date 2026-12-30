@@ -82,6 +82,7 @@ import { errandWord } from './errand';
 import { annalWord } from './annal';
 import { AnnalFx } from './annalfx';
 import { duskWord } from './dusk';
+import { towWord } from './tow';
 import { DuskFx } from './duskfx';
 import { huntWord } from './hunt';
 import { LINE, RING, boundWord } from './bound';
@@ -894,7 +895,7 @@ export class ArenaView {
     const veil = h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? (smoked(a, u) ? '연막' : '어둠') : '';
     const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) && !asleep(a, u) ? '묶임' : rooted(a, u) ? '발 묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.boosts.some((x) => x.id === 'shed' && x.until > a.b.time) ? '허물 벗음' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? `${marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층'}${veil ? ` · ${veil}` : ''}` : veil ? veil : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
     const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
-    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u), errandWord(a, u), fateWord(a, u), huntWord(a, u), duskWord(a, u), annalWord(a, u), gustWord(a, u), cheerWord(a, h), boundWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
+    const rang = [orbitWord(a, u), roveWord(a, u), trekWord(a, u), vigilWord(a, u), musterWord(a, u), errandWord(a, u), fateWord(a, u), huntWord(a, u), duskWord(a, u), towWord(a, u), annalWord(a, u), gustWord(a, u), cheerWord(a, h), boundWord(a, u)].filter(Boolean).join(' · '), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
     const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name;
     t.name = told ? `${title} · ${told}` : title; t.told = !!told; const w = this.letters.width(t.name, small(700, 14, told ? '#ffd15c' : '#ffffff'), this.vp.dpr) / 2 + 2; t.half = Math.max(w, t.half - 30 * dt); return t;
   }

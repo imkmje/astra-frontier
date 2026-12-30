@@ -37,6 +37,7 @@ import {
   nextUp, skillMul,
 } from './rules';
 import { dmgOf } from './grade';
+import { pegAhead } from './tow';
 import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pending, postAhead, standing as bounded, type Bound } from './bound';
 import { ANNALS } from './annal';
 import { annalAim, dodgeAnnal } from './annalai';
@@ -985,7 +986,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
 export const CHASE = 220;
 /** 손을 대신해 고를 상대: 곧 쓰러질 영웅 → 다른 영웅 → 약한 병사 → 싸우는 괴수 → 건물 */
 export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number): UnitState | null {
-  const post = h.ai ? null : postAhead(a, h, u); if (post) return post; // 결투장의 벽 쪽으로 밀며 공격하면 벽을 친다
+  const post = h.ai ? null : postAhead(a, h, u) ?? pegAhead(a, h, u); if (post) return post; // 결투장의 벽 쪽으로 밀며 공격하면 벽을 친다
   const f = unitOf(a, h.focus);
   if (f && (h.ai || (h.attack && !guarded(a, f) && seen(a, h.side, f)))) return f;
   let best: UnitState | null = null, score = Infinity;

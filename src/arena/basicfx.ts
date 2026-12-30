@@ -42,7 +42,7 @@ export const BASICS: Record<HeroKey, Basic> = {
   velo: { hue: 0xff8a24, touch: 'cut' }, halvar: { hue: 0x78b8ff, touch: 'pierce' }, ion: { hue: 0x40dcff, touch: 'cut' }, zarkan: { hue: 0xff3c34, touch: 'blunt' }, exmachina: { hue: 0xffc84c, touch: 'cut' }, fornax: { hue: 0xff9a34, touch: 'blunt' }, grida: { hue: 0x94ccff, touch: 'blunt' },
   cecilia: { hue: 0xa8ccff, touch: 'cut' }, kshir: { hue: 0xf02c38, touch: 'claw' }, loco: { hue: 0xff9a44, touch: 'blunt' }, kecht: { hue: 0xd89a48, touch: 'claw' }, odra: { hue: 0xe8b83c, touch: 'claw' }, selin: { hue: 0xb878ff, touch: 'cut' }, igna: { hue: 0xff7c2c, touch: 'blunt' },
   logan: { hue: 0x8ea8ff, touch: 'blunt' }, marta: { hue: 0xf0a04c, touch: 'blunt' }, arche: { hue: 0xa8e048, touch: 'claw' }, grit: { hue: 0xffb044, touch: 'blunt' }, magna: { hue: 0xffc84a, touch: 'blunt' }, muyoung: { hue: 0xf4ead2, touch: 'cut' }, sigur: { hue: 0xa8ecdc, touch: 'cut' },
-  viator: { hue: 0xe8a468, touch: 'blunt' }, hagen: { hue: 0xe0b050, touch: 'blunt' }, doha: { hue: 0xe8b048, touch: 'pierce' }, vesper: { hue: 0xf07c44, touch: 'cut' }, calix: { hue: 0xe8c878, touch: 'blunt' },
+  viator: { hue: 0xe8a468, touch: 'blunt' }, hagen: { hue: 0xe0b050, touch: 'blunt' }, doha: { hue: 0xe8b048, touch: 'pierce' }, vesper: { hue: 0xf07c44, touch: 'cut' }, tarae: { hue: 0xd0705a, touch: 'blunt' }, calix: { hue: 0xe8c878, touch: 'blunt' },
 };
 
 /** 병사와 괴수의 평타 (병력 번호 → 모습). near: 맞붙어 치는 몸이라 규칙의 탄은 그리지 않고 닿은 자국만 남긴다 · k: 자국의 크기. 영웅의 평타보다 작고, 무늬가 많이 쌓이면 이것부터 뺀다 */

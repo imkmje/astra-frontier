@@ -24,6 +24,7 @@ import { pickTarget, think, shun } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { callMul } from './muster';
+import { towPace } from './tow';
 import { lureFor } from './brood';
 import { tapeStep } from './tape';
 import { diaryStep, enter, newDiary } from './diary';
@@ -73,7 +74,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.ult = undefined;
   const a = { b, ctx, rule: setup.practice ? 'std' : setup.gate ? 'gate' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
     orbits: [],
-    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], gusts: [], annals: [],
+    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], tows: [], gusts: [], annals: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 적은 우리 편(skip)을 뽑지 않는다: 같은 얼굴이 양쪽에 서면 헷갈린다.
   // 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
@@ -153,7 +154,7 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
 
 /** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
 export const RUSH = { sec: 9, k: 1.4 };
-const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? 1 : callMul(a, a.info.get(u.uid))) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
+const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? 1 : callMul(a, a.info.get(u.uid))) * (h && a.tows.length ? towPace(a, h) : 1) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
