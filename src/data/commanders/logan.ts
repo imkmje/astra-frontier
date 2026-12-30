@@ -76,7 +76,7 @@ const commander: CommanderDef = {
       deployMode: 'factory',
       stats: {
         maxHp: 355, armor: 4, maxShield: 60, shieldRegen: 4, moveSpeed: 50,
-        attackDamage: 18, attackCooldown: 0.7, attackRange: 120, sightRange: 260,
+        attackDamage: 20, attackCooldown: 0.7, attackRange: 120, sightRange: 260,
       },
       projectile: { style: 'bullet', speed: 600, color: '#c9d6ff', trailLength: 8, splashRadius: 0 },
       visual: { hull: 'square', size: 12, turret: { length: 8, width: 3 }, locomotion: 'foot' },
@@ -95,7 +95,7 @@ const commander: CommanderDef = {
       maxActive: 1,
       stats: {
         maxHp: 2680, armor: 8, maxShield: 400, shieldRegen: 10, moveSpeed: 22,
-        attackDamage: 40, attackCooldown: 1.2, attackRange: 320, targets: ['ground', 'structure'], sightRange: 380,
+        attackDamage: 46, attackCooldown: 1.2, attackRange: 320, targets: ['ground', 'structure'], sightRange: 380,
       },
       projectile: { style: 'shell', speed: 360, color: '#c9d6ff', trailLength: 14, splashRadius: 40, arc: true, volley: 3 },
       visual: { hull: 'hexagon', size: 34, turret: { length: 26, width: 8, barrels: 3 }, locomotion: 'hover' },
@@ -111,7 +111,7 @@ const commander: CommanderDef = {
       unlockLevel: 2,
       deployMode: 'factory',
       stats: {
-        maxHp: 580, armor: 5, moveSpeed: 42, attackDamage: 44, attackCooldown: 2.1, attackRange: 290,
+        maxHp: 580, armor: 5, moveSpeed: 42, attackDamage: 50, attackCooldown: 2.1, attackRange: 290,
         targets: ['ground', 'structure'], sightRange: 320,
       },
       projectile: { style: 'shell', speed: 380, color: '#a9bcff', trailLength: 14, splashRadius: 55, arc: true },
@@ -128,7 +128,7 @@ const commander: CommanderDef = {
       unlockLevel: 3,
       deployMode: 'factory',
       stats: {
-        maxHp: 535, armor: 6, moveSpeed: 46, attackDamage: 13, attackCooldown: 0.9, attackRange: 150, sightRange: 260,
+        maxHp: 535, armor: 6, moveSpeed: 46, attackDamage: 15, attackCooldown: 0.9, attackRange: 150, sightRange: 260,
       },
       projectile: { style: 'tracer', speed: 650, color: '#c9d6ff', trailLength: 12, splashRadius: 0 },
       visual: { hull: 'hexagon', size: 15, turret: { length: 10, width: 4 }, locomotion: 'legs' },
