@@ -3,6 +3,12 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.28.1', date: '2026-12-31', title: '가벼운 뒷정리',
+    changes: [
+      { category: '수정', text: '한 판을 오래 하거나 여러 판을 이어 할 때 메모리가 계속 쌓이던 것을 고쳤습니다. 쓰러졌다 되살아난 영웅의 옛 몸과 무기를 바로 치우고, 끝난 판이 통째로 남지 않습니다.' },
+    ],
+  },
+  {
     version: '1.28.0', date: '2026-12-31', title: '손안의 관문',
     changes: [
       { category: '신규', text: '휴대폰을 가로로 들고 할 수 있습니다. 아이폰 16 프로맥스를 기준으로 모든 화면을 휴대폰에 맞게 다시 놓았고, 카메라 구멍과 아래쪽 막대를 비켜 갑니다. 태블릿 화면은 그대로입니다.' },

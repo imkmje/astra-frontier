@@ -91,7 +91,7 @@ export class Troupe {
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */
   /** 되살아난 영웅은 몸을 새로 짓는다. 새 몸이 화면에 한 번 선 뒤에 옛 몸을 치운다 (먼저 치우면 그림 셈법까지 버려져, 되살아날 때 다시 짓느라 끊긴다) */
   private bury(t: number, alive: (uid: number) => boolean): void {
-    for (const [uid, c] of this.cast) { if (t - c.actor.seen < 3 || alive(uid)) continue; let next = false; for (const [k, o] of this.cast) if (k > uid && o.id === c.id && o.actor.seen >= 0) next = true; if (!next) continue; c.actor.dispose(); this.cast.delete(uid); this.home.delete(uid); }
+    for (const [uid, c] of this.cast) { if (t - c.actor.seen < 3 || alive(uid)) continue; let next = false; for (const [k, o] of this.cast) if (k > uid && o.id === c.id && o.actor.seen >= 0) next = true; if (!next) continue; const keep = new Set<THREE.BufferGeometry | THREE.Material>(); for (const o of this.cast.values()) if (o !== c) for (const x of o.actor.gears()) keep.add(x); c.actor.dispose(keep); this.cast.delete(uid); this.home.delete(uid); }
   }
   sweep(t: number, alive?: (uid: number) => boolean): void { if (alive) this.bury(t, alive); this.homes?.update(t); for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
   dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) { c.actor.dispose(); c.actor.suit.geo.dispose(); c.actor.suit.shade?.dispose(); } hush.dispose(); this.cast.clear(); this.homes?.dispose(); }

@@ -5,6 +5,7 @@
  * 시구르: 날아가고 꽂히고 돌아오는 도끼, 갈라지는 땅과 얼음, 자라나 쓰러지는 언 나무와 천년목.
  * 색으로만 알리지 않는다: 적의 것은 테가 붉고 톱니가 있으며, 우리 것은 테가 매끈하다. 빛(Light)은 켜지 않고 조각과 판으로만 그린다.
  */
+import { Seats } from './seats';
 import * as THREE from 'three';
 import type { Side, UnitState } from '../engine/types';
 import { Crowd, LEAN, dye, soot, stain, streak } from './elementsfx';
@@ -61,7 +62,7 @@ const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V4 = new THREE.Vector3
 
 export class RoveFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<RoveFx['build']> | null = null; private crowds: Crowd[] = [];
-  private shows = new Map<number, Show>(); private a!: ArenaState; private roots = new Map<number, THREE.Object3D>(); private marks = new Map<string, { d: Decal; live: boolean }>();
+  private shows = new Map<number, Show>(); private a!: ArenaState; private roots = new Seats<THREE.Object3D>(); private marks = new Map<string, { d: Decal; live: boolean }>();
   private live = newLive();
   constructor(private st: FinaleStage, private lite = false) { this.root.name = 'rove'; }
 
@@ -106,7 +107,7 @@ export class RoveFx {
   seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
     const h = heroOf(a, u); if (!h) return; const k = h.def.key, D = root.userData; if (k === 'muyoung') D.mask = h.rove.mask; else if (k !== 'kaya' && k !== 'sigur') return;
     if (k === 'sigur') { D.axeOut = !!h.rove.axe; const c = u.cast; if (c && c.at !== D.castOn) { D.castOn = c.at; D.castAs = a.roves.some((p) => p.kind === 'back' && p.hero === h.id && Math.abs(p.born - c.at) < 0.02) ? { mech_sigur: 'sg_back' } : undefined; } }
-    if (this.roots.get(u.uid) !== root) { if (this.roots.size > 24) this.roots.clear(); this.roots.set(u.uid, root); }
+    if (this.roots.get(u.uid) !== root) this.roots.set(h.id, u.uid, root);
   }
   /** 영웅의 총구나 손의 자리. 아직 못 보았으면 가슴 앞 */
   private hand(p: Rove, dir: number, out: THREE.Vector3): THREE.Vector3 { const u = bodyOf(this.a, this.a.heroes[p.hero]), m = u && this.roots.get(u.uid)?.userData.muzzle as THREE.Object3D | undefined, U = this.st.unit; if (m) return m.getWorldPosition(out); const q = u?.pos ?? p.pos; return out.set(q.x * U + Math.cos(dir) * 6, this.y(q.x, q.y) + HAND, q.y * U + Math.sin(dir) * 6); }

@@ -252,7 +252,13 @@ export class Actor {
     const rest = new THREE.Quaternion().setFromRotationMatrix(fig.world[fig.id('hand_l')]), y = new THREE.Vector3().crossVectors(dir, out).normalize(), Q = _q2.setFromRotationMatrix(new THREE.Matrix4().makeBasis(out, y, dir)).multiply(rest);
     const par = lo.getWorldQuaternion(new THREE.Quaternion()).invert(); ha.quaternion.slerp(par.multiply(Q), w); ha.updateMatrixWorld(true);
   }
-  dispose(): void { this.group.removeFromParent(); for (const m of this.doll.mesh.material as THREE.Material[]) m.dispose(); this.doll.mesh.skeleton.dispose(); for (const c of this.cloth) { (c.mesh.material as THREE.Material).dispose(); c.dispose(); } for (const r of this.trails) r.dispose(); }
+  /** 몸에 단 부품이 쓰는 도형과 재질. 한 벌(suit)의 것은 다음 몸과 다음 판이 이어 쓰므로 뺀다 */
+  gears(): Set<THREE.BufferGeometry | THREE.Material> {
+    const out = new Set<THREE.BufferGeometry | THREE.Material>(), body = this.doll.mesh, suit: Array<THREE.BufferGeometry | undefined> = [this.suit.geo, this.suit.shade, body.geometry];
+    this.group.traverse((o) => { const m = o as THREE.Mesh; if (!m.geometry || m === body) return; if (!suit.includes(m.geometry) && !(o as unknown as THREE.Sprite).isSprite) out.add(m.geometry); for (const x of [m.material, m.customDepthMaterial].flat()) if (x) out.add(x); }); return out;
+  }
+  /** keep: 남은 몸들이 함께 쓰는 부품. 버리지 않는다 (버리면 그 자리에서 다시 올리느라 멈칫한다) */
+  dispose(keep?: ReadonlySet<THREE.BufferGeometry | THREE.Material>): void { const own = this.gears(); this.group.removeFromParent(); for (const m of this.doll.mesh.material as THREE.Material[]) m.dispose(); for (const x of own) if (!keep?.has(x)) x.dispose(); this.doll.mesh.skeleton.dispose(); for (const c of this.cloth) { (c.mesh.material as THREE.Material).dispose(); c.dispose(); } for (const r of this.trails) r.dispose(); }
 }
 const end = (a: Act): number => a.keys[a.keys.length - 1][0];
 /** 뼈를 전체 좌표의 축 둘레로 돌린다 */

@@ -9,6 +9,7 @@ import { DESIGNS, tailor } from '../src/arena/hero/index';
 import { readRig } from '../src/arena/hero/rig';
 import { elbow, swivel } from '../src/arena/hero/steady';
 import { Troupe } from '../src/arena/hero/troupe';
+import { Seats } from '../src/arena/seats';
 
 const b = readFileSync('public/assets3d/arena/rig.bin'), R = readRig(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const place = (tall: number): Place => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall }), unit = (o = {}) => ({ uid: 1, cooldown: 9, recoil: 0, targetUid: null, cast: null, hp: 1, hitFlash: 0, stats: { maxHp: 1, attackCooldown: 1 }, ...o }) as unknown as UnitState;
@@ -46,4 +47,16 @@ describe('아레나: 되살아난 영웅의 옛 몸', () => {
     live = [2]; show([], 6); expect(scene.children.length).toBe(2); // 아직 새 몸이 없으니 남겨 둔다
     for (let uid = 10; uid < 20; uid++) { live = [2, uid]; show([uid], 5); expect(scene.children.length).toBe(2); } T.dispose(); expect(scene.children.length).toBe(0);
   }, 60000);
+  it('옛 몸에 달렸던 부품의 도형과 재질도 버리고, 새 몸과 함께 쓰는 것은 남긴다', () => {
+    for (const id of ['ign_hero', 'adoh_hero', 'icl_hero', 'mr_hero']) {
+      const T = new Troupe(R, 0.3, 0), scene = new THREE.Scene(); T.enter(scene, []); let t = 0, live = [1]; const cast = (T as unknown as { cast: Map<number, { actor: Actor }> }).cast, show = (uid: number, sec: number) => { for (let i = 0; i < sec * 5; i++) { t += 0.2; T.hooks.place!(unit({ uid, defId: id, side: 'player', pos: { x: 0, y: 0 } }), place(10) as never, t, t); T.sweep(t, (q) => live.includes(q)); } };
+      show(1, 1); const old = cast.get(1)!.actor, own = [...old.gears()], gone = new Set<unknown>(); for (const x of own) (x as THREE.Material).addEventListener('dispose', () => gone.add(x)); let suit = 0; old.suit.geo.addEventListener('dispose', () => suit++);
+      live = [2]; show(2, 5); expect(cast.has(1), id).toBe(false); const next = cast.get(2)!.actor.gears(); expect(own.length, id).toBeGreaterThan(0);
+      for (const x of own) expect(gone.has(x), `${id} ${x.type}`).toBe(!next.has(x)); expect(suit, id).toBe(0); T.dispose();
+    }
+  }, 60000);
+  it('무기 끝을 적어 두는 자리표는 영웅마다 하나만 쥔다', () => {
+    const S = new Seats<string>(); for (let n = 0; n < 40; n++) for (const h of [0, 1, 5]) S.set(h, 100 + n * 10 + h, `${h}-${n}`);
+    expect(S.size).toBe(3); expect(S.get(495)).toBe('5-39'); expect(S.has(485)).toBe(false); S.set(0, 490, '새것'); expect(S.get(490)).toBe('새것'); expect(S.size).toBe(3); S.clear(); expect(S.size).toBe(0);
+  });
 });

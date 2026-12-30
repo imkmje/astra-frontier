@@ -6,6 +6,7 @@
  * 평타는 스킬보다 늘 조용해야 한다: 자국은 몸통보다 작고 0.3초 안에 사라지며, 얼굴 높이에 걸리지 않는다. 빛(Light)은 켜지 않는다.
  * 그리기 명령은 아무리 많아도 둘(날아가는 것 하나, 무늬 하나)이다. 난전에서 연기를 접을 때(brawl.ts)는 곁들이는 무늬부터 뺀다.
  */
+import { Seats } from './seats';
 import * as THREE from 'three';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { upload } from '../render3d/lean';
@@ -67,7 +68,7 @@ const DUST = 0x8d8272, IRON = 0xffd9a0, FOE = 0xff7a5e;
 /** 상대 편이 쓰면 탄이 붉어지는 영웅 (hatchfx) */ const RED = new Set<string>(['volkova']);
 
 export class BasicFx {
-  /** 영웅마다 무기 끝 (포구, 무기의 끝, 없으면 두 손) */ private guns = new Map<number, THREE.Object3D[]>(); private bodies = new Map<number, THREE.Object3D>();
+  /** 영웅마다 무기 끝 (포구, 무기의 끝, 없으면 두 손) */ private guns = new Seats<THREE.Object3D[]>(); private bodies = new Seats<THREE.Object3D>();
   private shots = new Map<number, Shot>(); private swings = new Map<ArenaState['swings'][number], { key: HeroKey; might: number; pos: Vec2; foe: number }>(); private hits: Hit[] = []; private flashes: Array<{ uid: number; at: number; hue: number; size: number }> = [];
   /** 병사의 총구 (hero/troops.ts 의 tipOf 를 view 가 이어 준다) */ troopTip: (uid: number, out: THREE.Vector3) => THREE.Vector3 | null = () => null;
   private forms: THREE.InstancedMesh; private pick: THREE.InstancedBufferAttribute; private marks: THREE.Mesh; private rows: THREE.InstancedBufferAttribute[]; private nf = 0; private nm = 0; private n = 0; private a: ArenaState | null = null; private cap: number;
@@ -82,7 +83,7 @@ export class BasicFx {
 
   /** 몸이 서거나 바뀔 때 무기 끝을 찾아 둔다 */
   seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
-    if (!heroOf(a, u) || this.bodies.get(u.uid) === root) return; this.bodies.set(u.uid, root); const gun = (root.userData.muzzle ?? root.userData.tip) as THREE.Object3D | undefined, l = (gun ? [gun] : [root.getObjectByName('hand_r'), root.getObjectByName('hand_l')]).filter((o): o is THREE.Object3D => !!o); if (l.length) this.guns.set(u.uid, l); else this.guns.delete(u.uid);
+    const h = heroOf(a, u); if (!h || this.bodies.get(u.uid) === root) return; this.bodies.set(h.id, u.uid, root); const gun = (root.userData.muzzle ?? root.userData.tip) as THREE.Object3D | undefined, l = (gun ? [gun] : [root.getObjectByName('hand_r'), root.getObjectByName('hand_l')]).filter((o): o is THREE.Object3D => !!o); if (l.length) this.guns.set(h.id, u.uid, l); else this.guns.delete(u.uid);
   }
   /** 무기 끝의 지금 자리. 맨손으로 쏘는 영웅은 몸에서 더 멀리 내민 손이 쏘는 손이다 */
   tipOf(uid: number, out: THREE.Vector3): THREE.Vector3 | null {

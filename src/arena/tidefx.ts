@@ -3,6 +3,7 @@
  * 규칙은 tide.ts. 물보라·물방울·얼음 조각·고철은 종류마다 한 벌(Crowd)로 모아 그리고, 땅에 놓인 것은 처음 볼 때 한 번만 짓는다(Show).
  * 첫 전장은 주황빛이라 녹과 노란빛이 묻히고, 셋째 전장은 눈밭이라 얼음과 물이 묻힌다. 그래서 무엇이든 밑에 짙은 그늘을 깔고 가장자리를 어둡게 둘러 띄운다.
  */
+import { Seats } from './seats';
 import * as THREE from 'three';
 import type { Side, UnitState } from '../engine/types';
 import { Crowd, LEAN, dye, soot, stain, streak } from './elementsfx';
@@ -115,7 +116,7 @@ interface Show { draw(now: number, real: number, dt: number): void; dispose(): v
 
 export class TideFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<TideFx['build']> | null = null; private crowds: Crowd[] = [];
-  private shows = new Map<number, Show>(); private last = 0; private a!: ArenaState; private tips = new Map<number, THREE.Object3D>();
+  private shows = new Map<number, Show>(); private last = 0; private a!: ArenaState; private tips = new Seats<THREE.Object3D>();
   constructor(private st: FinaleStage, private lite = false) { this.root.name = 'tide'; }
 
   private build() {
@@ -171,7 +172,7 @@ export class TideFx {
   }
 
   /** 몸을 그릴 때마다: 마그나에게 붙은 쇳조각 수를 알리고, 도구의 끝을 기억해 둔다 */
-  seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void { const h = heroOf(a, u); if (!h) return; if (h.def.key === 'magna') root.userData.scrap = h.tide.scrap; const t = root.userData[TOOL[h.def.key]] as THREE.Object3D | undefined; if (t && this.tips.get(u.uid) !== t) { if (this.tips.size > 24) this.tips.clear(); this.tips.set(u.uid, t); } }
+  seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void { const h = heroOf(a, u); if (!h) return; if (h.def.key === 'magna') root.userData.scrap = h.tide.scrap; const t = root.userData[TOOL[h.def.key]] as THREE.Object3D | undefined; if (t && this.tips.get(u.uid) !== t) this.tips.set(h.id, u.uid, t); }
   /** 도구 끝의 자리 (아직 못 보았으면 가슴 앞) */
   private tip(hero: number, dir: number, out: THREE.Vector3): THREE.Vector3 { const u = bodyOf(this.a, this.a.heroes[hero]), t = u && this.tips.get(u.uid); if (t) return t.getWorldPosition(out); const U = this.st.unit; return u ? out.set(u.pos.x * U + Math.cos(dir) * 5, this.y(u.pos.x, u.pos.y) + 7, u.pos.y * U + Math.sin(dir) * 5) : out.set(0, -99, 0); }
 
