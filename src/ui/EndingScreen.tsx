@@ -46,25 +46,32 @@ export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
   // 페이즈 4: 해가 뜨는 정도 0~1
   const dawn = p4 ? step / last : 0;
 
+  // 뒤에 까는 그림: 세상 이야기는 그 전장 사진, 사령관 이야기는 넓은 초상
+  const FIRST = p3 ? 'rootHeart' : p2 ? 'theFork' : 'beyondGate';
+  const back = p4 && !isCmd ? null : isCmd ? `./portraits/${WIDE.has(cmd.id) ? 'wide/' : ''}${cmd.id}.webp` : `./fields/${world?.field ?? FIRST}.webp`;
+  // 페이즈 4 세상 이야기는 해돋이 위 하늘에 글을 띄운다
+  const story = (!!world && !p4) || isCmd;
+
   return (
     <div className="ending" style={p4 ? { ...S.root, background: '#07080d' } : S.root} role="dialog" aria-label="결말" onClick={next}>
-      {p4 && (
+      {p4 && !isCmd && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
           <div style={{ ...S.dawn, opacity: 0.1 + dawn * 0.9 }} />
-          <div style={{ ...S.sun, transform: `translate(-50%, ${isCmd ? 46 : (1 - dawn) * 62 + 6}%)`, opacity: 0.35 + dawn * 0.65 }} />
+          <div style={{ ...S.sun, transform: `translate(-50%, ${(1 - dawn) * 62 + 6}%)`, opacity: 0.35 + dawn * 0.65 }} />
           <div style={S.ground} />
         </div>
       )}
-      {/* 하늘문 고리: 첫 장에서 닫힌다 */}
-      <svg aria-hidden viewBox="0 0 200 200" style={{ ...S.ring, opacity: p4 ? (step === 0 ? 0.5 : 0) : step === 0 ? 0.55 : 0.16 }}>
+      {back && <img key={back} src={back} alt="" draggable={false} className="ending-back" data-kind={isCmd ? 'face' : story ? 'field' : 'dim'} />}
+      {/* 하늘문 고리: 첫 장에서 닫힌다. 글이 나오는 장에는 글자를 가로지르지 않게 감춘다 */}
+      <svg aria-hidden viewBox="0 0 200 200" style={{ ...S.ring, opacity: step === 0 ? 0.55 : 0 }}>
         <circle cx="100" cy="100" r="86" fill="none" stroke="#e6edf6" strokeWidth="1.4" strokeLinecap="round"
           className="ending-ring" pathLength={100} />
       </svg>
 
-      <div key={step} className="ending-page" style={{ ...S.page, maxWidth: isCmd ? 1040 : p4 && isRoll ? 940 : 760, ...(p4 && isRoll ? S.scrim : null) }}>
+      <div key={step} className="ending-page" style={{ ...S.page, ...(story ? S.story : null), ...(isRoll ? { maxWidth: 1080, gap: 10 } : null), ...(p4 && isRoll ? S.scrim : null) }}>
         {step === 0 && (
           <>
-            <span style={S.kicker}>{p4 ? '20장 · 돌려주는 날' : p3 ? '16장 · 선주의 방' : p2 ? '12장 · 문을 여는 자' : '7장 · 마지막 봉인'}</span>
+            <span style={S.kicker}>{p4 ? '20장 「돌려주는 날」' : p3 ? '16장 「선주의 방」' : p2 ? '12장 「문을 여는 자」' : '7장 「마지막 봉인」'}</span>
             <h1 style={S.title}>{p4 ? '해가 떴다' : p3 ? '땅이 조용해졌다' : p2 ? '문이 다시 닫혔다' : '문이 닫혔다'}</h1>
             <p style={S.lead}>{p4
               ? '빛은 주인에게 돌아갔고, 문은 천 년 만에 손을 놓았다. 그날 벌판에 섰던 이들의 그 뒤 이야기.'
@@ -83,16 +90,11 @@ export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
           </>
         )}
         {isCmd && (
-          <div style={S.cmdWrap}>
-            {WIDE.has(cmd.id)
-              ? <img src={`./portraits/wide/${cmd.id}.webp`} alt="" draggable={false} style={{ ...S.wide, boxShadow: `0 0 0 1.5px ${cmd.themeColor}88` }} />
-              : <Portrait id={cmd.id} color={cmd.themeColor} size={168} />}
-            <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-              <span style={S.kicker}>그리고, {cmd.name}</span>
-              <h2 style={{ ...S.h2, color: cmd.themeColor }}>{cmd.title}</h2>
-              <p style={S.p}>{cmdText}</p>
-            </div>
-          </div>
+          <>
+            <span style={S.kicker}>그리고, {cmd.name}</span>
+            <h2 style={{ ...S.h2, color: cmd.themeColor }}>{cmd.title}</h2>
+            <p style={S.p}>{cmdText}</p>
+          </>
         )}
         {isRoll && (
           <>
@@ -101,7 +103,7 @@ export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
             <ul style={S.roll}>
               {commanders.map((c) => (
                 <li key={c.id} style={S.rollItem}>
-                  <Portrait id={c.id} color={c.themeColor} size={44} />
+                  <Portrait id={c.id} color={c.themeColor} size={52} />
                   <span style={{ fontWeight: c.id === cmd.id ? 700 : 500, color: c.id === cmd.id ? c.themeColor : 'var(--ink)' }}>{c.name}</span>
                 </li>
               ))}
@@ -158,10 +160,10 @@ const S: Record<string, CSSProperties> = {
   lead: { margin: 0, fontSize: 18, color: 'var(--ink-dim)', lineHeight: 1.6 },
   h2: { margin: 0, fontSize: 30, fontWeight: 700 },
   p: { margin: 0, fontSize: 20, lineHeight: 1.75, maxWidth: '36em', wordBreak: 'keep-all', textAlign: 'left' },
-  cmdWrap: { display: 'grid', gridTemplateColumns: 'auto minmax(300px, 1fr)', gap: 28, alignItems: 'center', textAlign: 'left', justifyItems: 'start', width: '100%', maxWidth: 980 },
-  wide: { width: 'min(44vw, 500px)', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 6, display: 'block' },
-  roll: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px 14px', width: 'min(92vw, 880px)' },
-  rollItem: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, minWidth: 0, whiteSpace: 'nowrap' },
+  // 이야기 장: 그림을 가리지 않게 글을 왼쪽 아래에 모은다
+  story: { justifySelf: 'start', alignSelf: 'end', justifyItems: 'start', textAlign: 'left', maxWidth: 640, gap: 10, paddingBottom: 8 },
+  roll: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: '10px 6px', width: '100%' },
+  rollItem: { display: 'grid', justifyItems: 'center', gap: 3, fontSize: 13, minWidth: 0, whiteSpace: 'nowrap' },
   foot: { position: 'relative', display: 'flex', gap: 10, alignItems: 'center', justifySelf: 'end', cursor: 'default' },
   count: { color: 'var(--faint)', fontSize: 14, marginRight: 6 },
   btn: { minHeight: 52, minWidth: 120 },

@@ -39,10 +39,12 @@ export function ArchiveScreen({ save, onBack }: Props) {
       <ScreenHeader title="기록 보관소" onBack={onBack}
         tabs={CODEX_KINDS.map((k) => [k, k] as [CodexKind, string])} tab={kind} onTab={changeKind}
         right={<>
-          {canEnding && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(1)}>{canEnding2 ? '페이즈 1 결말' : '결말 다시 보기'}</button>}
-          {canEnding2 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(2)}>페이즈 2 결말</button>}
-          {canEnding3 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(3)}>페이즈 3 결말</button>}
-          {canEnding4 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(4)}>페이즈 4 결말</button>}
+          {canEnding && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 14 }}>
+            <span style={{ marginRight: 4 }}>{canEnding2 ? '페이즈별 결말' : '결말'}</span>
+            {([1, 2, 3, 4] as const).filter((n) => [canEnding, canEnding2, canEnding3, canEnding4][n - 1]).map((n) => (
+              <button key={n} className="cbtn cut tnum" style={S.endBtn} aria-label={`페이즈 ${n} 결말 다시 보기`} onClick={() => setEnding(n)}>{canEnding2 ? n : '다시 보기'}</button>
+            ))}
+          </span>}
           열린 기록 <b className="tnum">{open.size}</b>/ {CODEX.length}
         </>} />
       {ending !== 0 && <EndingScreen commanderId={save.loadout.mainCommanderId} phase={ending} onClose={() => setEnding(0)} />}
@@ -81,7 +83,7 @@ export function ArchiveScreen({ save, onBack }: Props) {
 
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
-  endBtn: { minHeight: 44, padding: '0 14px', marginRight: 12, fontWeight: 600 },
+  endBtn: { minHeight: 44, minWidth: 44, padding: '0 10px', fontWeight: 600 },
   body: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(240px, 0.8fr) minmax(0, 2fr)', gap: 20, padding: '16px 20px 20px' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6, alignContent: 'start', overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
   item: { width: '100%', display: 'grid', gap: 2, justifyItems: 'start', alignContent: 'center', textAlign: 'left', minHeight: 52, padding: '8px 14px' },

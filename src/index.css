@@ -733,9 +733,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 4.65 결말 화면 */
 .ending-ring { stroke-dasharray: 100 0; animation: ending-close 2.4s cubic-bezier(.2,.7,.2,1) both; filter: drop-shadow(0 0 6px #e6edf680); }
 @keyframes ending-close { from { stroke-dasharray: 62 38; transform: rotate(-30deg); transform-origin: 50% 50%; } to { stroke-dasharray: 100 0; transform: rotate(0); transform-origin: 50% 50%; } }
+.ending-back { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: ending-in 1.1s ease-out both; -webkit-mask-image: linear-gradient(to top, transparent 12%, rgba(0,0,0,0.35) 38%, #000 68%); mask-image: linear-gradient(to top, transparent 12%, rgba(0,0,0,0.35) 38%, #000 68%); }
+.ending-back[data-kind='face'] { object-position: 50% 0; bottom: auto; height: 78%; }
+.ending-back[data-kind='dim'] { filter: brightness(0.28) saturate(0.7); -webkit-mask-image: none; mask-image: none; }
 .ending-page { animation: ending-in .7s ease-out both; }
 @keyframes ending-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ending-ring, .ending-page { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ending-ring, .ending-page, .ending-back { animation: none; } }
 
 /* 4.66 기원 이름표 */
 .origin-tag { display: inline-block; padding: 1px 7px; margin-right: 6px; border-radius: 3px; font-size: 0.86em; line-height: 1.5; font-weight: 600;
