@@ -70,6 +70,7 @@ import { riko, rikoMoves, rikoShape } from './riko';
 import { arae, araeMoves, araeShape, araeStance } from './arae';
 import { calix, calixMoves, calixShape } from './calix';
 import { doha, dohaMoves, dohaShape } from './doha';
+import { tarae, taraeHabit, TARAE_ID, taraeMoves, taraeShape } from './tarae';
 import { vesper, vesperMoves, vesperShape } from './vesper';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
@@ -273,6 +274,9 @@ export const DESIGNS: Record<string, Design> = {
     shape: tamarShape, hands: { r: 0.02, l: 'rest' }, habit: { hunch: 0, spread: -0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.2, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
   adoh_hero: { frame: { sex: 'f', bones: { upperarm: [1.05, 1.04], lowerarm: [1.05, 1.04], thigh: [1.08, 1.0], calf: [1.1, 1.0], neck_01: [1.08, 0.96] } }, build: doha, moves: dohaMoves, tall: 10.3,
     shape: dohaShape, habit: { hunch: 0, spread: -0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.2, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
+  // 타래: 등에 감개를 진 구난꾼. 키는 조금 작고 어깨가 아주 넓다. 짐을 지고도 허리는 곧다
+  [TARAE_ID]: { frame: { sex: 'f' }, build: tarae, moves: taraeMoves, tall: 9.3,
+    shape: taraeShape, habit: taraeHabit, hands: { r: 0.02, l: 'rest' }, stand: { calm: 'idle', breath: 0.8, shift: 0.5, pose: { spine_01: [-0.02, 0, 0], spine_02: [-0.03, 0, 0], spine_03: [-0.03, 0, 0], neck_01: [0.03, 0, 0], Head: [-0.09, 0, 0] } } },
   avsp_hero: { frame: { bones: { upperarm: [1.1, 1.0], lowerarm: [1.1, 1.0], thigh: [1.12, 1.0], calf: [1.12, 1.0], neck_01: [1.1, 1.04] } }, build: vesper, moves: vesperMoves, tall: 11.3,
     shape: vesperShape, habit: { hunch: 0, spread: 0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.16, pose: { spine_01: [-0.04, 0, 0], spine_02: [-0.06, 0, 0], spine_03: [-0.06, 0, 0], Head: [0.07, 0, 0] } } },
   // 칼릭스: 등에 비석을 진 돌 파수꾼. 곧게 서서 무겁게 걷는다
