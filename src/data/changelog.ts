@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.14',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '다시 도전',
+    changes: [
+      { category: '변경', text: '작전에 졌을 때 결과 화면의 큰 단추가 [다시 도전]이 되었습니다. 같은 편성으로 바로 다시 시작합니다.' },
+      { category: '신규', text: '졌을 때 [출격 준비로]를 누르면 같은 작전의 출격 준비 화면으로 바로 갑니다. 부관, 아군, 난이도, 교리를 바꿔 다시 나갈 수 있습니다. 주력 사령관을 바꾸려면 [정비로]를 누릅니다.' },
+      { category: '수정', text: '결과 화면의 병력 수 그래프 눈금에 12.5처럼 소수가 나오던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.198.13',
     date: '2026-12-30',
     kind: 'patch',

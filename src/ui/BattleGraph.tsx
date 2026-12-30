@@ -19,7 +19,7 @@ export function BattleGraph({ data }: { data: TimelineSample[] }) {
   if (data.length < 2) return null;
   const tMax = data[data.length - 1].t || 1;
   const yMax = Math.max(5, ...data.map((d) => Math.max(d.army, d.foes)));
-  const nice = Math.ceil(yMax / 5) * 5;
+  const nice = Math.ceil(yMax / 10) * 10; // 가운데 눈금도 정수가 되게
   const x = (t: number) => PAD.l + (t / tMax) * (W - PAD.l - PAD.r);
   const y = (v: number) => PAD.t + (1 - v / nice) * (H - PAD.t - PAD.b);
   const path = (k: 'army' | 'foes') => data.map((d, i) => `${i ? 'L' : 'M'}${x(d.t).toFixed(1)} ${y(d[k]).toFixed(1)}`).join('');

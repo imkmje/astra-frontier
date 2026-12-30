@@ -408,6 +408,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rs-suggest .ghost { border: 0; background: transparent; box-shadow: none; color: var(--ink-dim); }
 .rs-suggest .go { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .rs-retry { min-height: 64px; min-width: 200px; padding: 0 20px; border: 1px solid var(--line-strong); background: transparent; color: var(--ink); font-size: 16px; font-weight: 700; }
+.rs-min { min-width: 120px; }
 .rs-retry:active { transform: scale(0.98); }
 .rs-done { min-width: 260px; }
 .rs-next { display: grid; align-content: center; gap: 1px; }
