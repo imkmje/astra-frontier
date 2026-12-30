@@ -361,6 +361,17 @@ function towerStep(a: ArenaState, u: UnitState): void {
 /* ───────────── 한 걸음 ───────────── */
 
 /**
+ * 쓰러진 병력의 정보(a.info)를 치운다: 그러지 않으면 병사 하나하나의 것이 판이 끝날 때까지 남아 이어하기 저장이 갈수록 커진다.
+ * 날아가던 포탄과 남은 불이 쏜 이를 몇 초 뒤까지 찾아보므로(재어 보니 4초쯤) 넉넉히 기다렸다가 지운다. 살아 있는 몸과 본진의 것은 지우지 않는다.
+ */
+export const FORGET = { every: 10, wait: 60 };
+function forget(a: ArenaState, dt: number): void {
+  const t = a.b.time; if (Math.floor(t / FORGET.every) === Math.floor((t - dt) / FORGET.every)) return;
+  const up = new Set(a.b.units.map((u) => u.uid)); for (const side of SIDES) up.add(a.cores[side].uid); for (const h of a.heroes) if (h.uid !== null) up.add(h.uid);
+  for (const [uid, i] of a.info) { if (up.has(uid)) continue; if (i.goneAt === undefined) i.goneAt = t; else if (t - i.goneAt >= FORGET.wait) a.info.delete(uid); }
+}
+
+/**
  * 한 걸음 안에서 누가 먼저 움직이나. 늘 같은 차례로 돌리면 앞에 적힌 우리 편이 같은 때의 맞대결에서 조금씩 이긴다
  * (먼저 친 쪽이 쓰러뜨리면 상대의 주먹은 헛나간다). 그래서 걸음의 절반은 차례를 거꾸로 한다.
  */
@@ -421,6 +432,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }
+  forget(a, dt);
   a.fallen = a.fallen.filter((f) => b.time - f.at < FALLEN_KEEP);
   a.popups = a.popups.filter((p) => b.time - p.at < 1);
   a.calls = a.calls.filter((c) => b.time - c.at < 2.6);

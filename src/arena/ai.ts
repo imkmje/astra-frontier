@@ -27,6 +27,7 @@ import { KNOT, clearPath, cocoonOf, hugged, shocked, wayHome } from './links';
 import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
 import { HERE_R, gatherAt, orderFor } from './signals';
+import { MATES, canDive, holdLine, pressAt, pressRoad, pressing, rescue } from './mates';
 import { skywayPlan } from './skyway';
 import { mirrorsPlan } from './mirrors';
 import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
@@ -48,7 +49,7 @@ const skillOf = (a: ArenaState, h: HeroSt) => (h.side === 'enemy' ? foeSkill(a) 
 const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith' || k === 'larva';
 
 /** 싸움 힘: 남은 체력과 레벨 */
-const might = (h: HeroSt, u: UnitState): number => (u.hp / 900) * (1 + 0.12 * h.level) * (h.cds[3] <= 0 && h.level >= 5 ? 1.25 : 1);
+export const might = (h: HeroSt, u: UnitState): number => (u.hp / 900) * (1 + 0.12 * h.level) * (h.cds[3] <= 0 && h.level >= 5 ? 1.25 : 1);
 
 /** 이 자리가 적 포탑 아래인가 (pad 만큼 여유) */
 export function enemyTowerAt(a: ArenaState, h: HeroSt, p: Vec2, pad = 30): UnitState | null {
@@ -185,6 +186,8 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (stunned(a, u) || feared(a, u) || taunted(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
+  // 싸움에 이겨 적이 비었으면 모두 같은 건물로 몰아친다 (mates.ts)
+  const press = pressing(a, h, K.team) && u.hp > u.stats.maxHp * 0.4, prize = press ? pressAt(a, h.side) : null; if (press && orderFor(a, h)?.kind !== 'push') br.road = pressRoad(a, prize, br.road);
   const road = MAP.roads.length > 1 ? br.road : 0, mid = a.gate ? gateMid(a, h, u.pos.x) ?? laneY(road, u.pos.x) : laneY(road, u.pos.x);
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
@@ -212,6 +215,8 @@ function decide(a: ArenaState, h: HeroSt): void {
   const power = might(h, u) * solo + pals.filter((p) => p.d < 480).reduce((s, p) => s + might(p.h, p.u), 0);
   const tower = enemyTowerAt(a, h, u.pos, 20);
 
+  // 물건을 사러 돌아가려는데 곁에서 싸움이 붙었으면 그만두고 간다
+  if (br.shop && br.mode === 'retreat' && hp > 0.6 && h.gold < MATES.rich && !atFountain(a, h) && rescue(a, h, u, K.team)) { br.shop = false; br.mode = 'lane'; h.recallAt = 0; }
   // 귀환하는 중: 적이 다가오지 않으면 기다린다
   if (h.recallAt) { if (!near.length) return; h.recallAt = 0; }
 
@@ -257,6 +262,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (a.bounds.length && trapped(a, h, u, near, hp)) return;
   /* 1. 물러남: 체력이 바닥이거나, 다쳤는데 수가 밀릴 때. 샘에서 거의 다 차야 다시 나간다 */
   const finish = near.find((f) => f.d < 260 && f.u.hp < 160 + 30 * h.level && hp > 0.2);
+  if (br.mode === 'retreat' && br.shop && hp > 0.45 && orderFor(a, h)) { br.shop = false; br.mode = 'lane'; } // 물건을 사러 가다가도 신호를 받으면 그만둔다
   if (br.mode === 'retreat') { if (hp > 0.88 && !br.shop) br.mode = 'lane'; }
   else if (!finish && !(a.gate && dauntless(a, h)) && (hp < 0.24 || (hp < 0.4 && danger > power * 1.2))) br.mode = 'retreat';
   // 쉼터까지 쫓아온 적 앞에서는 맞는 동안 체력이 차지 않으므로 가만히 서 있지 않고 맞선다
@@ -409,13 +415,20 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (al > 0 && al < r.len + 20 && Math.abs(off) < r.w / 2 + u.radius + 30) { const s = off >= 0 ? 1 : -1; h.move = { x: -cy * s, y: cx * s }; return; }
   }
 
-  /* 3. 적 포탑 아래에 홀로 있으면 나온다 */
-  if (tower && !(finish && hp > 0.55) && (!shielded(a, h, tower) || (tower.targetUid === h.uid && hp < 0.8))) { away(tower.pos, 1.2); return; }
+  /* 3. 적 포탑 아래에 홀로 있으면 나온다. 적이 모두 비었고 짝이 있으면 병사 없이도 친다 */
+  const dive = !!prize && canDive(a, h, u, prize, K.team) && (!tower || tower === prize);
+  if (tower && !dive && !(finish && hp > 0.55) && (!shielded(a, h, tower) || (tower.targetUid === h.uid && hp < 0.8))) { away(tower.pos, 1.2); return; }
 
   /* 3-1. 내가 보낸 신호 */
   if (obey(a, h, u, near, go)) return;
   const pushing = orderFor(a, h)?.kind === 'push';
   if (a.gate && gateLead(a, h, u, near, go)) { useSkills(a, h, u, near, false); return; }
+
+  /* 3-2. 홀로 있는데 적 여럿이 몰려온다: 다치기 전에 우리 포탑 앞으로 뛴다 */
+  const told = orderFor(a, h), hold = told ? null : holdLine(a, h, u, road, K.team); // 신호를 따르는 중이면 그쪽이 먼저다
+  if (hold !== null && !finish && u.pos.x * dir > hold + 60 && foes.reduce((s, f) => s + (f.d < MATES.gang ? might(f.h, f.u) : 0), 0) > power * 1.3) {
+    useSkills(a, h, u, near, !!near[0] && near[0].d < 260); go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 40 }); return;
+  }
 
   /* 4. 싸움: 이길 만하고, 적 포탑 아래로 끌려가지 않을 때 */
   const okAt = (p: Vec2) => { const t = enemyTowerAt(a, h, p, -20); return !t || shielded(a, h, t); };
@@ -443,7 +456,12 @@ function decide(a: ArenaState, h: HeroSt): void {
   /* 4-1. 관문에서 맡은 자리 */
   if (a.gate && gateRest(a, h, u, go)) return;
 
+  /* 4-2. 곁의 우리 영웅이 맞붙었으면 함께 싸우러 간다. 수가 모자란데 홀로면 우리 포탑 앞까지 물러나 기다린다 */
+  if (!told && hp > 0.45 && !near.some((f) => f.d < 330)) { const p = rescue(a, h, u, K.team); if (p) { go(p, 40); return; } }
+  if (hold !== null && u.pos.x * dir > hold + 160) { go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 60 }); return; }
+
   /* 5. 건물 치기: 우리 병사가 앞에 있을 때만 */
+  if (dive && prize) { h.attack = true; h.focus = prize.uid; if (!inReach(u, prize)) go(prize.pos); return; }
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) {
     if (t.hp <= 0 || guarded(a, t) || dist(t.pos, u.pos) > 480 || !shielded(a, h, t)) continue;
     h.attack = true; h.focus = t.uid;
@@ -460,7 +478,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (hp > 0.5 && !near.length) { const m = troubled(a, h); if (m && dist(m.u.pos, u.pos) < 1100 && !enemyTowerAt(a, h, m.u.pos, 0)) { go({ x: m.u.pos.x - dir * 50, y: m.u.pos.y }, 60); return; } }
 
   /* 6-0. 살 것(여섯 칸이 찼으면 벼릴 것)이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  if (!near.length && (!press || h.gold > MATES.rich) && !told && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
 
@@ -469,7 +487,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   for (const m of living(a, foeSide)) {
     const k = kindOf(a, m), weed = k === 'plant'; // 적이 심은 식물도 뽑는다 (병사보다는 나중에)
     if ((!soldier(k) && !weed) || !seen(a, side, m)) continue;
-    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos)) continue;
+    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) || hold !== null && m.pos.x * dir > hold + 260) continue;
     const s = dd + m.hp * 0.6 + (weed ? 260 : 0); if (s < score) { score = s; best = m; }
   }
   if (best) {
@@ -483,6 +501,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   const mine = towersOf(a, side).filter((t) => onRoad(a, t, road)).map((t) => t.pos.x * dir);
   let front = (mine.length ? Math.max(...mine) : home.x * dir) + 90;
   for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m)) && (a.info.get(m.uid)?.road ?? road) === road && !a.info.get(m.uid)?.march) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
+  if (hold !== null) front = Math.min(front, hold);
   let gx = front * dir;
   // 병사 없이 적 포탑 앞을 어슬렁거리지 않는다
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && onRoad(a, t, road) && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }
@@ -597,7 +616,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
     const trophy = h.def.key === 'doha' ? prowl(a, h, u) : -1;
     if (trophy >= 0) br.hunt = trophy;
     else if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = giant;
-    else if (h.id % 3 === 2) { const n = CAMPS.findIndex((c, k) => c.side === h.side && up(k) && dist(c.pos, u.pos) < 1000); if (n >= 0) br.hunt = n; }
+    else if (h.id % 3 === 2 && !pressing(a, h, skillOf(a, h).team)) { const n = CAMPS.findIndex((c, k) => c.side === h.side && up(k) && dist(c.pos, u.pos) < 1000); if (n >= 0) br.hunt = n; }
   }
   if (br.hunt === null) return false;
   let best: UnitState | null = null;
