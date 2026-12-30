@@ -41,6 +41,7 @@ import { RULES } from './modes';
 import { towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import type { ArenaView } from './view';
+import { isPhone } from './phone';
 import { SOON, castBlock, overNix, tellMe } from './castwhy';
 import { CRAWL } from './gatecrawl';
 import { ultCut } from './ultcut';
@@ -255,7 +256,7 @@ export function Allies({ a, view }: { a: ArenaState; view: ArenaView }) {
   // 화면에 놓인 칸과 단추의 자리를 전장에 알려, 이름표와 괴수 글이 그 밑에 깔리지 않게 한다. 단추는 손과 설정에 따라 자리가 바뀌므로 1초마다 다시 잰다
   useEffect(() => {
     const l = el.current!, home = l.closest('.ar-match') ?? l.parentElement!;
-    const look = () => { const o = l.offsetParent?.getBoundingClientRect(), ox = o?.left ?? 0, oy = o?.top ?? 0; view.corner = [...home.querySelectorAll(PANES)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => ({ x0: r.left - ox, y0: r.top - oy, x1: r.right - ox, y1: r.bottom - oy })); };
+    const look = () => { const o = l.offsetParent?.getBoundingClientRect(), ox = o?.left ?? 0, oy = o?.top ?? 0; view.corner = [...home.querySelectorAll(isPhone() ? `${PANES}, .ar-menu` : PANES)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 4 && r.height > 4).map((r) => ({ x0: r.left - ox, y0: r.top - oy, x1: r.right - ox, y1: r.bottom - oy })); };
     look(); const t = setInterval(look, 1000), eye = new ResizeObserver(look); eye.observe(home); eye.observe(l); return () => { clearInterval(t); eye.disconnect(); view.corner = []; };
   }, [view]);
   return (

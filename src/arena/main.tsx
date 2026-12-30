@@ -18,6 +18,7 @@ import './grade.css';
 import './finale.css';
 import './ultcut.css';
 import './shop.css';
+import './phoneplay.css';
 import { sfx } from '../audio/sfx';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ArenaApp } from './ArenaApp';
