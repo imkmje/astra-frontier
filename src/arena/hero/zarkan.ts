@@ -38,9 +38,9 @@ export const zarkanMoves: Moves = {
   idle: 'jab', calm: 'idle', run: 'walk', stride: 2.3, heft: 1, lean: 0.03,
   blade: [{ bone: 'hand_r', a: [-0.84, 1.36, 0], b: [-0.93, 1.52, 0], color: 0xff3a24 }, { bone: 'hand_l', a: [0.84, 1.36, 0], b: [0.93, 1.52, 0], color: 0xff3a24 }],
   attacks: [
-    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 1]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
+    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 0.86]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
     { keys: [[0, 'cross', 0.02], [0.12, 'cross', 0.2], [0.24, 'cross', 0.4], [0.6, 'cross', 0.95], [0.95, 'jab', 0]], hit: 0.13, trail: [[0.04, 0.26]], bend: guard('l', 0.95, 0.28) },
-    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 1]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
+    { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8], [0.9, 'jab', 0.86]], hit: 0.11, trail: [[0.03, 0.22]], bend: guard('r', 0.9, 0.24) },
     { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55], [1.05, 'jab', 0]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8, bend: (t) => { const g = ramp(0.26, 0.42, t) * ramp(1.05, 0.88, t); return Object.fromEntries(Object.entries(ZRK_READY).map(([k, v]) => [k, [v[0] * g, 0, 0]])); } },
   ],
   // 쓰러짐: 울부짖다 무릎이 꺾이고, 버티던 큰 몸이 앞으로 엎어진다
