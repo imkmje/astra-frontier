@@ -49,6 +49,7 @@ import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
 import { BroodFx } from './broodfx';
 import { away, marching, sieged } from './phase';
 import { PhaseFx } from './phasefx';
+import { BasicFx } from './basicfx';
 import { cocoonOf, rooted } from './links';
 import { LinksFx, Worms } from './linksfx';
 import { mutated, skillNow } from './dread';
@@ -152,7 +153,7 @@ export class ArenaView {
   /** 루엔의 식물 모형 (병력 번호 → 모형과 지난 체력) */
   private garden = new Map<number, { p: Plant; hp: number }>();
   /** 허물·구름·빼앗긴 병사의 그림 */
-  private brood: BroodFx | null = null; private phase: PhaseFx | null = null; private links: LinksFx | null = null; private dread: DreadFx | null = null; private elements: ElementsFx | null = null; private outpost: OutpostFx | null = null; private hatch: HatchFx | null = null;
+  private brood: BroodFx | null = null; private phase: PhaseFx | null = null; private basic: BasicFx | null = null; private links: LinksFx | null = null; private dread: DreadFx | null = null; private elements: ElementsFx | null = null; private outpost: OutpostFx | null = null; private hatch: HatchFx | null = null;
   private relic: RelicFx | null = null;
   private tide: TideFx | null = null; private rove: RoveFx | null = null; private trek: TrekFx | null = null; private vigil: VigilFx | null = null; private muster: MusterFx | null = null; private errand: ErrandFx | null = null; private fate: FateFx | null = null; private hunt: HuntFx | null = null; private bounds: BoundFx | null = null; private dusk: DuskFx | null = null; private annal: AnnalFx | null = null; private gust: GustFx | null = null; private sign: SignFx | null = null;
   private orbit: OrbitFx | null = null;
@@ -178,7 +179,7 @@ export class ArenaView {
     const fine = fineOf(gfx), ids = this.a.heroes.map((h) => h.def.unitId); bespeak(ids, fine, SLIM[gfx]).catch(() => { /* 아래에서 다시 짓는다 */ });
     const [rig, troops] = await Promise.all([loadRig(), loadTroops(), reelsReady(), beastsReady(fine, SLIM[gfx]), toolReady()]); if (!alive()) return null;
     const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine, (uid) => { const i = this.a.info.get(uid); return i && crawling(this.a, i) ? crawlAt(this.a.b.time - i.crawl!) : 1; }), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
-    t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); this.phase?.seat(this.a, u, root); this.rove?.seat(this.a, u, root); this.hunt?.seat(this.a, u, root); this.bounds?.seat(this.a, u, root); this.dusk?.seat(this.a, u, root); this.annal?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
+    t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); this.basic?.seat(this.a, u, root); this.rove?.seat(this.a, u, root); this.hunt?.seat(this.a, u, root); this.bounds?.seat(this.a, u, root); this.dusk?.seat(this.a, u, root); this.annal?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
     await t.ready(ids, alive); return t;
   }
 
@@ -196,9 +197,9 @@ export class ArenaView {
     this.b3d = b3; ease(b3.world); crushReset(); applyThrift(0, b3);
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
+    this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.basic = new BasicFx(b3, gfx === 'saver'); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
     // 원작 그림이 영웅의 포구 섬광과 무기 끝 불꽃을 무릎 높이에 그리므로, 실제 무기 끝을 알려 준다
-    { const L = (b3 as unknown as { units: { muzzleOf: (u: UnitState, ...z: [unknown, unknown, Vector3]) => Vector3 } }).units, was = L.muzzleOf.bind(L); L.muzzleOf = (u, def, ground, out) => this.phase?.tipOf(u.uid, out) ?? was(u, def, ground, out); }
+    { const L = (b3 as unknown as { units: { muzzleOf: (u: UnitState, ...z: [unknown, unknown, Vector3]) => Vector3 } }).units, was = L.muzzleOf.bind(L); L.muzzleOf = (u, def, ground, out) => this.basic?.tipOf(u.uid, out) ?? was(u, def, ground, out); }
     this.relic = new RelicFx(b3, gfx === 'saver');
     this.tide = new TideFx(b3, gfx === 'saver'); this.rove = new RoveFx(b3, gfx === 'saver'); this.trek = new TrekFx(b3, gfx === 'saver'); this.vigil = new VigilFx(b3, gfx === 'saver'); this.muster = new MusterFx(b3, gfx === 'saver'); this.errand = new ErrandFx(b3, gfx === 'saver'); this.fate = new FateFx(b3, gfx === 'saver'); this.hunt = new HuntFx(b3, gfx === 'saver'); this.bounds = new BoundFx(b3, gfx === 'saver'); this.dusk = new DuskFx(b3, gfx === 'saver'); this.annal = new AnnalFx(b3, gfx === 'saver'); this.gust = new GustFx(b3, gfx === 'saver'); this.sign = new SignFx(b3, gfx === 'saver');
     this.orbit = new OrbitFx(b3, gfx === 'saver');
@@ -273,7 +274,7 @@ export class ArenaView {
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
     this.orbit?.dispose(); this.orbit = null;
     this.skyway?.dispose(); this.skyway = null; this.mirrors?.dispose(); this.mirrors = null;
-    cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.rove?.dispose(); this.rove = null; this.trek?.dispose(); this.trek = null; this.vigil?.dispose(); this.vigil = null; this.muster?.dispose(); this.muster = null; this.errand?.dispose(); this.errand = null; this.fate?.dispose(); this.fate = null; this.hunt?.dispose(); this.hunt = null; this.bounds?.dispose(); this.bounds = null; this.dusk?.dispose(); this.dusk = null; this.annal?.dispose(); this.annal = null; this.gust?.dispose(); this.gust = null; this.sign?.dispose(); this.sign = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+    cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.rove?.dispose(); this.rove = null; this.trek?.dispose(); this.trek = null; this.vigil?.dispose(); this.vigil = null; this.muster?.dispose(); this.muster = null; this.errand?.dispose(); this.errand = null; this.fate?.dispose(); this.fate = null; this.hunt?.dispose(); this.hunt = null; this.bounds?.dispose(); this.bounds = null; this.dusk?.dispose(); this.dusk = null; this.annal?.dispose(); this.annal = null; this.gust?.dispose(); this.gust = null; this.sign?.dispose(); this.sign = null; this.phase?.dispose(); this.basic?.dispose(); this.basic = null; this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   /** 요즘 초당 장면 수 (잰 것이 없으면 0) */
   get fps(): number { return this.paused ? 0 : this.b3d?.status.fps ?? 0; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
@@ -504,7 +505,7 @@ export class ArenaView {
       this.ufx?.draw(a); this.gfx?.draw(a, this.real); this.links?.update(a, this.real); this.dread?.update(a, this.real); this.elements?.update(a, this.real); this.outpost?.update(a, this.real); this.hatch?.update(a, this.real);
       this.relic?.update(a, this.real);
       this.tide?.update(a, this.real); this.rove?.update(a, this.real); this.trek?.update(a, this.real); this.vigil?.update(a, this.real); this.muster?.update(a, this.real); this.errand?.update(a, this.real); this.fate?.update(a, this.real); this.hunt?.update(a, this.real); this.bounds?.update(a, this.real); this.dusk?.update(a, this.real); this.annal?.update(a, this.real); this.gust?.update(a, this.real); this.sign?.update(a, this.real);
-      this.orbit?.update(a, this.real);
+      this.orbit?.update(a, this.real); this.basic?.update(a, this.real);
       this.skyway?.update(a, this.real); this.mirrors?.update(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
@@ -512,8 +513,8 @@ export class ArenaView {
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       const shots = b.projectiles; if (this.outpost && shots.length) b.projectiles = shots.filter((p) => !this.outpost!.takes(p) && !this.hatch?.takes(p)); // 베일의 유리 세모는 outpostfx, 볼코바의 탄줄기는 hatchfx 가 그린다
       if (this.orbit && shots.length) b.projectiles = b.projectiles.filter((p) => !this.orbit!.takes(p)); // 아스테르와 리엔의 탄은 orbitfx 가 그린다
-      if (this.phase) b.projectiles = this.phase.take(b.projectiles); // 나머지 영웅의 탄은 무기 끝에서 나가게 phasefx 가 그린다
-      const lit = this.phase ? b.units.filter((u) => u.muzzleFlash > 0 && this.phase!.armed(u)).map((u) => [u, u.muzzleFlash] as const) : []; for (const [u] of lit) u.muzzleFlash = 0; // 그 번쩍임은 제 포구에서 난다
+      if (this.basic) b.projectiles = this.basic.take(b.projectiles); // 나머지 영웅의 탄은 무기 끝에서 나가게 basicfx 가 그린다
+      const lit = this.basic ? b.units.filter((u) => u.muzzleFlash > 0 && this.basic!.armed(u)).map((u) => [u, u.muzzleFlash] as const) : []; for (const [u] of lit) u.muzzleFlash = 0; // 그 번쩍임은 제 포구나 basicfx 에서 난다
       const fxs = b.effects, bits = b.particles, forge = b.forgeFx; if (this.sign) { const q = this.sign.keep(a); b.effects = q.effects; b.particles = q.particles; if (q.forge !== forge) b.forgeFx = q.forge; } // 초기 영웅들의 스킬은 signfx 가 그린다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real, this.standing); } finally { b.units = all; b.rails = rails; b.effects = fxs; b.particles = bits; if (forge) b.forgeFx = forge; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }

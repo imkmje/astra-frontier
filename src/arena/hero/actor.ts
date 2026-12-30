@@ -32,6 +32,10 @@ export interface Moves {
   /** 자리를 박고 선 자세 (공성 모드): 다른 동작 위에 얹는 뼈 굽힘과 몸 높이(m) */ post?: { bend: Record<string, P3>; up: number };
   hover?: number; /** 떠 있을 때 어깨뼈에 단 날개를 젓는 크기(라디안) */ wing?: number; /** 걸을 때만 땅에서 뜨는 높이 (미끄러지듯 걷는다) */ rise?: number; /** 걸을 때도 윗몸은 선 자세를 지키는 정도 0~1 */ poise?: number; /** 걸음에 얹는 무게: 걸음 흐름(0~1) → 몸 높이(m)와 뼈 굽힘 */ gait?: (ph: number) => { up?: number; bend?: Record<string, P3> }; death?: Act; lean?: number; cloth?: ClothSpec[]; clothLooks?: Look[];
 }
+/** 휘두르는 평타가 친 때부터 닿을 때까지 (rules.ts 의 strike 가 a.swings 에 적는 시간과 같다. 어긋나면 시험이 잡는다) */
+export const SWING = 0.2;
+/** 무기가 번쩍임보다 이만큼 먼저 몸에 닿는다 (그림은 규칙보다 한 걸음 늦게 그려진다) */
+const LEAD = 0.015;
 const DEATH: Act = { keys: [[0, 'death', 0], [2.1, 'death', 2.4]] };
 const v = (p: P3) => new THREE.Vector3(...p), S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -70,17 +74,20 @@ export class Actor {
     for (const c of M.cloth ?? []) { const k = new Cloth(c, paint(M.clothLooks![c.look], live)); this.cloth.push(k); this.group.add(k.mesh); }
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
+    // 무기의 끝: 탄이 나가는 자리. 부품이 포구를 달았으면 그것을 쓴다
+    const B = M.blade?.find((b) => b.bone === 'hand_r')?.b ?? (M.grip && ([M.grip.at[0], M.grip.at[1], M.grip.at[2] + 0.3] as P3)); if (B && !this.doll.root.userData.muzzle) { const o = new THREE.Object3D(), i = suit.fig.id('hand_r'); o.position.set(...B).applyMatrix4(suit.fig.inv[i]); this.doll.bones[i].add(o); this.doll.root.userData.tip = o; }
     if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); meld(this.doll.mesh); // 부품이 재질을 다 고친 뒤에
     this.lag = shadeLag(this.doll, this.group); this.steady = new Steady(this.doll, R.body);
   }
   get height(): number { return 1.83; }
+  /** 휘두르는 평타는 규칙이 친 뒤 SWING 초에 피해가 들어가므로, 무기가 닿는 순간도 그만큼 늦춘다 */ private late = 0;
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */
   private attack(u: UnitState, now: number, t: number): { act: Act; at: number } | null {
     const h = this.want.hit, /** 지금 쓰는 평타만 (도끼를 던진 시구르는 주먹) */ W = this.doll.root.userData.swings as number[] | undefined, A = W ? W.map((i) => this.M.attacks[i]) : h !== undefined && this.M.attacks[h] ? [this.M.attacks[h]] : this.M.attacks; if (!A.length) return null;
-    if (u.recoil > this.rec + 0.2) { if (this.atkAt < t - 0.05) this.atkN++; this.atkAt = t; this.fight = t; } this.rec = u.recoil; void now;
-    const cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown;
-    if (this.atkAt > 0 && since < end && !(left < next.hit! * 0.85 && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: cur.hit! + since };
-    if (u.targetUid !== null && left > 0 && left < next.hit! && t - this.atkAt < 2.2) return { act: next, at: next.hit! - left };
+    if (u.recoil > this.rec + 0.2) { if (this.atkAt < t - 0.05) this.atkN++; this.atkAt = t; this.fight = t; this.late = u.swingAt !== undefined && Math.abs(now - u.swingAt) < 0.1 ? SWING - LEAD - Math.max(0, now - u.swingAt) : 0; } this.rec = u.recoil;
+    const late = this.late, cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt - late, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown + late;
+    if (this.atkAt > 0 && since < end && !(left < next.hit! * 0.85 && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: Math.max(0, cur.hit! + since) };
+    if (u.targetUid !== null && u.cooldown > 0 && left < next.hit! && t - this.atkAt < 2.2) return { act: next, at: next.hit! - left };
     return null;
   }
   private eval(a: Act, t: number, out: Stance): void {
@@ -265,7 +272,9 @@ class Trail {
     const ix: number[] = []; for (let i = 0; i < n - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix); g.setDrawRange(0, 0);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(color) } },
       vertexShader: 'attribute vec2 aK; varying vec2 k; void main(){ k=aK; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform vec3 c; varying vec2 k; void main(){ float e=smoothstep(0.,.35,k.x)*smoothstep(1.02,.9,k.x); float hot=smoothstep(.55,.95,k.x); float a=k.y*k.y*e; gl_FragColor=vec4(mix(c,vec3(1.),hot*k.y*.7)*a*1.7,a); }' }));
+      // 날이 훑은 결: 바깥 끝으로 갈수록 짙고, 지난 자리부터 올올이 풀린다. 고른 띠로 칠하면 종이를 오려 붙인 것처럼 보인다
+      fragmentShader: `uniform vec3 c; varying vec2 k; float h(float n){ return fract(sin(n*91.7)*43758.5453); } float ln(float x){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(i),h(i+1.),f); }
+void main(){ float x=k.x,y=k.y,g=ln(x*9.)*.6+ln(x*23.+4.)*.4; float in0=mix(.86,.16,y),body=smoothstep(in0,min(.97,in0+.42),x)*smoothstep(1.02,.93,x),thread=smoothstep(.95-y*1.15,1.35-y*.95,g+.25*x); float a=clamp(body*thread*pow(y,1.9)*.85,0.,1.),hot=clamp(smoothstep(.72,1.,y)*body*(.35+.5*g),0.,1.); gl_FragColor=vec4(mix(c,vec3(1.),hot*.8)*a*1.5,a); }` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6;
   }
   clear(): void { this.hist.length = 0; this.mesh.geometry.setDrawRange(0, 0); }

@@ -5,7 +5,7 @@ import { dirname, join, normalize } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HERO_KEYS } from '../src/arena/heroes';
-import { PhaseFx } from '../src/arena/phasefx';
+import { BasicFx } from '../src/arena/basicfx';
 import { bust, face } from '../src/arena/pics';
 import { ARENA_MISSION, MAPS } from '../src/arena/map';
 import { buildTerrainMesh, Heightfield } from '../src/render3d/terrain3d';
@@ -72,7 +72,7 @@ describe('아레나가 받는 코드', () => {
 
 describe('싸움 중 멈칫', () => {
   it('영웅의 탄은 첫 발 전에 이미 장면에 서 있다 (빛깔 칸까지)', () => {
-    const world = new THREE.Scene(), fx = new PhaseFx({ world, unit: 0.05, heightAt: () => 0 } as never), m = world.children[0] as THREE.InstancedMesh;
+    const world = new THREE.Scene(), fx = new BasicFx({ world, unit: 0.05, heightAt: () => 0, puff: () => {} } as never), m = world.children[0] as THREE.InstancedMesh;
     expect(m.isInstancedMesh).toBe(true); expect(m.instanceColor).not.toBeNull(); expect(m.visible).toBe(false);
     fx.dispose(); expect(world.children.length).toBe(0);
   });
