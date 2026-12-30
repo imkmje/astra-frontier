@@ -98,6 +98,7 @@ import { FateFx } from './fatefx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
+import { relight } from './relight';
 import { Beyond, COVERED, Cadence, FAR, Rest, slit } from './cadence';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
@@ -148,7 +149,7 @@ export class ArenaView {
   onLost: (() => void) | null = null;
   private b3d: Battle3D | null = null;
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0; /** 그림 장치를 잃은 뒤 지난 시간 (-1 = 멀쩡하다) */ private dark = -1;
-  private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; this.wake(); };
+  private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; this.wake(); const b = this.b3d; if (this.dark < 0 && b) void relight(b, () => this.b3d === b && this.dark < 0).then((ok) => { if (ok) this.wake(); }); };
   /** 그리는 박자와 쉬는 때 (cadence.ts). loop: 화면 고리, asleep: 멈춘 그림을 남겨 두고 쉬는 중 */
   private readonly beat = new Cadence(); private readonly rest = new Rest(); private readonly beyond = new Beyond(); private loop: ((now: number) => void) | null = null; private asleep = false;
   /** 쉬고 있었으면 다시 그린다. 그림이 달라질 일이 있을 때마다 부른다 */
