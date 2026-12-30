@@ -131,9 +131,9 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
         <circle r="2.5" fill="var(--ink)" />
       </svg>
       <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0, overflow: 'hidden' }}>
-        <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음 {next.label}</span>
-        <span style={{ fontSize: 16, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}{next.under && ' 땅속'}에서</span>
-        {after && <span style={{ ...S.small, whiteSpace: 'nowrap', display: 'flex', gap: 4, minWidth: 0 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>이어서 {after.direction ? DIR[after.direction]?.label : ''}</span><span className="tnum" style={{ flex: 'none' }}><Num>{fmtTime(after.secondsUntil)}</Num></span></span>}
+        <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음: {next.label}</span>
+        <span style={{ fontSize: 16, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir ? `${dir.label}${next.under ? ' 땅속' : ''}에서` : '방향을 모릅니다'}</span>
+        {after && <span style={{ ...S.small, whiteSpace: 'nowrap', display: 'flex', gap: 4, minWidth: 0 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>그다음 {after.direction ? DIR[after.direction]?.label : ''}</span><span className="tnum" style={{ flex: 'none' }}><Num>{fmtTime(after.secondsUntil)}</Num></span></span>}
       </div>
       <strong className="tnum tb-clock" style={{ marginLeft: 'auto', paddingLeft: 8, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
         <Num>{fmtTime(next.secondsUntil)}</Num>

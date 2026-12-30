@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.11',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '글과 단추 다듬기',
+    changes: [
+      { category: '수정', text: '위쪽 공세 예고에서 「다음 모래 골짜기의 굴착기」처럼 헷갈리던 글을 「다음: 모래 골짜기의 굴착기」로 바꿨습니다.' },
+      { category: '수정', text: '고유 장치 단추의 글이 길면 옆의 스킬 단추를 덮을 수 있던 것을 고쳤습니다. 토니카의 안내 글도 줄였습니다.' },
+    ],
+  },
+  {
     version: '5.198.10',
     date: '2026-12-30',
     kind: 'patch',
