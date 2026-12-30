@@ -30,11 +30,11 @@ describe('5.19.0 약한 사령관 상향', () => {
     expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1770, attackDamage: 36 });
     expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 360, attackDamage: 22 });
     expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 2310, attackDamage: 85 });
-    expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 550, attackDamage: 43 });
-    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 18 });
+    expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 550, attackDamage: 48 });
+    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 355, attackDamage: 20 });
     // 5.120: 화력이 모자라 지던 것을 고침
-    expect(unit('logan', 'lgn_ironHowitzer')).toMatchObject({ attackDamage: 44, attackCooldown: 2.1 });
-    expect(unit('logan', 'lgn_rockCitadel')).toMatchObject({ attackDamage: 40 });
+    expect(unit('logan', 'lgn_ironHowitzer')).toMatchObject({ attackDamage: 50, attackCooldown: 2.1 });
+    expect(unit('logan', 'lgn_rockCitadel')).toMatchObject({ attackDamage: 46 });
     const lm = cmd('logan').mechanic!;
     if (lm.type !== 'titanCannon') throw new Error('mech');
     expect([lm.chargeTime, lm.damage]).toEqual([34, 560]);
