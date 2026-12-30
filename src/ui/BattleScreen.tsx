@@ -79,7 +79,7 @@ import { maxStars, starCharges, starsOf } from '../engine/stars';
 import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
-import { CHAPTERS } from '../data/chapters';
+import { missionKicker } from './MissionDetail';
 import { type AbyssResult, type BattleSummary, type DifficultySuggest, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
 import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION, PHASE4_ENDING_MISSION } from '../data/lore/ending';
@@ -1099,7 +1099,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
         frontier={result.frontier ? { ...result.frontier, onBack: onFrontierBack } : undefined}
         onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION || mission.id === PHASE4_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
-        missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : frontier ? (frontier.nodeId === BOSS_ID ? '개척 지도 거점' : '개척 지도') : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
+        missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : frontier ? (frontier.nodeId === BOSS_ID ? '개척 지도 거점' : '개척 지도') : missionKicker(mission),
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 

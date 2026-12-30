@@ -181,11 +181,11 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
         <div style={{ ...R.body, gridTemplateColumns: hasRight ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
           <section style={R.col} className="rs-col">
             <p className="rs-sum tnum">
-              {summary.endless ? <><b>{summary.wavesCleared}</b>웨이브를 막는 동안 </> : <><b>{timeText}</b> 동안 </>}
-              적 <b>{summary.kills}</b>기를 처치했습니다.
-              {!!summary.mechanicUses && <> 고유 장치는 <b>{summary.mechanicUses}</b>번 썼습니다.</>}
-              {!!summary.ultUses && <> 궁극기는 <b>{summary.ultUses}</b>번 썼고, 직후 5초 최고 <b>{summary.ultBestBurst ?? 0}</b>기를 쓰러뜨렸습니다.</>}
-              {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전 진행도는 <b>{pct(summary.progress)}</b>였습니다.</>}
+              {summary.endless ? <><span className="rs-nb"><b>{summary.wavesCleared}</b>웨이브를</span> 막는 동안 </> : <><b>{timeText}</b> 동안 </>}
+              적 <span className="rs-nb"><b>{summary.kills}</b>기를</span> 처치했습니다.
+              {!!summary.mechanicUses && <> 고유 장치는 <span className="rs-nb"><b>{summary.mechanicUses}</b>번</span> 썼습니다.</>}
+              {!!summary.ultUses && <> 궁극기는 <span className="rs-nb"><b>{summary.ultUses}</b>번</span> 썼고, 직후 5초 최고 <span className="rs-nb"><b>{summary.ultBestBurst ?? 0}</b>기를</span> 쓰러뜨렸습니다.</>}
+              {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전 진행도는 <span className="rs-nb"><b>{pct(summary.progress)}</b>였습니다.</span></>}
             </p>
 
             <h3 style={R.h3}>받은 보상</h3>

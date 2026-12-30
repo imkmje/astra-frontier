@@ -5,7 +5,8 @@
  */
 import type { CSSProperties } from 'react';
 import { Icon } from './Icon';
-import { CHAPTERS } from '../data/chapters';
+import { CHAPTERS, SIDE_CHAPTER, chapterOf, isSideOp } from '../data/chapters';
+import { missions } from '../data/registry';
 import { difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { BIOME_NAME, MapPreview } from './MapPreview';
@@ -35,8 +36,13 @@ export function missionFlags(o: {
   ].filter(Boolean) as MissionFlag[];
 }
 
+/** 5.198.10 그 장에서 몇째 작전인가. 통째로 센 번호는 외전과 9·10장이 겹치고 중간이 비어 쓰지 않는다 */
+export const missionNo = (m: MissionDef): number => missions.filter((x) => chapterOf(x) === chapterOf(m)).findIndex((x) => x.id === m.id) + 1;
+
 export function missionKicker(m: MissionDef): string {
-  return m.mode === 'endless' ? '상시 작전, 연습' : `${(CHAPTERS[m.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${m.order}`;
+  if (m.mode === 'endless') return '상시 작전, 연습';
+  if (isSideOp(m)) return (CHAPTERS[SIDE_CHAPTER].name.split(' · ')[1] ?? ''); // 외전은 작전 이름에 이미 「외전」이 있다
+  return `${(CHAPTERS[m.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${missionNo(m)}`;
 }
 
 export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {

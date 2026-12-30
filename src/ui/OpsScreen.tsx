@@ -155,7 +155,7 @@ export function OpsScreen(p: Props) {
                         disabled={tabShut && clears <= 0} data-locked={(tabShut && clears <= 0) || undefined}
                         onClick={() => p.onPick('story', x.id)}>
                         <FieldPhoto id={x.id} />
-                        <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
+                        <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : list.indexOf(x) + 1}</span>
                         <span className="ops-name"><span className="ops-nm">{x.name}</span>
                           {(() => { const t = missionTypeLabel(x); const boss = missionBosses(x).length > 0; return (t || boss) ? (
                             <span className="ops-tags">{t && <i>{t}</i>}{boss && t !== '보스 연전' && <i data-boss>보스</i>}</span>) : null; })()}

@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.10',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '작전 번호',
+    changes: [
+      { category: '수정', text: '작전 번호를 장마다 1부터 셉니다. 전에는 모든 작전을 통째로 세어, 외전과 9~10장 작전이 같은 번호를 쓰거나 번호가 중간에 건너뛰었습니다.' },
+      { category: '수정', text: '외전의 결과 화면과 불러오기 화면에서 「외전」이 두 번 나오던 것을 고쳤습니다.' },
+      { category: '수정', text: '결과 화면에서 숫자와 그 뒤의 말이 두 줄로 갈라지던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.198.9',
     date: '2026-12-30',
     kind: 'patch',
