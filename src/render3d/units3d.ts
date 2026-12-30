@@ -959,7 +959,7 @@ import { upload } from './lean';
 import { fuseModel } from './fuse';
 const FUSE = !(typeof location !== 'undefined' && location.search.includes('nofuse'));
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
-import { MoundLayer, digState, placeMounds } from './digKit';
+import { MOUND_REACH, MoundLayer, digState, placeMounds } from './digKit';
 import { arriveState, type Arrival } from './arrive';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
 const _lp: LifePose = { pitch: 0, roll: 0, yaw: 0, lift: 0, fwd: 0, side: 0, sx: 1, sy: 1, sz: 1 };
@@ -1104,6 +1104,8 @@ export class UnitLayer {
   private siege: SiegeLayer;
   /** 5.6 땅속 이동 흙더미 · 잠복 흙 */
   private mounds: MoundLayer;
+  /** 5.198.9 땅속에 숨어 있는 병력과 그 위 흙더미의 반지름 (엔진 거리) */
+  readonly dug = new Map<number, number>();
   /** 5.6 잠복 묻힘 정도 (부드럽게 따라간다) */
   /** 5.144 공세마다 적이 나오는 모습 (전장이 채운다. 없으면 전처럼 그 자리에 나타난다) */
   arrivals: Map<string, Arrival> | null = null;
@@ -1432,7 +1434,7 @@ export class UnitLayer {
     for (const p of this.animList) p.begin();
     this.cocoons.begin();
     this.siege.begin();
-    this.mounds.begin();
+    this.mounds.begin(); this.dug.clear();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
@@ -1487,7 +1489,9 @@ export class UnitLayer {
           v = prev.v + (dg.sink - prev.v) * (1 - Math.exp(-Math.max(0, now - prev.t) * 7));
           if (v < 0.01 && dg.sink === 0) { this.sinks.delete(u.uid); v = 0; } else this.sinks.set(u.uid, { v, t: now });
         } else this.sinks.set(u.uid, { v, t: now });
-        placeMounds(this.mounds, u, now, Math.max(0.6, tpl.model.footprint * sc * 0.42), ground);
+        const body = Math.max(0.6, tpl.model.footprint * sc * 0.42);
+        placeMounds(this.mounds, u, now, body, ground);
+        if (u.burrowed && !u.tunnelTo) this.dug.set(u.uid, body * MOUND_REACH);
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }

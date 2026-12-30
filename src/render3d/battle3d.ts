@@ -1624,6 +1624,7 @@ export class Battle3D {
     x1 = Math.min(m.width * S + 40, x1 + pad); z1 = Math.min(m.height * S + 40, z1 + pad);
     const r = this.decalRect;
     r.x = x0 / S; r.y = z0 / S; r.w = Math.max(10, (x1 - x0) / S); r.h = Math.max(10, (z1 - z0) / S);
+    groundRingStyle.dug = this.dugOf; // 전장이 두 번 만들어져도 지금 그리는 쪽을 본다
     renderGroundLayer(this.decalG, state, this.mission, r, this.decalCv.width, this.decalCv.height, this.zoom, overlay, theme, t);
     if (this.decalTex.flipY) this.decalU.decalRect.value.set(r.x * S, r.y * S, r.w * S, r.h * S); else this.decalU.decalRect.value.set(r.x * S, (r.y + r.h) * S, r.w * S, -r.h * S);
     this.decalTex.needsUpdate = true;
@@ -2011,7 +2012,10 @@ export class Battle3D {
     upload(this.segGeo.attributes.color as THREE.BufferAttribute, this.nSeg * 4);
   }
 
+  private readonly dugOf = (u: UnitState): number | undefined => this.units.dug.get(u.uid);
+
   dispose(): void {
+    if (groundRingStyle.dug === this.dugOf) groundRingStyle.dug = undefined;
     this.scars?.dispose(); this.plantCold?.dispose();
     this.units.dispose();
     this.heroAura.dispose();

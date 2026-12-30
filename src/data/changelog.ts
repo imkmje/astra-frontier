@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.9',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '숨은 곳이 보인다',
+    changes: [
+      { category: '수정', text: '크쉬르, 오드라 등의 병력이 땅속에 숨으면 흙더미가 발밑 고리를 덮어, 내 병력이 어디 있는지 알아보기 어렵던 문제를 고쳤습니다. 이제 흙더미 바깥에 고리가 뜹니다. 숨은 적은 전처럼 표시하지 않습니다.' },
+    ],
+  },
+  {
     version: '5.198.8',
     date: '2026-12-30',
     kind: 'patch',

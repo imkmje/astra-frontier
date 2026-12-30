@@ -1,7 +1,7 @@
 {
   "name": "astra-frontier",
   "private": true,
-  "version": "5.198.8",
+  "version": "5.198.9",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

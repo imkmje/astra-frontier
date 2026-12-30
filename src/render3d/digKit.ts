@@ -10,6 +10,8 @@ import { DIG_SEC, EMERGE_SEC, tunnelPos } from '../engine/tunnel';
 
 /** 숨어 있을 때(잠복) 몸을 땅에 묻는 정도 (등만 조금 보인다) */
 export const BURROW_SINK = 0.72;
+/** 숨은 병력의 흙더미가 몸 반지름 1 에서 어디까지 뻗는가 (엔진 거리로) */
+export const MOUND_REACH = 1.05 * 1.25 * 10;
 
 export interface DigState { sink: number; hide: boolean; /** 직접 정한 묻힘(파고들기·솟기)이면 true: 부드럽게 따라가지 않는다 */ fixed: boolean }
 const NONE: DigState = { sink: 0, hide: false, fixed: false };
