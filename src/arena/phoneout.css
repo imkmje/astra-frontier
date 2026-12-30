@@ -85,6 +85,7 @@
 
   /* ── 결과: 왼쪽 이 판의 이야기, 오른쪽 다음 판 ── */
   .ar-modal.rs.rs { --pad: 16px; --set: 280px; column-gap: 24px; padding-top: max(2px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .rs-scene { --w: max(58vw, 96vh); } /* 그림이 들어갈 자리가 낮다. 얼굴이 눈 아래에서 잘리지 않게 작게 둔다 */
   .rs-out { margin-right: 0; } .rs-out .ar-btn.ar-btn { min-height: 44px; padding: 0 14px; font-size: 14px; }
   .rs > .rs-main { max-width: none; display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 18px; align-items: baseline; }
   .rs h2 { grid-area: 1 / 1; font-size: 30px; line-height: 40px; } .rs-line { grid-area: 1 / 2; font-size: 14px; } .rs .rs-did { grid-area: 2 / 1; margin: 0; gap: 14px; font-size: 18px; } .rs .rs-hurt { grid-area: 2 / 2; margin: 0; gap: 14px; font-size: 13px; }
@@ -117,6 +118,7 @@
 }
 /* 하던 것이 있는데 화면이 더 낮으면 전장이 한 줄로 서서 옆으로 밀린다 */
 @media (max-height: 415px) and (orientation: landscape) {
+  .rs-scene { --w: max(44vw, 78vh); } .rs-next::before { background: none !important; } /* 그림 자리가 더 낮아 해가 얼굴을 덮으므로 땅금만 남긴다 */
   .pk-set:has(> .bk) .ar-fields:not(.gate) { display: flex; min-height: 46px; overflow: auto hidden; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; } .pk-set:has(> .bk) .ar-fields:not(.gate) button { flex: 0 0 60px; height: 100%; } .pk-set:has(> .bk) .ar-fields:not(.gate) .big { flex-basis: 134px; } .pk-set:has(> .bk) .ar-fields .big b { padding: 4px 10px 27px; font-size: 16px; }
   .pk-set:has(> .bk) .ar-fields.gate { min-height: 40px; } .pk-set:has(> .bk) .ar-fields.gate small { display: none; }
 }
