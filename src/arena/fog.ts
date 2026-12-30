@@ -25,7 +25,7 @@ export function sightOf(a: ArenaState, side: Side, out: Float32Array = new Float
     const R = SIGHT[kindOf(a, e) ?? 'melee'] ?? 300, k = R + EDGE * 0.4, b = bushAt(e.pos); if (b >= 0) inside.add(b);
     const x0 = Math.max(0, Math.floor((e.pos.x - k) / CELL)), x1 = Math.min(NX - 1, Math.floor((e.pos.x + k) / CELL)), y0 = Math.max(0, Math.floor((e.pos.y - k) / CELL)), y1 = Math.min(NY - 1, Math.floor((e.pos.y + k) / CELL));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const i = y * NX + x; if (out[i] >= 1) continue; const d = Math.hypot((x + 0.5) * CELL - e.pos.x, (y + 0.5) * CELL - e.pos.y), v = Math.min(1, Math.max(0, (k - d) / EDGE)); if (v > out[i]) out[i] = v;
+      const i = y * NX + x; if (out[i] >= 1) continue; const dx = (x + 0.5) * CELL - e.pos.x, dy = (y + 0.5) * CELL - e.pos.y, d = Math.sqrt(dx * dx + dy * dy), v = Math.min(1, Math.max(0, (k - d) / EDGE)); if (v > out[i]) out[i] = v;
     }
   }
   for (let i = 0; i < out.length; i++) if (LEAF[i] >= 0 && !inside.has(LEAF[i])) out[i] *= BUSH_DIM;

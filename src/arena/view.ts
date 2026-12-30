@@ -98,6 +98,7 @@ import { FateFx } from './fatefx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
+import { Beyond, COVERED, Cadence, FAR, Rest, slit } from './cadence';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, ourRounds, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
@@ -130,7 +131,7 @@ export class ArenaView {
   private still = false;
   /** 멈춤. 어디서 멈추든 싸움 소리도 함께 잦아들고 돌아온다 */
   get paused(): boolean { return this.still; }
-  set paused(on: boolean) { this.still = on; sfx.hush(on, document.hidden); }
+  set paused(on: boolean) { this.still = on; sfx.hush(on, document.hidden); this.wake(); }
   private ownHits = new OwnHits(); private alarm = new Alarm();
   private sight: Sight = savedSight();
   /** 휴대폰을 가로로 들었나. 크기가 바뀔 때 다시 본다 */ private phone = isPhone();
@@ -147,7 +148,21 @@ export class ArenaView {
   onLost: (() => void) | null = null;
   private b3d: Battle3D | null = null;
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0; /** 그림 장치를 잃은 뒤 지난 시간 (-1 = 멀쩡하다) */ private dark = -1;
-  private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; };
+  private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; this.wake(); };
+  /** 그리는 박자와 쉬는 때 (cadence.ts). loop: 화면 고리, asleep: 멈춘 그림을 남겨 두고 쉬는 중 */
+  private readonly beat = new Cadence(); private readonly rest = new Rest(); private readonly beyond = new Beyond(); private loop: ((now: number) => void) | null = null; private asleep = false;
+  /** 쉬고 있었으면 다시 그린다. 그림이 달라질 일이 있을 때마다 부른다 */
+  wake = (): void => { this.rest.stir(); if (!this.asleep || !this.loop) return; this.asleep = false; this.beat.resume(); this.raf = requestAnimationFrame(this.loop); };
+  /** 바뀔 것이 없나: 멈춰 있거나, 결과 화면이 전장을 다 덮었다 */
+  private get idle(): boolean { return this.dark < 0 && (this.a.winner ? !this.a.gate && this.endedFor > COVERED : this.paused); }
+  private prime(): void { this.keeper.step(this.b3d?.programs as unknown as Parameters<Keeper['step']>[0]); }
+  /** 상점이 화면을 덮은 동안 그 왼쪽에 남는 틈(px)만 그린다. 0 이면 다 그린다 */
+  private gap = 0;
+  cover(left: number | null, lean = 0): void { this.gap = left === null ? 0 : slit(left, lean, this.vp.width); this.crop(); this.wake(); }
+  private crop(): void {
+    const q = this.b3d as unknown as { renderer: { setScissorTest(on: boolean): void; setScissor(x: number, y: number, w: number, h: number): void }; pipe: { target: { width: number; height: number; scissorTest: boolean; scissor: { set(x: number, y: number, w: number, h: number): void } } } } | null; if (!q) return;
+    const t = q.pipe.target, on = this.gap > 0, { width: W, height: H } = this.vp; t.scissorTest = on; t.scissor.set(0, 0, on ? Math.ceil(t.width * this.gap / W) : t.width, t.height); q.renderer.setScissor(0, 0, on ? this.gap : W, H); q.renderer.setScissorTest(on);
+  }
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
   /** 쓰러져 있는 동안 궁극기가 다 찼다 */ private ultDue = false;
@@ -263,13 +278,18 @@ export class ArenaView {
     // 태블릿이 그림 장치를 거두어 가면 전장이 새까매진다. 그동안 판을 멈추고 기다리다가, 5초가 지나도 돌아오지 않으면 알린다
     // 판이 끝나면 꼭 뗀다: 공용 재질이 지난 판의 화면을 쥐고 있어, 안 떼면 판마다 수십 MB 가 쌓인다
     b3.canvas.addEventListener('webglcontextlost', this.dim); b3.canvas.addEventListener('webglcontextrestored', this.dim);
-    const frame = (now: number) => {
+    document.addEventListener('visibilitychange', this.wake); // 다른 앱에 다녀오면 남겨 둔 장이 지워져 있을 수 있다
+    const frame = this.loop = (now: number) => {
       this.raf = requestAnimationFrame(frame);
       if (this.dark >= 0) { this.dark += Math.min(0.1, (now - this.last) / 1000); this.last = now; if (this.dark > 5) { cancelAnimationFrame(this.raf); this.onLost?.(); } return; }
-      if (now - this.last < 1000 / 70) return;
-      const dt = Math.min(0.1, (now - this.last) / 1000);
+      const gone = this.beat.step(now); if (!gone) return;
+      if (this.rest.settled && this.idle) { // 마지막 장을 남겨 두고, 싸움 중에 멈칫하지 않게 셰이더 준비만 마저 한 뒤 고리를 멈춘다
+        this.last = now; this.prime(); if (this.rest.pass(this.keeper.left > 0)) { cancelAnimationFrame(this.raf); this.asleep = true; } return;
+      }
+      const dt = Math.min(0.1, gone / 1000);
       this.last = now;
       this.spend(dt, this.took); const t0 = performance.now(); this.tick(dt); this.took = performance.now() - t0; // 선명도를 바꾸면 그림판이 지워지므로, 꼭 그리기 전에 바꾼다
+      this.rest.drew(this.idle);
     };
     this.raf = requestAnimationFrame(frame);
   }
@@ -277,7 +297,7 @@ export class ArenaView {
   stop(): void {
     endLong(); sfx.hush(false); // 멈춘 채로 떠나도 다음 화면의 소리는 온전하게
     recallOrders(); armMotions(); // 동작 고리가 끝난 판을 통째로 붙들지 않게
-    this.pins?.release(); this.pins = null;
+    this.pins?.release(); this.pins = null; this.loop = null; document.removeEventListener('visibilitychange', this.wake);
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
     this.orbit?.dispose(); this.orbit = null;
     this.skyway?.dispose(); this.skyway = null; this.mirrors?.dispose(); this.mirrors = null;
@@ -301,7 +321,7 @@ export class ArenaView {
     const dpr = Math.min(loadGfx() === 'saver' ? 1.5 : 2, window.devicePixelRatio || 1);
     this.vp = { width: r.width, height: r.height, dpr: Math.min(dpr, STEPS[this.thrift.level].dpr) };
     this.canvas.width = Math.round(r.width * this.vp.dpr); this.canvas.height = Math.round(r.height * this.vp.dpr);
-    this.b3d?.resize(r.width, r.height, dpr);
+    this.b3d?.resize(r.width, r.height, dpr); this.gap = 0; this.crop(); this.wake();
   }
 
   /** 쓰러져 있는 동안 마우스로 끌어 옮긴 만큼 (싸움터 길이) */
@@ -504,7 +524,7 @@ export class ArenaView {
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
     this.shook = b.shake; b.shake = b.shake * 0.35 + (this.fin ? shakeOf(this.endedFor) : 0) + (this.ufx?.quake ?? 0);
     if (!this.paused) this.moveWorks(dt);
-    if (this.b3d) { const { width: W, height: H } = this.vp, z = this.cam.zoom * this.mag / this.b3d.unit; this.b3d.puffShare = crushStep(W * H / (z * z), dt, this.b3d.puffArea); this.keeper.step(this.b3d.programs as unknown as Parameters<Keeper['step']>[0]); }
+    if (this.b3d) { const { width: W, height: H } = this.vp, z = this.cam.zoom * this.mag / this.b3d.unit; this.b3d.puffShare = crushStep(W * H / (z * z), dt, this.b3d.puffArea); this.prime(); }
     this.fog.update(a, dt);
     if (this.endAt >= 0) this.canvas.style.opacity = String(Math.max(0, 1 - this.endedFor / 0.5)); // 판이 끝나면 이름표와 숫자를 걷어, 무너지는 본진과 승패 글자만 남긴다
     const back = this.glide();
@@ -515,10 +535,10 @@ export class ArenaView {
       this.tide?.update(a, this.real); this.rove?.update(a, this.real); this.trek?.update(a, this.real); this.vigil?.update(a, this.real); this.muster?.update(a, this.real); this.errand?.update(a, this.real); this.fate?.update(a, this.real); this.hunt?.update(a, this.real); this.bounds?.update(a, this.real); this.dusk?.update(a, this.real); this.annal?.update(a, this.real); this.gust?.update(a, this.real); this.sign?.update(a, this.real);
       this.orbit?.update(a, this.real); this.basic?.update(a, this.real);
       this.skyway?.update(a, this.real); this.mirrors?.update(a, this.real);
-      const all = b.units, hid = this.b3d?.hidden; hid?.clear();
+      const all = b.units, hid = this.b3d?.hidden, eye = this.b3d?.lens(), m = this.b3d?.unit ?? 1; hid?.clear(); this.beyond.tidy(all);
       b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
         if (k !== 'hero' && a.info.get(u.uid)?.sent) return false; // 저편으로 간 병사와 괴수. 영웅은 몸이 흩어지는 것으로 보인다
-        if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
+        if (seen(a, 'player', u) && !this.beyond.skip(u.uid, !!eye && u !== mine && offscreen(eye, u.pos.x * m, 3, u.pos.y * m, FAR))) return true; hid?.add(u.uid); return false; }); // 화면에서 아주 먼 우리 편은 안개 속의 적과 똑같이 다룬다
       const shots = b.projectiles; if (this.outpost && shots.length) b.projectiles = shots.filter((p) => !this.outpost!.takes(p) && !this.hatch?.takes(p)); // 베일의 유리 세모는 outpostfx, 볼코바의 탄줄기는 hatchfx 가 그린다
       if (this.orbit && shots.length) b.projectiles = b.projectiles.filter((p) => !this.orbit!.takes(p)); // 아스테르와 리엔의 탄은 orbitfx 가 그린다
       if (this.basic) b.projectiles = this.basic.take(b.projectiles); // 나머지 영웅의 탄은 무기 끝에서 나가게 basicfx 가 그린다

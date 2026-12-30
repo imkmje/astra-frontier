@@ -1,7 +1,7 @@
 import { Show } from './motion';
 import { Records } from './Records';
 import { BoardTap, ScoreBoard } from './ScoreBoard';
-import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { paintedIcon } from '../ui/SkillIcon';
 import { ITEMS } from './items';
@@ -162,6 +162,13 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   useAwake(stage === 'play' && !menu && !a?.winner);
   const flip = useCallback(() => { setCard(null); setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }); }, []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
   const open = useCallback((h: HeroSt) => { sfx.ui('open'); setBoard(false); setCard(h); }, []), shut = useCallback(() => { sfx.ui('back'); setCard(null); }, []);
+  // 상점이 화면을 거의 덮은 동안에는 그 옆에 남는 틈만 그린다. 다 열린 뒤에 좁히고, 닫히기 시작하면 곧바로 되돌린다
+  const selling = stage === 'play' && shop && !menu && !a?.winner;
+  useLayoutEffect(() => {
+    if (!view || !selling) return; let t = 0;
+    const look = () => { const e = box.current?.querySelector<HTMLElement>('.ar-shop'); if (!e) return; const { left } = e.getBoundingClientRect(); if (Math.abs(left - e.offsetLeft) > 1) t = window.setTimeout(look, 120); /* 아직 미끄러져 들어오는 중 */ else view.cover(left, parseFloat(getComputedStyle(e).getPropertyValue('--lean')) || 30); };
+    t = window.setTimeout(look, 300); return () => { clearTimeout(t); view.cover(null); };
+  }, [view, selling]);
   usePcPlay(stage === 'play' ? view : null, { shop: flip, shopOpen: shop, pause, menu, home, board: setBoard, card: card ? shut : null });
 
   return (
