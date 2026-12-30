@@ -108,6 +108,8 @@ void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); vec3 c=deep(o.xy*1.
 const turret = (c: number) => { const p = sentryTurret(c, M * 1.25), was = new Set<THREE.Material>(); p.root.traverse((o) => { const m = (o as THREE.Mesh).material; if (m instanceof THREE.MeshStandardMaterial && !was.has(m)) { was.add(m); m.color.setRGB(1.7, 1.8, 1.7); } }); return p; };
 export interface Decal { root: THREE.Group; /** 층 하나의 짙기 · 크기 · 돌린 각 */ on: (i: number, op: number, scale?: number, turn?: number) => void; move: (p: Vec2) => void; dispose(): void }
 interface Show { draw(now: number, real: number): void; dispose(): void; live: boolean }
+/** 자동 포탑의 총구 높이와 몸 가운데에서 떨어진 거리 (장면 단위) */
+const MUZZLE = { high: 0.655 * M * 1.25, far: 0.62 * M * 1.25 };
 interface Gun { p: ReturnType<typeof sentryTurret>; pad: THREE.Group; mats: THREE.Material[]; yaw: number; at: number; dead: number; pos: Vec2; seen: boolean; hot: number; /** 피해를 입고 움찔한 때 · 번쩍임 */ sore: number; shine: number; blink: Blink }
 
 /** 땅에 까는 그림 한 벌 (hatchfx 도 함께 쓴다) */
@@ -166,9 +168,15 @@ export class OutpostFx {
     this.sentries(a, now, real, dt); for (const h of a.heroes) this.hero(a, h, now, real, dt); for (const p of a.b.projectiles) if (this.takes(p)) this.glassShot(p, real);
     this.pack.draw(); for (const c of this.crowds) c.end(); for (const [id, s] of this.shows) if (!s.live) { s.dispose(); this.shows.delete(id); }
   }
-  /** 베일의 평타는 유리 세모로 대신 그린다 (view 가 원래 탄을 감춘다) */
-  takes(p: ProjectileState): boolean { return !p.impacted && this.a?.b.units.some((u) => u.uid === p.ownerUid && u.defId === 'vel_hero') === true; }
+  /** 베일의 평타는 유리 세모로, 자동 포탑의 탄은 총구에서 나가는 줄기로 대신 그린다 (view 가 원래 탄을 감춘다) */
+  takes(p: ProjectileState): boolean { return !p.impacted && (this.guns.has(p.ownerUid) || this.a?.b.units.some((u) => u.uid === p.ownerUid && (u.defId === 'vel_hero' || u.defId === 'mrg_sentry')) === true); }
+  /** 포탑의 탄: 총구 높이에서 나와 맞는 자리(가슴 높이)로 곧게 간다. 원래 탄은 포탑의 발치에서 나갔다 */
+  private slug(p: ProjectileState): void {
+    const U = this.st.unit, w = Math.atan2(p.target.y - p.from.y, p.target.x - p.from.x), ran = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y), all = Math.max(1, ran + Math.hypot(p.target.x - p.pos.x, p.target.y - p.pos.y)), y0 = this.y(p.from) + MUZZLE.high, y1 = this.y(p.target) + 5, at = (q: number) => y0 + (y1 - y0) * C01(q), far = Math.min(MUZZLE.far * 0.8, all * U * 0.5), head = far + 1.2 + (all * U - far - 1.2) * ran / all, tail = Math.max(far, head - 7), l = head - tail, c = p.side === 'player' ? 0xc8ff9a : 0xffa080;
+    if (l < 0.2) return; const A = tail / (all * U), B = head / (all * U), mid = (head + tail) / 2, x = p.from.x * U + Math.cos(w) * mid, z = p.from.y * U + Math.sin(w) * mid, tilt = Math.atan2(at(B) - at(A), l); E1.set(LEAN, -w, tilt, 'YZX'); Q1.setFromEuler(E1); E2.setFromQuaternion(Q1, 'XYZ'); this.G.spark.put(x, (at(A) + at(B)) / 2, z, l, 0.95, 1, E2.x, E2.y, E2.z, c); this.G.spark.put(x + Math.cos(w) * l * 0.2, (at(A) + at(B)) / 2, z + Math.sin(w) * l * 0.2, l * 0.6, 0.45, 1, E2.x, E2.y, E2.z, 0xffffff);
+  }
   private glassShot(p: ProjectileState, real: number): void {
+    if (this.guns.has(p.ownerUid)) { this.slug(p); return; }
     const G = this.G, U = this.st.unit, w = Math.atan2(p.target.y - p.pos.y, p.target.x - p.pos.x), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos) + 6, foe = p.side === 'enemy';
     G.shard.put(x, y, z, 1.5, 2.3, 1.5, PI / 2 + LEAN * 0.4, 0, -w - PI / 2 + 0.2 * Math.sin(real * 20), 0x9a0000); for (let i = 1; i < 5; i++) G.shard.put(x - Math.cos(w) * i * 1.9, y + 0.5 * Math.sin(real * 14 + i * 2), z - Math.sin(w) * i * 1.9, 0.95 - i * 0.17, 1.2 - i * 0.2, 1, i + real * 9, i, real * 7, 0x600000);
     G.spark.put(x - Math.cos(w) * 3.4, y, z - Math.sin(w) * 3.4, 7, 0.9, 1, LEAN, -w, 0, foe ? 0xffb0c0 : 0xa8f4ff);
@@ -233,10 +241,10 @@ export class OutpostFx {
     const G = this.G, U = this.st.unit, me = bodyOf(this.a, this.a.heroes[0]), end = p.gone || p.until, out = 1 - S(end - 0.1, end + 0.35, now), mine = p.side === 'player', K = M * 1.55;
     for (let i = 0; i < p.mines.length; i++) {
       const m = p.mines[i], x = m.x * U, z = m.y * U, y = this.y(m); if (m.blown) { const t = now - m.blown; if (t < 1.6) { let q = pits.get(i); if (!q) pits.set(i, q = this.pit(m, 46)); q.draw(t); this.boom(x, y, z, 4.4, t, p.id + i, 0.75); } else if (pits.has(i)) { pits.get(i)!.dispose(); pits.delete(i); } continue; }
-      const near = mine ? 1 : me && me.hp > 0 ? C01((MINE.near - dist(me.pos, m)) / 40) : 0, v = C01((now - land + fly - i * 0.02) / fly); if (v <= 0 || near <= 0 || out <= 0.01) continue; let alarm = 0; for (const u of this.a.b.units) if (u.hp > 0 && u.side !== p.side && dist(u.pos, m) < 60) { alarm = 1; break; }
-      const X = sky ? x : p.from.x * U + (x - p.from.x * U) * v, Z = sky ? z : p.from.y * U + (z - p.from.y * U) * v, Y = sky ? y + 34 * (1 - v) ** 1.4 : y + 5 * (1 - v) + 14 * v * (1 - v), s = K * (0.7 + 0.3 * v) * near * out, beat = v < 1 ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(real * (alarm ? 26 : 3) + i * 1.3)) ** 4;
-      G.mine.put(X, Y - (1 - out) * 1.2, Z, s, s, s, (1 - v) * 5, i, (1 - v) * 4); C1.set(mine ? LEAF : 0xff4a30).multiplyScalar(0.5 + 2 * beat); G.eye.put(X, Y - (1 - out) * 1.2, Z, s, s, s, (1 - v) * 5, i, (1 - v) * 4, C1.getHex());
-      if (v >= 1) G.spark.put(x, y + 1.2, z, 3.6 * beat * near * out, 1.5 * beat, 1, LEAN, 0, 0, mine ? 0x9cffae : 0xff9a7c); const e = now - land - i * 0.02; if (e > 0 && e < 0.5) for (let j = 0; j < 5; j++) { const w = j * 1.26, d = 1 + 3 * e / 0.5; G.dust.put(x + Math.cos(w) * d, y + 0.6, z + Math.sin(w) * d, 1.3 * (1 - e * 2), 1 * (1 - e * 2), 1, LEAN, 0, j, DUST); }
+      const near = mine ? 1 : me && me.hp > 0 ? C01((MINE.near - dist(me.pos, m)) / 40) : 0, v = C01((now - land + fly - i * 0.02) / fly); if (v <= 0 || near <= 0 || out <= 0.01) continue; const e = now - land - i * 0.02, hop = e > 0 && e < 0.42 ? 1.3 * Math.abs(Math.sin(PI * (e / 0.26) ** 0.8)) * (1 - e / 0.42) ** 1.6 : 0; let alarm = 0; for (const u of this.a.b.units) if (u.hp > 0 && u.side !== p.side && dist(u.pos, m) < 60) { alarm = 1; break; }
+      const X = sky ? x : p.from.x * U + (x - p.from.x * U) * v, Z = sky ? z : p.from.y * U + (z - p.from.y * U) * v, Y = sky ? y + 34 * (1 - v) ** 1.4 : y + 5 * (1 - v) + 14 * v * (1 - v), s = K * (0.7 + 0.3 * v) * near * (0.55 + 0.45 * out), beat = v < 1 ? 1 : 0.35 + 0.65 * Math.max(0, Math.sin(real * (alarm ? 26 : 3) + i * 1.3)) ** 4;
+      const sq = 1 - 0.28 * (e > 0 ? Math.exp(-e * 16) : 0), tip = (e > 0 && e < 0.42 ? 0.3 * Math.sin(e * 24 + i) * (1 - e / 0.42) : 0), py = Y + hop - (1 - out) * 1.7, rx = (1 - v) * 5 + tip, rz = (1 - v) * 4 + tip * 0.6; G.mine.put(X, py, Z, s, s * sq, s, rx, i, rz); C1.set(mine ? LEAF : 0xff4a30).multiplyScalar(0.5 + 2 * beat); G.eye.put(X, py, Z, s, s * sq, s, rx, i, rz, C1.getHex());
+      if (v >= 1) G.smoke.put(x, y + 1.5 + hop, z + 0.3, 0.95 * beat * near * out, 0.95 * beat * near * out, 1, LEAN, 0, 0, mine ? 0xb4ffc0 : 0xffa88c); if (e > 0 && e < 0.5) for (let j = 0; j < 5; j++) { const w = j * 1.26, d = 1 + 3 * e / 0.5; G.dust.put(x + Math.cos(w) * d, y + 0.6, z + Math.sin(w) * d, 1.3 * (1 - e * 2), 1 * (1 - e * 2), 1, LEAN, 0, j, DUST); }
     }
   }
   private mines(p: Post): Show {
@@ -254,8 +262,8 @@ export class OutpostFx {
     const U = this.st.unit; for (const u of a.b.units) {
       const s = u.hp > 0 ? a.info.get(u.uid)?.sentry : undefined; if (!s) continue; let g = this.guns.get(u.uid);
       if (!g) { const c = this.hue(u.side, LEAF), p = this.pack.take(turret(c)), G = this.G, pad = new THREE.Group(), mats = [this.paint(0x14161a), light(c, 0, 2.6)]; [G.pad, G.hoop].forEach((q, i) => { mats[i].polygonOffset = true; mats[i].polygonOffsetUnits = -2500; const o = new THREE.Mesh(q, mats[i]); o.renderOrder = 3 + i; o.scale.setScalar(i ? 4.6 : 4.9); o.position.y = i * 0.03; pad.add(o); }); this.spread(pad, u.pos, 0.14, 4); p.root.position.set(u.pos.x * U, this.y(u.pos), u.pos.y * U); this.root.add(pad, p.root); g = { p, pad, mats, yaw: PI / 2 - u.facing, at: s.at, dead: 0, pos: { ...u.pos }, seen: false, hot: 0, sore: -9, shine: 0, blink: new Blink() }; this.guns.set(u.uid, g); }
-      g.dead = 0; g.seen = seen(a, 'player', u); const want = PI / 2 - u.facing, d = Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)); g.yaw += d * Math.min(1, dt * 14); const hot = now < a.heroes[s.owner].post.overUntil ? 1 : 0; g.hot += (hot - g.hot) * Math.min(1, dt * 6);
-      if (u.hitFlash > g.shine + 0.04 && real - g.sore > 0.3) g.sore = real; g.shine = u.hitFlash; const w = C01((real - g.sore) / 0.34), rock = Math.sin(w * PI * 3) * (1 - w) ** 2, R = g.p.root; R.userData.flash = g.blink.step(u.hitFlash / 0.12 * BLINK.plain, real); R.rotation.set(-0.16 * rock * Math.cos(g.yaw), 0, 0.16 * rock * Math.sin(g.yaw)); // 제 앞을 보고 뒤로 덜컥
+      g.dead = 0; g.seen = seen(a, 'player', u); const idle = u.targetUid === null && now - g.at > 1.2 ? 0.55 * Math.sin((now - g.at) * 0.8 + u.uid) + 0.18 * Math.sin((now - g.at) * 2.1) : 0, /* 적이 없으면 고개를 천천히 돌려 살핀다 */ want = PI / 2 - u.facing + idle, d = Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)); g.yaw += d * Math.min(1, dt * 14); const hot = now < a.heroes[s.owner].post.overUntil ? 1 : 0; g.hot += (hot - g.hot) * Math.min(1, dt * 6);
+      if (u.hitFlash > g.shine + 0.04 && real - g.sore > 0.3) g.sore = real; g.shine = u.hitFlash; const w = C01((real - g.sore) / 0.34), rock = Math.sin(w * PI * 3) * (1 - w) ** 2 + 0.3 * u.recoil ** 2, R = g.p.root; R.userData.flash = g.blink.step(u.hitFlash / 0.12 * BLINK.plain, real); R.rotation.set(-0.16 * rock * Math.cos(g.yaw), 0, 0.16 * rock * Math.sin(g.yaw)); // 제 앞을 보고 뒤로 덜컥
       g.p.root.visible = g.pad.visible = g.seen; if (!g.seen) continue; const t = now - g.at, k = S(0, 0.7, t); g.p.update(real, 0.04 + 0.96 * C01(t / 0.7), g.yaw, u.recoil, 0, g.hot); g.mats[0].opacity = 0.5 * k; g.mats[1].opacity = (0.75 + 0.25 * Math.sin(real * (g.hot > 0.5 ? 16 : 3))) * k;
       if (g.hot > 0.1) for (let i = 0; i < 6; i++) { const v = fr(real * 1.7 + i / 6), w = i * 2.4 + real * 3; this.G.spark.put(u.pos.x * U + Math.cos(w) * 2.6, this.y(u.pos) + 1 + 7 * v, u.pos.y * U + Math.sin(w) * 2.6, 2.6 * (1 - v) * g.hot, 0.45, 1, 0, 0, PI / 2, i % 2 ? 0xffc060 : 0x9cffae); }
     }

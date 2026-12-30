@@ -34,7 +34,7 @@ describe('부르는 병력의 몸 감각', () => {
     expect(pace(0.2)[1]).toBe(0); expect(pace(0.8)[1]).toBeGreaterThan(0.5); expect(pace(0.999)[0]).toBeCloseTo(0.5, 2);
     expect(slip(new Swarm(), 'sel_brood', [6, 8, 10, 12].map((b, i) => [b, [(i % 2 ? -1 : 1) * 0.22, -1.02, 0]]))).toBeLessThan(0.35); // 고치기 전 1.58
     expect(slip(new Pups(), 'arh_brood', [6, 8, 10, 12, 14, 16].map((b) => [b, [0, 0.21, 0]]))).toBeLessThan(0.25);
-    expect(slip(new Worms(), 'odr_worm', [11, 13].map((b) => [b, [0, -0.24, 0.9]]))).toBeLessThan(0.75);
+    expect(slip(new Worms(), 'odr_worm', [11, 13].map((b) => [b, [0, -0.24, 0.9]]))).toBeLessThan(0.35); // 고치기 전 0.89
   });
   it('움찔은 한 번에 한 번만, 번쩍임은 옅게, 돌아설 때는 부드럽게', () => {
     const u = unit('odr_worm'), n = new Nerve(U(u), at(), 0), o = { top: 5, quick: 14, late: false }; let peak = 0, shine = 0, starts = 0, was = 0;

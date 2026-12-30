@@ -7,11 +7,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Side, Vec2 } from '../engine/types';
 import { hoop, light, pond, shade, type FinaleStage } from './finale';
 import type { MotionSet } from '../render3d/bodyMotion';
+import { Crowd, LEAN, soot, streak } from './elementsfx';
 import { inView } from './groundfx';
 import { Nerve } from './hero/nerve';
 import { WORM_SIZE, WORM_STRIDE, burrowWorm, type BurrowWorm } from './hero/odra';
 import { waspDrone, type WaspDrone } from './hero/seraph';
-import { DRONE, KNOT, MOUTH, cocoonOf, flightAt, threadsOf, type Flight, type Mouth, type Thread } from './links';
+import { CARRIER, DRONE, KNOT, MOUTH, STRAFE, cocoonOf, flightAt, threadsOf, type Flight, type Mouth, type Thread } from './links';
 import { bodyOf, seen, type ArenaState } from './rules';
 
 const TAU = Math.PI * 2, C01 = (x: number) => Math.min(1, Math.max(0, x)), S = (a: number, b: number, x: number) => { const t = C01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -83,6 +84,33 @@ const ship = () => join([
   ...[1.5, 0, -1.5].map((z) => tint(new THREE.CylinderGeometry(0.55, 0.7, 1.4, 12).rotateZ(Math.PI / 2).translate(-11.4, -0.1, z), 0x4a4e52))]);
 const jets = () => join([1.5, 0, -1.5].map((z) => shade(new THREE.ConeGeometry(0.62, 3.6, 12, 4, true).rotateZ(Math.PI / 2).translate(-13.8, -0.1, z), (x) => C01((x + 15.6) / 3.6) ** 1.4)));
 
+/** 앞이 +x 인 폭탄 (길이 1) */
+const bomb = () => join([tint(new THREE.SphereGeometry(0.2, 10, 8).scale(1.9, 1, 1).translate(0.1, 0, 0), 0x4c5358), tint(new THREE.CylinderGeometry(0.205, 0.205, 0.07, 10).rotateZ(Math.PI / 2).translate(0.2, 0, 0), 0xffb52e), box(0.26, 0.42, 0.03, -0.36, 0, 0, 0x8d8a7c), box(0.26, 0.03, 0.42, -0.36, 0, 0, 0x8d8a7c)]);
+/** 전투기 그림이 탄착점보다 뒤처지는 거리(지도 px): 기수 앞의 땅을 쏘고, 탄이 꽂힌 자리에서 피해가 들어간다 */
+export const NOSE = 78;
+/** 전투기의 높이와 기수: 낮게 내려와 쏘고, 다 쏘면 치솟는다. k 는 줄을 지난 정도 */
+export function planePose(k: number): { h: number; pitch: number; roll: number } { const d = k - 0.5, far = Math.max(0, Math.abs(d) - 0.35), up = 9 * far ** 1.4; return { h: PLANE_Y + up, pitch: (d < 0 ? -0.3 : 0.42) * S(0, 0.5, far) - 0.05 * S(0.35, 0.1, Math.abs(d)), roll: -0.5 * S(0.75, 1.5, k) + 0.12 * Math.sin(k * 5) }; }
+/** 모함의 폭탄이 떨어지는 시간. 땅에 닿는 때가 규칙이 터뜨리는 때다 */
+export const BOMB_FALL = 0.42;
+/** 폭탄 n 의 자리: 떨어진 정도 0~1 과 지금까지 나아간 몫(k). 떨어지는 중이 아니면 null */
+export function bombAt(f: Flight, n: number, now: number): { u: number; k: number } | null { const hit = f.at + CARRIER.first + n * CARRIER.every, u = 1 - (hit - now) / BOMB_FALL; if (u < 0 || u >= 1) return null; const from = flightAt(f, hit - BOMB_FALL); return { u, k: from + ((n + 0.5) / CARRIER.n - from) * u }; }
+
+/** 말벌 드론들을 모양끼리 모아 그린다: 드론 하나가 네 조각이라 셋만 떠도 그림자까지 열다섯 번을 그렸다 */
+class Flock {
+  private sets = new Map<string, THREE.InstancedMesh>(); private white = new THREE.Color(1, 1, 1);
+  constructor(private home: THREE.Object3D) {}
+  begin(): void { for (const m of this.sets.values()) m.count = 0; }
+  put(root: THREE.Object3D): void {
+    root.updateMatrixWorld(true); root.traverse((o) => {
+      const q = o as THREE.Mesh; if (!q.isMesh) return; const mat = q.material as THREE.MeshBasicMaterial, lamp = !mat.vertexColors && !mat.transparent, id = q.geometry.uuid; let m = this.sets.get(id);
+      if (!m) { const own = mat.clone(); if (lamp) own.color.set(0xffffff); m = new THREE.InstancedMesh(q.geometry, own, 24); m.castShadow = q.castShadow; m.frustumCulled = false; m.setColorAt(0, this.white); this.sets.set(id, m); this.home.add(m); }
+      if (!q.visible || m.count >= 24) return; m.setMatrixAt(m.count, q.matrixWorld); m.setColorAt(m.count++, lamp ? mat.color : this.white);
+    });
+  }
+  end(): void { for (const m of this.sets.values()) { m.visible = m.count > 0; if (!m.count) continue; m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; } }
+  dispose(): void { for (const m of this.sets.values()) { m.removeFromParent(); (m.material as THREE.Material).dispose(); m.dispose(); } this.sets.clear(); }
+}
+
 interface Line { root: THREE.Group; mat: THREE.MeshBasicMaterial; bolt: THREE.MeshBasicMaterial; bolts: THREE.Mesh[]; side: Side | '' }
 interface Floor { root: THREE.Group; mats: THREE.MeshBasicMaterial[]; live: boolean }
 interface Fly { root: THREE.Group; shadow: THREE.Mesh; mat: THREE.MeshBasicMaterial; glow: THREE.Mesh | null; kind: Flight['kind']; id: number }
@@ -94,7 +122,7 @@ export class LinksFx {
   private soil: THREE.MeshStandardMaterial | null = null; private dark: THREE.MeshBasicMaterial | null = null; private metal: THREE.MeshStandardMaterial | null = null;
   private lines: Line[] = []; private threads: Thread[] = []; private readAt = -9;
   private floors = new Map<number, Floor>(); private shells = new Map<number, { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; live: boolean }>();
-  private wasps = new Map<number, { root: THREE.Group; bodies: WaspDrone[]; ray: THREE.Mesh; mat: THREE.MeshBasicMaterial; live: boolean }>(); private flies: Fly[] = [];
+  private wasps = new Map<number, { root: THREE.Group; bodies: WaspDrone[]; ray: THREE.Mesh; mat: THREE.MeshBasicMaterial; live: boolean }>(); private flies: Fly[] = []; private flock = new Flock(this.root); private air: { fire: Crowd; dust: Crowd; bomb: Crowd } | null = null;
   private spot = { x: 0, y: 0, h: 0 }; private va = new THREE.Vector3(); private vb = new THREE.Vector3(); private X = new THREE.Vector3(1, 0, 0);
   constructor(private st: FinaleStage) { this.root.name = 'links'; }
 
@@ -116,7 +144,7 @@ export class LinksFx {
   }
 
   update(a: ArenaState, real: number): void {
-    this.wires(a, real); this.ground(a, real); this.cocoons(a, real); this.drones(a, real); this.sky(a);
+    this.wires(a, real); this.ground(a, real); this.cocoons(a, real); this.flock.begin(); this.drones(a, real); this.flock.end(); this.sky(a);
   }
 
   /* 실: 이어진 짝은 0.1초마다 다시 살피고, 자리는 매번 몸을 따라간다 */
@@ -210,30 +238,56 @@ export class LinksFx {
       let w = this.wasps.get(h.id); if (!w) this.wasps.set(h.id, w = this.wasp(h.side)); w.live = true;
       const k = S(0, 0.35, now - D.at) * S(0, 0.35, D.until + 0.1 - now), shot = D.shot && now - D.shot.at < 0.14 ? D.shot : null; w.ray.visible = !!shot;
       for (let i = 0; i < DRONE.n; i++) {
-        dronePos(i, real, P); const x = u.pos.x + P.x * k, y = u.pos.y + P.y * k, d = w.bodies[i], o = d.root, g = this.y(u.pos) + 1.4 + (P.h - 1.4) * k; o.position.set(x * U, g, y * U); o.scale.setScalar(k + 0.001);
-        const s = D.shot && D.shot.k === i ? now - D.shot.at : 9, aim = S(-0.02, 0.05, s) * (1 - S(0.2, 0.6, s)), way = real * 2.6 + i * TAU / DRONE.n + Math.PI / 2, off = aim > 0 ? Math.atan2(D.shot!.y - y, D.shot!.x - x) - way : 0; o.rotation.y = Math.PI / 2 - way - Math.atan2(Math.sin(off), Math.cos(off)) * aim; d.update(real, C01(1 - s / 0.16), -0.3 * (1 - aim)); // 쏠 때 적을 보고, 천천히 제 길로 돌아온다
+        dronePos(i, real, P); const x = u.pos.x + P.x * k, y = u.pos.y + P.y * k, d = w.bodies[i], o = d.root, g = this.y(u.pos) + P.h + 5.2 * (1 - k) ** 2; /* 등에서 튀어나온다 */ o.position.set(x * U, g, y * U); o.scale.setScalar(k + 0.001);
+        const s = D.shot && D.shot.k === i ? now - D.shot.at : 9, aim = S(-0.02, 0.05, s) * (1 - S(0.2, 0.6, s)), way = real * 2.6 + i * TAU / DRONE.n + Math.PI / 2, off = aim > 0 ? Math.atan2(D.shot!.y - y, D.shot!.x - x) - way : 0; o.rotation.y = Math.PI / 2 - way - Math.atan2(Math.sin(off), Math.cos(off)) * aim; d.update(real, C01(1 - s / 0.16), -0.3 * (1 - aim)); this.flock.put(o); // 쏠 때 적을 보고, 천천히 제 길로 돌아온다
         if (shot && shot.k === i) { P.x = x; P.y = y; this.span(w.ray, P, g - this.y(P), shot, 1.4); w.mat.opacity = 1 - (now - shot.at) / 0.14; }
       }
     }
     for (const [id, w] of this.wasps) if (!w.live) { for (const d of w.bodies) d.dispose(); w.root.removeFromParent(); w.mat.dispose(); this.wasps.delete(id); }
   }
   private wasp(side: Side) {
-    const G = this.G, root = new THREE.Group(), bodies = Array.from({ length: DRONE.n }, () => { const d = waspDrone(side === 'player' ? 0xffb347 : 0xff5a3c, DRONE_K); root.add(d.root); return d; }), mat = light(0xffd166, 0, 2), ray = new THREE.Mesh(G.tracer, mat); ray.frustumCulled = false; ray.renderOrder = 7; root.add(ray); this.root.add(root); return { root, bodies, ray, mat, live: true };
+    const G = this.G, root = new THREE.Group(), bodies = Array.from({ length: DRONE.n }, () => { return waspDrone(side === 'player' ? 0xffb347 : 0xff5a3c, DRONE_K); }) /* 그물은 Flock 이 모아 그린다 */, mat = light(0xffd166, 0, 2), ray = new THREE.Mesh(G.tracer, mat); ray.frustumCulled = false; ray.renderOrder = 7; root.add(ray); this.root.add(root); return { root, bodies, ray, mat, live: true };
   }
 
   /* 하늘: 전투기와 모함. 그림자는 같은 모양을 땅에 납작하게 */
   private sky(a: ArenaState): void {
-    const now = a.b.time, U = this.st.unit;
+    if (!a.flights.length && !this.flies.some((o) => o.id >= 0)) return; const now = a.b.time, U = this.st.unit, A = this.air ??= this.arms(); A.fire.begin(); A.dust.begin(); A.bomb.begin();
     for (const f of a.flights) {
-      const cx = Math.cos(f.dir), cy = Math.sin(f.dir), k = flightAt(f, now), far = k * f.len, p = this.spot; p.x = f.from.x + cx * far; p.y = f.from.y + cy * far;
+      const cx = Math.cos(f.dir), cy = Math.sin(f.dir), k = flightAt(f, now), plane = f.kind === 'plane', far = k * f.len - (plane ? NOSE : 0), p = this.spot; p.x = f.from.x + cx * far; p.y = f.from.y + cy * far;
       let o = this.flies.find((q) => q.id === f.id); if (!o) { o = this.flies.find((q) => q.id < 0 && q.kind === f.kind); if (!o) this.flies.push(o = this.fly(f.kind)); o.id = f.id; }
-      const age = now - f.at, left = f.until - now, show = f.side === 'player' || inView(a, { side: f.side, pos: p, r: 120 }), plane = f.kind === 'plane';
-      const g = this.st.heightAt(p.x * U, p.y * U), fade = plane ? S(0, 0.15, age) * C01(left / 0.2) : S(0, 0.7, age) * C01(left / 0.6);
-      // 모함은 구름 위에서 내려왔다가 다시 떠오른다
-      o.root.visible = o.shadow.visible = show && fade > 0.01; o.root.position.set(p.x * U, g + (plane ? PLANE_Y + 3 * Math.abs(k - 0.5) : SHIP_Y + 9 * (1 - fade)), p.y * U); o.root.rotation.set(plane ? 0.22 * Math.sin(k * 3) : 0, -f.dir, plane ? 0.12 * (k - 0.5) : 0); o.root.scale.setScalar(plane ? 1 : Math.max(0.01, 0.55 + 0.45 * fade));
-      o.shadow.position.set(p.x * U, g + 0.16, p.y * U); o.shadow.rotation.y = -f.dir; const s = plane ? 1 : 0.85 + 0.15 * fade; o.shadow.scale.set(s, 0.002, s); o.mat.opacity = (plane ? 0.36 : 0.3) * fade; if (o.glow) o.glow.scale.x = 1 + 0.03 * Math.sin(now * 40);
+      const age = now - f.at, left = f.until - now, show = f.side === 'player' || inView(a, { side: f.side, pos: p, r: 120 });
+      const g = this.st.heightAt(p.x * U, p.y * U), fade = plane ? S(0, 0.15, age) * C01(left / 0.2) : S(0, 0.7, age) * C01(left / 0.6), Q = planePose(k);
+      // 모함은 구름 위에서 내려왔다가 다시 떠오른다. 폭탄을 놓을 때마다 가볍게 튀어 오른다
+      let kick = 0; if (!plane) for (let n = 0; n < CARRIER.n; n++) { const e = now - (f.at + CARRIER.first + n * CARRIER.every - BOMB_FALL); if (e > 0 && e < 0.6) kick += Math.sin(Math.PI * e / 0.6) * (1 - e / 0.6); }
+      const h = plane ? Q.h : SHIP_Y + 9 * (1 - fade) + 0.9 * kick + 0.25 * Math.sin(now * 1.3);
+      o.root.visible = o.shadow.visible = show && fade > 0.01; o.root.position.set(p.x * U, g + h, p.y * U); if (plane) o.root.rotation.set(Q.roll, -f.dir, Q.pitch, 'YZX'); else o.root.rotation.set(0.035 * Math.sin(now * 0.9), -f.dir, 0.012 * Math.sin(now * 1.1) + 0.02 * kick, 'YZX'); o.root.scale.setScalar(plane ? 1 : Math.max(0.01, 0.55 + 0.45 * fade));
+      o.shadow.position.set(p.x * U, g + 0.16, p.y * U); o.shadow.rotation.y = -f.dir; const s = plane ? 1 : 0.85 + 0.15 * fade; o.shadow.scale.set(s, 0.002, s); o.mat.opacity = (plane ? 0.36 * C01(1.5 - h / 24) : 0.3) * fade; if (o.glow) o.glow.scale.x = 1 + 0.03 * Math.sin(now * 40);
+      if (!show) continue; if (plane) this.strafe(f, now, k, p.x * U, g + h, p.y * U, Q.pitch); else this.bombs(f, now, g);
     }
+    A.fire.end(); A.dust.end(); A.bomb.end();
     for (const o of this.flies) if (o.id >= 0 && !a.flights.some((f) => f.id === o.id)) { o.id = -1; o.root.visible = o.shadow.visible = false; }
+  }
+  private arms() { const k = <T extends { dispose(): void }>(g: T): T => { this.own.push(g); return g; }, soft = (add: boolean) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, fog: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); void this.G; const A = { fire: k(new Crowd(streak(), soft(true), 90, 9)), dust: k(new Crowd(soot(), soft(false), 90, 6)), bomb: k(new Crowd(bomb(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }), 12, 0)) }; for (const c of [A.fire, A.dust, A.bomb]) this.root.add(c.mesh); return A; }
+  /** 두 점을 잇는 빛줄기 */
+  private seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, c: number): void { const x = bx - ax, y = by - ay, z = bz - az, l = Math.hypot(x, y, z); if (l < 0.01) return; AX.set(x / l, y / l, z / l); AY.crossVectors(EYE, AX).normalize(); AZ.crossVectors(AX, AY); E1.setFromRotationMatrix(X1.makeBasis(AX, AY, AZ)); this.air!.fire.put((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, l, w, 1, E1.x, E1.y, E1.z, c); }
+  /** 기총: 날개 밑 두 총구에서 탄줄기가 기수 앞의 땅으로 꽂히고, 지나간 자리마다 흙이 튄다 */
+  private strafe(f: Flight, now: number, k: number, x: number, y: number, z: number, pitch: number): void {
+    const U = this.st.unit, A = this.air!, cx = Math.cos(f.dir), cy = Math.sin(f.dir), v = f.len / STRAFE.sweep, front = Math.min(1, k) * f.len, on = k > -0.04 && k < 1, foe = f.side === 'enemy', bx = x - cx * 2.1 * Math.cos(pitch), by = y - 2.1 * Math.sin(pitch), bz = z - cy * 2.1; this.seg(bx - cx * (4.5 + Math.sin(now * 90)), by, bz - cy * 4.5, bx, by, bz, 1.5, 0xff9a3c); this.seg(bx - cx * 2.2, by, bz - cy * 2.2, bx, by, bz, 0.8, 0xffffff);
+    for (const s of [-1, 1]) {
+      const sx = -cy * s, sz = cx * s, gx = x + cx * 1.6 + sx * 1.1, gz = z + cy * 1.6 + sz * 1.1, tx = (f.from.x + cx * front) * U + sx * 1.6, tz = (f.from.y + cy * front) * U + sz * 1.6, ty = (this.st.heightAt(tx, tz) || 0) + 0.3;
+      if (on) { for (let i = 0; i < 4; i++) { const q = now * 11 + i / 4 + (s > 0 ? 0.12 : 0) + 0.09 * rnd(i + s + Math.floor(now * 11)), a = q - Math.floor(q), b = Math.min(1, a + 0.17); this.seg(gx + (tx - gx) * a, y - 0.3 + (ty - y) * a, gz + (tz - gz) * a, gx + (tx - gx) * b, y - 0.3 + (ty - y) * b, gz + (tz - gz) * b, 0.4, foe ? 0xff8a5a : 0xffdf8a); } const m = 0.6 + 0.4 * Math.sin(now * 130 + s); for (let i = 0; i < 3; i++) A.fire.put(gx, y - 0.3, gz, 2.6 * m, 0.6, 1, LEAN, 0, i * 1.05, 0xffc860); }
+      // 탄착: 스무 px 마다 한 번씩 솟았다가 흩어진다
+      const D = 20, last = Math.floor(Math.max(0, front) / D); for (let n = last; n > last - 14 && n >= 0; n--) { const e = (k * f.len - n * D) / v; if (e < 0 || e > 0.42 || k < 0) continue; const px = (f.from.x + cx * n * D) * U + sx * (1.6 + 0.7 * rnd(n + s)), pz = (f.from.y + cy * n * D) * U + sz * (1.6 + 0.7 * rnd(n + s)), py = this.st.heightAt(px, pz) || 0, q = e / 0.42, w = (0.5 + 1.1 * q) * (1 - q * q), up = 3.2 * (1 - (1 - q) ** 2) * (0.7 + 0.6 * rnd(n * 3 + s)); A.dust.put(px, py + 0.4 + up, pz, w, w * 1.7, 1, LEAN, 0, n, n % 2 ? 0xb9aea0 : 0x8b8178); if (e < 0.06) this.seg(px, py, pz, px + (rnd(n) - 0.5) * 2, py + 2 * (0.4 + e / 0.06), pz, 0.7, 0xffe6a0); }
+    }
+  }
+  /** 폭격: 모함의 배에서 폭탄이 앞으로 흘러 떨어지고, 땅에 닿는 때에 터진다 */
+  private bombs(f: Flight, now: number, g: number): void {
+    const U = this.st.unit, A = this.air!, cx = Math.cos(f.dir), cy = Math.sin(f.dir);
+    for (let n = 0; n < CARRIER.n; n++) {
+      const b = bombAt(f, n, now), e = now - (f.at + CARRIER.first + n * CARRIER.every); if (b) { const far = b.k * f.len, x = (f.from.x + cx * far) * U, z = (f.from.y + cy * far) * U, H = SHIP_Y - 2, y = g + H * (1 - b.u * b.u) + 0.4; E1.set(0.6 * b.u, -f.dir, -Math.atan2(2 * b.u * H, 14), 'YZX'); Q1.setFromEuler(E1); E1.setFromQuaternion(Q1, 'XYZ'); A.bomb.put(x, y, z, 3.4, 3.4, 3.4, E1.x, E1.y, E1.z); this.seg(x - cx * 0.6, y + 4.6, z - cy * 0.6, x, y + 0.8, z, 0.7, 0xffb060); }
+      if (e < 0 || e > 0.6 || f.n <= n) continue; const far = (n + 0.5) / CARRIER.n * f.len, X = (f.from.x + cx * far) * U, Z = (f.from.y + cy * far) * U, R = f.w / 2 * U, y = this.st.heightAt(X, Z) || 0, v = 1 - (1 - e / 0.6) ** 2.6;
+      for (let i = 0; i < 16; i++) { const w = i * TAU / 16 + n, d = R * (0.2 + 0.75 * v * (0.8 + 0.3 * rnd(i))), s = R * 0.2 * (0.6 + 0.6 * v) * (1 - (e / 0.6) ** 2); A.dust.put(X + Math.cos(w) * d, y + s * 0.7, Z + Math.sin(w) * d, s, s * 0.8, 1, LEAN, 0, i, i % 2 ? 0xb9aea0 : 0x8b8178); } if (e < 0.3) for (let i = 0; i < 12; i++) { const w = i * 2.4 + n, q = e / 0.3, d = R * 0.75 * q * (0.5 + 0.5 * rnd(i)), h = 1 + 11 * q * rnd(i + 4) * (1 - 0.4 * q); this.seg(X + Math.cos(w) * d * 0.6, y + h * 0.6, Z + Math.sin(w) * d * 0.6, X + Math.cos(w) * d, y + h, Z + Math.sin(w) * d, 0.9 * (1 - q), i % 3 ? 0xffb35a : 0xfff0c8); }
+    }
   }
   private fly(kind: Flight['kind']): Fly {
     void this.G; const geo = this.crafts[kind] ??= this.keep(kind === 'plane' ? jet() : ship()), root = new THREE.Group(), body = new THREE.Mesh(geo, this.metal!), mat = this.keep(new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0, depthWrite: false })), shadow = new THREE.Mesh(geo, mat);
@@ -243,9 +297,11 @@ export class LinksFx {
 
   dispose(): void {
     for (const f of this.floors.values()) for (const m of f.mats) m.dispose(); for (const s of this.shells.values()) s.mat.dispose(); for (const w of this.wasps.values()) { w.mat.dispose(); for (const d of w.bodies) d.dispose(); }
-    for (const o of this.own) o.dispose(); this.own = []; this.floors.clear(); this.shells.clear(); this.wasps.clear(); this.cracks = []; this.lines = []; this.flies = []; this.threads = []; this.crafts = {}; this.flame = null; this.geo = null; this.soil = this.dark = this.metal = null; this.root.removeFromParent(); this.root.clear();
+    for (const o of this.own) o.dispose(); this.own = []; this.floors.clear(); this.shells.clear(); this.wasps.clear(); this.cracks = []; this.lines = []; this.flies = []; this.threads = []; this.crafts = {}; this.flame = null; this.air = null; this.flock.dispose(); this.geo = null; this.soil = this.dark = this.metal = null; this.root.removeFromParent(); this.root.clear();
   }
 }
+
+const AX = new THREE.Vector3(), AY = new THREE.Vector3(), AZ = new THREE.Vector3(), X1 = new THREE.Matrix4(), E1 = new THREE.Euler(), Q1 = new THREE.Quaternion(), EYE = new THREE.Vector3(0, 0.8, 0.6);
 
 /** 굴벌레를 그리는 이 (괴수 떼의 Den 과 같은 꼴): 땅에서 솟고, 기고, 물고, 쓰러진다 */
 export class Worms {
