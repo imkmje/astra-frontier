@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.2',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '보스에게는 얼마나',
+    changes: [
+      { category: '수정', text: '궁극기 설명에 적힌 「보스가 받는 피해」를 실제와 같게 고쳤습니다. 이온, 케일, 마렌, 이그나는 절반이라고 적혀 있었지만 70%가 들어가고, 이바르, 누비, 무영, 시구르, 타마르, 이르마, 라훈, 도르의 궁극기는 보스에게도 피해가 그대로 들어갑니다. 세기는 바뀌지 않았습니다.' },
+      { category: '수정', text: '궁극기 설명에서 보스 피해를 두 번, 서로 다른 숫자로 적던 곳을 한 번만 적게 했습니다.' },
+      { category: '변경', text: '모스의 가로로 넓은 초상을 새로 넣었습니다. 이제 사령관 69명 모두에게 넓은 초상이 있습니다.' },
+    ],
+  },
+  {
     version: '5.198.1',
     date: '2026-12-30',
     kind: 'patch',

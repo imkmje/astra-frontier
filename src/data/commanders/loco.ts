@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'lc_stoker', count: 5 }, { unitId: 'lc_signal', count: 1 }],
   ultimate: {
     name: '폭주 기관차',
-    description: '보일러를 한계까지 달군 기관차를 제동 없이 풀어 보냅니다. 조준한 선(길이 900)을 2.6초 만에 내달리며 길 위(폭 90)의 적을 한 번씩 들이받아 220 피해를 주고 옆으로 튕겨 냅니다(보스·시설은 튕기지 않음). 끝에 닿으면 보일러가 터져 반경 220 안의 적에게 650 피해를 줍니다. 보스는 70%만 받습니다. 지도를 누르면 그곳에서 터지도록 기지 쪽에서 달려오고, 끌면 끈 곳에서 그 방향으로 달립니다.',
+    description: '보일러를 한계까지 달군 기관차를 제동 없이 풀어 보냅니다. 조준한 선(길이 900)을 2.6초 만에 내달리며 길 위(폭 90)의 적을 한 번씩 들이받아 220 피해를 주고 옆으로 튕겨 냅니다(보스·시설은 튕기지 않음). 끝에 닿으면 보일러가 터져 반경 220 안의 적에게 650 피해를 줍니다. 지도를 누르면 그곳에서 터지도록 기지 쪽에서 달려오고, 끌면 끈 곳에서 그 방향으로 달립니다.',
     targeting: { type: 'line', length: 900, width: 90 },
     effects: [],
     special: { kind: 'runawayTrain', unitId: 'lc_runaway', duration: 2.6, width: 90, ramDamage: 220, push: 70, blastRadius: 220, blastDamage: 650, bossMul: 0.7 },

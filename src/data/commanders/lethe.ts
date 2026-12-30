@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'lt_lantern', count: 3 }, { unitId: 'lt_spinner', count: 2 }],
   ultimate: {
     name: '아무도 깨지 않는 밤',
-    description: '누른 곳 주변(360)에 9초 동안 밤이 내립니다. 밤 안의 적은 곧바로 잠들고, 맞아도 깨지 않습니다. 잠든 적들은 1초마다 45 피해를 입고, 하나가 맞으면 다른 적도 그 피해의 45%를 함께 입습니다. 밤이 끝나는 순간 남은 적은 180 피해를 입고 깨어납니다. 보스는 잠드는 대신 느려지고, 밤이 주는 피해를 절반만 받습니다.',
+    description: '누른 곳 주변(360)에 9초 동안 밤이 내립니다. 밤 안의 적은 곧바로 잠들고, 맞아도 깨지 않습니다. 잠든 적들은 1초마다 45 피해를 입고, 하나가 맞으면 다른 적도 그 피해의 45%를 함께 입습니다. 밤이 끝나는 순간 남은 적은 180 피해를 입고 깨어납니다. 보스는 잠드는 대신 느려집니다.',
     targeting: { type: 'point', previewRadius: 360 },
     effects: [],
     special: { kind: 'longNight', duration: 9, reach: 360, echo: 0.45, damage: 45, dawn: 180, bossMul: 0.5 },

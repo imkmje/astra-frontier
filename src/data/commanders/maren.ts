@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'mar_diver', count: 6 }],
   ultimate: {
     name: '격류',
-    description: '고른 곳(반경 260)에 큰 물 소용돌이가 7초 동안 돕니다. 안의 적은 가운데로 끌려 들어가며 0.25초마다 피해 16(초당 64)을 받고 절반 속도로 느려집니다. 끝날 때 가운데서 물기둥이 솟아 주변(170)에 피해 260을 주고, 적을 바깥으로 튕겨 내 1.2초 동안 묶습니다. 보스는 끌려가지 않고 피해는 절반입니다.',
+    description: '고른 곳(반경 260)에 큰 물 소용돌이가 7초 동안 돕니다. 안의 적은 가운데로 끌려 들어가며 0.25초마다 피해 16(초당 64)을 받고 절반 속도로 느려집니다. 끝날 때 가운데서 물기둥이 솟아 주변(170)에 피해 260을 주고, 적을 바깥으로 튕겨 내 1.2초 동안 묶습니다. 보스는 끌려가지 않습니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [],
     special: { kind: 'maelstrom', radius: 260, duration: 7, interval: 0.25, damage: 16, pull: 70, slow: 0.5, burstRadius: 170, burstDamage: 260, throwDist: 70, stun: 1.2 },

@@ -29,7 +29,7 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'fx_apprentice', count: 4 }, { unitId: 'fx_ember', count: 1 }],
   ultimate: {
     name: '초신성 단조',
-    description: '용광로의 불을 한계까지 올립니다. 20초 동안 내 병력 모두가 벼림 단계 +3을 얻습니다(강화만, 태양핵 부활은 빼고). 끝나는 순간, 단계가 가장 높은 병력이 초신성처럼 터져 주변(300)의 적에게 단계 × 60 피해를 줍니다(장갑 무시, 보스 절반). 터진 병력은 살아남습니다.',
+    description: '용광로의 불을 한계까지 올립니다. 20초 동안 내 병력 모두가 벼림 단계 +3을 얻습니다(강화만, 태양핵 부활은 빼고). 끝나는 순간, 단계가 가장 높은 병력이 초신성처럼 터져 주변(300)의 적에게 단계 × 60 피해를 줍니다(장갑 무시). 터진 병력은 살아남습니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'supernova', duration: 20, tiers: 3, radius: 300, perTier: 60, bossMul: 0.5 },
