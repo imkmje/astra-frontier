@@ -129,7 +129,7 @@ export function OpsScreen(p: Props) {
                 {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss', true)}
                 {special('frontier', undefined, '개척 지도', p.frontier.sub, p.frontier.tag, p.frontier.alert ? 'alert' : p.frontier.locked ? 'locked' : 'frontier', true)}
                 {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑습니다', `보상 +${p.random.bonusPct}%`)}
-                {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
+                {endless.map((x) => special('endless', x.id, x.name, save.missions[x.id]?.bestWaves ? `최고 ${save.missions[x.id]!.bestWaves}웨이브` : '아직 기록 없음', '연습'))}
               </div>
             </section>
           ) : (

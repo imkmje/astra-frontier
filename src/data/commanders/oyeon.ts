@@ -96,7 +96,7 @@ const commander: CommanderDef = {
       buildTime: 10,
       unlockLevel: 2,
       deployMode: 'factory',
-      stats: { maxHp: 560, armor: 3, moveSpeed: 52, attackDamage: 9, attackCooldown: 1, attackRange: 190, sightRange: 300 },
+      stats: { maxHp: 560, armor: 3, moveSpeed: 62, attackDamage: 9, attackCooldown: 1, attackRange: 190, sightRange: 300 },
       projectile: { style: 'beam', speed: 0, color: '#c8b27a' },
       visual: { hull: 'circle', size: 13, locomotion: 'hover' },
       aura: { id: 'oy_bannerAura', radius: 170, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.2 }] },

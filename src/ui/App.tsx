@@ -36,7 +36,7 @@ import { abyssBonus, abyssPool, abyssUnlocked, afterAbyssBattle, closeAbyss, isB
 import type { AbyssBattle } from './BattleScreen';
 import { FrontierCard } from './FrontierCard';
 import { FrontierScreen, frontierNodeName } from './FrontierScreen';
-import { afterFrontierBattle, attackable as frontierAttackable, capturedCount, closeFrontier, frontierPool, frontierUnlocked, ownedKinds, startFrontier, type FrontierBattle } from '../data/frontierMap';
+import { FRONTIER_CONQUEST_BONUS, afterFrontierBattle, attackable as frontierAttackable, capturedCount, closeFrontier, frontierPool, frontierUnlocked, ownedKinds, startFrontier, type FrontierBattle } from '../data/frontierMap';
 import type { CarryIn } from '../engine/simulation';
 import { MASTERY_MAX_POINTS, expToNextPoint, freeMastery as freeMasteryOf, masteryPoints, type MasteryAlloc } from '../data/mastery';
 import { medalOf, medalsGained } from '../data/medals';
@@ -682,8 +682,8 @@ function soundLoadout(lo: Loadout): Loadout {
         const run = save.abyss;
         const next = run ? missions.find((x) => x.id === run.missionId) : undefined;
         return {
-          sub: run ? `${run.floor}층, ${next?.name ?? ''}` : abyssOpen ? `최고 ${save.records?.abyssBest ?? 0}층` : '3장을 끝내면 열림',
-          tag: run ? (run.awaitingRelic ? '유물을 고를 차례' : isBossFloor(run.floor) ? '보스 층' : '등반 중') : abyssOpen ? '끝없는 도전' : '잠김',
+          sub: run ? `${run.floor}층, ${next?.name ?? ''}` : abyssOpen ? (save.records?.abyssBest ? `최고 ${save.records.abyssBest}층` : '아직 기록 없음') : '3장을 끝내면 열림',
+          tag: run ? (run.awaitingRelic ? '유물을 고를 차례' : isBossFloor(run.floor) ? '보스 층' : '등반 중') : abyssOpen ? '끝없는 도전' : `10층 +${abyssBonus(10)}`,
           alert: !!run?.awaitingRelic, locked: !abyssOpen,
           next, difficulty: run?.difficulty,
           card: <AbyssCard save={save} missions={missions} unlocked={abyssOpen} difficulty={difficulty}
@@ -700,7 +700,7 @@ function soundLoadout(lo: Loadout): Loadout {
         const run = save.frontier;
         return {
           sub: run ? `${capturedCount(run)}곳 점령, 신호 ${run.signals}` : frontierOpen ? (save.records?.frontierConquests ? `정복 ${save.records.frontierConquests}번` : '지역을 점령해 거점까지') : '5장을 끝내면 열림',
-          tag: run ? '진행 중' : frontierOpen ? '긴 도전' : '잠김',
+          tag: run ? '진행 중' : frontierOpen ? '긴 도전' : `정복 +${FRONTIER_CONQUEST_BONUS}`,
           locked: !frontierOpen,
           card: <FrontierCard save={save} unlocked={frontierOpen} difficulty={difficulty} poolSize={frontierMissions.length} />,
           cta: run ? { label: '지도 열기', disabled: false, onClick: () => setFrontierMap(true) }

@@ -682,7 +682,7 @@ export type Effect =
   /** 5.36 씨앗 한 줌 (루엔 부관): 누른 곳에 싹 하나를 심는다 */
   | { kind: 'ruSeed'; radius: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
-  | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
+  | { kind: 'strip'; radius: number; duration: number; damageTaken: number; slow?: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
   | { kind: 'settle'; ratio: number; min: number }
   /** 5.16 되돌리기 (미로): 반지름 안 적을 내 기지 → 그곳 방향(적이 온 쪽)으로 distance 만큼 옮기고 daze 초 어지럽힌다.

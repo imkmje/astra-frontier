@@ -104,7 +104,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose, onAuto }: Pro
 }
 
 const S = {
-  panel: { position: 'absolute', left: 8, bottom: 128, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 236px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(12,18,28,0.97)', boxShadow: 'inset 0 3px 0 var(--accent), 0 12px 32px rgba(0,0,0,0.4)', zIndex: 6 },
+  panel: { position: 'absolute', left: 8, bottom: 142, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 250px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(12,18,28,0.97)', boxShadow: 'inset 0 3px 0 var(--accent), 0 12px 32px rgba(0,0,0,0.4)', zIndex: 6 },
   head: { display: 'flex', alignItems: 'center', gap: 12 },
   busy: { display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 6 },
   slot: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '0 10px', background: 'var(--panel-hi)' },

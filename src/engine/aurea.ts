@@ -273,13 +273,13 @@ function isBoon(b: UnitState['buffs'][number]): boolean {
 }
 
 /** 공평한 판: 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 + */
-export function stripArea(s: BattleState, side: UnitState['side'], pos: { x: number; y: number }, radius: number, duration: number, taken: number): number {
+export function stripArea(s: BattleState, side: UnitState['side'], pos: { x: number; y: number }, radius: number, duration: number, taken: number, slow = 0): number {
   let n = 0;
   for (const u of s.units) {
     if (u.side === side || u.hp <= 0 || dist2(u.pos, pos) > (radius + u.radius) ** 2) continue;
     const before = u.buffs.length;
     u.buffs = u.buffs.filter((b) => !isBoon(b));
-    keyedBuff(s, u, LEVELLED_KEY, duration, [{ stat: 'maxShield', op: 'mul', value: -1 }, { stat: 'damageTaken', op: 'mul', value: taken }]);
+    keyedBuff(s, u, LEVELLED_KEY, duration, [{ stat: 'maxShield', op: 'mul', value: -1 }, { stat: 'damageTaken', op: 'mul', value: taken }, ...(slow ? [{ stat: 'moveSpeed' as const, op: 'mul' as const, value: -slow }] : [])]);
     if (u.buffs.length !== before) {
       const def = unitById.get(u.defId);
       if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);

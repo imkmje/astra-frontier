@@ -59,7 +59,7 @@ function effectText(e: Effect): string {
     case 'rescue': return `다친 아군 ${e.count}기 구출 · 체력 +${Math.round(e.heal * 100)}%`;
     case 'lure': return `적의 표적을 마르타로 ${e.seconds}초`;
     case 'equalize': return `체력 고르게 나눔${e.bonus ? ` · +${Math.round(e.bonus * 100)}%` : ''}`;
-    case 'strip': return e.damageTaken > 0 ? `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%` : '보호막·강화 걷기 · 보호막이 다시 차지 않음';
+    case 'strip': return e.damageTaken > 0 ? `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%${e.slow ? ` · 이동 속도 -${Math.round(e.slow * 100)}%` : ''}` : '보호막·강화 걷기 · 보호막이 다시 차지 않음';
     case 'evidence': return `증거 ${e.stacks}겹`;
     case 'crescendo': return `박마다 받는 피해 +${Math.round(e.per * 100)}% (최대 +${Math.round(e.max * 100)}%) ${e.duration}초`;
     case 'hush': return `공격 못 함 ${e.seconds}초${e.bossMul < 1 ? ` (보스 ${Math.round(e.seconds * e.bossMul * 10) / 10}초)` : ''}`;

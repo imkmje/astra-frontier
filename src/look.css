@@ -186,3 +186,14 @@ html[data-app='main'] :is(.bt, .cg, .dossier, .ops, .bl) { --accent: var(--cmdr)
 [data-app='main'] .ops-row[data-locked] > * { opacity: 0.72; }
 [data-app='main'] .ops-row[data-locked] .fphoto img { filter: grayscale(1) brightness(0.5) contrast(1.1); }
 [data-app='main'] .sq-dep.is-main :is(.sq-skill, .sq-fx, .sq-pas) { opacity: 0.72; }
+
+/* 특수 작전의 넓은 칸: 이름·조건은 왼쪽, 얻는 것은 오른쪽 끝. 좁은 칸과 글 시작 자리를 맞춘다 */
+[data-app='main'] .ops-sp[data-wide] { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; min-height: 62px; padding: 6px 12px; }
+[data-app='main'] .ops-sp[data-wide] b { font-size: 15px; }
+[data-app='main'] .ops-sp[data-wide] :is(b, span) { grid-column: 1; }
+[data-app='main'] .ops-sp[data-wide] em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 13px; }
+
+/* 아직 누를 수 없는 큰 단추: 사령관 색을 빼고 밝은 글씨로 까닭을 읽게 한다 */
+[data-app='main'] .cta:disabled { opacity: 1; color: var(--ink-dim); font-size: 18px; font-weight: 700; }
+[data-app='main'] .cta:disabled::before { background: linear-gradient(90deg, rgba(190, 212, 235, 0.4) 5px, transparent 5px 9px, #1c2634 9px); box-shadow: none; }
+[data-app='main'] .dos-detail-b .chips.dos-units li.locked { opacity: 1; }
