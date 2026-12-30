@@ -84,6 +84,8 @@ export const bitBy = (a: ArenaState, h: HeroSt, uid: number): boolean => ropesOn
 export const stakesOf = (a: ArenaState, h?: HeroSt): Tow[] => a.tows.filter((p) => p.kind === 'stake' && p.n > 0 && live(a, p) && (!h || p.hero === h.id));
 /** 컴퓨터 우리 편 타래가 이 사람을 걸어도 되나. 컴퓨터가 움직이는 영웅에게는 늘 된다 */
 export const wants = (a: ArenaState, h: HeroSt, o: HeroSt, v: UnitState): boolean => !h.ai || o.ai || v.hp < v.stats.maxHp * ASK.hp && a.b.time - o.lastHurt < ASK.hurt;
+/** 지금 못 쓰는 까닭 (쓸 수 있으면 빈 글) */
+export const towNo = (a: ArenaState, h: HeroSt, s: ArenaSkill): string => ((s.id === 'hookline' || s.id === 'groundstake') && a.tows.some((p) => p.kind === 'haul' && p.hero === h.id && live(a, p)) ? '모두 끌어내는 중' : '');
 /** 걸린 우리 영웅이 덜 입는 피해의 몫 (rules.ts 의 hurt 가 부른다) */
 export function towCut(a: ArenaState, t: UnitState): number {
   if (!a.tows.length) return 0; for (const p of ropesOn(a, t.uid)) if (p.mate && (p.post === null || dist(p.pos, t.pos) <= STAKE.len + t.radius)) return ROPE.cut; return 0;
@@ -152,6 +154,7 @@ function pullRope(a: ArenaState, h: HeroSt, u: UnitState | null, p: Tow, dt: num
   if (!p.mate && want && underOurs(a, h.side, t)) want *= PULL.tower;
   const gap = dist(t.pos, goal) - rest, left = p.mate ? Infinity : PULL.cap - towedOf(a, i); if (gap <= 0 || left <= 0) want = 0;
   if (p.mate && o && want > 0 && refuses(o, t, goal)) { finish(a, p, 'no'); if (o.me) pop(a, t.pos, '줄을 풀었다', 'note'); return; } // 끌까, 말까?
+  if (u && p.haul !== null && want > 0) { const wide = u.radius + t.radius + 14; if (segD2(u.pos, t.pos, goal) < wide * wide && dist(t.pos, goal) > dist(u.pos, goal)) { const w = p.dir + ((p.seat % 2 ? 1 : -1) * Math.PI) / 2; goal = ahead(u.pos, w, wide + 6); } } // 타래의 몸을 비켜 돌아간다
   p.v += (want - p.v) * Math.min(1, dt * 9); const by_ = tug(t, goal, Math.min(p.v * dt, Math.max(0, gap), Math.max(0, left)));
   if (by_ > 0) { p.drag += by_; if (!p.mate) i.towed = { n: towedOf(a, i) + by_, at: a.b.time }; }
   const now = dist(t.pos, anchor), base = p.haul !== null ? 0 : post ? STAKE.len : ROPE.len; if (!p.mate) p.len = Math.max(base, p.haul !== null ? Math.min(p.len, now) : now > p.len ? now : Math.min(p.len, now));

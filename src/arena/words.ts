@@ -24,6 +24,7 @@ import { BEYOND, LAYER, MARCH, REFUGE, SIEGE } from './phase';
 import { RULES, type RuleKey } from './modes';
 import { SIGNALS } from './signals';
 import { GLOW, WRAP } from './dusk';
+import { PULL, ROPE, STAKE as PEG } from './tow';
 import { CHIEF, GATES } from './gate';
 
 export const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -42,6 +43,9 @@ export const WORDS: Array<[string, string]> = [
   ['공포', '소리에서 달아납니다. 뜻대로 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
   ['겁먹음', `공포에서 막 벗어났습니다. ${FEAR.cow}초 동안 오연에게 피해를 ${pct(GRIEF)} 더 입습니다.`],
   ['냉기 1~4', `보레아에게 맞으면 쌓입니다. 한 겹마다 ${pct(CHILL.slow)} 느려집니다. ${CHILL.max}겹이 되면 ${CHILL.freeze}초 동안 얼어붙습니다. ${CHILL.keep}초 동안 새로 쌓이지 않으면 사라집니다.`],
+  ['줄에 걸림', `적 타래의 줄에 걸렸습니다. ${ROPE.sec}초 동안 타래에게서 ${ROPE.len} 밖으로 걸어 나가지 못하고, 타래가 멀어지면 모두 합쳐 ${PULL.cap}까지 끌려갑니다. 공격과 스킬은 쓸 수 있고, 이동 스킬을 쓰면 끊깁니다.`],
+  ['말뚝에 매임', `타래의 말뚝에 매여 말뚝에서 ${PEG.len} 밖으로 걸어 나가지 못합니다. 이동 스킬을 쓰거나 말뚝을 ${PEG.hits}번 치면 풀립니다.`],
+  ['견인', `우리 편 타래의 줄에 걸렸습니다. 타래가 걷는 대로 끌려가고 피해를 ${pct(ROPE.cut)} 덜 입습니다. 끌려가는 반대쪽으로 움직이면 곧바로 풀립니다.`],
   ['얼어붙음', `얼음에 갇혀 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다. 녹은 뒤 ${CHILL.rest}초 동안은 냉기가 쌓여도 다시 얼지 않습니다.`],
   [`화상 1~${BURN.max}`, `이그나에게 맞아 붙은 불입니다. 한 겹마다 1초에 이그나 공격력의 ${pct(BURN.atk)}만큼 피해를 입습니다. ${BURN.keep}초 동안 새로 쌓이지 않으면 꺼집니다.`],
   ['약점', `아우레아의 「공평한 판」에 맞았습니다. ${LEVELER.sec}초 동안 받는 피해가 ${pct(LEVELER.taken)} 늘어납니다.`],
