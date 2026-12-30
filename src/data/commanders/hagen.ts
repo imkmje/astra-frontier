@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_hgBoots',
       name: '길든 군화',
-      description: '하겐의 병력 최대 체력이 랭크마다 6%, 이동 속도가 4% 늘어납니다. (하겐 전용)',
+      description: '하겐의 병력 최대 체력이 단계마다 6%, 이동 속도가 4% 늘어납니다. (하겐 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

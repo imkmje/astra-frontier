@@ -154,7 +154,7 @@ export function OpsScreen(p: Props) {
                       <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
                         disabled={tabShut && clears <= 0} data-locked={(tabShut && clears <= 0) || undefined}
                         onClick={() => p.onPick('story', x.id)}>
-                        {tabShut && clears <= 0 ? <span className="fphoto" aria-hidden /> : <FieldPhoto id={x.id} />}
+                        <FieldPhoto id={x.id} />
                         <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
                         <span className="ops-name"><span className="ops-nm">{x.name}</span>
                           {(() => { const t = missionTypeLabel(x); const boss = missionBosses(x).length > 0; return (t || boss) ? (

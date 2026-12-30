@@ -164,7 +164,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_irJar',
       name: '큰 전기병',
-      description: '이르마의 병력 공격력이 랭크마다 5%, 옮겨붙는 번개의 피해가 10%p 늘어납니다. (이르마 전용)',
+      description: '이르마의 병력 공격력이 단계마다 5%, 옮겨붙는 번개의 피해가 10%p 늘어납니다. (이르마 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

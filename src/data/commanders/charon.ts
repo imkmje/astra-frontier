@@ -218,7 +218,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_chaBones',
       name: '뼈판 덧대기',
-      description: '카론 최대 체력이 랭크마다 10%, 공격력이 6% 늘어납니다. (카론 전용)',
+      description: '카론 최대 체력이 단계마다 10%, 공격력이 6% 늘어납니다. (카론 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

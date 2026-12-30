@@ -189,7 +189,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_lcBoiler',
       name: '고압 보일러',
-      description: '로코의 병력과 무장 열차의 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (로코 전용)',
+      description: '로코의 병력과 무장 열차의 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (로코 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

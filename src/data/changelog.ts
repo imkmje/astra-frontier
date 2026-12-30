@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.197.10',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '잠겨 있어도 읽힌다',
+    changes: [
+      { category: '변경', text: '아직 열리지 않은 교리, 살 수 없는 보급품, 잠긴 장과 작전의 글이 너무 흐려 읽기 어렵던 것을 고쳤습니다. 무엇을 얻게 될지 미리 읽을 수 있습니다.' },
+      { category: '변경', text: '잠긴 작전의 사진 자리가 까맣게 비어 있던 것을 어두운 흑백 사진으로 바꿨습니다.' },
+      { category: '수정', text: '연구 설명의 「랭크」를 단추에 적힌 대로 「단계」로 맞추고, 「+25 증가」처럼 겹친 표현을 바로잡았습니다.' },
+      { category: '수정', text: '전투 중 무전 글에서 낱말이 줄 끝에서 갈라지던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.197.9',
     date: '2026-12-30',
     kind: 'patch',

@@ -230,7 +230,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_kyBarrel',
       name: '손질한 장총',
-      description: '카야 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (카야 전용)',
+      description: '카야 공격력이 단계마다 10%, 최대 체력이 8% 늘어납니다. (카야 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

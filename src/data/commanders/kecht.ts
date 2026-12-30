@@ -181,7 +181,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ktChitin',
       name: '굳은 각질',
-      description: '케흐트의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (케흐트 전용)',
+      description: '케흐트의 병력 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (케흐트 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

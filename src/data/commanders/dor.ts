@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_drStone',
       name: '다시 새긴 문양',
-      description: '도르의 병력 최대 체력이 랭크마다 6%, 대열에서 곁의 아군 하나마다 얻는 힘이 0.5%p 늘어납니다. (도르 전용)',
+      description: '도르의 병력 최대 체력이 단계마다 6%, 대열에서 곁의 아군 하나마다 얻는 힘이 0.5%p 늘어납니다. (도르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

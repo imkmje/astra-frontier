@@ -189,7 +189,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ignFuel',
       name: '진한 연료',
-      description: '이그나의 병력 공격력이 랭크마다 6% 오릅니다. (이그나 전용)',
+      description: '이그나의 병력 공격력이 단계마다 6% 오릅니다. (이그나 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 140, ether: 10 }, { alloy: 240, ether: 25 }],
       researchTime: 12,

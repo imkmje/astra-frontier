@@ -196,7 +196,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_magCoils',
       name: '굵은 코일',
-      description: '마그나의 병력 공격력이 랭크마다 5%, 장갑이 1 늘어납니다. (마그나 전용)',
+      description: '마그나의 병력 공격력이 단계마다 5%, 장갑이 1 늘어납니다. (마그나 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

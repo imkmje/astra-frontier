@@ -164,7 +164,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_nbBag',
       name: '이어 붙인 가방',
-      description: '누비의 병력 최대 체력이 랭크마다 8%, 공격력이 5% 늘어납니다. (누비 전용)',
+      description: '누비의 병력 최대 체력이 단계마다 8%, 공격력이 5% 늘어납니다. (누비 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

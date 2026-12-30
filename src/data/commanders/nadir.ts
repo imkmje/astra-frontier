@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ndLead',
       name: '더 무거운 추',
-      description: '나디르의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (나디르 전용)',
+      description: '나디르의 병력 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (나디르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

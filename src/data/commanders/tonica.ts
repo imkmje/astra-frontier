@@ -175,7 +175,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_tnRosin',
       name: '송진 바른 활',
-      description: '토니카의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (토니카 전용)',
+      description: '토니카의 병력 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (토니카 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

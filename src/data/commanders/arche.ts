@@ -201,7 +201,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_thickCreep',
       name: '두꺼운 점막',
-      description: '생체 병력의 최대 체력이 랭크마다 5% 늘고, 초당 0.3%씩 더 회복합니다. (아르케 전용)',
+      description: '생체 병력의 최대 체력이 단계마다 5% 늘고, 초당 0.3%씩 더 회복합니다. (아르케 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

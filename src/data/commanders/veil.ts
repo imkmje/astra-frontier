@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_phaseLattice',
       name: '위상 격자',
-      description: '베일 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어납니다. (베일 전용)',
+      description: '베일 병력의 최대 체력이 단계마다 6%, 공격력이 5% 늘어납니다. (베일 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

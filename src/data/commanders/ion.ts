@@ -215,7 +215,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ionEdge',
       name: '칼날 다시 기르기',
-      description: '이온 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (이온 전용)',
+      description: '이온 공격력이 단계마다 10%, 최대 체력이 8% 늘어납니다. (이온 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

@@ -251,7 +251,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_zrkKnuckle',
       name: '손마디 갑각 단련',
-      description: '자르칸 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (자르칸 전용)',
+      description: '자르칸 공격력이 단계마다 10%, 최대 체력이 8% 늘어납니다. (자르칸 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

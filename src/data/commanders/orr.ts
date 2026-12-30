@@ -180,7 +180,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_crystalLattice',
       name: '시간 격자',
-      description: '오르의 병력 장갑이 랭크마다 1, 최대 체력이 5% 늘어납니다. (오르 전용)',
+      description: '오르의 병력 장갑이 단계마다 1, 최대 체력이 5% 늘어납니다. (오르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

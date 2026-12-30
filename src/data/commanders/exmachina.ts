@@ -242,7 +242,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_exmHalo',
       name: '톱니 후광 조율',
-      description: '엑스마키나 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (엑스마키나 전용)',
+      description: '엑스마키나 공격력이 단계마다 10%, 최대 체력이 8% 늘어납니다. (엑스마키나 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

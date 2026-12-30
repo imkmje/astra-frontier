@@ -190,7 +190,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_marCurrent',
       name: '빠른 물살',
-      description: '마렌의 병력 공격 속도가 랭크마다 6% 빨라집니다. (마렌 전용)',
+      description: '마렌의 병력 공격 속도가 단계마다 6% 빨라집니다. (마렌 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 140, ether: 10 }, { alloy: 240, ether: 25 }],
       researchTime: 12,

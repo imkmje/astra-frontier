@@ -188,7 +188,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_frostCore',
       name: '서리 핵',
-      description: '보레아의 병력 공격력이 랭크마다 8% 늘어납니다. (보레아 전용)',
+      description: '보레아의 병력 공격력이 단계마다 8% 늘어납니다. (보레아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

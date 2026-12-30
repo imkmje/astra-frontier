@@ -192,7 +192,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_odrChitin',
       name: '굴 갑각 단련',
-      description: '오드라의 병력 공격력이 랭크마다 8% 늘어납니다. (오드라 전용)',
+      description: '오드라의 병력 공격력이 단계마다 8% 늘어납니다. (오드라 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

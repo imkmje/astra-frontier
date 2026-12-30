@@ -234,7 +234,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_jnDrill',
       name: '겹친 훈련',
-      description: '야누의 병력(두 층 모두) 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (야누 전용)',
+      description: '야누의 병력(두 층 모두) 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (야누 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

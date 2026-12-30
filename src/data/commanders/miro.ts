@@ -169,7 +169,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_mrLens',
       name: '틈 렌즈 연마',
-      description: '미로의 병력 공격력이 랭크마다 5%, 최대 체력이 5% 늘어납니다. (미로 전용)',
+      description: '미로의 병력 공격력이 단계마다 5%, 최대 체력이 5% 늘어납니다. (미로 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

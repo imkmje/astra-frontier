@@ -54,7 +54,7 @@ export function ArchiveScreen({ save, onBack }: Props) {
             return (
               <li key={e.id}>
                 <button className={`cbtn cut${on ? '' : ' locked-row'}`} disabled={!on} aria-pressed={sel} onClick={() => setPick(e.id)}
-                  style={{ ...S.item, boxShadow: sel ? 'inset 3px 0 0 var(--accent)' : undefined, opacity: on ? 1 : 0.55 }}>
+                  style={{ ...S.item, boxShadow: sel ? 'inset 3px 0 0 var(--accent)' : undefined, opacity: on ? 1 : 0.76 }}>
                   <span style={S.itemTitle}>{on ? e.title : '잠긴 기록'}</span>
                   {!on && <span style={S.dim}>「{missionName(e.unlock)}」 작전을 깨면 열림</span>}
                 </button>

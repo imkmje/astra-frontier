@@ -228,7 +228,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_colossusPlating',
       name: '거신 증가 장갑',
-      description: '거신의 장갑이 랭크마다 2, 최대 체력이 10% 늘어납니다. (브란 전용)',
+      description: '거신의 장갑이 단계마다 2, 최대 체력이 10% 늘어납니다. (브란 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 160, ether: 20 }, { alloy: 260, ether: 35 }],
       researchTime: 14,

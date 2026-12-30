@@ -232,7 +232,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_mtaDoor',
       name: '문짝 보강',
-      description: '마르타 최대 체력이 랭크마다 10%, 공격력이 8% 늘어납니다. (마르타 전용)',
+      description: '마르타 최대 체력이 단계마다 10%, 공격력이 8% 늘어납니다. (마르타 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,
