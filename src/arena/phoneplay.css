@@ -54,7 +54,7 @@
   .ar-skill strong { bottom: 20px; font-size: 13px; line-height: 15px; } .ar-pips { bottom: 4px; gap: 2px; } .ar-pips > span { width: 5px; height: 5px; }
   .ar-pad .ar-up { width: 46px; height: 46px; font-size: 13px; }
   .ar-pad .ar-up.s0 { right: 208px; bottom: 13px; } .ar-pad .ar-up.s1 { right: 187px; bottom: 92px; } .ar-pad .ar-up.s2 { right: 0; bottom: 178px; width: 44px; height: 44px; }
-  .ar-pad .ar-pas { display: none; } /* 고유 패시브의 설명은 내 정보의 병과 이름을 누르면 함께 나온다 */
+  .ar-pad .ar-pas { right: 0; bottom: 108px; } .ar-pas img { width: 32px !important; height: 32px !important; } /* 고유 패시브: 공격과 둘째 스킬 사이의 바깥 틈 */
   .ar-match .ar-errand { right: calc(188px + var(--sr)); bottom: calc(157px + var(--sb)); width: 52px; height: 52px; font-size: 12px; } .ar-errand svg { width: 20px; height: 20px; } .ar-errand.shop { font-size: 14px !important; }
   .ar-match .ar-siege { right: calc(180px + var(--sr)); bottom: calc(219px + var(--sb)); width: 56px; height: 56px; font-size: 12px; } .ar-siege svg { width: 22px; height: 22px; }
   .ar-match:not(.pc) .ar-sign { right: var(--sr); bottom: min(235px + var(--sb), 100% - 102px); z-index: 7; } .ar-match:not(.pc) .ar-sign > button { width: 48px; height: 48px; font-size: 14px; }
