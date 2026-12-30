@@ -4,6 +4,7 @@
  * 하늘에서 떨어지는 커다란 창, 거수의 턱을 얻으면 땅에서 솟아 다무는 거대한 두 턱.
  * 색으로만 알리지 않는다: 적의 것은 테가 붉고 톱니가 있으며, 우리 것은 테가 매끈하다. 빛(Light)은 켜지 않고 조각과 판으로만 그린다.
  */
+import { Seats } from './seats';
 import * as THREE from 'three';
 import type { Side, UnitState } from '../engine/types';
 import { Crowd, LEAN, dye, soot, streak } from './elementsfx';
@@ -41,7 +42,7 @@ const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V4 = new THREE.Vector3
 
 export class HuntFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<HuntFx['build']> | null = null; private crowds: Crowd[] = [];
-  private shows = new Map<number, Show>(); private roots = new Map<number, THREE.Object3D>(); private a!: ArenaState;
+  private shows = new Map<number, Show>(); private roots = new Seats<THREE.Object3D>(); private a!: ArenaState;
   constructor(private st: FinaleStage, private lite = false) { this.root.name = 'hunt'; }
 
   private build() {
@@ -84,7 +85,7 @@ export class HuntFx {
 
   /** 몸을 그릴 때마다: 모형이 읽을 전리품과 창끝의 자리를 적는다 */
   seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
-    const h = heroOf(a, u); if (h?.def.key !== 'doha') return; let bits = 0; for (const t of h.hunt.got) bits |= SPOIL_BIT[t.kind]; root.userData.spoils = bits; if (this.roots.get(u.uid) !== root) { if (this.roots.size > 24) this.roots.clear(); this.roots.set(u.uid, root); }
+    const h = heroOf(a, u); if (h?.def.key !== 'doha') return; let bits = 0; for (const t of h.hunt.got) bits |= SPOIL_BIT[t.kind]; root.userData.spoils = bits; if (this.roots.get(u.uid) !== root) this.roots.set(h.id, u.uid, root);
   }
   /** 창끝이나 줄을 쥔 손. 아직 못 보았으면 가슴 앞 */
   private hand(p: Hunt, name: 'spearTip' | 'ropeHand', dir: number): THREE.Vector3 { const u = bodyOf(this.a, this.a.heroes[p.hero]), m = u && this.roots.get(u.uid)?.userData[name] as THREE.Object3D | undefined, U = this.st.unit; if (m) return m.getWorldPosition(H1); const q = u?.pos ?? p.pos; return H1.set(q.x * U + Math.cos(dir) * 5, this.y(q.x, q.y) + 6.6, q.y * U + Math.sin(dir) * 5); }

@@ -1830,5 +1830,6 @@ export class UnitLayer {
     this.cocoons.dispose();
     this.siege.dispose();
     this.mounds.dispose();
+    morphDepth?.dispose(); // 여러 판이 나눠 쓴다. 놓지 않으면 이 재질이 지난 판의 그리기 장치를, 장치가 판 전체를 붙든다 (다음 판에서는 그대로 다시 쓴다)
   }
 }

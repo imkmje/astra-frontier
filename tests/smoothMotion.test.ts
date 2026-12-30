@@ -64,6 +64,18 @@ describe('쓰러지는 연출', () => {
     L.update([], defs, g, 0.1 + DEATH_SEC + 0.05); // 다 쓰러짐 → 사라짐
     expect(drawn()).toBe(0);
   });
+  it('판이 끝나면 여러 판이 나눠 쓰는 그림자 재질도 놓는다 (안 놓으면 지난 판의 그리기 장치가 남는다)', () => {
+    const was = unitLook.frontier; unitLook.frontier = true;
+    try {
+      const seen = new Set<THREE.Material>(), run = () => {
+        const scene = new THREE.Scene(), L = new UnitLayer(scene), pools = (L as unknown as { animList: unknown[] }).animList;
+        for (let i = 0; i < 400 && !pools.length; i++) L.update([unit(1, 'en_mite')], (id) => unitById.get(id), () => 0, i * 0.05); // 자세를 다 구우면 섞어 그리는 묶음이 선다
+        scene.traverse((o) => { const m = (o as THREE.Mesh).customDepthMaterial; if (m) seen.add(m); }); return L;
+      };
+      const L = run(); expect(seen.size).toBe(1); const m = [...seen][0]; let gone = 0; m.addEventListener('dispose', () => gone++);
+      L.dispose(); expect(gone).toBe(1); run().dispose(); expect(seen.size).toBe(1); expect(gone).toBe(2); // 다음 판에서도 같은 재질을 다시 쓴다
+    } finally { unitLook.frontier = was; }
+  });
 });
 
 describe('방향 부드럽게', () => {
