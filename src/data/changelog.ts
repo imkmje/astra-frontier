@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.197.12',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '한눈에 보이는 지도',
+    changes: [
+      { category: '변경', text: '개척 지도를 새로 그렸습니다. 지역마다 그 땅의 전장 사진이 깔리고, 이름이 원 아래에 적혀 있어 누르지 않아도 어떤 곳인지 알 수 있습니다.' },
+      { category: '변경', text: '점령한 지역은 환하게, 지금 공격할 수 있는 지역은 조금 어둡게, 아직 닿지 않은 지역은 더 어둡게 보입니다. 칸 어디를 눌러도 그 지역이 골라집니다.' },
+      { category: '변경', text: '개척 지도에서 모은 이점을 두 줄로 나란히 보여 주어, 「지도 끝내기」 단추가 아래로 밀려 잘리지 않습니다.' },
+    ],
+  },
+  {
     version: '5.197.11',
     date: '2026-12-30',
     kind: 'patch',

@@ -1081,11 +1081,9 @@ button.ops-tabs-lock { border: 0; background: transparent; text-align: left; wid
 .fr-edge.reach { stroke: rgba(140,185,230,.55); stroke-dasharray: 10 8; }
 .fr-edge.lit { stroke: rgba(140,185,230,.9); stroke-width: 6; }
 .fr-node { cursor: pointer; }
-.fr-hit { fill: transparent; }
 .fr-disc { stroke-width: 4; transition: stroke-width .15s; }
 .fr-node.far .fr-disc { opacity: .5; }
 .fr-node.sel .fr-disc { stroke-width: 8; }
-.fr-node.sel .fr-hit { fill: rgba(255,255,255,.06); }
 .fr-ring { fill: none; stroke-width: 3; stroke-dasharray: 6 6; animation: fr-spin 6s linear infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes fr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .fr-ring { animation: none; } }

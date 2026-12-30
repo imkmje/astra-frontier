@@ -197,3 +197,21 @@ html[data-app='main'] :is(.bt, .cg, .dossier, .ops, .bl) { --accent: var(--cmdr)
 [data-app='main'] .cta:disabled { opacity: 1; color: var(--ink-dim); font-size: 18px; font-weight: 700; }
 [data-app='main'] .cta:disabled::before { background: linear-gradient(90deg, rgba(190, 212, 235, 0.4) 5px, transparent 5px 9px, #1c2634 9px); box-shadow: none; }
 [data-app='main'] .dos-detail-b .chips.dos-units li.locked { opacity: 1; }
+
+/* ───────── 개척 지도: 지역마다 전장 사진을 비스듬한 칸으로 ───────── */
+[data-app='main'] .fr-map { background: none; box-shadow: none; padding: 0; overflow: hidden; }
+[data-app='main'] .fr-tile { cursor: pointer; }
+[data-app='main'] .fr-veil { fill: #0a0e15; opacity: 0.68; transition: opacity 0.2s; }
+[data-app='main'] .fr-tile.open .fr-veil { opacity: 0.22; }
+[data-app='main'] .fr-tile.owned .fr-veil { opacity: 0; }
+[data-app='main'] .fr-sel { fill: none; stroke: #fff; stroke-width: 4; pointer-events: none; }
+[data-app='main'] .fr-edge { stroke: rgba(255, 255, 255, 0.26); pointer-events: none; }
+[data-app='main'] .fr-edge.reach { stroke: rgba(255, 255, 255, 0.8); }
+[data-app='main'] .fr-edge.lit { stroke: var(--accent); }
+[data-app='main'] .fr-node.far .fr-disc { opacity: 1; stroke-opacity: 0.55; }
+[data-app='main'] .fr-node.sel .fr-disc { stroke-width: 5; }
+[data-app='main'] .fr-kind { font-size: 20px; font-weight: 700; text-anchor: middle; fill: #fff; stroke: #0a0e15; stroke-width: 5; paint-order: stroke; stroke-linejoin: round; pointer-events: none; }
+[data-app='main'] .fr-node.far .fr-kind { fill: #c3ccd8; }
+[data-app='main'] :is(.fr-info, .fr-sum) { background: none; box-shadow: none; padding: 0; }
+[data-app='main'] .fr-sum { padding-top: 12px; border-top: 1px solid var(--line); }
+[data-app='main'] .fr-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
