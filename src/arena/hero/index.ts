@@ -76,7 +76,7 @@ import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
 
-export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키 */ tall: number; /** 체형과 버릇 (physique.ts) */ shape?: Shape; habit?: Habit; /** 손 모양 (stage.ts) */ hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand; /** 적일 때 테두리 빛의 세기 (보통 0.16). 옅은 색 갑옷은 붉은 빛이 묻혀 더 세게 준다 */ foe?: number }
+export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키 */ tall: number; /** 체형과 버릇 (physique.ts) */ shape?: Shape; habit?: Habit; /** 손 모양 (stage.ts) */ hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand; /** 적일 때 테두리 빛의 세기 (보통 0.16). 옅은 색 갑옷은 붉은 빛이 묻혀 더 세게 준다 */ foe?: number; /** 쏘는 병사의 총구: 달린 뼈와 처음 자세의 자리 (troops.ts 의 tipOf) */ muzzle?: { bone: string; at: [number, number, number] } }
 export const DESIGNS: Record<string, Design> = {
   vlo_knight: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.06, 1.02], calf: [1.06, 1.02] } }, build: velo, moves: veloMoves, tall: 10.8,
     shape: { clavicle: [1.14, 1.06], neck_01: [1.12, 1], spine_01: [1, 0.92], spine_02: [1.02, 1], spine_03: [1.04, 1.14, 1.12], upperarm: [1.02, 1.04], thigh: [1.1, 1], calf: [1.13, 0.98], Head: [1, 0.88] }, habit: { hunch: -0.1, arms: 0.08, spread: 0.05 } },

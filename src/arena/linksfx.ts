@@ -248,12 +248,12 @@ export class LinksFx {
 
 /** 굴벌레를 그리는 이 (괴수 떼의 Den 과 같은 꼴): 땅에서 솟고, 기고, 물고, 쓰러진다 */
 export class Worms {
-  private pen = new Map<number, { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; born: number; seen: number; go: number; rec: number; hit: number }>(); private scene: THREE.Scene | null = null;
+  private pen = new Map<number, { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; born: number; seen: number; go: number; rec: number; hit: number; /** 저마다 다른 숨과 꿈틀거림의 박자 */ beat: number }>(); private scene: THREE.Scene | null = null;
   enter(scene: THREE.Scene): void { this.scene = scene; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id === 'odr_worm', tallOf: () => WORM_SIZE.tall * WORM_K,
     place: (u, at, _n, t) => {
-      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = burrowWorm(u.side === 'player' ? 0xffb347 : 0xff5a3c, WORM_K); this.scene.add(w.root); this.pen.set(u.uid, e = { w, at: { x: at.x, y: at.y, z: at.z, yaw: at.yaw }, born: t, seen: t, go: 0, rec: 0, hit: -9 }); }
+      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = burrowWorm(u.side === 'player' ? 0xffb347 : 0xff5a3c, WORM_K); this.scene.add(w.root); this.pen.set(u.uid, e = { w, at: { x: at.x, y: at.y, z: at.z, yaw: at.yaw }, born: t, seen: t, go: 0, rec: 0, hit: -9, beat: (u.uid * 2.63) % 7 }); }
       const dt = Math.min(0.1, Math.max(0, t - e.seen)), v = dt > 0 ? Math.hypot(at.x - e.at.x, at.z - e.at.z) / dt : 0; if (dt > 0) e.go += (C01(v / 5) - e.go) * (1 - Math.exp(-dt * 9)); e.at.x = at.x; e.at.y = at.y; e.at.z = at.z; e.at.yaw = at.yaw; e.seen = t;
       // 0.4 에서 문다: 치기 0.3초 전부터 몸을 젖히고, 친 순간부터 되돌아온다
       if (u.recoil > e.rec + 0.2) e.hit = t; e.rec = u.recoil; const since = t - e.hit, bite = since < 0.45 ? 0.4 + since / 0.75 : u.targetUid !== null && u.cooldown > 0 && u.cooldown < 0.3 ? 0.4 * (1 - u.cooldown / 0.3) : 0;
@@ -261,7 +261,7 @@ export class Worms {
     },
     fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.at.y = floor - 3 * S(1.2, 2.2, sec); e.seen = t; e.go = 0; this.stand(e, t, 0, 1, S(0, 0.5, sec)); },
   };
-  private stand(e: { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; go: number }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root; r.visible = true; r.position.set(e.at.x, e.at.y, e.at.z); r.rotation.y = e.at.yaw + Math.PI / 2; e.w.update(t, e.go, bite, rise, fall); }
+  private stand(e: { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; go: number; beat: number }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root; r.visible = true; r.position.set(e.at.x, e.at.y, e.at.z); r.rotation.y = e.at.yaw + Math.PI / 2; e.w.update(t + e.beat, e.go, bite, rise, fall); }
   sweep(t: number): void { for (const [id, e] of this.pen) if (e.seen !== t) { e.w.root.visible = false; if (t - e.seen > 1) { e.w.dispose(); this.pen.delete(id); } } }
   dispose(): void { for (const e of this.pen.values()) e.w.dispose(); this.pen.clear(); }
 }

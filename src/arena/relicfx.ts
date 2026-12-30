@@ -367,7 +367,7 @@ function mixHex(a: number, b: number, k: number): number { const q = C01(k), f =
 export function haloOf(a: ArenaState, u: UnitState, root: THREE.Object3D): void { const h = heroOf(a, u); if (h?.def.key === 'echo') root.userData.souls = Math.ceil(h.relic.souls / 2); }
 
 /** 망령과 고철 거인을 그리는 이 (hatchfx 의 Pups 와 같은 꼴) */
-interface Risen { ghost: ReturnType<typeof ghost> | null; giant: ReturnType<typeof scrapGiant> | null; root: THREE.Group; x: number; y: number; z: number; yaw: number; born: number; seen: number; go: number; ph: number; hit: number; swing: number }
+interface Risen { ghost: ReturnType<typeof ghost> | null; giant: ReturnType<typeof scrapGiant> | null; root: THREE.Group; x: number; y: number; z: number; yaw: number; born: number; seen: number; go: number; ph: number; hit: number; swing: number; /** 저마다 다른 떠다님의 박자 */ beat: number }
 const GHOST_K = M * 1.02, GIANT_K = M * 0.98;
 export class Raised {
   private pen = new Map<number, Risen>(); private scene: THREE.Scene | null = null; constructor(private lite = false) {}
@@ -375,13 +375,13 @@ export class Raised {
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id === 'ech_ghost' || id === 'grt_titan', tallOf: (id) => (id === 'grt_titan' ? 3.9 * GIANT_K : 1.8 * GHOST_K),
     place: (u, at, _now, t) => {
-      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const big = u.defId === 'grt_titan', mine = u.side === 'player', G = big ? null : ghost(mine ? TEAL : FOE, GHOST_K), T = big ? scrapGiant(mine ? 0xff9a3c : 0xff4a2a, GIANT_K) : null, root = (G ?? T!).root; if (this.lite) root.traverse((o) => { o.castShadow = false; }); this.scene.add(root); this.pen.set(u.uid, e = { ghost: G, giant: T, root, x: at.x, y: at.y, z: at.z, yaw: at.yaw, born: t, seen: t, go: 0, ph: 0, hit: -9, swing: u.swingAt ?? -9 }); }
+      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const big = u.defId === 'grt_titan', mine = u.side === 'player', G = big ? null : ghost(mine ? TEAL : FOE, GHOST_K), T = big ? scrapGiant(mine ? 0xff9a3c : 0xff4a2a, GIANT_K) : null, root = (G ?? T!).root; if (this.lite) root.traverse((o) => { o.castShadow = false; }); this.scene.add(root); this.pen.set(u.uid, e = { ghost: G, giant: T, root, x: at.x, y: at.y, z: at.z, yaw: at.yaw, born: t, seen: t, go: 0, ph: 0, hit: -9, swing: u.swingAt ?? -9, beat: (u.uid * 2.63) % 7 }); }
       const dt = Math.min(0.1, Math.max(0, t - e.seen)), l = Math.hypot(at.x - e.x, at.z - e.z), v = dt > 0 ? l / dt : 0; if (dt > 0) e.go += (C01(v / 6) - e.go) * (1 - Math.exp(-dt * 9)); e.ph += l / (e.giant ? 2.6 * GIANT_K : 1.5 * GHOST_K) * TAU; const dy = at.yaw - e.yaw; e.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * (1 - Math.exp(-dt * (e.giant ? 6 : 12))); e.x = at.x; e.y = at.y; e.z = at.z; e.seen = t;
       if ((u.swingAt ?? -9) > e.swing) { e.swing = u.swingAt!; e.hit = t; } const s = t - e.hit, blow = s < 0.45 ? s : 0.45 + (s - 0.45) * (e.giant ? 0.7 : 1.1); this.stand(e, t, blow < 1 ? blow : 0, 0);
     },
     fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.y = floor - (e.giant ? 4 * S(1.4, 2.4, sec) : 0); e.seen = t; e.go = 0; this.stand(e, t, 0, C01(sec / (e.giant ? 1.7 : 0.8))); },
   };
-  private stand(e: Risen, t: number, blow: number, fall: number): void { e.root.visible = true; e.root.position.set(e.x, e.y, e.z); e.root.rotation.y = e.yaw + PI / 2; if (e.ghost) e.ghost.update(t, S(0, RAISE.rise, t - e.born), e.ph, e.go, blow, fall); else e.giant!.update(t, C01((t - e.born) / (TITAN.rise + 0.12)), e.ph, blow, fall, e.go); }
+  private stand(e: Risen, t: number, blow: number, fall: number): void { e.root.visible = true; e.root.position.set(e.x, e.y, e.z); e.root.rotation.y = e.yaw + PI / 2; if (e.ghost) e.ghost.update(t + e.beat, S(0, RAISE.rise, t - e.born), e.ph, e.go, blow, fall); else e.giant!.update(t + e.beat, C01((t - e.born) / (TITAN.rise + 0.12)), e.ph, blow, fall, e.go); }
   sweep(t: number): void { for (const [id, e] of this.pen) if (e.seen !== t) { e.root.visible = false; if (t - e.seen > 1) { (e.ghost ?? e.giant!).dispose(); this.pen.delete(id); } } }
   dispose(): void { for (const e of this.pen.values()) (e.ghost ?? e.giant!).dispose(); this.pen.clear(); }
 }
