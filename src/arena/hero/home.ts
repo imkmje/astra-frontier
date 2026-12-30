@@ -52,6 +52,7 @@ import { raelHome } from './rael';
 import { rikoHome } from './riko';
 import { dohaHome } from './doha';
 import { vesperHome } from './vesper';
+import { Cord, HOME_UP, hookGeo, TARAE_ID, taraeHome } from './tarae';
 import { calixHome, steleParts } from './calix';
 import { tamarHome } from './tamar';
 import { letheHome } from './lethe';
@@ -899,6 +900,22 @@ export const HOMES: Record<string, Home> = {
     build: (g) => { // 발밑에 소용돌이가 열리고, 경례를 마친 그가 뛰어들면 물기둥이 솟았다가 물이 닫힌다
       const W = whirlpool(0x38c8ff, 0.27), J = geyser(0x38c8ff, 0.36); W.root.position.y = Y; g.add(W.root, J.root); g.addEventListener('removed', () => { W.dispose(); J.dispose(); });
       return (t) => { W.update(t, S(1.8, 3.2, t) * (1 - S(4.6, 4.98, t))); J.update(t, t < 4.28 ? 0 : Math.min(1, (t - 4.28) / 0.7)); J.root.visible = t > 4.28 && t < 4.98; }; },
+  },
+  /* 타래 */
+  [TARAE_ID]: {
+    turn: -1.57,
+    act: taraeHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 갈고리가 하늘로 솟아 구름 위 무언가에 걸리고, 두 번 당기니 줄이 팽팽해진다. 삯으로 받은 나사 하나를 튕겨 주머니에 넣고 줄에 매달려 끌려 올라간다
+      const mix = (a: number, b: number, k: number): number => a + (b - a) * k, hemp = solid(0xe6dcc4, 0.95, 0, { vertexColors: true, emissive: 0x4a4030, emissiveIntensity: 0.5 }), iron = solid(0xffffff, 0.5, 0.35, { vertexColors: true }), brass = solid(0xf0c060, 0.35, 0.6, { emissive: 0x6a4210, emissiveIntensity: 0.7 }), K = 1 / 1.83, cord = new Cord(hemp, 60), hook = mesh(g, hookGeo(), iron), bolt = kid(g), pool = mesh(g, pond(0.6, 0.1), fading(light(0xe0704c, 0.4, 1.2)), [0, Y, 0]); g.add(cord.mesh); mesh(bolt, turn([[0.001, 0], [0.011, 0], [0.011, 0.05], [0.026, 0.05], [0.026, 0.068], [0.001, 0.07]], 6, 0.3), brass);
+      g.addEventListener('removed', () => { cord.mesh.dispose(); hemp.dispose(); iron.dispose(); brass.dispose(); });
+      return (t, B) => {
+        const tug = Math.max(S(1.35, 1.45, t) * (1 - S(1.5, 1.66, t)), S(1.75, 1.85, t) * (1 - S(1.9, 2.06, t))), lift = 2.4 * K * S(HOME_UP, 4.95, t) ** 1.6, hx = -0.28 * K, hy = 1.84 * K - 0.2 * K * tug + lift, hz = 0.2 * K, fly = S(0.55, 0.95, t), top = mix(2.45, 3.3, fly) - 0.05 * tug, taut = S(0.95, 1.4, t), out = 1 - S(4.55, 4.92, t), h = S(1.0, 1.12, t);
+        cord.begin(); if (t > 0.6 && out > 0.01) cord.run((u, o) => { const q = 4 * u * (1 - u), w = (1 - taut) * q; return o.set(hx + 0.12 * w * Math.sin(u * 7 + t * 9) + 0.006 * taut * q * Math.sin(t * 70) * (tug + 0.3 * (lift > 0 ? 1 : 0)), mix(hy, Math.max(top, hy + 0.05), u), hz + 0.1 * w * Math.cos(u * 6 + t * 7)); }, 44, 0.0125 * (0.85 + 0.15 * taut) * out); cord.end();
+        hook.position.set(hx, top + 0.18, hz); hook.rotation.set(PI + 0.4 * Math.sin(t * 9) * (1 - h), 0, 0); size(hook, t > 0.6 ? 0.75 * K * 1.1 * (1 - h) : 0); if (B.hit(1.02)) for (let i = 0; i < 3; i++) B.puff('spark', [hx, 1.9 + 0.1 * i, hz], 0.5);
+        const f = Math.min(1, Math.max(0, (t - 2.62) / 0.36)), c = S(2.3, 2.5, t), pk = S(3.0, 3.25, t); bolt.position.set(mix(0.3, 0.22, pk) * K, (mix(1.24, 1.2, pk)) * K + 0.42 * 4 * f * (1 - f), mix(0.44, 0.2, pk) * K); bolt.rotation.set(f * 19, 0, 0.5 + f * 4); size(bolt, 1.15 * c * (1 - S(3.18, 3.3, t))); if (B.hit(2.8)) B.puff('spark', [bolt.position.x, bolt.position.y, bolt.position.z], 0.35);
+        for (const x of [1.45, 1.85]) if (B.hit(x)) for (let i = 0; i < 3; i++) B.puff('smoke', [(i - 1) * 0.16, 0.05, 0.05], 0.4); if (B.hit(HOME_UP + 0.05)) for (let i = 0; i < 7; i++) B.puff('smoke', [Math.cos(i * 0.9) * 0.3, 0.05, Math.sin(i * 0.9) * 0.3], 0.6); size(pool, S(3.6, 4.0, t) * (1 - S(4.4, 4.9, t)));
+      }; },
   },
   /* 마그나 */
   amag_hero: {
