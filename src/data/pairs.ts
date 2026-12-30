@@ -305,7 +305,7 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     trait: { name: '가장 빠른 기록', description: '모든 병력 이동 속도 +3%, 공격 속도 +2%',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.03 }, { stat: 'attackCooldown', op: 'mul', value: -0.02 }] } },
   { id: 'pr_racingWind', a: 'rahun', b: 'halvar', kind: '숙적',
-    bond: '할바르는 높이 뛰어오르고 라훈은 멀리 달린다. 누가 먼저 적에게 닿는지를 두고 스물세 번 겨뤄 할바르가 열두 번, 라훈이 열한 번 이겼다. 라훈은 한 번은 신발 탓이었다고 주장한다. 할바르는 그 신발을 새로 사 주고 스물네 번째 시합을 기다린다.',
+    bond: '케일은 높이 뛰어오르고 라훈은 멀리 달린다. 누가 먼저 적에게 닿는지를 두고 스물세 번 겨뤄 케일이 열두 번, 라훈이 열한 번 이겼다. 라훈은 한 번은 신발 탓이었다고 주장한다. 케일은 그 신발을 새로 사 주고 스물네 번째 시합을 기다린다.',
     lines: ['먼저 도착했다. 열세 번째다.', '아직 시작이라고 안 했잖아요!'],
     trait: { name: '스물네 번째 시합', description: '모든 병력 이동 속도 +3%, 공격력 +2%',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.02 }] } },

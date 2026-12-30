@@ -644,7 +644,7 @@ function soundLoadout(lo: Loadout): Loadout {
   }
 
   if (pickOps && frontierMap && save.frontier) {
-    return <FrontierScreen run={save.frontier} missions={missions} mainName={mainCmdr?.name ?? ''} accent={mainCmdr?.themeColor ?? '#4fd1e8'} disabled={errors.length > 0}
+    return <FrontierScreen run={save.frontier} missions={missions} mainId={mainCmdr?.id} mainName={mainCmdr?.name ?? ''} accent={mainCmdr?.themeColor ?? '#4fd1e8'} disabled={errors.length > 0}
       onBack={() => setFrontierMap(false)} onAttack={launchFrontier} onAbandon={endFrontier}
       squad={<SquadPicker save={save} mainId={save.loadout.mainCommanderId} onPick={pickSquad} />} />;
   }
