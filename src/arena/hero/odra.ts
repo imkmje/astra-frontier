@@ -210,11 +210,12 @@ function earthGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, 
 /** 굴벌레의 크기 (장면 단위: 영웅 키가 10~12쯤) */
 export const WORM_SIZE = { tall: 3.7, long: 6.1, wide: 2.7 };
 /** 걸음 한 바퀴(두 팔이 한 번씩 당김)에 나아가는 거리 (크기 배율 1) */
-export const WORM_STRIDE = 2.6;
+export const WORM_STRIDE = 2.3;
 /** 등뼈를 따라 꼬리로 흘러가는 물결의 길이. 물결이 땅에 머물러 있어야 배가 미끄러지지 않는다 */
 const WAVE = 4.9;
 export interface BurrowWorm { /** 장면에 넣을 물체. 앞은 +z, 땅이 y=0 */ root: THREE.Group; /** 화면마다: t 흐르는 시각(초) · go 기는 정도 0~1 · bite 무는 흐름 0~1 (0.4 에서 문다, 안 물 때 0) · rise 땅에서 솟은 정도 0~1 · fall 쓰러진 정도 0~1 · f 몸의 느낌 */ update(t: number, go?: number, bite?: number, rise?: number, fall?: number, f?: Feel): void; dispose(): void }
 const SEGS = 7, WB = SEGS + 7; // 마디 일곱 + 머리 · 윗부리 · 아랫부리 · 왼팔 · 왼손 · 오른팔 · 오른손
+const UPARM = Math.hypot(0.62, 0.3), LOARM = Math.hypot(0.24, 0.9), UPY = new THREE.Vector3(0, 1, 0), A0 = new THREE.Vector3(), A1 = new THREE.Vector3(), A2 = new THREE.Vector3(), B0 = new THREE.Vector3(), B1 = new THREE.Vector3(), B2 = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.atan2(0.24, 0.9));
 let WORM: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry } | null = null, WORMS = 0;
 function wormGeo(): NonNullable<typeof WORM> {
   if (WORM) return WORM; const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [], DK = 0x5c554e, CL = 0xa39888, OC = 0xd0be9c, FL = 0x8a6a56, HN = 0x2b221c, BN = 0xc2ae86;
@@ -238,13 +239,20 @@ export function burrowWorm(tint = AMBER, scale = 1): BurrowWorm {
   const at = Array.from({ length: SEGS + 1 }, () => new THREE.Vector3()), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), set = (i: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, par?: THREE.Matrix4) => { m4.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one); if (par) bones[i].matrix.multiplyMatrices(par, m4); else bones[i].matrix.copy(m4); }; let off = false;
   const update = (t: number, go = 0, bite = 0, rise = 1, fall = 0, { walk = 0, sore = 0, lean = 0, hand = 1, side = 1, flash = 0 }: Feel = {}): void => {
     mat.emissive.setRGB(0.5 * flash, 0.48 * flash, 0.44 * flash);
-    const cock = ramp(0, 0.28, bite) * ramp(0.4, 0.3, bite) + 0.25 * ramp(0.7, 0.84, bite) * ramp(1, 0.86, bite), snap = ramp(0.3, 0.42, bite) * ramp(0.86, 0.54, bite), ph = t * 2 * (1 - 0.6 * go) + walk * PI * 2 * WORM_STRIDE / WAVE + seed, deep = -(1 - rise) * 4.6, rear = (1 - 0.85 * fall) * (1 + 0.16 * cock - 0.3 * snap - 0.24 * sore);
+    const cock = ramp(0, 0.28, bite) * ramp(0.4, 0.3, bite) + 0.25 * ramp(0.7, 0.84, bite) * ramp(1, 0.86, bite), snap = ramp(0.3, 0.42, bite) * ramp(0.86, 0.54, bite), ph = t * 2 * (1 - 0.6 * go) + walk * PI * 2 * WORM_STRIDE / WAVE + seed, deep = -(1 - rise) * 4.6, rear = (1 - 0.85 * fall) * (1 - 0.52 * go) /* 길 때는 가슴을 낮춰 두 팔이 땅에 닿는다 */ * (1 + 0.16 * cock - 0.3 * snap - 0.24 * sore);
     // 등뼈 길: 꼬리는 땅에 끌고 앞몸은 활처럼 든다. 길 때는 물결이 꼬리로 흘러간다
-    for (let i = 0; i <= SEGS; i++) { const u = i / SEGS, up = ramp(0.3, 1, u); at[i].set((0.22 + 0.12 * go) * Math.sin(ph - i * 0.85) * (1 - 0.55 * up) + (0.5 * fall * side + 0.3 * hand * (snap - 0.6 * cock) - 0.42 * side * sore + 0.3 * lean) * up, 0.5 + 0.12 * go * Math.max(0, Math.sin(ph * 1.0 - i * 1.1)) + 2.15 * up * rear + 0.05 * Math.sin(t * 2 + seed) * up + deep, -2.5 + 0.66 * i - 0.55 * up * (1 - fall) - 0.35 * cock * up + 0.95 * snap * up - 0.85 * sore * up); }
+    for (let i = 0; i <= SEGS; i++) { const u = i / SEGS, up = ramp(0.3, 1, u); at[i].set((0.22 + 0.12 * go) * Math.sin(ph - i * 0.85) * (1 - 0.55 * up) + (0.5 * fall * side + 0.3 * hand * (snap - 0.6 * cock) - 0.42 * side * sore + 0.3 * lean) * up, 0.5 + 0.12 * go * Math.max(0, Math.sin(ph * 1.0 - i * 1.1)) + 2.15 * up * rear + 0.5 * go * ramp(0.8, 1, u) * (1 - fall) + 0.05 * Math.sin(t * 2 + seed) * up + deep, -2.5 + 0.66 * i - 0.55 * up * (1 - fall) - 0.35 * cock * up + 0.95 * snap * up - 0.85 * sore * up); }
     for (let i = 0; i < SEGS; i++) { const a = at[i], b = at[i + 1], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z; set(i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, -Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0.5 * fall * side * u01(i) - 0.1 * lean * u01(i)); }
     const T = at[SEGS], H = SEGS, open = 0.12 + 0.06 * Math.sin(t * 2.6 + seed) + 0.75 * cock + 0.45 * sore + 0.1 * go * Math.sin(ph) - 0.12 * snap; set(H, T.x, T.y + 0.1, T.z + 0.2, 0.2 - 0.3 * cock + 0.35 * snap - 0.35 * sore + 0.5 * fall, 0.18 * Math.sin(t * 1.1 + seed) * (1 - snap) + 0.22 * lean - 0.2 * hand * snap, 0.08 * Math.sin(ph) + 0.6 * fall * side + 0.2 * hand * snap); set(H + 1, 0, 0, 0, -open * 0.7, 0, 0, bones[H].matrix); set(H + 2, 0, 0, 0, open * 0.6, 0, 0, bones[H].matrix);
     // 두 팔은 번갈아 앞을 짚고 몸을 끌어당긴다. 당기는 동안은 땅에 붙어 고르게 밀리고, 거두는 팔만 들린다
     for (const s of [1, -1]) { const a = s > 0 ? H + 3 : H + 5, [st, up] = pace(walk + (s > 0 ? 0 : 0.5), 0.6), dig = 1 - rise, sh = SEGS - 2, first = s === hand ? 1.2 : 0.75; set(a, s * 0.5, -0.05, 0.1, 0.55 - go * (1.35 * st + 0.7 * up) - (0.9 * cock - 0.5 * snap) * first - 0.3 * sore - 0.6 * dig, s * (-0.15 - 0.35 * snap + 0.2 * cock), s * (-0.35 + 0.3 * cock - 0.5 * fall), bones[sh].matrix); set(a + 1, s * 0.62, 0, 0.3, 0.55 + go * (0.5 * up - 0.6 * st) + 0.5 * snap - 0.5 * cock, 0, 0, bones[a].matrix); }
+    // 디딘 팔: 발톱 끝을 땅의 한 자리에 붙들어 두고 팔꿈치를 푼다. 몸이 나아간 만큼만 뒤로 밀리므로 끌리지 않는다
+    const hold = go * (1 - fall) * rise * (1 - Math.max(cock, snap)); if (hold > 0.01) for (const s of [1, -1]) {
+      const a = s > 0 ? H + 3 : H + 5, [st, lift] = pace(walk + (s > 0 ? 0 : 0.5), 0.6); A0.set(s * 0.5, -0.05, 0.1).applyMatrix4(bones[SEGS - 2].matrix); A2.set(s * (0.92 + 0.12 * lift), 0.02 + 0.55 * lift, bones[SEGS - 2].matrix.elements[14] + 0.18 + st * 0.6 * WORM_STRIDE);
+      B0.subVectors(A2, A0); let d = B0.length(); if (d > UPARM + LOARM - 0.01) { B0.multiplyScalar((UPARM + LOARM - 0.01) / d); d = UPARM + LOARM - 0.01; A2.addVectors(A0, B0); } B0.normalize(); const along = (UPARM * UPARM - LOARM * LOARM + d * d) / (2 * d), out = Math.sqrt(Math.max(0, UPARM * UPARM - along * along)); B1.set(s * 0.9, 0.7, -0.35); B1.addScaledVector(B0, -B1.dot(B0)).normalize(); A1.copy(A0).addScaledVector(B0, along).addScaledVector(B1, out);
+      bones[a].matrix.decompose(p, q, B2); qa.setFromUnitVectors(B2.set(s * 0.62, 0, 0.3).normalize(), B1.subVectors(A1, A0).normalize()); q.slerp(qa, hold); bones[a].matrix.compose(A0, q, one); A1.set(s * 0.62, 0, 0.3).applyMatrix4(bones[a].matrix);
+      bones[a + 1].matrix.decompose(p, q, B2); B0.subVectors(A2, A1).normalize(); B1.crossVectors(UPY, B0).normalize(); B2.crossVectors(B0, B1); qa.setFromRotationMatrix(m4.makeBasis(B1, B2, B0)).multiply(qb); q.slerp(qa, hold); bones[a + 1].matrix.compose(A1, q, one);
+    }
     for (const b of bones) b.matrixWorldNeedsUpdate = true;
   };
   update(0); return { root, update, dispose() { if (off) return; off = true; root.removeFromParent(); skel.dispose(); mat.dispose(); lamp.dispose(); } };

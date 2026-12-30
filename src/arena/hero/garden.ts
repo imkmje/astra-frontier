@@ -142,7 +142,7 @@ function kitOf(ally: boolean, stage: Stage, variant: number): Kit {
 /** 한 단계의 모형을 다 자란 크기로 세운다. variant: 같은 단계라도 조금씩 다른 생김새(0~2) */
 function standing(stage: Stage, ally: boolean, variant = 0): THREE.Group {
   const K = kitOf(ally, stage, ((variant % 3) + 3) % 3), g = new THREE.Group(); g.name = ['sprout', 'bush', 'tree'][stage];
-  K.geo.forEach((q, i) => { if (!q) return; const m = new THREE.Mesh(q, K.mats[i]); m.castShadow = true; m.receiveShadow = i !== 2; m.frustumCulled = false; g.add(m); });
+  K.geo.forEach((q, i) => { if (!q) return; const m = new THREE.Mesh(q, K.mats[i]); m.castShadow = true; m.receiveShadow = i !== 2; m.frustumCulled = false; if (i === 3) m.name = 'soil'; g.add(m); });
   const ring = new THREE.Mesh(K.ring, K.ringMat); ring.scale.setScalar(PLANT_SIZE[stage].wide * (stage === 2 ? 0.34 : 0.56)); ring.position.y = 0.06; ring.renderOrder = 2; ring.name = 'ring'; g.add(ring);
   g.userData.stage = stage; return g;
 }
@@ -156,9 +156,11 @@ export function grow(g: THREE.Object3D, k: number): void {
 /** 바람의 시각을 맞춘다 (화면마다 한 번, 초) */
 export function sway(t: number): void { wind.value = t; }
 /** 나눠 쓰던 모양과 재질을 모두 버린다 (판이 끝날 때) */
-export function disposeGarden(): void { for (const k of kits.values()) { for (const g of k.geo) g?.dispose(); for (const m of k.mats) m.dispose(); k.ringMat.dispose(); } kits.clear(); ringGeo?.dispose(); ringGeo = null; }
+export function disposeGarden(): void { for (const k of kits.values()) { for (const g of k.geo) g?.dispose(); for (const m of k.mats) m.dispose(); k.ringMat.dispose(); } kits.clear(); ringGeo?.dispose(); ringGeo = null; flakeGeo?.dispose(); flakeGeo = null; for (const m of flakeMats.values()) m.dispose(); flakeMats.clear(); }
 
-const GROW = 0.75, FALL = 0.9;
+const GROW = 0.75, FALL = 0.9, LEAVES = 7;
+let flakeGeo: THREE.BufferGeometry | null = null; const flakeMats = new Map<boolean, THREE.Material>(), LP = new THREE.Vector3(), LS = new THREE.Vector3(), LQ = new THREE.Quaternion(), LE = new THREE.Euler(), LM = new THREE.Matrix4();
+const flakeMat = (ally: boolean): THREE.Material => { let m = flakeMats.get(ally); if (!m) flakeMats.set(ally, m = new THREE.MeshLambertMaterial({ color: ally ? 0x7fae4a : 0xa8623a, side: THREE.DoubleSide })); return m; };
 /**
  * 식물 한 그루. 규칙이 알려 주는 단계만 넣으면 돋아나고 · 다음 단계로 자라고 · 맞으면 흔들리고 · 꺾이면 쓰러져 스러진다.
  *   const p = new Plant(우리 편인가, 씨앗값); b3.stand(p.root, x, y); p.set(0, now);
@@ -166,7 +168,7 @@ const GROW = 0.75, FALL = 0.9;
  */
 export class Plant {
   readonly root = new THREE.Group(); stage: Stage | -1 = -1;
-  private cur: THREE.Group | null = null; private old: THREE.Group | null = null; private at = -9; private hitAt = -9; private hitK = 0; private fallAt = -1; private lean: number;
+  private cur: THREE.Group | null = null; private old: THREE.Group | null = null; private at = -9; private hitAt = -9; private hitK = 0; private fallAt = -1; private lean: number; private hits = 0; private leaves: THREE.InstancedMesh | null = null;
   constructor(readonly ally: boolean, private seed = 0) { this.lean = rnd(seed + 5) * PI * 2; this.root.rotation.y = rnd(seed) * PI * 2; }
   /** 단계를 정한다. 바뀌면 앞 모습이 오므라들며 새 모습이 돋는다. instant: 움직임 없이 바로 */
   set(stage: Stage, now: number, instant = false): void {
@@ -174,7 +176,7 @@ export class Plant {
     if (instant && this.old) { this.root.remove(this.old); this.old = null; }
   }
   /** 맞았다: k 세기(0~1) 만큼 휘청인다 */
-  hit(now: number, k = 1): void { this.hitAt = now; this.hitK = k; }
+  hit(now: number, k = 1): void { if (now >= this.hitAt && now - this.hitAt < 0.33) return; /* 한 바퀴 흔들린 뒤에만 다시 */ this.hitAt = now; this.hitK = 0.45 + 0.55 * k; if (this.hits++ % 2) this.lean += PI * 0.8; }
   /** 꺾였다(부서짐 · 시듦): 옆으로 쓰러지며 오그라든다 */
   fall(now: number): void { if (this.fallAt < 0) this.fallAt = now; }
   /** 다 스러졌다 */
@@ -186,10 +188,19 @@ export class Plant {
     this.last = now; const e = (now - this.at) / GROW;
     if (this.cur) grow(this.cur, e); if (this.old) { const k = 1 - S(0, 0.45, e); if (k <= 0.01) { this.root.remove(this.old); this.old = null; } else { this.old.scale.set(k * (1 + 0.25 * (1 - k)), k, k * (1 + 0.25 * (1 - k))); } }
     // 맞은 흔들림: 빠르게 떨다 잦아든다
-    const h = now - this.hitAt, q = h >= 0 && h < 0.7 ? Math.sin(h * 34) * Math.exp(-h * 7) * 0.11 * this.hitK : 0, squash = h >= 0 && h < 0.3 ? 0.07 * this.hitK * Math.sin(PI * h / 0.3) : 0;
-    let tip = 0, sink = 1; if (this.fallAt >= 0) { const f = Math.min(1, (now - this.fallAt) / FALL); tip = 1.25 * S(0, 0.6, f) ** 1.6; sink = 1 - S(0.45, 1, f); }
-    const ax = Math.cos(this.lean), az = Math.sin(this.lean); this.root.rotation.x = (q + tip) * ax; this.root.rotation.z = (q * 0.6 + tip) * az; this.root.scale.set((1 + squash) * Math.max(1e-3, sink), (1 - squash) * Math.max(1e-3, sink * sink), (1 + squash) * Math.max(1e-3, sink)); this.root.visible = sink > 0.004;
+    const h = now - this.hitAt, q = h >= 0 && h < 0.8 ? Math.sin(h * 19) * Math.exp(-h * 5.5) * (this.stage === 1 ? 0.4 : 0.27) * this.hitK : 0, squash = h >= 0 && h < 0.3 ? 0.13 * this.hitK * Math.sin(PI * h / 0.3) : 0;
+    let tip = 0, sink = 1; if (this.fallAt >= 0) { const f = Math.min(1, (now - this.fallAt) / FALL); tip = 1.35 * Math.min(1, f / 0.5) ** 2.2 - (f > 0.5 ? 0.1 * Math.sin((f - 0.5) * 22) * Math.exp(-(f - 0.5) * 9) : 0); sink = 1 - S(0.6, 1, f); } /* 밑동이 꺾여 점점 빨리 넘어가고, 땅에 닿아 한 번 튄다 */
+    // 흙과 고리는 땅에 남고, 줄기 위만 휘청이고 넘어간다
+    const ax = Math.cos(this.lean), az = Math.sin(this.lean), flat = 1 - 0.3 * (1 - sink); for (const g of [this.cur, this.old]) if (g) for (const m of g.children) { if (m.name === 'ring') { m.visible = this.fallAt < 0 || now - this.fallAt < 0.12; continue; } if (m.name === 'soil') continue; m.rotation.x = (q + tip) * ax; m.rotation.z = (q * 0.6 + tip) * az; }
+    this.root.scale.set((1 + squash) * flat, (1 - squash) * Math.max(1e-3, sink), (1 + squash) * flat); this.root.visible = sink > 0.004; this.scatter(h);
+  }
+  /** 맞은 자리에서 흩날리는 잎. 맞는 동안만 그린다 */
+  private scatter(h: number): void {
+    const on = h >= 0 && h < 0.75 && this.stage >= 0 && this.fallAt < 0; if (!on) { if (this.leaves) this.leaves.visible = false; return; }
+    const L = this.leaves ??= new THREE.InstancedMesh(flakeGeo ??= new THREE.CircleGeometry(0.5, 5).scale(0.55, 1, 1), flakeMat(this.ally), LEAVES); L.visible = true; L.frustumCulled = false; if (L.parent !== this.root) this.root.add(L); const tall = PLANT_SIZE[this.stage as Stage].tall, big = 0.5 + 0.16 * Math.sqrt(tall);
+    for (let i = 0; i < LEAVES; i++) { const w = i * 2.4 + this.hits * 1.7, v = 3 + 5 * rnd(i + this.hits), g = 1 - Math.exp(-h * 5), s = big * (1 - S(0.4, 0.75, h)) * (0.7 + 0.6 * rnd(i + 9)); LP.set(Math.cos(w) * (PLANT_SIZE[this.stage as Stage].wide * 0.36 + v * g * 0.6), Math.max(0.15, tall * (0.45 + 0.4 * rnd(i + 3)) + 4 * h - 9 * h * h), Math.sin(w) * (PLANT_SIZE[this.stage as Stage].wide * 0.36 + v * g * 0.6)); LQ.setFromEuler(LE.set(h * 9 + i, i, h * 7 * (i % 2 ? 1 : -1))); L.setMatrixAt(i, LM.compose(LP, LQ, LS.setScalar(Math.max(1e-3, s)))); }
+    L.instanceMatrix.needsUpdate = true;
   }
   /** 장면에서 뗀다 (모양과 재질은 나눠 쓰는 것이라 버리지 않는다) */
-  dispose(): void { this.root.removeFromParent(); this.root.clear(); this.cur = this.old = null; }
+  dispose(): void { this.leaves?.dispose(); this.leaves = null; this.root.removeFromParent(); this.root.clear(); this.cur = this.old = null; }
 }

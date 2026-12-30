@@ -118,7 +118,7 @@ export class Husk {
   /** 돋아난다. instant: 움직임 없이 바로 서 있게 */
   rise(now: number, instant = false): void { this.bornAt = instant ? now - RISE : now; }
   /** 맞았다: k 세기(0~1)만큼 휘청인다 */
-  hit(now: number, k = 1): void { this.hitAt = now; this.hitK = k; }
+  hit(now: number, k = 1): void { if (now >= this.hitAt && now - this.hitAt < 0.3) return; /* 흔들림이 한 바퀴 돌아 제자리에 온 뒤에만 다시: 잇달아 맞아도 뚝 끊기지 않는다 */ this.hitAt = now; this.hitK = 0.45 + 0.55 * k; if (rnd(now * 7 + this.lean) > 0.5) this.lean += PI * 0.7; }
   /** 남은 체력 0~1. 줄수록 금이 는다 */
   health(f: number): void { this.hurt = 1 - Math.min(1, Math.max(0, f)); }
   /** 깨진다: 조각이 튀고 독 가루가 퍼진다 */
@@ -129,9 +129,9 @@ export class Husk {
   /** 지금 키 (체력 막대를 띄울 높이) */
   get top(): number { return this.endAt >= 0 ? 0 : HUSK_SIZE.tall * this.body.scale.y; }
   update(now: number): void {
-    this.last = now; const D = this.D, e = Math.min(1, Math.max(0, (now - this.bornAt) / RISE)), up = 1 + 2.2 * (e - 1) ** 3 + 1.2 * (e - 1) ** 2, h = now - this.hitAt, on = h >= 0 && h < 0.6, q = on ? Math.sin(h * 38) * Math.exp(-h * 8) * 0.09 * this.hitK : 0, end = this.endAt < 0 ? -1 : now - this.endAt;
-    D.uTime.value = now; D.uCrack.value += (this.hurt - D.uCrack.value) * 0.25; D.uLit.value = 1 + 1.6 * (1 - e) + (on ? 1.4 * this.hitK * Math.exp(-h * 9) : 0);
-    this.body.scale.set(this.k * (0.72 + 0.28 * up), Math.max(1e-3, this.k * up), this.k * (0.72 + 0.28 * up)); this.body.rotation.x = q * Math.cos(this.lean); this.body.rotation.z = q * Math.sin(this.lean); this.body.visible = e > 0;
+    this.last = now; const D = this.D, e = Math.min(1, Math.max(0, (now - this.bornAt) / RISE)), up = 1 + 2.2 * (e - 1) ** 3 + 1.2 * (e - 1) ** 2, h = now - this.hitAt, on = h >= 0 && h < 0.6, q = on ? Math.sin(h * 21) * Math.exp(-h * 6.5) * 0.24 * this.hitK : 0, /* 맞으면 밀렸다가 되돌아와 까딱인다 */ dent = on ? 0.09 * this.hitK * Math.sin(PI * Math.min(1, h / 0.22)) : 0, idle = 0.014 * Math.sin(now * 1.3 + this.lean) + 0.008 * Math.sin(now * 2.9), end = this.endAt < 0 ? -1 : now - this.endAt;
+    (this.shell.material as THREE.MeshStandardMaterial).emissive.setScalar(on ? 0.05 * Math.exp(-h * 16) : 0); D.uTime.value = now; D.uCrack.value += (this.hurt - D.uCrack.value) * 0.25; D.uLit.value = 1 + 1.6 * (1 - e) + (on ? 1.4 * this.hitK * Math.exp(-h * 9) : 0);
+    this.body.scale.set(this.k * (0.72 + 0.28 * up), Math.max(1e-3, this.k * up * (1 - dent)), this.k * (0.72 + 0.28 * up)); this.body.rotation.x = q * Math.cos(this.lean) + idle; this.body.rotation.z = q * Math.sin(this.lean) + idle * 0.6; this.body.visible = e > 0;
     this.ring.scale.setScalar(Math.max(1e-3, HUSK_SIZE.wide * 0.58 * S(0, 0.7, e) * (end < 0 ? 1 : 1 - S(0, 0.35, end))));
     if (end >= 0) { if (this.smashed) { D.uBurst.value = Math.max(1e-3, end); D.uCrack.value = 1; } else D.uFall.value = Math.min(1, Math.max(1e-3, end / FALL)); D.uLit.value = this.smashed ? 1 + 2.5 * Math.exp(-end * 6) : Math.max(0, 1 - end * 1.4); this.dust.visible = true; this.shell.castShadow = false; if (this.gone) this.root.visible = false; }
   }

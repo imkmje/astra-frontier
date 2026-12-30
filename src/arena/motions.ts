@@ -183,8 +183,15 @@ function larvaPick(u: UnitState, now: number): Pick | null {
 }
 
 /** 지금 스킬을 쓰는 중이면 그 자세. now: 전투 시각 */
+const TRAINS = new Map<number, number>();
+/** 폭주 열차: 앞을 들고 튀어 나가, 달리는 내내 이음매를 넘을 때마다 튀고 흔들린다. 자세는 원래 것 그대로 */
+export function trainSway(u: UnitState, now: number): Pick['sway'] {
+  let at = TRAINS.get(u.uid); if (at === undefined || now < at) { if (TRAINS.size > 40) TRAINS.clear(); TRAINS.set(u.uid, at = now); }
+  const e = now - at, k = Math.min(1, e / 0.25), joint = Math.max(0, Math.sin(now * 21)) ** 3; return { pitch: k * (0.035 * Math.sin(now * 21 + 0.9) + 0.012 * Math.sin(now * 47)) - 0.2 * Math.exp(-e * 6) * Math.sin(Math.min(1, e / 0.08) * Math.PI / 2), yaw: 0, fwd: 0, up: 0.45 * k * joint };
+}
 export function pickMotion(u: UnitState, now: number): Pick | null {
   if (u.defId === LARVA.id) return larvaPick(u, now);
+  if (u.defId === 'lc_runaway') return { a: -1, b: -1, f: 0, clip: -1, sway: trainSway(u, now) };
   const kit = KITS[u.defId], c = u.cast; if (!kit || !c) return null;
   const clip = kit.clips[c.id], t = now - c.at; if (!clip || t < 0) return null;
   const keys = clip.keys, end = keys[keys.length - 1][0];

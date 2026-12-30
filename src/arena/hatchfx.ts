@@ -14,6 +14,7 @@ import { inView } from './groundfx';
 import { ACID, GATHER, MOTHER, NEST, OVERLOAD, SCAN, WALL, active, behind, creeping, dronesAway, pupsOf, scanned, tauntOf, taunted, upheld, wallOf, type Hatch } from './hatch';
 import { BROOD_STRIDE, CREEP, MATRON_STRIDE, brood, matron, nest } from './hero/arche';
 import { bulkhead } from './hero/marta';
+import { Blink, BLINK } from './hero/blink';
 import { Nerve } from './hero/nerve';
 import { drone, swarmBody } from './hero/volkova';
 import { cocoonOf } from './links';
@@ -87,7 +88,7 @@ void main(){ float r=length(q); float n=ns(q*3.4+uS)*.62+ns(q*8.+uS)*.26+ns(q*17
 }
 
 interface Show { draw(now: number, real: number, dt: number): void; dispose(): void; live: boolean }
-interface Bed { p: ReturnType<typeof nest>; floor: Decal; mat: THREE.ShaderMaterial; at: number; laid: number; dead: number; x: number; z: number; y: number; R: number; seen: boolean; giant: boolean; side: Side }
+interface Bed { p: ReturnType<typeof nest>; floor: Decal; mat: THREE.ShaderMaterial; at: number; laid: number; dead: number; x: number; z: number; y: number; R: number; seen: boolean; giant: boolean; side: Side; blink: Blink; sore: number; shine: number }
 
 export class HatchFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<HatchFx['build']> | null = null; private crowds: Crowd[] = [];
@@ -151,9 +152,9 @@ export class HatchFx {
   /** 볼코바와 드론의 평타는 푸른 탄줄기로 대신 그린다 (view 가 원래 탄을 감춘다) */
   takes(p: ProjectileState): boolean { if (p.impacted || !this.a) return false; const u = unitOf(this.a, p.ownerUid); return !!u && heroOf(this.a, u)?.def.key === 'volkova'; }
   private tracer(p: ProjectileState): void {
-    const U = this.st.unit, w = Math.atan2(p.target.y - p.pos.y, p.target.x - p.pos.x), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y) + 6.4, small = p.def.trailLength === 7, L = Math.min(small ? 9 : 16, 2 + Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y) * U), c = this.hue(p.side, CYAN), k = small ? 0.62 : 1;
-    this.vivid(x - Math.cos(w) * L, y + 0.3, z - Math.sin(w) * L, x + Math.cos(w) * 1.6, y, z + Math.sin(w) * 1.6, 1.9 * k, c); this.G.glow.put(x, y, z, 1.9 * k, 1.9 * k, 1, LEAN, 0, 0, c);
-    const gone = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y); if (gone < 70) { const f = 1 - gone / 70, X = p.from.x * U, Z = p.from.y * U; this.G.glow.put(X, y, Z, 3.4 * k * f, 3.4 * k * f, 1, LEAN, 0, 0, 0xffffff); }
+    const U = this.st.unit, w = Math.atan2(p.target.y - p.pos.y, p.target.x - p.pos.x), x = p.pos.x * U, z = p.pos.y * U, small = p.def.trailLength === 7, ran = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y), all = ran + Math.hypot(p.target.x - p.pos.x, p.target.y - p.pos.y), drop = small ? 2.8 : 0, y = this.y(p.pos.x, p.pos.y) + 6.4 + drop * (1 - ran / Math.max(1, all)), L = Math.min(small ? 7 : 16, ran * U), c = this.hue(p.side, CYAN), k = small ? 0.5 : 1; // 드론은 어깨 높이에 떠 있다
+    this.vivid(x - Math.cos(w) * L, y + (small ? drop * L / Math.max(1, all * U) : 0.3), z - Math.sin(w) * L, x + Math.cos(w) * 1.6, y, z + Math.sin(w) * 1.6, 1.9 * k, c); this.G.glow.put(x, y, z, 1.9 * k, 1.9 * k, 1, LEAN, 0, 0, c);
+    if (ran < 70) { const f = 1 - ran / 70, X = p.from.x * U, Z = p.from.y * U, q = small ? 0.75 : 3.4; this.G.glow.put(X, this.y(p.from.x, p.from.y) + 6.4 + drop, Z, q * f, q * f, 1, LEAN, 0, 0, small ? 0xa8ecff : 0xffffff); }
   }
 
   private make(p: Hatch): Show | undefined {
@@ -227,8 +228,9 @@ export class HatchFx {
     return { live: true, draw: (now, real, dt) => {
       const b = now - p.born - GATHER.late, t = now - p.at, end = p.gone || p.until, e = now - end, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), h = p.hits[p.hits.length - 1], since = h ? now - h.at : 9; const w = p.aim - yaw; yaw += Math.atan2(Math.sin(w), Math.cos(w)) * Math.min(1, dt * 12); B.root.position.set(x, y, z); B.root.rotation.y = PI / 2 - yaw; const g = S(GATHER.fly * 0.4, GATHER.fly + 0.2, b) * (1 - S(0, 0.5, e)); B.update(real, g, C01(1 - since / 0.2)); B.root.visible = b > GATHER.fly * 0.35 && e < 0.55;
       const k = S(0, 0.3, t) * (1 - S(0, 0.4, e)); d.on(0, 0.8 * k, 1, real * 0.2); d.on(3, 0.6 * k, 0.5); d.on(1, 0.4 * k * (1 + C01(1 - since / 0.2)), 0.42); const q = C01(t / 0.5); d.on(2, t < 0 ? 0 : (1 - q) ** 1.3, 0.05 + 0.5 * q);
-      const u = bodyOf(this.a, this.a.heroes[p.hero]), hx = (u?.pos.x ?? p.from.x) * U, hz = (u?.pos.y ?? p.from.y) * U, N = 14; for (let i = 0; i < N; i++) { const out = C01((b - i * 0.012) / GATHER.fly), back = C01((e - i * 0.015) / 0.5), v = e > 0 ? 1 - back : out; if (v <= 0 || (e <= 0 && v >= 1) || e > 0 && (back >= 1 || !u)) continue; const s = v * v * (3 - 2 * v), side = (rnd(i) - 0.5) * 14 * Math.sin(PI * s), X = mix(hx, x, s) - Math.sin(p.dir) * side, Z = mix(hz, z, s) + Math.cos(p.dir) * side, Y = y + 8 + (3 + 5 * rnd(i + 4)) * Math.sin(PI * s); this.fly(X, Y, Z, e > 0 ? p.dir + PI : p.dir, 2.2, 0.5 * Math.sin(real * 8 + i), c); const r = e > 0 ? 1 : -1; this.vivid(X - Math.cos(p.dir) * r * 7, Y, Z - Math.sin(p.dir) * r * 7, X, Y, Z, 0.9, c); }
-      for (const s of p.hits) { const f = (now - s.at) / 0.22; if (f < 0 || f > 1.6) continue; const tx = s.x * U, tz = s.y * U, ty = this.y(s.x, s.y) + 5, cx = Math.cos(yaw), cy = Math.sin(yaw); if (f < 1) for (let i = -2; i <= 2; i++) { const ax = x + cx * 2.4 - cy * i * 3.4, az = z + cy * 2.4 + cx * i * 3.4, ay = y + 7.8 + Math.abs(i) * 0.3, head = C01(f * 1.9 - Math.abs(i) * 0.12), tail = C01(f * 1.9 - 0.75 - Math.abs(i) * 0.12); if (head <= tail) continue; this.vivid(mix(ax, tx, tail), mix(ay, ty, tail), mix(az, tz, tail), mix(ax, tx, head), mix(ay, ty, head), mix(az, tz, head), i ? 1.2 : 1.9, c); if (f < 0.35) G.glow.put(ax, ay, az, 2.4, 2.4, 1, LEAN, 0, 0, c); } this.clang(tx, ty, tz, now - s.at - 0.1, yaw, 0.5, c); }
+      const u = bodyOf(this.a, this.a.heroes[p.hero]), hx = (u?.pos.x ?? p.from.x) * U, hz = (u?.pos.y ?? p.from.y) * U, N = 14; const path = (i: number, v: number, o: THREE.Vector3) => { const s = v * v * (3 - 2 * v), side = (rnd(i) - 0.5) * 22 * Math.sin(PI * s) + 3 * Math.sin(s * 9 + i) * Math.sin(PI * s); return o.set(mix(hx, x, s) - Math.sin(p.dir) * side, y + 8 + (2 + 6 * rnd(i + 4)) * Math.sin(PI * s) + 1.2 * Math.sin(s * 11 + i * 2) * Math.sin(PI * s), mix(hz, z, s) + Math.cos(p.dir) * side); };
+      for (let i = 0; i < N; i++) { const gap = 0.02 * i, out = C01((b - gap) / (GATHER.fly - 0.1)), back = C01((e - gap) / 0.42), v = e > 0 ? 1 - back : out; if (v <= 0 || (e <= 0 && v >= 1) || e > 0 && (back >= 1 || !u)) continue; const r = e > 0 ? -1 : 1, A = path(i, v, P1), B = path(i, C01(v - r * 0.09), P2), w = Math.atan2(A.z - B.z, A.x - B.x), C = path(i, C01(v + r * 0.09), P3), turn = Math.atan2(C.z - A.z, C.x - A.x) - w; this.fly(A.x, A.y, A.z, w, 2.2 * S(0, 0.12, v), Math.max(-0.9, Math.min(0.9, -4 * Math.atan2(Math.sin(turn), Math.cos(turn)))), c); this.vivid(B.x, B.y, B.z, A.x, A.y, A.z, 0.55, c, 0.25); }
+      for (const s of p.hits) { const f = (now - s.at) / 0.2; if (f < 0 || f > 3.5) continue; const tx = s.x * U, tz = s.y * U, ty = this.y(s.x, s.y) + 5, cx = Math.cos(yaw), cy = Math.sin(yaw); if (f < 1) for (let i = -2; i <= 2; i++) { const ax = x + cx * 2.4 - cy * i * 3.4, az = z + cy * 2.4 + cx * i * 3.4, ay = y + 7.8 + Math.abs(i) * 0.3, head = 1, tail = C01(f * 1.5 - Math.abs(i) * 0.12); if (head <= tail) continue; this.vivid(mix(ax, tx, tail), mix(ay, ty, tail), mix(az, tz, tail), mix(ax, tx, head), mix(ay, ty, head), mix(az, tz, head), i ? 1.2 : 1.9, c); if (f < 0.35) G.glow.put(ax, ay, az, 2.4, 2.4, 1, LEAN, 0, 0, c); } this.clang(tx, ty, tz, now - s.at, yaw, 0.5, c); }
     }, dispose: () => { B.dispose(); d.dispose(); } };
   }
   /** 군집 폭풍: 불어난 드론이 저마다 적을 쫓으며 쏜다 */
@@ -300,8 +302,8 @@ export class HatchFx {
     const U = this.st.unit; for (const u of a.nests) {
       const s = u.hp > 0 ? a.info.get(u.uid)?.nest : undefined; if (!s) continue; let b = this.beds.get(u.uid);
       if (!b) { const c = this.hue(u.side, 0xb8e05a), R = s.r * U, p = nest(c, (s.giant ? 1.02 : 1.08) * R / CREEP), mat = creepMat(u.side === 'player' ? 0xc6f04a : 0xff8a4a, u.uid % 23), floor = this.decal(u.pos, s.r, 0.2, [[this.G.pond, mat]]); let n = 0; p.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow && (this.lite || n++)) o.castShadow = false; }); // 그림자는 딱지 꽃잎만 드리운다
-        const y = this.y(u.pos.x, u.pos.y); p.root.position.set(u.pos.x * U, y, u.pos.y * U); p.root.rotation.y = u.uid; this.root.add(p.root); this.beds.set(u.uid, b = { p, floor, mat, at: s.at, laid: s.laid, dead: 0, x: u.pos.x * U, y, z: u.pos.y * U, R, seen: true, giant: s.giant, side: u.side }); }
-      b.dead = 0; b.laid = s.laid; b.seen = seen(a, 'player', u); b.p.root.visible = b.floor.root.visible = b.seen; if (!b.seen) continue; const t = now - b.at, soon = C01(1 - (s.next - now) / 0.7) * (s.next < s.until ? 1 : 0), birth = Math.max(0, 1 - (now - b.laid) / 0.45), g = C01(t / (b.giant ? 0.75 : 0.6)); b.p.update(real, g, 0, Math.max(birth, soon * 0.6 * (0.6 + 0.4 * Math.sin(real * 30))) + 0.5 * C01(u.hitFlash / 0.12), false); b.p.root.visible = true;
+        const y = this.y(u.pos.x, u.pos.y); p.root.position.set(u.pos.x * U, y, u.pos.y * U); p.root.rotation.y = u.uid; this.root.add(p.root); this.beds.set(u.uid, b = { p, floor, mat, at: s.at, laid: s.laid, dead: 0, x: u.pos.x * U, y, z: u.pos.y * U, R, seen: true, giant: s.giant, side: u.side, blink: new Blink(), sore: -9, shine: 0 }); }
+      b.dead = 0; b.laid = s.laid; b.seen = seen(a, 'player', u); b.p.root.visible = b.floor.root.visible = b.seen; if (!b.seen) continue; const t = now - b.at, soon = C01(1 - (s.next - now) / 0.7) * (s.next < s.until ? 1 : 0), birth = Math.max(0, 1 - (now - b.laid) / 0.45), g = C01(t / (b.giant ? 0.75 : 0.6)); if (u.hitFlash > b.shine + 0.04 && real - b.sore > 0.4) b.sore = real; b.shine = u.hitFlash; const q = (real - b.sore) / 0.36, sore = q >= 0 && q < 1 ? Math.sin(PI * Math.sqrt(q)) * (b.giant ? 0.6 : 1) : 0; b.p.update(real, g, 0, Math.max(birth, soon * 0.6 * (0.6 + 0.4 * Math.sin(real * 30))), false, { sore, side: u.uid % 2 ? 1 : -1, flash: 0.55 * b.blink.step(u.hitFlash / 0.12 * BLINK.plain, real) }); if (q >= 0 && q < 1) for (let i = 0; i < (this.lite ? 2 : 4); i++) { const w = i * 2.4 + u.uid + b.sore, v = q, r = b.R * (0.16 + 0.34 * v); this.G.drop.put(b.x + Math.cos(w) * r, b.y + 2.5 + (b.giant ? 9 : 6) * v * (1 - v) * (0.7 + 0.6 * rnd(i)) * 2, b.z + Math.sin(w) * r, 0.5 * (1 - v * v), 0.7 * (1 - v * v), 0.5 * (1 - v * v), 0, 0, 0, this.hue(u.side, LIME)); } b.p.root.visible = true;
       b.mat.uniforms.uT.value = real; b.mat.uniforms.uG.value = 0.12 + 1.05 * (1 - (1 - C01(t / 1.1)) ** 2.2); b.mat.uniforms.uA.value = S(0, 0.2, t); b.mat.uniforms.uP.value = birth; b.floor.on(0, 1, 1); if (birth > 0) this.splash(b.x + Math.cos(u.facing) * 3, b.y + 1, b.z + Math.sin(u.facing) * 3, now - b.laid, 1, u.uid, this.hue(u.side, LIME));
       for (let i = 0; i < (b.giant ? 10 : 4); i++) { const v = fr(real * 0.3 + i / (b.giant ? 10 : 4)), w = i * 2.4, r = b.R * 0.62 * rnd(i + 3); this.G.glow.put(b.x + Math.cos(w) * r, b.y + 0.6 + (b.giant ? 12 : 7) * v, b.z + Math.sin(w) * r + Math.sin(real + i), 0.7 * Math.sin(PI * v), 0.7 * Math.sin(PI * v), 1, LEAN, 0, 0, this.hue(u.side, LIME)); }
     }
@@ -326,7 +328,7 @@ export class HatchFx {
     this.own = []; this.crowds = []; this.shows.clear(); this.beds.clear(); this.marks.clear(); this.kit = null; this.root.removeFromParent(); this.root.clear();
   }
 }
-const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), X1 = new THREE.Matrix4(), E1 = new THREE.Euler(), EYE = new THREE.Vector3(0, 0.8, 0.6), i2 = (s: number) => s > 0;
+const P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), P3 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), X1 = new THREE.Matrix4(), E1 = new THREE.Euler(), EYE = new THREE.Vector3(0, 0.8, 0.6), i2 = (s: number) => s > 0;
 /** 두 빛깔을 섞는다 (새 물건을 만들지 않는다) */
 function mixHex(a: number, b: number, k: number): number { const q = C01(k), f = (s: number) => Math.round(mix((a >> s) & 255, (b >> s) & 255, q)) << s; return f(16) | f(8) | f(0); }
 

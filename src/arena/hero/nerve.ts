@@ -11,13 +11,13 @@ export const NERVE = { /** 맞고 움찔하는 시간 */ wince: 0.32, /** 다시
 const C1 = (x: number) => Math.min(1, Math.max(0, x)), turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 type At = Pick<Place, 'x' | 'y' | 'z' | 'yaw'>;
 
-/** 느낌: walk 걸음의 흐름(나아간 거리 / 한 바퀴, 바퀴) · sore 움찔함 · lean 도는 쪽 기움 -1~1 · hand 먼저 나가는 쪽 ±1 · side 쓰러지는 쪽 ±1 · flash 옅은 번쩍임 */
-export interface Feel { walk?: number; sore?: number; lean?: number; hand?: number; side?: number; flash?: number }
+/** 느낌: walk 걸음의 흐름(나아간 거리 / 한 바퀴, 바퀴) · sore 움찔함 · lean 도는 쪽 기움 -1~1 · hand 먼저 나가는 쪽 ±1 · side 쓰러지는 쪽 ±1 · flash 옅은 번쩍임 · blows 지금까지 친 번수 · beat 저마다 다른 박자 0~7 */
+export interface Feel { walk?: number; sore?: number; lean?: number; hand?: number; side?: number; flash?: number; blows?: number; beat?: number }
 
 export class Nerve {
   x: number; y: number; z: number; yaw: number; born: number; seen: number;
   /** 달리는 정도 0~1 · 지금까지 나아간 거리 */ go = 0; path = 0; /** 걸음의 흐름 (바퀴). 그리는 쪽이 제 보폭으로 나누어 적는다 */ walk = 0;
-  /** 친 때(화면 시각) · 친 번수의 홀짝에 따라 먼저 나가는 쪽 */ hitAt = -9; hand = 1;
+  /** 친 때(화면 시각) · 친 번수의 홀짝에 따라 먼저 나가는 쪽 */ hitAt = -9; hand = 1; blows = 0;
   /** 움찔함 0~1 · 옅은 번쩍임 · 도는 쪽으로 기움 -1~1 */ sore = 0; flash = 0; lean = 0;
   /** 저마다 다른 숨의 박자 · 쓰러지는 쪽 */ readonly beat: number; readonly side: number;
   private rec: number; private swing: number; private shine = 0; private soreAt = -9; private blink = new Blink();
@@ -28,7 +28,7 @@ export class Nerve {
     const spin = dt > 0 ? turn(at.yaw - this.yaw) : 0, d = spin * (1 - Math.exp(-dt * o.quick)); this.yaw += d;
     if (dt > 0) { this.go += (C1(walked / dt / o.top) - this.go) * (1 - Math.exp(-dt * 9)); this.lean += (Math.max(-1, Math.min(1, d / dt / 5)) - this.lean) * (1 - Math.exp(-dt * 8)); }
     this.path += walked; this.x = at.x; this.y = at.y; this.z = at.z; this.seen = t;
-    const w = u.swingAt ?? -9, r = u.recoil ?? 0; if (o.late ? w > this.swing : r > this.rec + 0.2) { this.hitAt = t; this.hand = -this.hand; } this.swing = w; this.rec = r;
+    const w = u.swingAt ?? -9, r = u.recoil ?? 0; if (o.late ? w > this.swing : r > this.rec + 0.2) { this.hitAt = t; this.hand = -this.hand; this.blows++; } this.swing = w; this.rec = r;
     const f = u.hitFlash ?? 0; if (f > this.shine + 0.04 && t - this.soreAt > NERVE.rest) this.soreAt = t; this.shine = f; const q = (t - this.soreAt) / NERVE.wince;
     this.sore = q >= 0 && q < 1 ? Math.sin(Math.PI * Math.sqrt(q)) * (o.tough ?? 1) : 0; this.flash = this.blink.step(f / 0.12 * BLINK.plain, t);
   }
