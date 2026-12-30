@@ -98,7 +98,7 @@ const commander: CommanderDef = {
     {
       id: 'tn_timpani',
       name: '팀파니 거상',
-      description: '커다란 팀파니 둘을 몸에 단 거대한 메아리. 강박에만 북을 내리쳐, 노린 곳 주변(반경 90)의 적 모두에게 60 피해를 줍니다. 그 사이에는 박을 셉니다. 동시에 4기까지 둘 수 있습니다.',
+      description: '커다란 팀파니 둘을 몸에 단 거대한 메아리. 강박에만 북을 내리쳐, 노린 곳 주변(반경 90)의 적 모두에게 66 피해를 줍니다. 그 사이에는 박을 셉니다. 동시에 4기까지 둘 수 있습니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 210, ether: 45 },

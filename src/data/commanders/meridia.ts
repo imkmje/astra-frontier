@@ -39,7 +39,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'md_hourBell',
     name: '정각의 종',
-    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 회복하고, 적은 80 피해를 입습니다.',
+    description: '볕이 한 바퀴를 다 돌면 종이 울립니다. 해시계 안의 아군은 최대 체력의 6%를 회복하고, 적은 80 피해를 입습니다(보스는 60%만).',
     modifiers: [],
   },
   doctrines: [

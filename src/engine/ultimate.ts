@@ -33,7 +33,8 @@ export const ULT_KILL_CAP = 0.04;
 /** 첫 판 시작 때 이미 차 있는 양 (첫 공세 무렵 쓸 수 있게) */
 export const ULT_START = 0.25;
 export const ULT_COLOR = '#ffd36b';
-const FALLEN_MAX = 12;
+/** 망자의 행렬이 기억하는 적 수: 설명과 자료의 14기를 채워야 한다 (예전엔 12라 둘이 모자랐다) */
+export const FALLEN_MAX = 14;
 
 export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' | 'empty'; /** 화면에 보여 줄 까닭 (empty) */ why?: string };
 
