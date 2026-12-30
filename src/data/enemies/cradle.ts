@@ -47,7 +47,7 @@ const units: UnitDef[] = [
     buildTime: 0,
     unlockLevel: 1,
     stats: {
-      maxHp: 10000, armor: 5, maxShield: 1200, shieldRegen: 18, moveSpeed: 20,
+      maxHp: 8800, armor: 4, maxShield: 1200, shieldRegen: 18, moveSpeed: 20,
       attackDamage: 78, attackCooldown: 2.1, attackRange: 270, sightRange: 360, targets: ['ground', 'structure'],
     },
     projectile: { style: 'rail', speed: 2400, color: '#ffb24d', splashRadius: 60 },

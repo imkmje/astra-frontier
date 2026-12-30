@@ -87,9 +87,9 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_hullguard', count: 4, spawnInterval: 1 }, { unitId: 'en_mender', count: 2, spawnInterval: 1 }, { unitId: 'en_rammer', count: 3, spawnInterval: 1 }] },
     { id: 'k10', label: '관리 지능 「요람」', trigger: { type: 'afterObjective', objectiveId: 'razeShell', delay: 12 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 15,
       groups: [{ unitId: 'en_cradle', count: 1 }, { unitId: 'en_hullguard', count: 3, spawnInterval: 1 }] },
-    { id: 'k11', label: '호위 파성기 「붕괴」', trigger: { type: 'afterObjective', objectiveId: 'razeShell', delay: 75 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
+    { id: 'k11', label: '호위 파성기 「붕괴」', trigger: { type: 'afterObjective', objectiveId: 'razeShell', delay: 110 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
       groups: [{ unitId: 'en_juggernaut', count: 1 }, { unitId: 'en_rammer', count: 3, spawnInterval: 1 }] },
-    { id: 'k12', label: '마지막 굴착 행렬', trigger: { type: 'afterObjective', objectiveId: 'razeShell', delay: 90 }, spawnPointId: 'spNW', targetPointId: 'playerBase', warningLead: 18,
+    { id: 'k12', label: '마지막 굴착 행렬', trigger: { type: 'afterObjective', objectiveId: 'razeShell', delay: 140 }, spawnPointId: 'spNW', targetPointId: 'playerBase', warningLead: 18,
       groups: [{ unitId: 'en_rammer', count: 5, spawnInterval: 0.9 }] },
   ],
   radioScript: [

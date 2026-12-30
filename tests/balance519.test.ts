@@ -54,8 +54,9 @@ describe('5.19.0 어려운 작전 셋: 기지가 더 버틴다', () => {
   it('총독의 열쇠·첫 일제사격·갈증의 탑 기지 내구도와 포탑', () => {
     expect(base('governorsKey').hp).toBe(8500);
     expect(base('firstSalvo').hp).toBe(7800);
-    expect(base('thirstTower').hp).toBe(8000);
-    for (const id of ['governorsKey', 'firstSalvo', 'thirstTower']) expect(base(id).turret).toMatchObject({ damage: 50, range: 280 });
+    expect(base('thirstTower').hp).toBe(9200); // 5.197.5
+    for (const id of ['governorsKey', 'firstSalvo']) expect(base(id).turret).toMatchObject({ damage: 50, range: 280 });
+    expect(base('thirstTower').turret).toMatchObject({ damage: 56, range: 280 });
   });
   it('「목마름」 회복이 느려진다 (최대 체력의 0.2%/초)', () => {
     const t = unitById.get('un_thirst')!;

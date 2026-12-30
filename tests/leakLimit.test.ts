@@ -15,21 +15,21 @@ const start = (marked: boolean) => createBattle({
 describe('통과 허용 수 (5.121)', () => {
   it('보통은 적힌 그대로, 표적 지휘관은 35% 더 (99는 그대로)', () => {
     if (hunt.type !== 'intercept') throw new Error('목표');
-    expect(leakLimit(start(false).state, hunt)).toBe(8);
-    expect(leakLimit(start(true).state, hunt)).toBe(11);
+    expect(leakLimit(start(false).state, hunt)).toBe(11);
+    expect(leakLimit(start(true).state, hunt)).toBe(15);
     expect(leakLimit(start(true).state, { ...hunt, maxLeaks: 99 })).toBe(99);
   });
   it('화면의 목표 글과 패배 판정이 같은 수를 쓴다', () => {
     const { state: s, ctx } = start(true);
-    s.leaks.hunt = 11;
+    s.leaks.hunt = 15;
     updateObjectives(s, ctx);
     expect(s.outcome).toBe('running');
     const st = objectiveStatus(s, ctx)!;
-    expect(st.label).toContain('11마리까지');
-    expect(st.detail).toContain('통과 11/11');
-    s.leaks.hunt = 12;
+    expect(st.label).toContain('15마리까지');
+    expect(st.detail).toContain('통과 15/15');
+    s.leaks.hunt = 16;
     updateObjectives(s, ctx);
     expect(s.outcome).toBe('defeat');
-    expect(s.endReason).toContain('11마리까지');
+    expect(s.endReason).toContain('15마리까지');
   });
 });

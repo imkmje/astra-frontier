@@ -36,7 +36,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 공격 기지', hp: 8000, turret: { damage: 50, cooldown: 0.8, range: 280 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 공격 기지', hp: 9200, turret: { damage: 56, cooldown: 0.8, range: 280 } },
       { id: 'wallN', kind: 'core', look: 'generator', pos: { x: 1650, y: 420 }, radius: 85, label: '북쪽 방벽 발전기', hp: 6500,
         garrison: [{ unitId: 'un_shield', count: 3 }, { unitId: 'un_rifle', count: 6 }, { unitId: 'un_walker', count: 1 }] },
       { id: 'wallS', kind: 'core', look: 'generator', pos: { x: 1650, y: 1380 }, radius: 85, label: '남쪽 방벽 발전기', hp: 6500,
@@ -85,9 +85,9 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_wraith', count: 4, spawnInterval: 0.8 }, { unitId: 'en_carapace', count: 2, spawnInterval: 1.5 }, { unitId: 'en_mite', count: 10, spawnInterval: 0.3 }] },
     { id: 't06', label: '굴착탑 경비대', trigger: { type: 'afterObjective', objectiveId: 'razeE', delay: 10 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 16,
       groups: [{ unitId: 'un_walker', count: 2, spawnInterval: 1.5 }, { unitId: 'un_shield', count: 4, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 6, spawnInterval: 0.4 }] },
-    { id: 't07', label: '탑을 둘러싼 군체', trigger: { type: 'afterObjective', objectiveId: 'razeE', delay: 50 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 18,
+    { id: 't07', label: '탑을 둘러싼 군체', trigger: { type: 'afterObjective', objectiveId: 'razeE', delay: 70 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 18,
       groups: [{ unitId: 'en_carapace', count: 3, spawnInterval: 1.5 }, { unitId: 'en_spitter', count: 3, spawnInterval: 1 }, { unitId: 'en_mite', count: 12, spawnInterval: 0.3 }] },
-    { id: 't08', label: '양 날개 공격기', trigger: { type: 'afterObjective', objectiveId: 'razeE', delay: 90 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
+    { id: 't08', label: '양 날개 공격기', trigger: { type: 'afterObjective', objectiveId: 'razeE', delay: 130 }, spawnPointId: 'spSW', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
       groups: [{ unitId: 'un_gunship', count: 6, spawnInterval: 0.8 }] },
   ],
   radioScript: [

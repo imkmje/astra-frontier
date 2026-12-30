@@ -29,7 +29,10 @@ export function tacticOf(s: BattleState, ctx: BattleCtx, w: WaveDef): WaveTactic
   if (!atLeast(s.difficulty, 'hard')) return undefined;
   const i = ctx.mission.waves.findIndex((x) => x.id === w.id);
   if (i < 0) return undefined;
-  return atLeast(s.difficulty, 'veryHard') ? VERY_HARD_CYCLE[i % VERY_HARD_CYCLE.length] : HARD_CYCLE[i % HARD_CYCLE.length];
+  const auto = atLeast(s.difficulty, 'veryHard') ? VERY_HARD_CYCLE[i % VERY_HARD_CYCLE.length] : HARD_CYCLE[i % HARD_CYCLE.length];
+  // (5.197.7) 수송대·착륙장처럼 작전이 콕 집은 자리로 가는 무리는 난이도 때문에 엉뚱한 곳으로 방향을 틀지 않는다
+  if (auto === 'weakest' && w.targetPointId && ctx.pointDefs.get(w.targetPointId)?.kind === 'waypoint') return undefined;
+  return auto;
 }
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
