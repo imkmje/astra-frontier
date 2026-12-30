@@ -86,7 +86,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const begin = (cls: string, label: string) => (go.ask ? <Sure key="ask" className={cls} label={label} ask={go.ask} onYes={start} /> : <button className={cls} onClick={start}>{label}</button>);
   const [news, setNews] = useState(false);
   const [setup, setSetup] = useState(false);
-  const [snd, setSnd] = useState(false);
+  const [snd, setSnd] = useState(false), [know, setKnow] = useState(false);
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   // 다른 기기에서 한 판도 보이게 들어올 때, 다른 기기나 앱에서 돌아올 때, 인터넷이 다시 이어질 때 맞춘다
   useEffect(() => {
@@ -98,6 +98,8 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero), [fresh, setFresh] = useState(() => freshNews(ARENA_VERSION, all.n > 0));
   const done = way === 'today' ? todayWord(bestOf(logs, day)) : '';
   const wide = Math.max(12, ...rows.map(([, keys]) => keys.length));
+  const mine = <Mine hero={hero} own={one} mastery={masteryOf(logs, hero)} logs={logs} fav={favs.includes(hero)} onFav={() => { sfx.ui('select'); const next = toggleFav(favs, hero); setFavs(next); writeFavs(next); }} />;
+  const intro = all.n ? <p className="ar-intro">{passiveOf(h).intro}</p> : <p className="ar-intro">3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>;
   return (
     <main className="ar-pick" style={vars({ '--n': String(wide) })}>
       <Art hero={hero} />
@@ -108,8 +110,8 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
         <button className="ar-btn low" onClick={() => { sfx.ui('open'); setSnd(true); }}>설정</button>
       </header>
       <section className="ar-info">
-        <Podium hero={hero} own={one} mastery={masteryOf(logs, hero)} logs={logs} fav={favs.includes(hero)} onFav={() => { sfx.ui('select'); const next = toggleFav(favs, hero); setFavs(next); writeFavs(next); }} />
-        {all.n ? <p className="ar-intro">{passiveOf(h).intro}</p> : <p className="ar-intro">3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>}
+        <Podium h={h}>{mine}<button className="ar-btn low pk-deep" onClick={() => { sfx.ui('open'); setKnow(true); }}>스킬과 기록</button></Podium>
+        {intro}
         <Kit key={hero} h={h} />
       </section>
       <section className="ar-roster" aria-label="영웅 목록">
@@ -130,7 +132,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
               </div>
             </div>
           ))}
-          {!rows.length && <div className="ar-none"><p>{view === 'recent' ? '아직 끝까지 치른 판이 없습니다. 한 판을 마치면 그때 쓴 영웅이 여기에 모입니다.' : '즐겨찾기한 영웅이 없습니다. 영웅 이름 아래의 「즐겨찾기에 넣기」를 누르면 여기에 모입니다.'}</p><button className="ar-btn" onClick={() => { sfx.ui('select'); setView('all'); }}>전체 보기</button></div>}
+          {!rows.length && <div className="ar-none"><p>{view === 'recent' ? '아직 끝까지 치른 판이 없습니다. 한 판을 마치면 그때 쓴 영웅이 여기에 모입니다.' : <>즐겨찾기한 영웅이 없습니다. <span className="pk-large">영웅 이름 아래의 「즐겨찾기에 넣기」를</span><span className="pk-small">「스킬과 기록」의 「즐겨찾기에 넣기」를</span> 누르면 여기에 모입니다.</>}</p><button className="ar-btn" onClick={() => { sfx.ui('select'); setView('all'); }}>전체 보기</button></div>}
         </div>
       </section>
       <section className="pk-set" aria-label="이번 판">
@@ -145,6 +147,8 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
       {pc && <footer>오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R, 귀환은 B, 상점은 P입니다.</footer>}
       <Show>{list && <Records onClose={() => { setList(false); setLogs(readArenaLogs()); }} />}</Show>
       <Show>{snd && <Panel title="설정" width={820} onClose={() => setSnd(false)}><Settings pc={live} onSync={() => setLogs(readArenaLogs())} /></Panel>}</Show>
+      {/* 작은 가로 화면에서는 고른 영웅의 스킬과 기록이 이 창에 있다 (phoneout.css) */}
+      <Show>{know && <Panel title={h.name} note={`${CLASSES[h.cls].name}, ${h.role}`} width={760} className="pk-know" onClose={() => setKnow(false)}><div className="ar-info">{mine}{intro}<Kit h={h} /></div></Panel>}</Show>
       <Show>{setup && <Setup way={way} setWay={setWay} rule={rule} setRule={setRule} map={any ? 'any' : map} start={begin('ar-btn main', '이대로 시작')} onClose={() => setSetup(false)} />}</Show>
       <Show>{news && <News onClose={() => setNews(false)} />}</Show>
     </main>
@@ -159,7 +163,7 @@ function Fields({ at, set, rule }: { at: MapPick; set: (m: MapPick) => void; rul
   return (
     <div className="ar-fields" role="radiogroup" aria-label="전장">
       {[at, ...row].map((m) => { const on = m === at; return (
-        <button key={m} className={`one${on ? ' big' : ''}`} role="radio" aria-checked={on} aria-label={name(m)} onClick={() => { if (on) return; sfx.ui('select'); setRest(row.map((x) => (x === m ? at : x))); set(m); }}>
+        <button key={m} className={`one${on ? ' big' : ''}`} role="radio" aria-checked={on} aria-label={name(m)} onClick={(e) => { if (on) return; sfx.ui('select'); e.currentTarget.parentElement!.scrollLeft = 0; /* 옆으로 밀리는 작은 화면에서 고른 것이 보이게 */ setRest(row.map((x) => (x === m ? at : x))); set(m); }}>
           {m === 'any' ? <Mix /> : <img src={sceneWide(m)} alt="" draggable={false} />}<b>{on ? name(m) : m === 'any' ? '무작위' : name(m).split(' ')[0]}</b>{on && <small>{rule}, {m === 'any' ? '판마다 새로 뽑음' : roadOf(m)}</small>}
         </button>); })}
     </div>
@@ -179,17 +183,19 @@ function Art({ hero }: { hero: HeroKey }) {
   );
 }
 
-/** 고른 영웅의 이름과 맡은 일, 내 기록, 영웅 과제, 즐겨찾기 */
-function Podium({ hero, mastery, own, logs, fav, onFav }: { mastery: Mastery; own?: { n: number; w: number }; hero: HeroKey; logs: ArenaLog[]; fav: boolean; onFav: () => void }) {
-  const h = HEROES[hero];
-  return (
-    <div className="ar-podium">
-      <h2>{h.name}</h2>
-      <p className="pk-role"><Mark k={h.cls} size={18} />{CLASSES[h.cls].name}, {h.role}{originalOf(hero) && `, ${ORIGINAL_MARK}`}</p>
-      <div className="ar-mine">{own && <p>{own.n}판 {own.w}승</p>}{mastery.points > 0 && <p className={mastery.step >= FINE ? 'fine' : ''}>{mastery.tier.name} {mastery.step}단계</p>}<HeroTasks logs={logs} hero={hero} /><button className="ar-btn low" aria-pressed={fav} onClick={onFav}>{fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}</button></div>
-    </div>
-  );
-}
+/** 고른 영웅의 이름과 맡은 일. children: 그 아래에 둘 것 */
+const Podium = ({ h, children }: { h: (typeof HEROES)[HeroKey]; children: ReactNode }) => (
+  <div className="ar-podium">
+    <h2>{h.name}</h2>
+    <p className="pk-role"><Mark k={h.cls} size={18} />{CLASSES[h.cls].name}, {h.role}{originalOf(h.key) && `, ${ORIGINAL_MARK}`}</p>
+    {children}
+  </div>
+);
+
+/** 고른 영웅으로 쌓은 내 기록, 영웅 과제, 즐겨찾기 */
+const Mine = ({ hero, mastery, own, logs, fav, onFav }: { mastery: Mastery; own?: { n: number; w: number }; hero: HeroKey; logs: ArenaLog[]; fav: boolean; onFav: () => void }) => (
+  <div className="ar-mine">{own && <p>{own.n}판 {own.w}승</p>}{mastery.points > 0 && <p className={mastery.step >= FINE ? 'fine' : ''}>{mastery.tier.name} {mastery.step}단계</p>}<HeroTasks logs={logs} hero={hero} /><button className="ar-btn low" aria-pressed={fav} onClick={onFav}>{fav ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기'}</button></div>
+);
 
 /** 고른 영웅의 힘 여섯: 고유 패시브, 스킬 셋, 궁극기, 병과의 힘. 그림을 누르면 그 설명이 아래에 뜬다 */
 function Kit({ h }: { h: (typeof HEROES)[HeroKey] }) {

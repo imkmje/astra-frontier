@@ -4,6 +4,7 @@ import { sfx } from '../audio/sfx';
 import { BuySetting, CoachSetting, GradeSetting } from './GradeBits';
 import { GfxSetting } from './GfxSetting';
 import { guideOn, setGuide } from './guide';
+import { wantsHome } from './home';
 import { mouseAim, setMouseAim } from './pc';
 import { readArenaLogs } from './record';
 import { SIGHTS, saveSight, savedSight, type Sight } from './sight';
@@ -40,10 +41,14 @@ function Volume() {
 
 const Group = ({ name, children, wide }: { name: string; children: ReactNode; wide?: boolean }) => <section className={wide ? 'wide' : undefined} aria-label={name}><h3>{name}</h3>{children}</section>;
 
+/** iPhone 사파리에서 열었을 때만: 주소줄을 없애는 방법. 홈 화면에서 연 것은 저장이 따로라 기기 연동도 함께 알린다 */
+const HomeTip = () => (wantsHome(navigator) ? <p className="wide st-home"><b>화면을 넓게 쓰려면</b> 사파리의 공유 단추에서 「홈 화면에 추가」를 고르고, 홈 화면의 아이콘으로 여세요. 그때 전적이 안 보이면 두 곳 모두 아래 「기기 연동」을 켜면 합쳐집니다.</p> : null);
+
 export function Settings({ pc, view, onGuide, onSync }: { /** 마우스와 자판으로 하고 있다 */ pc: boolean; /** 지금 하는 판. 없으면 첫 화면이다. 있으면 고르는 대로 이 판에도 곧바로 듣는다 */ view?: ArenaView; /** 「첫판 안내」를 켜거나 껐다 (이 판의 안내 카드) */ onGuide?: (on: boolean) => void; /** 다른 기기와 맞춘 뒤 */ onSync?: () => void }) {
   const h = view?.a.heroes[0];
   return (
     <div className="st">
+      <HomeTip />
       <div>
         <Group name="화면"><GfxSetting play={!!view} /><SightSetting view={view} /><CutSwitch /></Group>
         <Group name="소리"><Volume /></Group>
