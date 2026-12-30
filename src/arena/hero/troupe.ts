@@ -16,7 +16,7 @@ import { order } from './smith';
 import { reelsReady } from './troops';
 import type { MotionSet as Hooks } from '../../render3d/bodyMotion';
 /** 영웅 말고 다른 무리(병사 떼, 괴수)를 맡는 쪽 */
-export interface Herd { hooks: Partial<Hooks>; enter(scene: THREE.Scene): void; sweep(t: number): void; dispose(): void }
+export interface Herd { hooks: Partial<Hooks>; /** 총구의 지금 자리 */ tipOf?(uid: number, out: THREE.Vector3): THREE.Vector3 | null; enter(scene: THREE.Scene): void; sweep(t: number): void; dispose(): void }
 
 export interface Mood { size: number; heat: number; sink: number; /** 몸이 흩어진 정도 0~1 (다른 차원) */ gone?: number; /** 쓸 평타 번호 · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나 · 대변이한 몸인가 (0 또는 1) */ hit?: number; post?: number; shade?: number; both?: number; mutate?: number; /** 아우레아의 천칭: 왼쪽·오른쪽 접시에 쌓인 무게 0~1 */ panL?: number; panR?: number }
 const PLAIN: Mood = { size: 1, heat: 1, sink: 0 };
@@ -73,6 +73,8 @@ export class Troupe {
     this.cast.set(uid, c = { id, actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1, blink: new Blink() }); return c;
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }
+  /** 쏘는 병사의 총구 */
+  tipOf(uid: number, out: THREE.Vector3): THREE.Vector3 | null { for (const h of this.herds) { const p = h.tipOf?.(uid, out); if (p) return p; } return null; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in DESIGNS || !!this.herd(id), gaugeOf,
     tallOf: (id) => DESIGNS[id]?.tall ?? this.herd(id)!.hooks.tallOf!(id),

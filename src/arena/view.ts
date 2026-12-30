@@ -237,7 +237,7 @@ export class ArenaView {
     void b3.ready(b3.world).catch(() => { /* 예열 때 다시 한다 */ }); // 몸을 기다리는 동안 전장의 셰이더부터 준비시킨다
     const troupe = await cast; if (!alive()) { troupe?.dispose(); return; } dimField(b3);
     if (!troupe) { await Battle3D.loadOld(); if (!alive()) return; } // 예전 모형으로 그릴 때만 받는다
-    this.troupe = troupe; armMotions(this.troupe?.hooks); closeShop();
+    this.troupe = troupe; if (troupe && this.basic) this.basic.troopTip = (id, out) => troupe.tipOf(id, out); armMotions(this.troupe?.hooks); closeShop();
     this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
     // 처음 나오는 병사·망령을 미리 그려 두어 첫 공세 때 멈칫하지 않게 한다
     const warm = structuredClone(this.a.b); warm.loadout = { ...warm.loadout, mainCommanderId: '', deputyId: '' }; // 원작의 사령관 병력은 아레나에 나오지 않으므로 굽지 않는다

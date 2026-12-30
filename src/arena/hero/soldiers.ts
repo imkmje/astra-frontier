@@ -1,6 +1,6 @@
 /** 병사 설계: 영웅과 같은 틀로 짓고, scripts/models/bakeArenaTroops.mjs 가 가볍게 줄여 troops.bin 으로 굽는다 */
 import * as THREE from 'three';
-import type { Moves } from './actor';
+import type { Act, Moves } from './actor';
 import { ball, blade, M, ring, soft, spike, sweep, turn } from './bits';
 import { sym, type Forge } from './forge';
 import type { Design } from './index';
@@ -62,11 +62,11 @@ function duskGunner(f: Forge, m: Mats): void {
   for (const s of [1, -1]) { f.part(turn([[0, -0.15], [0.05, -0.13], [0.058, 0], [0.05, 0.13], [0, 0.15]], 10), shell, 'spine_03', [s * 0.07, 1.34, -0.2]); f.part(ring(0.058, 0.01, 18).rotateX(PI / 2), brass, 'spine_03', [s * 0.07, 1.4, -0.2]); f.part(ball(0.02, 0.02, 0.02, 8), red, 'spine_03', [s * 0.07, 1.5, -0.2]); } void black;
 }
 
-/** 공성병: 오른 어깨에 얹은 큰 포. 자세를 낮춰 버티고 쏜다 */
+/** 공성병: 어깨에 얹은 큰 포. 자세를 낮춰 버티고 쏜다 */
 function dawnSiege(f: Forge, m: Mats): void {
-  const { plate, steel, blue, gold, field } = dawnSuit(f, m, true), y = 1.66, x = -0.25, at = (dx: number, dy: number, z: number): [number, number, number] => [x + dx, y + dy, z];
+  const { plate, steel, blue, gold, field } = dawnSuit(f, m, true), y = 1.66, x = 0.25 /* 왼 어깨: 오른쪽을 보고 걷는 우리 편은 오른 어깨에 얹으면 포가 얼굴을 가린다 */, at = (dx: number, dy: number, z: number): [number, number, number] => [x + dx, y + dy, z];
   f.part(soft(0.2, 0.2, 0.62, 0.035), field, 'spine_03', at(0, 0, -0.08)); f.part(soft(0.23, 0.08, 0.36, 0.02), plate, 'spine_03', at(0, 0.09, -0.06)); f.part(turn([[0.06, 0], [0.06, 0.42], [0.075, 0.43], [0.085, 0.58], [0.065, 0.6], [0.05, 0.6], [0.05, 0.5], [0, 0.5]], 14).rotateX(PI / 2), steel, 'spine_03', at(0, 0, 0.2)); for (const z of [0.3, 0.42, 0.54]) f.part(ring(0.072, 0.009, 18), blue, 'spine_03', at(0, 0, z)); f.part(ball(0.05, 0.05, 0.02, 12), blue, 'spine_03', at(0, 0, 0.71)); f.part(turn([[0, -0.03], [0.09, -0.02], [0.09, 0.02], [0, 0.03]], 14).rotateX(PI / 2), gold, 'spine_03', at(0, 0, -0.4));
-  f.part(soft(0.34, 0.4, 0.2, 0.04), plate, 'spine_03', [0.04, 1.34, -0.25]); for (const q of [1, -1]) { f.part(turn([[0, -0.17], [0.05, -0.15], [0.055, 0.15], [0, 0.17]], 10), steel, 'spine_03', [0.04 + q * 0.12, 1.36, -0.36]); f.part(ring(0.056, 0.008, 16).rotateX(PI / 2), blue, 'spine_03', [0.04 + q * 0.12, 1.42, -0.36]); }
+  f.part(soft(0.34, 0.4, 0.2, 0.04), plate, 'spine_03', [-0.04, 1.34, -0.25]); for (const q of [1, -1]) { f.part(turn([[0, -0.17], [0.05, -0.15], [0.055, 0.15], [0, 0.17]], 10), steel, 'spine_03', [-0.04 + q * 0.12, 1.36, -0.36]); f.part(ring(0.056, 0.008, 16).rotateX(PI / 2), blue, 'spine_03', [-0.04 + q * 0.12, 1.42, -0.36]); }
 }
 function duskSiege(f: Forge, m: Mats): void {
   const { shell, iron, red, brass } = duskSuit(f, m, true), y = 1.66, x = -0.25, at = (dx: number, dy: number, z: number): [number, number, number] => [x + dx, y + dy, z];
@@ -81,34 +81,38 @@ function wraith(f: Forge, m: Mats): void {
   const k = f.mark(), h = g.at('hand_l'); K.shoulder(1, { ...P, size: 1.15, puff: 0.06 }); K.forearm(P); K.elbow({ mat: bone }); for (let i = 0; i < 4; i++) f.part(spike([[h.x + 0.1, h.y, h.z - 0.04 + i * 0.026], [h.x + 0.2, h.y - 0.01, h.z - 0.05 + i * 0.034], [h.x + 0.31, h.y - 0.05, h.z - 0.055 + i * 0.04]], 0.013, 0.8, 5), bone, 'hand_l'); K.cuisse(P); K.knee({ mat: bone }); K.greave(P); f.mirror(k);
 }
 
-const MELEE: Moves = {
-  idle: 'shieldIdle', run: 'jog', stride: 2.5, lean: 0.08,
-  attacks: [{ keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.17], [0.36, 'slashA', 0.36], [0.48, 'slashA', 0.43], [0.7, 'slashAr', 0.4], [1, 'shieldIdle', 0]], hit: 0.26, sway: (t) => ({ fwd: 0.22 * Math.sin(PI * Math.min(1, t / 0.8)) }) }],
-  casts: {},
-};
-const CHOP: Moves = { ...MELEE, attacks: [{ keys: [[0, 'slashB', 0], [0.2, 'slashB', 0.2], [0.36, 'slashB', 0.4], [0.5, 'slashB', 0.53], [0.72, 'slashBr', 0.5], [1, 'shieldIdle', 0]], hit: 0.27, sway: (t) => ({ fwd: 0.22 * Math.sin(PI * Math.min(1, t / 0.8)) }) }] };
+/** 근접병의 두 칼질 (chop 자료는 끝과 처음이 이어져, 다 든 0.97 에서 내려치는 0 으로 넘어간다). 맞선 두 몸이 서로 파고들지 않게, 자료가 내딛는 만큼 몸을 도로 물린다. 허리를 깊이 접는 자료(slashA·slashB)는 투구가 방패 뒤로 파묻혀 쓰지 않는다: 머리를 든 채 어깨 위로 들어 내려치거나, 허리를 틀어 옆으로 후려친다 */
+const near = (t: number, at: number, w: number) => Math.exp(-(((t - at) / w) ** 2)), up = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const hew = (z: number): Act => ({ keys: [[0, 'shieldIdle', 0.1], [0.2 * z, 'chop', 0.62], [0.33 * z, 'chop', 0.8], [0.38 * z - 0.004, 'chop', 0.97], [0.38 * z, 'chop', 0], [0.38 * z + 0.1, 'chop', 0.17], [0.38 * z + 0.26, 'chop', 0.3], [0.38 * z + 0.58, 'shieldIdle', 0.4]], hit: 0.38 * z + 0.09,
+  point: (t) => { const h = 0.38 * z + 0.09; return [0.85 * up(h - 0.05, h, t) * (1 - up(h + 0.14, h + 0.36, t)), 0.1 - 0.5 * up(h - 0.03, h + 0.09, t), 0]; }, sway: (t) => { const h = 0.38 * z + 0.09; return { fwd: -0.1 * near(t, h - 0.2, 0.12) - 0.14 * up(h - 0.1, h, t) * (1 - up(h + 0.12, h + 0.45, t)), pitch: -0.07 * near(t, h - 0.17, 0.1) + 0.12 * near(t, h + 0.05, 0.11) }; } });
+const reap = (z: number): Act => { const h = 0.36 * z + 0.08, w = (t: number) => up(0.02, 0.22 * z, t) * (1 - up(h + 0.14, h + 0.42, t)), turn = (t: number) => -0.62 + 1.05 * up(h - 0.1, h + 0.1, t); return { keys: [[0, 'shieldIdle', 0.1], [0.22 * z, 'chop', 0.58], [0.36 * z - 0.02, 'chop', 0.8], [0.36 * z + 0.006, 'chop', 0.97], [0.36 * z + 0.01, 'chop', 0], [h, 'chop', 0.15], [h + 0.2, 'chop', 0.27], [h + 0.5, 'shieldIdle', 0.4]], hit: h,
+  bend: (t) => ({ spine_02: [-0.12 * w(t), turn(t) * w(t), 0], Head: [-0.05 * w(t), -0.6 * turn(t) * w(t), 0] }), point: (t) => [0.9 * up(h - 0.12, h - 0.05, t) * (1 - up(h + 0.14, h + 0.36, t)), 0.02, -1.1 + 1.9 * up(h - 0.1, h + 0.1, t)],
+  sway: (t) => ({ fwd: -0.08 * near(t, h - 0.18, 0.12) - 0.05 * up(h - 0.1, h, t) * (1 - up(h + 0.12, h + 0.42, t)) }) }; };
+const MELEE: Moves = { idle: 'shieldIdle', run: 'jog', stride: 2.5, lean: 0.08, attacks: [hew(1), reap(1)], casts: {} };
+const CHOP: Moves = { ...MELEE, attacks: [hew(1.12), reap(1.12)] };
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 const kick = (t: number) => Math.exp(-(((t - 0.17) / 0.05) ** 2)) + (t > 0.17 ? 0.5 * Math.exp(-(t - 0.17) * 9) : 0);
 const RIFLE: Moves = {
   idle: 'idle', run: 'jog', stride: 2.5, lean: 0.08, grip: { at: [G[0], G[1] + 0.02, G[2] + 0.27], k: 0.96 }, point: { idle: [0.92, -0.12, 0.42], run: [0.92, 0.2, 0.7] },
-  attacks: [{ keys: [[0, 'jab', 0.02], [0.14, 'jab', 0.06], [0.3, 'jab', 0.05], [0.8, 'jab', 0.02]], hit: 0.16, two: 0.98, point: (t) => [1, 0.02 + kick(t) * 0.16, 0], sway: (t) => ({ fwd: -0.09 * kick(t), pitch: -0.05 * kick(t) }) }],
+  attacks: [{ keys: [[0, 'jab', 0.02], [0.14, 'jab', 0.06], [0.3, 'jab', 0.05], [0.8, 'jab', 0.02], [1.25, 'jab', 0.02]], hit: 0.16, two: 0.98, point: (t) => [1, 0.02 + kick(t) * 0.16, 0], sway: (t) => ({ fwd: -0.09 * kick(t), pitch: -0.05 * kick(t) }) }],
   casts: {},
 };
 const boom = (t: number) => Math.exp(-(((t - 0.36) / 0.06) ** 2)) + (t > 0.36 ? 0.7 * Math.exp(-(t - 0.36) * 5) : 0);
 const SIEGE: Moves = {
-  idle: 'idle', run: 'walk', stride: 1.75, lean: 0.06,
-  attacks: [{ keys: [[0, 'idle', 0], [0.2, 'swordIdle', 0.1], [0.4, 'swordIdle', 0.2], [0.9, 'swordIdle', 0.5], [1.35, 'idle', 0.4]], hit: 0.34, whole: true, sway: (t) => ({ fwd: -0.24 * boom(t), pitch: 0.06 * Math.sin(PI * Math.min(1, t / 0.7)) - 0.22 * boom(t) }) }], casts: {},
+  idle: 'idle', run: 'walk', stride: 1.75, lean: 0.06, heft: 0.8,
+  attacks: [{ keys: [[0, 'idle', 0], [0.2, 'swordIdle', 0.1], [0.4, 'swordIdle', 0.2], [0.9, 'swordIdle', 0.5], [1.35, 'idle', 0.4]], hit: 0.34, whole: true, /* 자료의 자세는 가슴을 오른쪽 아래로 튼다: 어깨의 포가 땅이 아니라 앞을 보게 되돌린다 */ bend: (t) => { const w = up(0, 0.2, t) * (1 - up(0.95, 1.3, t)); return { spine_02: [-0.3 * w, 0.62 * w, 0], Head: [0.2 * w, -0.4 * w, 0] }; }, sway: (t) => ({ fwd: -0.24 * boom(t), pitch: 0.06 * Math.sin(PI * Math.min(1, t / 0.7)) - 0.22 * boom(t) }) }], casts: {},
 };
-const CLAW: Moves = { idle: 'zombieIdle', run: 'sprint', stride: 3.4, lean: 0.12, attacks: [{ keys: [[0, 'scratch', 0.3], [0.16, 'scratch', 0.52], [0.34, 'scratch', 0.86], [0.8, 'scratch', 1.4]], hit: 0.28, sway: (t) => ({ fwd: 0.25 * Math.sin(PI * Math.min(1, t / 0.7)) }) }], casts: {} };
+const CLAW: Moves = { idle: 'zombieIdle', run: 'sprint', stride: 3.4, lean: 0.12, attacks: [{ keys: [[0, 'scratch', 0.26], [0.26, 'scratch', 0.47], [0.4, 'scratch', 0.6], [0.55, 'scratch', 0.72], [0.72, 'scratch', 1.05], [1.05, 'scratch', 1.62]], hit: 0.4, bend: (t) => { const w = up(0.2, 0.42, t) * (1 - up(0.7, 1, t)); return { spine_02: [-0.4 * w, 0, 0], Head: [-0.2 * w, 0, 0] }; }, sway: (t) => ({ fwd: 0.2 * up(0.24, 0.4, t) * (1 - up(0.55, 0.95, t)) }) }], casts: {} };
 const stout = { bones: { upperarm: [0.98, 1.16], lowerarm: [0.98, 1.16], thigh: [0.92, 1.12], calf: [0.92, 1.12], Head: [1, 0.9], hand: [1.1, 1.1] } } as Design['frame'];
 const lean = { bones: { upperarm: [1, 1.04], lowerarm: [1, 1.04], thigh: [0.96, 1.03], calf: [0.96, 1.03], Head: [1, 0.9] } } as Design['frame'];
 const huge = { bones: { ...stout!.bones, clavicle: [1.12, 1.1], upperarm: [1.04, 1.36], lowerarm: [1, 1.36], spine_03: [1, 1.12], thigh: [0.92, 1.26], calf: [0.9, 1.26], Head: [1, 0.86] } } as Design['frame'];
+/** 달리는 자료는 허리를 깊이 접는다. 투구가 어깨 사이로 파묻히지 않게 등을 펴고 고개를 든다 */ const UPRIGHT: Design['habit'] = { run: [0.38, 0.12] };
 export const SOLDIERS: Record<string, Design> = {
-  icl_siegeWalker: { frame: huge, build: dawnSiege, moves: SIEGE, tall: 8.2 },
-  ug_lancer: { frame: huge, build: duskSiege, moves: SIEGE, tall: 8.2 },
+  icl_siegeWalker: { frame: huge, habit: { hunch: -0.3 }, build: dawnSiege, moves: SIEGE, tall: 8.2, muzzle: { bone: 'spine_03', at: [0.25, 1.66, 0.85] } },
+  ug_lancer: { frame: huge, habit: { hunch: -0.3 }, build: duskSiege, moves: SIEGE, tall: 8.2, muzzle: { bone: 'spine_03', at: [-0.25, 1.67, 0.7] } },
   cha_wraith: { frame: { bones: { upperarm: [1.12, 0.9], lowerarm: [1.16, 0.86], thigh: [1.04, 0.86], calf: [1.06, 0.84] }, hand: 'open' }, build: wraith, moves: CLAW, tall: 7 },
-  lgn_bulwarkGuard: { frame: stout, build: dawnGuard, moves: MELEE, tall: 6.4 },
-  v07_shockRifleman: { frame: lean, build: dawnGunner, moves: RIFLE, tall: 6.1 },
-  ug_shield: { frame: stout, build: duskGuard, moves: CHOP, tall: 6.4 },
-  ug_guard: { frame: lean, build: duskGunner, moves: RIFLE, tall: 6.1 },
+  lgn_bulwarkGuard: { frame: stout, habit: UPRIGHT, build: dawnGuard, moves: MELEE, tall: 6.4 },
+  v07_shockRifleman: { frame: lean, habit: UPRIGHT, build: dawnGunner, moves: RIFLE, tall: 6.1, muzzle: { bone: 'hand_r', at: [G[0], G[1], G[2] + 0.96] } },
+  ug_shield: { frame: stout, habit: UPRIGHT, build: duskGuard, moves: CHOP, tall: 6.4 },
+  ug_guard: { frame: lean, habit: UPRIGHT, build: duskGunner, moves: RIFLE, tall: 6.1, muzzle: { bone: 'hand_r', at: [G[0], G[1], G[2] + 0.7] } },
 };

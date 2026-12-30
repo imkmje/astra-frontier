@@ -28,7 +28,7 @@ describe('아레나 새 모형', () => {
     for (const b of Object.values(BEASTS)) expect(BEAST_LOOKS[b.def], b.name).toBeTruthy();
   });
   it('병사 동작표가 끊기지 않고 이어진다', () => {
-    const r = bakeReel(R, 'ug_shield'), d = r.tex.image.data as unknown as Float32Array, W = r.bones * 12; expect(d.every(Number.isFinite)).toBe(true); expect(r.dead.from + r.dead.n).toBe(r.frames); expect(r.hit).toBeLessThan(r.atk.sec);
+    const r = bakeReel(R, 'ug_shield'), d = r.tex.image.data as unknown as Float32Array, W = r.bones * 12; expect(d.every(Number.isFinite)).toBe(true); const last = r.deads[r.deads.length - 1]; expect(last.from + last.n).toBe(r.frames); expect(r.atks.length).toBe(r.hits.length); r.atks.forEach((a, i) => expect(r.hits[i]).toBeLessThan(a.sec));
     // 되풀이되는 달리기는 끝과 처음의 차이가 이웃한 두 장면의 차이와 비슷해야 한다
     const gap = (a: number, b: number) => { let m = 0; for (let i = 0; i < r.bones; i++) m = Math.max(m, Math.hypot(...[3, 7, 11].map((c) => d[a * W + i * 12 + c] - d[b * W + i * 12 + c]))); return m; };
     let near = 0; for (let i = 0; i < r.run.n - 1; i++) near = Math.max(near, gap(r.run.from + i, r.run.from + i + 1)); expect(gap(r.run.from + r.run.n - 1, r.run.from)).toBeLessThan(near * 1.8 + 0.02);

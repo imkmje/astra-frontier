@@ -3,6 +3,7 @@
  * 몸이 나아가 발이 제자리에서 멀어지면 그 발만 들어 다음 자리로 옮긴다 (세 다리씩 번갈아).
  */
 import * as THREE from 'three';
+import { Blink, BLINK } from './blink';
 import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import type { Place } from './actor';
@@ -96,7 +97,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export const leastOf = (l1: number, l2: number, stand: number): number => Math.min(stand * 0.8, Math.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * Math.cos(0.87)));
 /** 살아 움직이는 괴수 한 마리 */
 export class Creature {
-  readonly group = new THREE.Group(); readonly doll: Doll; private lag: (k: number) => void; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
+  readonly group = new THREE.Group(); readonly doll: Doll; private lag: (k: number) => void; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private yaw = 0; private rec = 0; private turn = 0; private hitAt = -9; private n = 0; private sore = -9; private flash = 0; private lean = 0; private blink = new Blink(); /** 저마다 다른 숨과 버릇의 박자 */ beat = 0; seen = -1; isDead = false;
   constructor(id: string, fine: number, private B = BEAST_LOOKS[id]) {
     const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); if (s.shade) shadeOn(this.doll.mesh, s.shade); shareAll(this.group); meld(this.doll.mesh); this.lag = shadeLag(this.doll, this.group);
     for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), least: leastOf(p[0].distanceTo(p[1]), p[1].distanceTo(p[2]), p[0].distanceTo(p[2])), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
@@ -104,13 +105,20 @@ export class Creature {
   update(u: UnitState | null, p: Place, t: number, o: { flash?: number; dead?: number; out?: number } = {}): void {
     const { B, doll } = this, out = o.out ?? 1, low = out < 1 ? 1 - ease(Math.max(0, out - 0.45) / 0.55) : 0, k = B.k * (out < 1 ? 0.62 + 0.38 * ease(out) : 1), dead = o.dead ?? -1, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, jump = !L || t - L.t > 0.5 || Math.hypot(p.x - L.x, p.z - L.z) > 2 * k; const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0; if (dt > 0 && !jump) this.speed += (d / dt / k - this.speed) * (1 - Math.exp(-dt * 10)); this.last = { x: p.x, z: p.z, t }; this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 공격: 뒤로 웅크렸다가 덮친다
-    let a = 0; if (u) { if (u.recoil > this.rec + 0.2) this.hitAt = t; this.rec = u.recoil; const since = t - this.hitAt; if (u.targetUid !== null && u.cooldown > 0 && u.cooldown < B.hit) a = -hump((B.hit - u.cooldown) / B.hit * 0.62) * 1; if (since < 0.7) a = since < 0.09 ? 1 : 1 - ease((since - 0.09) / 0.6); }
-    const S = doll.root, yaw = p.yaw + PI / 2, D = dead >= 0 ? ease(dead / 0.5) : 0, breath = Math.sin(t * 1.7) * 0.016, bob = Math.sin(t * 13) * 0.018 * Math.min(1, this.speed), down = -0.52 * B.body[1] * D - 0.3 * B.body[1] * low, lunge = a * (B.spit ? -0.1 : 0.3), crouch = a < 0 ? a * 0.16 : -a * 0.05;
+    // a: -1 웅크림 ~ 1 덮침. 규칙이 피해를 넣는 때(친 바로 뒤)에 몸이 끝까지 나가 있도록, 치기 0.09초 앞부터 튀어나간다. 거둘 때는 한 번 되밀렸다가 제자리로 온다
+    let a = 0, wince = 0; if (u) {
+      if (u.recoil > this.rec + 0.2) { this.hitAt = t; this.n++; } this.rec = u.recoil; const since = t - this.hitAt, left = u.cooldown, back = Math.min(1, (since - 0.12) / 0.62);
+      if (since < 0.74) a = since < 0.12 ? 1 : (1 - ease(back)) - 0.16 * hump(Math.max(0, back * 1.6 - 0.6)); else if (u.targetUid !== null && left > 0 && left < B.hit) a = left > 0.09 ? -ease((B.hit - left) / (B.hit - 0.16)) : -1 + 2 * ease(1 - left / 0.09);
+      if (u.hitFlash > this.flash + 0.04 && t - this.sore > 0.45) this.sore = t; this.flash = u.hitFlash; const w = (t - this.sore) / 0.32; if (w < 1) wince = Math.sin(PI * Math.sqrt(w)) * (B.tall > 12 ? 0.4 : 1);
+    } const spin = L ? Math.atan2(Math.sin(p.yaw - this.yaw), Math.cos(p.yaw - this.yaw)) / Math.max(dt, 1 / 120) : 0; this.yaw = p.yaw; if (dt > 0) this.lean += (Math.max(-1, Math.min(1, spin / 5)) - this.lean) * (1 - Math.exp(-dt * 8));
+    // 덮칠 때마다 다른 쪽 어깨부터 나간다
+    const hand = this.n % 2 ? 1 : -1, wt = t + this.beat, fallTo = this.beat % 2 > 1 ? 1 : -1;
+    const S = doll.root, yaw = p.yaw + PI / 2, D = dead >= 0 ? ease(dead / 0.5) : 0, breath = Math.sin(wt * 1.7) * 0.016, bob = Math.sin(wt * 13) * 0.018 * Math.min(1, this.speed), down = -0.52 * B.body[1] * D - 0.3 * B.body[1] * low, lunge = a * (B.spit ? -0.1 : 0.3), crouch = a < 0 ? a * 0.16 : -a * 0.05;
     S.position.set(p.x, p.y, p.z); S.scale.setScalar(k); S.quaternion.setFromAxisAngle(_y, yaw); S.updateMatrixWorld(true);
     const bn = (n: string) => doll.bones[doll.mesh.skeleton.bones.findIndex((b) => b.name === n)], body = bn('body'), head = bn('head'), tail = bn('tail');
-    body.position.set(B.body[0], B.body[1] + breath + bob + crouch + down, B.body[2] + lunge); body.quaternion.setFromAxisAngle(_x, a * (B.spit ? -0.14 : 0.12) + p.pitch * 0.4 + 0.1 * D).multiply(_q.setFromAxisAngle(_z, Math.sin(t * 6.5) * 0.025 * Math.min(1, this.speed) + 0.16 * D));
-    head.quaternion.setFromAxisAngle(_x, (B.spit ? -a * 0.3 : a < 0 ? a * 0.42 : -a * 0.18) + Math.sin(t * 1.1) * 0.04 + 0.35 * D).multiply(_q.setFromAxisAngle(_y, Math.sin(t * 0.6) * 0.12 * (1 - D) * (this.speed < 0.2 ? 1 : 0.2))); tail.quaternion.setFromAxisAngle(_x, (B.spit ? -a * 0.5 : a * 0.1) + Math.sin(t * 1.5 + 1) * 0.035 - 0.25 * D); const puff = B.spit ? 1 + Math.sin(t * 2.2) * 0.02 + (a < 0 ? -a * 0.1 : -a * 0.08) : 1; tail.scale.setScalar(puff);
-    const jaw = (a < 0 ? -a * 0.55 : a > 0 ? 0.3 - 0.62 * Math.min(1, a * 1.4) : 0) + Math.max(0, Math.sin(t * 2.3)) * 0.05 + 0.3 * D; bn('jaw_l').quaternion.setFromAxisAngle(_y, jaw); bn('jaw_r').quaternion.setFromAxisAngle(_y, -jaw); S.updateMatrixWorld(true);
+    body.position.set(B.body[0], B.body[1] + breath + bob + crouch + down, B.body[2] + lunge - 0.09 * wince); body.quaternion.setFromAxisAngle(_x, a * (B.spit ? -0.14 : 0.12) + p.pitch * 0.4 - 0.09 * wince + 0.1 * D).multiply(_q.setFromAxisAngle(_z, Math.sin(wt * 6.5) * 0.025 * Math.min(1, this.speed) - this.lean * 0.07 + fallTo * 0.3 * D)).multiply(_q.setFromAxisAngle(_y, B.spit ? 0 : hand * a * 0.1));
+    head.quaternion.setFromAxisAngle(_x, (B.spit ? -a * 0.3 : a < 0 ? a * 0.42 : -a * 0.18) + Math.sin(wt * 1.1) * 0.04 - 0.16 * wince + 0.35 * D).multiply(_q.setFromAxisAngle(_y, Math.sin(wt * 0.6) * 0.12 * (1 - D) * (this.speed < 0.2 ? 1 : 0.2) + this.lean * 0.18)); tail.quaternion.setFromAxisAngle(_x, (B.spit ? -a * 0.5 : a * 0.1) + Math.sin(wt * 1.5 + 1) * 0.035 - 0.25 * D); const puff = B.spit ? 1 + Math.sin(wt * 2.2) * 0.02 + (a < 0 ? -a * 0.1 : -a * 0.08) : 1; tail.scale.setScalar(puff);
+    const jaw = (a < 0 ? -a * 0.55 : a > 0 ? 0.3 - 0.62 * Math.min(1, a * 1.4) : 0) + Math.max(0, Math.sin(wt * 2.3)) * 0.05 + 0.3 * D; bn('jaw_l').quaternion.setFromAxisAngle(_y, jaw); bn('jaw_r').quaternion.setFromAxisAngle(_y, -jaw); S.updateMatrixWorld(true);
     // 발: 제자리에서 멀어지면 들어 옮긴다. 두 무리가 번갈아
     const m = S.matrixWorld, far = (f: Foot) => { _a.copy(f.home).applyMatrix4(m); return Math.hypot(_a.x - f.now.x, _a.z - f.now.z) / k; };
     if (dead < 0 && !jump && this.feet.every((f) => t - f.at >= B.swift)) { const lim = this.speed > 0.15 ? B.step * 0.28 : 0.14, g = [this.turn, 1 - this.turn].find((q) => this.feet.some((f) => f.group === q && far(f) > lim)); if (g !== undefined) { for (const f of this.feet) if (f.group === g) { f.at = t; f.from.copy(f.now); } this.turn = 1 - g; } }
@@ -121,7 +129,7 @@ export class Creature {
       const goal = _b.copy(f.now); if (D > 0) { _c.copy(f.home).multiply(_d.set(0.62, 1, 0.7)).setY(0.12 + 0.3 * D * (f.group ? 1 : 0.5)).applyMatrix4(m); goal.lerp(_c, D); }
       this.bend(f, goal, k);
     }
-    this.lag(k); const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += ((dead >= 0 ? Math.max(0.03, 1 - dead * 1.6) : 1 + Math.max(0, -a) * 1.6) - V.uHeat.value) * (1 - Math.exp(-dt * 12));
+    this.lag(k); const V = doll.live; V.uTime.value = t; V.uFlash.value = this.blink.step((o.flash ?? 0) * BLINK.plain, t); V.uHeat.value += ((dead >= 0 ? Math.max(0.03, 1 - dead * 1.6) : 1 + Math.max(0, -a) * 1.6) - V.uHeat.value) * (1 - Math.exp(-dt * 12));
   }
   /** 두 마디를 접어 발끝을 자리에 놓는다. 무릎은 늘 위·바깥으로 */
   private bend(f: Foot, goal: THREE.Vector3, k: number): void {
@@ -146,7 +154,7 @@ export class Den {
   enter(scene: THREE.Scene): void { this.scene = scene; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in BEAST_LOOKS, tallOf: (id) => BEAST_LOOKS[id].tall,
-    place: (u, at, _n, t) => { let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const c = new Creature(u.defId, this.fine); c.doll.live.uRim.value.set(0xffd27a); this.scene.add(c.group); this.pen.set(u.uid, e = { c, id: u.defId, at: { ...at, tall: 1 } }); } Object.assign(e.at, at); e.c.update(u, e.at, t, { flash: Math.min(1, u.hitFlash / 0.12), out: this.out(u.uid) }); },
+    place: (u, at, _n, t) => { let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const c = new Creature(u.defId, this.fine); c.beat = (u.uid * 2.63) % 7; c.doll.live.uRim.value.set(0xffd27a); this.scene.add(c.group); this.pen.set(u.uid, e = { c, id: u.defId, at: { ...at, tall: 1 } }); } Object.assign(e.at, at); e.c.update(u, e.at, t, { flash: Math.min(1, u.hitFlash / 0.12), out: this.out(u.uid) }); },
     fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.c.doll.live.uMelt.value = Math.min(1.1, Math.max(0, sec - 1.5) / 0.5 * 1.1); e.c.update(null, { ...e.at, y: floor }, t, { dead: sec }); },
   };
   sweep(t: number): void { for (const [id, e] of this.pen) if (e.c.seen !== t) { e.c.group.visible = false; if (t - e.c.seen > 3) { e.c.dispose(); this.pen.delete(id); } } }
