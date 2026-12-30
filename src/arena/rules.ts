@@ -65,6 +65,7 @@ export interface Held { hero: number | null; uid: number | null; art: number; sw
 /** 병력 하나에 딸린 아레나 정보 (uid 로 찾는다) */
 export interface UnitInfo {
   /** 불러낸 것: 어느 스킬에서 나왔나 (diary.ts) */ art?: number;
+  /** 싸움터에서 사라진 것을 처음 본 때 (sim.ts 의 forget 이 얼마 뒤 지운다) */ goneAt?: number;
   /** 나디르의 남은 무게가 끝나는 때 (trek.ts) */ weighUntil?: number;
   /** 레테: 쌓인 졸음 · 잠 · 깬 뒤 졸리지 않는 끝 때 (vigil.ts) */ drowse?: Drowse; sleep?: Sleep; restUntil?: number;
   /** 하겐: 단 계급 · 구령을 들은 끝 때 · 한 번 버티기 / 이바르: 오로라에 물듦 (muster.ts) */ rank?: Rank; calledUntil?: number; salute?: Salute; dye?: Dye;
