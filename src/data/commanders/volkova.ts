@@ -61,7 +61,7 @@ const commander: CommanderDef = {
     {
       id: 'vk_frame',
       name: '의체 보병',
-      description: '연구소 경비원들이 입던 의체 골격을 볼코바의 신호로 움직입니다. 싸고, 뒤에서 꾸준히 쏩니다. 어깨 곁에는 늘 드론 2기가 떠 있습니다.',
+      description: '연구소 경비원들이 입던 의체 골격을 볼코바의 신호로 움직입니다. 싸고, 뒤에서 꾸준히 쏩니다. 적의 방어력을 2 무시합니다. 어깨 곁에는 늘 드론 2기가 떠 있습니다.',
       side: 'player',
       tags: ['infantry', 'mech', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -69,7 +69,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'factory',
       stats: { maxHp: 220, armor: 1, moveSpeed: 62, attackDamage: 10, attackCooldown: 0.7, attackRange: 200, sightRange: 290 },
-      projectile: { style: 'tracer', speed: 900, color: '#9ff0ff', trailLength: 8 },
+      projectile: { style: 'tracer', speed: 900, color: '#9ff0ff', trailLength: 8, armorPierce: 2 },
       visual: { hull: 'chevron', size: 10, locomotion: 'foot' },
       role: 'back',
     },
