@@ -282,7 +282,7 @@ function goalOrders(s: BattleState, ctx: BattleCtx, all: UnitState[]): boolean {
   if (ob.type === 'escape') { moveAll(s, mine, escapeSpot(s, ctx, ob.zone.pos, escapeLeft(s, ob), mine)); return true; }
   if (ob.type === 'chase') {
     const c = chaseInfo(s, ctx, ob);
-    if (!c.unit) { if (c.exit && c.spawnIn > 0) { moveAll(s, mine, c.exit); return true; } return false; }
+    if (!c.unit) { if (c.wait && c.spawnIn > 0) { moveAll(s, mine, c.wait); return true; } return false; }
     for (const u of mine) {
       if (u.siegeState !== 'mobile') continue;
       u.order = { type: 'attack', targetUid: c.unit.uid };

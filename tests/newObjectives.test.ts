@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { missionById } from '../src/data/registry';
 import { killUnit } from '../src/engine/combat';
+import { goalSpot } from '../src/engine/goalMarch';
 import { ESCAPE_WAIT, bossRushInfo, chaseInfo, evacWaiting, evacWeight } from '../src/engine/goals';
 import { heroUnit } from '../src/engine/hero';
 import { spawnUnit } from '../src/engine/spawn';
@@ -225,6 +226,18 @@ describe('추격 (chase)', () => {
     step(s, ctx); step(s, ctx);
     expect(s.chase!.down).toBe(true);
     expect(s.outcome).toBe('victory');
+  });
+
+  it('5.197.3 표적이 나오기 전에는 출구가 아니라 길목에서 기다린다', () => {
+    const { s, ctx } = battle([chase()]);
+    const ob = ctx.mission.objectives[0] as Extract<ObjectiveDef, { type: 'chase' }>;
+    const c = chaseInfo(s, ctx, ob);
+    expect(c.unit).toBeNull();
+    const start = ctx.pointDefs.get(ctx.mission.map.paths.find((p) => p.id === ob.pathId)!.points[0])!.pos;
+    const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+    expect(d(c.wait!, start)).toBeGreaterThan(20);
+    expect(d(c.wait!, c.exit!)).toBeGreaterThan(d(c.wait!, start)); // 출구보다 나오는 곳에 가깝다
+    expect(goalSpot(s, ctx, start)!.pos).toEqual(c.wait);
   });
 
   it('출구에 닿으면 패배, 그 전에 경고한다', () => {

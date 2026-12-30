@@ -101,9 +101,9 @@ const mission: MissionDef = {
       groups: [{ unitId: 'cd_trapper', count: 3, spawnInterval: 1 }, { unitId: 'cd_thrower', count: 4, spawnInterval: 0.6 }, { unitId: 'cd_jaw', count: 6, spawnInterval: 0.3 }] },
     // 철수 길을 막는 무리
     { id: 'k04', label: '철수 길을 막는 대턱', trigger: { type: 'afterObjective', objectiveId: 'hunt', delay: 15 }, spawnPointId: 'spSE', targetPointId: 'exitHall', warningLead: 10, tactic: 'muster',
-      groups: [{ unitId: 'cd_maw', count: 2, spawnInterval: 1.5 }, { unitId: 'cd_jaw', count: 8, spawnInterval: 0.3 }] },
+      groups: [{ unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 6, spawnInterval: 0.3 }] },
     { id: 'k05', label: '뒤쫓는 투척꾼', trigger: { type: 'afterObjective', objectiveId: 'hunt', delay: 60 }, spawnPointId: 'spE', targetPointId: 'exitHall', warningLead: 12,
-      groups: [{ unitId: 'cd_thrower', count: 5, spawnInterval: 0.6 }, { unitId: 'cd_trapper', count: 2, spawnInterval: 1 }] },
+      groups: [{ unitId: 'cd_thrower', count: 3, spawnInterval: 0.6 }, { unitId: 'cd_trapper', count: 1 }] },
     // 무너진 구멍에서 솟는 굴벌레 (무너질 때마다)
     { id: 'holeWorms', label: '무너진 구멍의 굴벌레', trigger: { type: 'time', at: 0 }, spawnPointId: 'midHall', targetPointId: 'exitHall', warningLead: 0, fromCollapse: true, quiet: true,
       groups: [{ unitId: 'cd_worm', count: 3 }] },

@@ -34,7 +34,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '잠깬터', hp: 6400, turret: { damage: 38, cooldown: 0.8, range: 260 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '잠깬터', hp: 7400, turret: { damage: 38, cooldown: 0.8, range: 260 } },
       { id: 'pump', kind: 'relay', post: 'pump', pos: { x: 850, y: 1250 }, radius: 85, label: '마을 광맥 펌프장', captureTime: 12,
         garrison: [{ unitId: 'un_rifle', count: 8 }, { unitId: 'un_shield', count: 3 }, { unitId: 'un_walker', count: 1 }] },
       // 첫 수송차: 펌프장에서 남쪽 길을 따라 동쪽 출구로
@@ -75,12 +75,12 @@ const mission: MissionDef = {
   },
   objectives: [
     { id: 'cap', type: 'capture', pointId: 'pump', label: '마을 광맥 펌프장 되찾기' },
-    { id: 'tank1', type: 'chase', label: '남쪽 길로 달아나는 첫 수송차 부수기', unitId: 'un_tanker', pathId: 'run1', speed: 30, delay: 60, warnSeconds: 20,
+    { id: 'tank1', type: 'chase', label: '남쪽 길로 달아나는 첫 수송차 부수기', unitId: 'un_tanker', pathId: 'run1', speed: 26, delay: 60, warnSeconds: 20,
       escorts: [{ unitId: 'un_rifle', count: 4 }, { unitId: 'un_shield', count: 2 }] },
     { id: 'cap2', type: 'capture', pointId: 'shaft', label: '북쪽 갱 펌프 되찾기' },
-    { id: 'tank2', type: 'chase', label: '북쪽 갱을 떠난 둘째 수송차 부수기', unitId: 'un_tanker', pathId: 'run2', speed: 30, delay: 65, warnSeconds: 20,
+    { id: 'tank2', type: 'chase', label: '북쪽 갱을 떠난 둘째 수송차 부수기', unitId: 'un_tanker', pathId: 'run2', speed: 26, delay: 75, warnSeconds: 20,
       escorts: [{ unitId: 'un_walker', count: 1 }, { unitId: 'un_rifle', count: 4 }, { unitId: 'un_gunship', count: 2 }] },
-    { id: 'tank3', type: 'chase', label: '한가운데 큰길의 마지막 수송차 부수기', unitId: 'un_tanker', pathId: 'run3', speed: 30, delay: 60, warnSeconds: 20,
+    { id: 'tank3', type: 'chase', label: '한가운데 큰길의 마지막 수송차 부수기', unitId: 'un_tanker', pathId: 'run3', speed: 27, delay: 60, warnSeconds: 20,
       escorts: [{ unitId: 'un_walker', count: 2 }, { unitId: 'un_shield', count: 3 }, { unitId: 'un_rifle', count: 4 }] },
   ],
   failConditions: [
@@ -99,7 +99,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'un_walker', count: 2, spawnInterval: 1.5 }, { unitId: 'un_rifle', count: 8, spawnInterval: 0.4 }, { unitId: 'un_howitzer', count: 1 }] },
     { id: 'd03b', label: '갱을 지키는 증원', trigger: { type: 'afterObjective', objectiveId: 'cap2', delay: 12 }, spawnPointId: 'spN', targetPointId: 'shaft', warningLead: 14,
       groups: [{ unitId: 'un_walker', count: 1 }, { unitId: 'un_shield', count: 3, spawnInterval: 0.8 }, { unitId: 'un_rifle', count: 6, spawnInterval: 0.4 }] },
-    { id: 'd04', label: '목마른 군체', trigger: { type: 'afterObjective', objectiveId: 'tank1', delay: 65 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 18, tactic: 'weakest',
+    { id: 'd04', label: '목마른 군체', trigger: { type: 'afterObjective', objectiveId: 'tank1', delay: 28 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 18, tactic: 'weakest',
       groups: [{ unitId: 'en_carapace', count: 2, spawnInterval: 1.5 }, { unitId: 'en_mite', count: 12, spawnInterval: 0.3 }, { unitId: 'en_spitter', count: 2, spawnInterval: 1 }] },
     { id: 'd05', label: '본대 정규 중대', trigger: { type: 'afterObjective', objectiveId: 'tank2', delay: 20 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 18, tactic: 'muster',
       groups: [{ unitId: 'un_walker', count: 2, spawnInterval: 1.5 }, { unitId: 'un_howitzer', count: 1, spawnInterval: 1.2 }, { unitId: 'un_rifle', count: 6, spawnInterval: 0.4 }] },

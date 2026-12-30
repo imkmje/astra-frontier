@@ -33,7 +33,7 @@ export function deepTarget(s: BattleState, ctx: BattleCtx, from: Vec2): Vec2 {
   if (obj?.type === 'chase') {
     const c = chaseInfo(s, ctx, obj);
     if (c.unit) return c.unit.pos;
-    if (c.exit) return c.exit;
+    if (c.wait) return c.wait;
   }
   if (obj?.type === 'bossRush') {
     const b = bossRushInfo(s, obj).boss;
