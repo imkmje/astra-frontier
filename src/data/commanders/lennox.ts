@@ -219,7 +219,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_suitReactor',
       name: '반응로 출력 상향',
-      description: '강화복 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (레녹스 전용)',
+      description: '강화복 공격력이 단계마다 10%, 최대 체력이 8% 늘어납니다. (레녹스 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

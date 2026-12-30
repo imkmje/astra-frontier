@@ -210,7 +210,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_citadelPlating',
       name: '성채 복합 장갑',
-      description: '중장갑 아군의 최대 체력이 랭크마다 12% 늘어납니다. (로건 전용)',
+      description: '중장갑 아군의 최대 체력이 단계마다 12% 늘어납니다. (로건 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 260, ether: 25 }],
       researchTime: 12,

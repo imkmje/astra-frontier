@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ivLens',
       name: '갈아 끼운 렌즈',
-      description: '이바르의 병력 사거리가 랭크마다 5%, 공격력이 5% 늘어납니다. (이바르 전용)',
+      description: '이바르의 병력 사거리가 단계마다 5%, 공격력이 5% 늘어납니다. (이바르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

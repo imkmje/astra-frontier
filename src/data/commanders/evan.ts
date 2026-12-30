@@ -184,7 +184,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_evCarapace',
       name: '검은 갑각 두께',
-      description: '에반의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (에반 전용)',
+      description: '에반의 병력 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (에반 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

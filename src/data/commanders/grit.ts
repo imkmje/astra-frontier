@@ -184,7 +184,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_reinforcedJunk',
       name: '보강 고철',
-      description: '그리트 병력의 최대 체력이 랭크마다 7%, 장갑이 1 늘어납니다. (그리트 전용)',
+      description: '그리트 병력의 최대 체력이 단계마다 7%, 장갑이 1 늘어납니다. (그리트 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

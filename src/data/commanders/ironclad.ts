@@ -202,7 +202,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_siegeWarhead',
       name: '공성 탄두',
-      description: '공성 병종의 구조물 대상 피해가 랭크마다 25% 늘어납니다. (아이언클레드 전용)',
+      description: '공성 병종의 구조물 대상 피해가 단계마다 25% 늘어납니다. (아이언클레드 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 160, ether: 10 }, { alloy: 280, ether: 25 }],
       researchTime: 12,

@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_composite_rotors',
       name: '복합 회전익',
-      description: '공중 아군의 최대 체력이 랭크마다 12% 늘어납니다. (세라프 전용)',
+      description: '공중 아군의 최대 체력이 단계마다 12% 늘어납니다. (세라프 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 140, ether: 10 }, { alloy: 240, ether: 25 }],
       researchTime: 12,

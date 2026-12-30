@@ -209,7 +209,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_rhSole',
       name: '구리 밑창',
-      description: '라훈의 공격력이 랭크마다 10%, 이동 속도가 6% 늘어납니다. (라훈 전용)',
+      description: '라훈의 공격력이 단계마다 10%, 이동 속도가 6% 늘어납니다. (라훈 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

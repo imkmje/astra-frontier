@@ -173,7 +173,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_auGilt',
       name: '접시에 금박을',
-      description: '아우레아의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (아우레아 전용)',
+      description: '아우레아의 병력 최대 체력이 단계마다 6%, 공격력이 4% 늘어납니다. (아우레아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

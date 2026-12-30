@@ -180,7 +180,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_duskPlating',
       name: '황혼 차광판',
-      description: '녹스의 병력 최대 보호막이 랭크마다 12% 늘어납니다. (녹스 전용)',
+      description: '녹스의 병력 최대 보호막이 단계마다 12% 늘어납니다. (녹스 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

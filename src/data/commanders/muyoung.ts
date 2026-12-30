@@ -233,7 +233,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_muSleeve',
       name: '덧댄 소매',
-      description: '무영 공격력이 랭크마다 10%, 최대 체력이 10% 늘어납니다. (무영 전용)',
+      description: '무영 공격력이 단계마다 10%, 최대 체력이 10% 늘어납니다. (무영 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

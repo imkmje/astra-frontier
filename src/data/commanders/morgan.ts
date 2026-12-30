@@ -189,7 +189,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_rapidAssembly',
       name: '신속 조립',
-      description: '모든 아군의 최대 체력이 랭크마다 6%, 장갑이 1 늘어납니다. (모르간 전용)',
+      description: '모든 아군의 최대 체력이 단계마다 6%, 장갑이 1 늘어납니다. (모르간 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

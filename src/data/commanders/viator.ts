@@ -165,7 +165,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_waSandals',
       name: '질긴 짚신',
-      description: '비아토르의 병력 이동 속도가 랭크마다 5%, 최대 체력이 5% 늘어납니다. (비아토르 전용)',
+      description: '비아토르의 병력 이동 속도가 단계마다 5%, 최대 체력이 5% 늘어납니다. (비아토르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

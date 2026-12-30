@@ -184,7 +184,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_dropAcceleration',
       name: '강하 가속',
-      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어듭니다. (발키리 전용)',
+      description: '강하 병종의 생산 시간이 단계마다 15% 줄어듭니다. (발키리 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 130, ether: 5 }, { alloy: 230, ether: 15 }],
       researchTime: 8,

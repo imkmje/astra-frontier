@@ -210,7 +210,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_msDoor',
       name: '두꺼운 문짝',
-      description: '모스의 최대 체력이 랭크마다 12%, 공격력이 6% 늘어납니다. (모스 전용)',
+      description: '모스의 최대 체력이 단계마다 12%, 공격력이 6% 늘어납니다. (모스 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

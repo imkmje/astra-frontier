@@ -183,7 +183,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_mirrorArray',
       name: '거울 배열',
-      description: '헬리아 병력의 보호막이 랭크마다 20, 공격력이 5% 늘어납니다. (헬리아 전용)',
+      description: '헬리아 병력의 보호막이 단계마다 20, 공격력이 5% 늘어납니다. (헬리아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

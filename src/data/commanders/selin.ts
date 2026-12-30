@@ -194,7 +194,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_chitinPlating',
       name: '키틴 갑각',
-      description: '생체 병력의 최대 체력이 랭크마다 6%, 장갑이 1 늘어납니다. (셀린 전용)',
+      description: '생체 병력의 최대 체력이 단계마다 6%, 장갑이 1 늘어납니다. (셀린 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

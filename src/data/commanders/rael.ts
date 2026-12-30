@@ -167,7 +167,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_rlChart',
       name: '닦은 별지도',
-      description: '라엘의 병력 공격력이 랭크마다 6%, 최대 체력이 4% 늘어납니다. (라엘 전용)',
+      description: '라엘의 병력 공격력이 단계마다 6%, 최대 체력이 4% 늘어납니다. (라엘 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,
