@@ -50,6 +50,7 @@ export const TROOP_BASICS: Record<string, Basic & { near?: boolean; k: number }>
   lgn_bulwarkGuard: { hue: 0x9fd4ff, touch: 'cut', near: true, k: 0.62 }, ug_shield: { hue: 0xff8a5c, touch: 'cut', near: true, k: 0.62 },
   v07_shockRifleman: { hue: 0x6fd0ff, touch: 'spark', tail: 0.34, k: 0.42 }, ug_guard: { hue: 0xff7a40, touch: 'spark', tail: 0.34, k: 0.42 },
   icl_siegeWalker: { hue: 0x7cc8ff, touch: 'blast', wisp: 'glow', tail: 0.72, arc: 0.1, k: 0.85 }, ug_lancer: { hue: 0xff7a30, touch: 'blast', wisp: 'glow', tail: 0.72, arc: 0.1, k: 0.85 },
+  sel_brood: { hue: 0xc98bff, touch: 'claw', near: true, k: 0.5 }, // 군체충은 문다: 총구 불꽃 대신 물린 자국
   en_carapace: { hue: 0xc58bff, touch: 'blunt', near: true, k: 0.85 }, cd_maw: { hue: 0xffa64a, touch: 'blunt', near: true, k: 1.25 }, en_spitter: { hue: 0xb6ff3a, touch: 'wet', wisp: 'drops', tail: 0.55, arc: 0.16, k: 0.7 },
 };
 const basicOf = (key: string): Basic & { near?: boolean; k?: number } => BASICS[key as HeroKey] ?? TROOP_BASICS[key];

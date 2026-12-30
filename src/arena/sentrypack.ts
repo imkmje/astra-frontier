@@ -9,7 +9,7 @@ type Turret = ReturnType<typeof sentryTurret>;
 interface Bit { g: THREE.BufferGeometry; at: THREE.Object3D; lit: boolean }
 interface Held { p: Turret; bits: Bit[]; std: THREE.MeshStandardMaterial; glow: THREE.MeshBasicMaterial }
 /** 조각의 상한 (포탑 마흔: 다리 셋씩) */
-const CAP = 120;
+const CAP = 120, lift = new THREE.Color();
 
 export class SentryPack {
   private held = new Set<Held>(); private sets = new Map<string, THREE.InstancedMesh>(); private cold: THREE.MeshStandardMaterial | null = null; private hot: THREE.MeshStandardMaterial | null = null; private lamp = new THREE.MeshBasicMaterial();
@@ -24,15 +24,15 @@ export class SentryPack {
   private set(g: THREE.BufferGeometry, kind: 'cold' | 'hot' | 'lit', like: Held): THREE.InstancedMesh {
     const id = `${kind}${g.uuid}`; let m = this.sets.get(id); if (m) return m; let mat: THREE.Material = this.lamp;
     if (kind !== 'lit') { mat = this[kind] ??= like.std.clone(); if (kind === 'cold') (mat as THREE.MeshStandardMaterial).emissive.set(0); }
-    m = new THREE.InstancedMesh(g, mat, CAP); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = kind !== 'lit'; if (kind === 'lit') m.setColorAt(0, like.glow.color); this.home.add(m); this.sets.set(id, m); return m;
+    m = new THREE.InstancedMesh(g, mat, CAP); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = kind !== 'lit'; m.setColorAt(0, like.glow.color); this.home.add(m); this.sets.set(id, m); return m;
   }
   /** 이번 장면의 포탑들을 그릴 자리에 적는다. 포탑의 자세를 모두 정한 뒤에 부른다 */
   draw(): void {
     for (const m of this.sets.values()) m.count = 0; let top = 0;
     for (const h of this.held) {
-      if (!h.p.root.visible || !h.p.root.parent) continue; h.p.root.updateMatrixWorld(true); const e = h.std.emissive, heat = e.r + e.g + e.b, warm = heat > 0.004; this.hot ??= h.std.clone();
+      if (!h.p.root.visible || !h.p.root.parent) continue; h.p.root.updateMatrixWorld(true); const e = h.std.emissive, heat = e.r + e.g + e.b, warm = heat > 0.004; this.hot ??= h.std.clone(); lift.setScalar(1 + 2.4 * ((h.p.root.userData.flash as number | undefined) ?? 0)); // 피해를 입으면 옅게 밝아진다
       if (heat > top) { top = heat; this.hot!.emissive.copy(e); }
-      for (const b of h.bits) { const m = this.set(b.g, b.lit ? 'lit' : warm ? 'hot' : 'cold', h); if (m.count >= CAP) continue; m.setMatrixAt(m.count, b.at.matrixWorld); if (b.lit) m.setColorAt(m.count, h.glow.color); m.count++; }
+      for (const b of h.bits) { const m = this.set(b.g, b.lit ? 'lit' : warm ? 'hot' : 'cold', h); if (m.count >= CAP) continue; m.setMatrixAt(m.count, b.at.matrixWorld); m.setColorAt(m.count, b.lit ? h.glow.color : lift); m.count++; }
     }
     for (const m of this.sets.values()) { m.visible = m.count > 0; if (!m.count) continue; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }

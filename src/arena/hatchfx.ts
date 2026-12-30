@@ -14,6 +14,7 @@ import { inView } from './groundfx';
 import { ACID, GATHER, MOTHER, NEST, OVERLOAD, SCAN, WALL, active, behind, creeping, dronesAway, pupsOf, scanned, tauntOf, taunted, upheld, wallOf, type Hatch } from './hatch';
 import { BROOD_STRIDE, CREEP, MATRON_STRIDE, brood, matron, nest } from './hero/arche';
 import { bulkhead } from './hero/marta';
+import { Nerve } from './hero/nerve';
 import { drone, swarmBody } from './hero/volkova';
 import { cocoonOf } from './links';
 import { layDecal, reticle, rubble, type Decal } from './outpostfx';
@@ -337,7 +338,7 @@ export function dress(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
 }
 
 /** 새끼와 모체를 그리는 이 (굴벌레의 Worms 와 같은 꼴). 뼈의 묶는 방식은 그대로 둔다 */
-interface Pup { p: { root: THREE.Group; update(t: number, ph?: number, go?: number, bite?: number, rise?: number, fall?: number): void; dispose(): void }; big: boolean; x: number; y: number; z: number; yaw: number; born: number; seen: number; go: number; ph: number; hit: number; swing: number; /** 저마다 다른 숨의 박자 */ beat: number }
+interface Pup { p: ReturnType<typeof brood>; big: boolean; n: Nerve }
 const PUP_K = M * 1.5, MATRON_K = M * 1.08;
 export class Pups {
   private pen = new Map<number, Pup>(); private scene: THREE.Scene | null = null; constructor(private lite = false) {}
@@ -345,14 +346,13 @@ export class Pups {
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id === 'arh_brood' || id === 'arh_matron', tallOf: (id) => (id === 'arh_matron' ? 2.7 * MATRON_K : 0.42 * PUP_K),
     place: (u, at, now, t) => {
-      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const big = u.defId === 'arh_matron', c = u.side === 'player' ? 0xc4ee58 : 0xff7a4a, p = big ? matron(c, MATRON_K) : brood(c, PUP_K); let n = 0; p.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow && (this.lite || !big || n++)) o.castShadow = false; }); this.scene.add(p.root); this.pen.set(u.uid, e = { p, big, x: at.x, y: at.y, z: at.z, yaw: at.yaw, born: t, seen: t, go: 0, ph: 0, hit: -9, swing: u.swingAt ?? -9, beat: (u.uid * 2.63) % 7 }); }
-      const dt = Math.min(0.1, Math.max(0, t - e.seen)), l = Math.hypot(at.x - e.x, at.z - e.z), v = dt > 0 ? l / dt : 0; if (dt > 0) e.go += (C01(v / (e.big ? 7 : 5)) - e.go) * (1 - Math.exp(-dt * 9)); e.ph += l / (e.big ? MATRON_STRIDE * MATRON_K : BROOD_STRIDE * PUP_K); const dy = at.yaw - e.yaw; e.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * (1 - Math.exp(-dt * (e.big ? 7 : 12))); e.x = at.x; e.y = at.y; e.z = at.z; e.seen = t;
-      if ((u.swingAt ?? -9) > e.swing) { e.swing = u.swingAt!; e.hit = t; } void now; const s = t - e.hit, bite = e.big ? (s < 0.45 ? s : 0.45 + (s - 0.45) * 0.6) : s < 0.2 ? s * 2 : 0.4 + (s - 0.2) * 1.4; this.stand(e, t, bite < 1 ? bite : 0, S(0, e.big ? 0.9 : 0.45, t - e.born), 0);
+      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const big = u.defId === 'arh_matron', c = u.side === 'player' ? 0xc4ee58 : 0xff7a4a, p = big ? matron(c, MATRON_K) : brood(c, PUP_K); let n = 0; p.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow && (this.lite || !big || n++)) o.castShadow = false; }); this.scene.add(p.root); this.pen.set(u.uid, e = { p, big, n: new Nerve(u, at, t) }); }
+      e.n.feel(u, at, t, { top: e.big ? 7 : 5, quick: e.big ? 7 : 12, late: true, tough: e.big ? 0.7 : 1 }); void now; const s = t - e.n.hitAt, bite = e.big ? (s < 0.45 ? s : 0.45 + (s - 0.45) * 0.6) : s < 0.2 ? s * 2 : s < 0.28 ? 0.4 + (s - 0.2) : 0.48 + (s - 0.28) * 1.3; this.stand(e, t, bite < 1 ? bite : 0, S(0, e.big ? 0.9 : 0.45, t - e.n.born), 0);
     },
-    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.y = floor - (e.big ? 9 : 3) * S(1.2, 2.2, sec); e.seen = t; e.go = 0; this.stand(e, t, 0, 1, S(0, e.big ? 0.8 : 0.5, sec)); },
+    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.n.rest(t); e.n.y = floor - (e.big ? 9 : 3) * S(1.2, 2, sec); this.stand(e, t, 0, 1, S(0, e.big ? 0.8 : 0.5, sec)); },
   };
-  private stand(e: Pup, t: number, bite: number, rise: number, fall: number): void { const r = e.p.root; r.visible = true; r.position.set(e.x, e.y, e.z); r.rotation.y = e.yaw + PI / 2; e.p.update(t + e.beat, e.ph, e.go, bite, rise, fall); }
-  sweep(t: number): void { for (const [id, e] of this.pen) if (e.seen !== t) { e.p.root.visible = false; if (t - e.seen > 1) { e.p.dispose(); this.pen.delete(id); } } }
+  private stand(e: Pup, t: number, bite: number, rise: number, fall: number): void { const r = e.p.root, n = e.n; r.visible = true; r.position.set(n.x, n.y, n.z); r.rotation.y = n.yaw + PI / 2; e.p.update(t + n.beat, n.path / (e.big ? MATRON_STRIDE * MATRON_K : BROOD_STRIDE * PUP_K), n.go, bite, rise, fall, n); }
+  sweep(t: number): void { for (const [id, e] of this.pen) if (e.n.seen !== t) { e.p.root.visible = false; if (t - e.n.seen > 1) { e.p.dispose(); this.pen.delete(id); } } }
   dispose(): void { for (const e of this.pen.values()) e.p.dispose(); this.pen.clear(); }
 }
 

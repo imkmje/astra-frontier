@@ -37,11 +37,19 @@ export function bakeReel(R: Rig, id: string): Reel {
   const at: Place = { x: 0, y: 0, z: 0, yaw: -Math.PI / 2, pitch: 0, roll: 0, tall: 1.83 }, dt = 1 / FPS; let t = 0;
   const snap = () => { const r = new Float32Array(B * 12); g.makeTranslation(-at.x, 0, -at.z); for (let i = 0; i < B; i++) { m.multiplyMatrices(a.doll.bones[i].matrixWorld, fig.inv[i]).premultiply(g); const e = m.elements; for (let k = 0; k < 3; k++) for (let c = 0; c < 4; c++) r[i * 12 + k * 4 + c] = e[c * 4 + k]; } rows.push(r); };
   const u = { uid: 1, cooldown: 9, recoil: 0, targetUid: null as number | null, cast: null }, step = (o = {}, w: unknown = u) => { t += dt; a.update(w as UnitState | null, at, t, t, o); };
-  const span = (n: number, sec: number, loop: boolean, f: (i: number) => void): Span => { const from = rows.length; for (let i = 0; i < n; i++) { f(i); snap(); } return { from, n, sec, loop }; };
+  const span = (n: number, sec: number, loop: boolean, f: (i: number) => void, ready?: (i: number) => Float32Array): Span => { const from = rows.length; for (let i = 0; i < n; i++) if (ready) rows.push(ready(i)); else { f(i); snap(); } return { from, n, sec, loop }; };
+  // 디딘 발을 땅에 붙이기: 한 바퀴를 촘촘히 찍어, 디딘 발이 뒤로 밀린 만큼 몸이 나아간 것으로 치고 장면을 거리에 고르게 다시 늘어놓는다 (자료의 걸음은 디딘 동안 더 빨라 발이 끌린다)
+  const steady = (): Span => {
+    const N = 120, h = D.moves.stride / N, keep = rows.length, foot = ['ball_l', 'ball_r'].map((b) => ({ o: fig.id(b) * 12, p: fig.at(b) })); for (let i = 0; i < N; i++) { t += h / sp; at.z += h; a.update(u as unknown as UnitState, at, t, t); snap(); }
+    const film = rows.splice(keep), on = (i: number, f: (typeof foot)[number], k: number) => { const q = film[i % N], c = f.o + k * 4; return q[c] * f.p.x + q[c + 1] * f.p.y + q[c + 2] * f.p.z + q[c + 3]; };
+    const go = film.map((_, i) => { const f = on(i, foot[0], 1) < on(i, foot[1], 1) ? foot[0] : foot[1]; return on(i, f, 1) < 0.06 && on(i + 1, f, 1) < 0.075 ? Math.min(2.5 * h, Math.max(0.15 * h, on(i, f, 2) - on(i + 1, f, 2))) : 0; });
+    const sum = go.reduce((x, y) => x + y, 0), air = go.filter((x) => !x).length, rest = air ? Math.max(0.3 * h, (D.moves.stride - sum) / air) : 0, all = sum + rest * air; let i = 0, gone = 0;
+    return span(nr, 1, true, () => undefined, (j) => { const want = j / nr * all; for (;;) { const w = go[i] || rest; if (gone + w > want || i >= N - 1) break; gone += w; i++; } const f = Math.min(1, (want - gone) / (go[i] || rest)), p = film[i], q = film[(i + 1) % N]; return p.map((x, c) => x + (q[c] - x) * f); });
+  };
   // 서 있기: 되풀이되는 한 바퀴
   const is = R.clips.get(D.moves.idle)!.sec, ni = Math.round(is * FPS); t = 0; for (let i = 0; i < ni; i++) step(); const idle = span(ni, is, true, () => step());
   // 달리기: 걸음 한 바퀴
-  const nr = 24, sp = 3.4, dx = D.moves.stride / nr; for (let i = 0; i < nr * 2; i++) { t += dx / sp; at.z += dx; a.update(u as unknown as UnitState, at, t, t); } const run = span(nr, 1, true, () => { t += dx / sp; at.z += dx; a.update(u as unknown as UnitState, at, t, t); });
+  const nr = 24, sp = 3.4, dx = D.moves.stride / nr; for (let i = 0; i < nr * 2; i++) { t += dx / sp; at.z += dx; a.update(u as unknown as UnitState, at, t, t); } const run = D.moves.run === 'jog' ? steady() : span(nr, 1, true, () => { t += dx / sp; at.z += dx; a.update(u as unknown as UnitState, at, t, t); });
   // 공격: 무기를 들 때부터 거둘 때까지. 배우는 방금 친 적이 있어야 다음 무기를 미리 들므로(actor.ts 의 attack) 먼저 한 번 헛치게 한다
   const strike = () => { u.recoil = 1; u.cooldown = 9; u.targetUid = null; }, atks = D.moves.attacks.map((A, j) => {
     a.want = { ...a.want, hit: j }; const len = A.keys[A.keys.length - 1][0], hit = A.hit!; for (let i = 0; i < 80; i++) step(); u.targetUid = 9; strike(); step(); u.recoil = 0; for (let i = 0; i < Math.ceil((len - hit + 0.4) * FPS); i++) step();
@@ -105,6 +113,7 @@ export const reelsReady = (): Promise<unknown> => Promise.all(Object.keys(SOLDIE
   const { rows, ...r } = f, tex = new THREE.DataTexture(rows, r.bones * 3, r.frames, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; reels.set(id, { ...r, tex });
 }));
 
+/** 겨눈 채 기다리는 장면: 쏘는 동작의 이때쯤 (반동이 다 가라앉은 뒤) · 이보다 빨리 쏘는 동작만 */ export const AIM = { at: 0.62, sway: 0.2, quick: 0.2 } as const;
 /** 맞아도 잘 흔들리지 않는 큰 몸 */ const STURDY: Record<string, 1> = { icl_siegeWalker: 1, ug_lancer: 1 };
 const rnd = (i: number): number => { const v = Math.sin(i * 12.9898 + 4.7) * 43758.5453; return v - Math.floor(v); };
 export class Troops {
@@ -128,7 +137,10 @@ export class Troops {
       const late = LATE.has(u.defId) ? SWING - 0.015 : 0; if (u.recoil > c.rec + 0.2) { c.pick = this.next(c, R); c.hitAt = t; c.n++; } c.rec = u.recoil;
       // 무기를 드는 빠르기는 병사마다 조금 달라도, 닿는 순간은 늘 규칙이 피해를 넣는 때다
       const since = t - c.hitAt - late, left = u.cooldown + late, still = c.speed < 1.2, soon = this.next(c, R), done = (R.atks[c.pick].sec - R.hits[c.pick] - 0.05) / c.pace; let key: string, f: [number, number, number];
-      if (still && u.targetUid !== null && u.cooldown > 0 && left * c.pace < R.hits[soon] && since > Math.min(0.3, done)) { key = `atk${c.n}`; c.pick = soon; f = this.film(R.atks[soon], R.hits[soon] - left * c.pace); }
+      // 총을 든 병사는 적을 잡으면 바로 겨누고, 방아쇠를 당길 때까지 그대로 있는다 (첫 발 직전에야 총을 들지 않는다)
+      const aims = still && u.targetUid !== null && !!D.muzzle && R.hits[0] < AIM.quick;
+      if (aims && since >= (AIM.at - R.hits[c.pick]) / c.pace) { key = 'aim'; f = this.film(R.atks[0], AIM.at + AIM.sway * Math.sin(t * 1.4 + c.seed)); }
+      else if (still && u.targetUid !== null && u.cooldown > 0 && left * c.pace < R.hits[soon] && since > Math.min(0.3, done)) { key = `atk${c.n}`; c.pick = soon; f = this.film(R.atks[soon], R.hits[soon] - left * c.pace); }
       else if (still && since < done) { key = `atk${c.n - 1}`; f = this.film(R.atks[c.pick], R.hits[c.pick] + since * c.pace); }
       else if (c.speed > (c.key === 'run' ? 0.35 : 0.7)) { key = 'run'; f = this.film(R.run, c.phase); } else { key = 'idle'; f = this.film(R.idle, t + c.seed); }
       if (u.hitFlash > c.flash + 0.04 && t - c.sore > 0.4) c.sore = t; c.flash = u.hitFlash; const ow = (t - c.sore) / 0.3, wince = ow < 1 ? Math.sin(Math.PI * Math.sqrt(ow)) * (u.defId in STURDY ? 0.05 : 0.1) : 0; c.slip = c.spin = 0;

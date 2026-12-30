@@ -13,6 +13,7 @@ import { inView } from './groundfx';
 import { aegisDome, citadelRing } from './hero/logan';
 import { voidGeo, voidPaper, type FoldTri } from './hero/miro';
 import { dimShadow, lighter } from './coarse';
+import { Blink, BLINK } from './hero/blink';
 import { landMine, sentryTurret } from './hero/morgan';
 import { SentryPack } from './sentrypack';
 import { phaseGate } from './hero/veil';
@@ -107,7 +108,7 @@ void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); vec3 c=deep(o.xy*1.
 const turret = (c: number) => { const p = sentryTurret(c, M * 1.25), was = new Set<THREE.Material>(); p.root.traverse((o) => { const m = (o as THREE.Mesh).material; if (m instanceof THREE.MeshStandardMaterial && !was.has(m)) { was.add(m); m.color.setRGB(1.7, 1.8, 1.7); } }); return p; };
 export interface Decal { root: THREE.Group; /** 층 하나의 짙기 · 크기 · 돌린 각 */ on: (i: number, op: number, scale?: number, turn?: number) => void; move: (p: Vec2) => void; dispose(): void }
 interface Show { draw(now: number, real: number): void; dispose(): void; live: boolean }
-interface Gun { p: ReturnType<typeof sentryTurret>; pad: THREE.Group; mats: THREE.Material[]; yaw: number; at: number; dead: number; pos: Vec2; seen: boolean; hot: number }
+interface Gun { p: ReturnType<typeof sentryTurret>; pad: THREE.Group; mats: THREE.Material[]; yaw: number; at: number; dead: number; pos: Vec2; seen: boolean; hot: number; /** 피해를 입고 움찔한 때 · 번쩍임 */ sore: number; shine: number; blink: Blink }
 
 /** 땅에 까는 그림 한 벌 (hatchfx 도 함께 쓴다) */
 export function layDecal(home: THREE.Object3D, st: FinaleStage, p: Vec2, r: number, up: number, layers: Array<[THREE.BufferGeometry, THREE.Material]>): Decal {
@@ -252,8 +253,9 @@ export class OutpostFx {
   private sentries(a: ArenaState, now: number, real: number, dt: number): void {
     const U = this.st.unit; for (const u of a.b.units) {
       const s = u.hp > 0 ? a.info.get(u.uid)?.sentry : undefined; if (!s) continue; let g = this.guns.get(u.uid);
-      if (!g) { const c = this.hue(u.side, LEAF), p = this.pack.take(turret(c)), G = this.G, pad = new THREE.Group(), mats = [this.paint(0x14161a), light(c, 0, 2.6)]; [G.pad, G.hoop].forEach((q, i) => { mats[i].polygonOffset = true; mats[i].polygonOffsetUnits = -2500; const o = new THREE.Mesh(q, mats[i]); o.renderOrder = 3 + i; o.scale.setScalar(i ? 4.6 : 4.9); o.position.y = i * 0.03; pad.add(o); }); this.spread(pad, u.pos, 0.14, 4); p.root.position.set(u.pos.x * U, this.y(u.pos), u.pos.y * U); this.root.add(pad, p.root); g = { p, pad, mats, yaw: PI / 2 - u.facing, at: s.at, dead: 0, pos: { ...u.pos }, seen: false, hot: 0 }; this.guns.set(u.uid, g); }
+      if (!g) { const c = this.hue(u.side, LEAF), p = this.pack.take(turret(c)), G = this.G, pad = new THREE.Group(), mats = [this.paint(0x14161a), light(c, 0, 2.6)]; [G.pad, G.hoop].forEach((q, i) => { mats[i].polygonOffset = true; mats[i].polygonOffsetUnits = -2500; const o = new THREE.Mesh(q, mats[i]); o.renderOrder = 3 + i; o.scale.setScalar(i ? 4.6 : 4.9); o.position.y = i * 0.03; pad.add(o); }); this.spread(pad, u.pos, 0.14, 4); p.root.position.set(u.pos.x * U, this.y(u.pos), u.pos.y * U); this.root.add(pad, p.root); g = { p, pad, mats, yaw: PI / 2 - u.facing, at: s.at, dead: 0, pos: { ...u.pos }, seen: false, hot: 0, sore: -9, shine: 0, blink: new Blink() }; this.guns.set(u.uid, g); }
       g.dead = 0; g.seen = seen(a, 'player', u); const want = PI / 2 - u.facing, d = Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)); g.yaw += d * Math.min(1, dt * 14); const hot = now < a.heroes[s.owner].post.overUntil ? 1 : 0; g.hot += (hot - g.hot) * Math.min(1, dt * 6);
+      if (u.hitFlash > g.shine + 0.04 && real - g.sore > 0.3) g.sore = real; g.shine = u.hitFlash; const w = C01((real - g.sore) / 0.34), rock = Math.sin(w * PI * 3) * (1 - w) ** 2, R = g.p.root; R.userData.flash = g.blink.step(u.hitFlash / 0.12 * BLINK.plain, real); R.rotation.set(-0.16 * rock * Math.cos(g.yaw), 0, 0.16 * rock * Math.sin(g.yaw)); // 제 앞을 보고 뒤로 덜컥
       g.p.root.visible = g.pad.visible = g.seen; if (!g.seen) continue; const t = now - g.at, k = S(0, 0.7, t); g.p.update(real, 0.04 + 0.96 * C01(t / 0.7), g.yaw, u.recoil, 0, g.hot); g.mats[0].opacity = 0.5 * k; g.mats[1].opacity = (0.75 + 0.25 * Math.sin(real * (g.hot > 0.5 ? 16 : 3))) * k;
       if (g.hot > 0.1) for (let i = 0; i < 6; i++) { const v = fr(real * 1.7 + i / 6), w = i * 2.4 + real * 3; this.G.spark.put(u.pos.x * U + Math.cos(w) * 2.6, this.y(u.pos) + 1 + 7 * v, u.pos.y * U + Math.sin(w) * 2.6, 2.6 * (1 - v) * g.hot, 0.45, 1, 0, 0, PI / 2, i % 2 ? 0xffc060 : 0x9cffae); }
     }

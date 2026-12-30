@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { pace, type Feel } from './nerve';
 import { ball, chunk, M, spike, sweep } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, PI } from './kit';
@@ -208,7 +209,11 @@ function earthGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, 
 /* ───────────── 굴벌레 ───────────── */
 /** 굴벌레의 크기 (장면 단위: 영웅 키가 10~12쯤) */
 export const WORM_SIZE = { tall: 3.7, long: 6.1, wide: 2.7 };
-export interface BurrowWorm { /** 장면에 넣을 물체. 앞은 +z, 땅이 y=0 */ root: THREE.Group; /** 화면마다: t 흐르는 시각(초) · go 기는 정도 0~1 · bite 무는 흐름 0~1 (0.4 에서 문다, 안 물 때 0) · rise 땅에서 솟은 정도 0~1 · fall 쓰러진 정도 0~1 */ update(t: number, go?: number, bite?: number, rise?: number, fall?: number): void; dispose(): void }
+/** 걸음 한 바퀴(두 팔이 한 번씩 당김)에 나아가는 거리 (크기 배율 1) */
+export const WORM_STRIDE = 2.6;
+/** 등뼈를 따라 꼬리로 흘러가는 물결의 길이. 물결이 땅에 머물러 있어야 배가 미끄러지지 않는다 */
+const WAVE = 4.9;
+export interface BurrowWorm { /** 장면에 넣을 물체. 앞은 +z, 땅이 y=0 */ root: THREE.Group; /** 화면마다: t 흐르는 시각(초) · go 기는 정도 0~1 · bite 무는 흐름 0~1 (0.4 에서 문다, 안 물 때 0) · rise 땅에서 솟은 정도 0~1 · fall 쓰러진 정도 0~1 · f 몸의 느낌 */ update(t: number, go?: number, bite?: number, rise?: number, fall?: number, f?: Feel): void; dispose(): void }
 const SEGS = 7, WB = SEGS + 7; // 마디 일곱 + 머리 · 윗부리 · 아랫부리 · 왼팔 · 왼손 · 오른팔 · 오른손
 let WORM: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry } | null = null, WORMS = 0;
 function wormGeo(): NonNullable<typeof WORM> {
@@ -231,13 +236,15 @@ export function burrowWorm(tint = AMBER, scale = 1): BurrowWorm {
   const G = wormGeo(), root = new THREE.Group(), box = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }), lamp = new THREE.MeshBasicMaterial({ color: tint, toneMapped: false }), seed = ++WORMS * 2.3;
   const bones = Array.from({ length: WB }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }), skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); box.scale.setScalar(scale); for (const [g, m] of [[G.body, mat], [G.glow, lamp]] as Array<[THREE.BufferGeometry, THREE.Material]>) { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = m === mat; box.add(s); } for (const b of bones) box.add(b); root.add(box);
   const at = Array.from({ length: SEGS + 1 }, () => new THREE.Vector3()), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), m4 = new THREE.Matrix4(), set = (i: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, par?: THREE.Matrix4) => { m4.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one); if (par) bones[i].matrix.multiplyMatrices(par, m4); else bones[i].matrix.copy(m4); }; let off = false;
-  const update = (t: number, go = 0, bite = 0, rise = 1, fall = 0): void => {
-    const cock = ramp(0, 0.28, bite) * ramp(0.4, 0.3, bite), snap = ramp(0.3, 0.42, bite) * ramp(1, 0.55, bite), ph = t * (2 + 5 * go) + seed, deep = -(1 - rise) * 4.6, rear = (1 - 0.85 * fall) * (1 + 0.16 * cock - 0.3 * snap);
+  const update = (t: number, go = 0, bite = 0, rise = 1, fall = 0, { walk = 0, sore = 0, lean = 0, hand = 1, side = 1, flash = 0 }: Feel = {}): void => {
+    mat.emissive.setRGB(0.5 * flash, 0.48 * flash, 0.44 * flash);
+    const cock = ramp(0, 0.28, bite) * ramp(0.4, 0.3, bite) + 0.25 * ramp(0.7, 0.84, bite) * ramp(1, 0.86, bite), snap = ramp(0.3, 0.42, bite) * ramp(0.86, 0.54, bite), ph = t * 2 * (1 - 0.6 * go) + walk * PI * 2 * WORM_STRIDE / WAVE + seed, deep = -(1 - rise) * 4.6, rear = (1 - 0.85 * fall) * (1 + 0.16 * cock - 0.3 * snap - 0.24 * sore);
     // 등뼈 길: 꼬리는 땅에 끌고 앞몸은 활처럼 든다. 길 때는 물결이 꼬리로 흘러간다
-    for (let i = 0; i <= SEGS; i++) { const u = i / SEGS, up = ramp(0.3, 1, u); at[i].set((0.22 + 0.12 * go) * Math.sin(ph - i * 0.85) * (1 - 0.55 * up) + 0.5 * fall * up, 0.5 + 0.12 * go * Math.max(0, Math.sin(ph * 1.0 - i * 1.1)) + 2.15 * up * rear + 0.05 * Math.sin(t * 2 + seed) * up + deep, -2.5 + 0.66 * i - 0.55 * up * (1 - fall) - 0.35 * cock * up + 0.75 * snap * up); }
-    for (let i = 0; i < SEGS; i++) { const a = at[i], b = at[i + 1], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z; set(i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, -Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0.5 * fall * u01(i)); }
-    const T = at[SEGS], H = SEGS, open = 0.12 + 0.06 * Math.sin(t * 2.6 + seed) + 0.75 * cock + 0.1 * go * Math.sin(ph) - 0.12 * snap; set(H, T.x, T.y + 0.1, T.z + 0.2, 0.2 - 0.3 * cock + 0.35 * snap + 0.5 * fall, 0.18 * Math.sin(t * 1.1 + seed) * (1 - snap), 0.08 * Math.sin(ph) + 0.6 * fall); set(H + 1, 0, 0, 0, -open * 0.7, 0, 0, bones[H].matrix); set(H + 2, 0, 0, 0, open * 0.6, 0, 0, bones[H].matrix);
-    for (const s of [1, -1]) { const a = s > 0 ? H + 3 : H + 5, w = Math.sin(ph + (s > 0 ? 0 : PI)), dig = 1 - rise, sh = SEGS - 2; set(a, s * 0.5, -0.05, 0.1, 0.55 + 0.45 * go * w - 0.9 * cock + 0.5 * snap - 0.6 * dig, s * (-0.15 - 0.35 * snap + 0.2 * cock), s * (-0.35 + 0.3 * cock - 0.5 * fall), bones[sh].matrix); set(a + 1, s * 0.62, 0, 0.3, 0.55 + 0.35 * go * Math.cos(ph + (s > 0 ? 0 : PI)) + 0.5 * snap - 0.5 * cock, 0, 0, bones[a].matrix); }
+    for (let i = 0; i <= SEGS; i++) { const u = i / SEGS, up = ramp(0.3, 1, u); at[i].set((0.22 + 0.12 * go) * Math.sin(ph - i * 0.85) * (1 - 0.55 * up) + (0.5 * fall * side + 0.3 * hand * (snap - 0.6 * cock) - 0.42 * side * sore + 0.3 * lean) * up, 0.5 + 0.12 * go * Math.max(0, Math.sin(ph * 1.0 - i * 1.1)) + 2.15 * up * rear + 0.05 * Math.sin(t * 2 + seed) * up + deep, -2.5 + 0.66 * i - 0.55 * up * (1 - fall) - 0.35 * cock * up + 0.95 * snap * up - 0.85 * sore * up); }
+    for (let i = 0; i < SEGS; i++) { const a = at[i], b = at[i + 1], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z; set(i, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, -Math.atan2(y, Math.hypot(x, z)), Math.atan2(x, z), 0.5 * fall * side * u01(i) - 0.1 * lean * u01(i)); }
+    const T = at[SEGS], H = SEGS, open = 0.12 + 0.06 * Math.sin(t * 2.6 + seed) + 0.75 * cock + 0.45 * sore + 0.1 * go * Math.sin(ph) - 0.12 * snap; set(H, T.x, T.y + 0.1, T.z + 0.2, 0.2 - 0.3 * cock + 0.35 * snap - 0.35 * sore + 0.5 * fall, 0.18 * Math.sin(t * 1.1 + seed) * (1 - snap) + 0.22 * lean - 0.2 * hand * snap, 0.08 * Math.sin(ph) + 0.6 * fall * side + 0.2 * hand * snap); set(H + 1, 0, 0, 0, -open * 0.7, 0, 0, bones[H].matrix); set(H + 2, 0, 0, 0, open * 0.6, 0, 0, bones[H].matrix);
+    // 두 팔은 번갈아 앞을 짚고 몸을 끌어당긴다. 당기는 동안은 땅에 붙어 고르게 밀리고, 거두는 팔만 들린다
+    for (const s of [1, -1]) { const a = s > 0 ? H + 3 : H + 5, [st, up] = pace(walk + (s > 0 ? 0 : 0.5), 0.6), dig = 1 - rise, sh = SEGS - 2, first = s === hand ? 1.2 : 0.75; set(a, s * 0.5, -0.05, 0.1, 0.55 - go * (1.35 * st + 0.7 * up) - (0.9 * cock - 0.5 * snap) * first - 0.3 * sore - 0.6 * dig, s * (-0.15 - 0.35 * snap + 0.2 * cock), s * (-0.35 + 0.3 * cock - 0.5 * fall), bones[sh].matrix); set(a + 1, s * 0.62, 0, 0.3, 0.55 + go * (0.5 * up - 0.6 * st) + 0.5 * snap - 0.5 * cock, 0, 0, bones[a].matrix); }
     for (const b of bones) b.matrixWorldNeedsUpdate = true;
   };
   update(0); return { root, update, dispose() { if (off) return; off = true; root.removeFromParent(); skel.dispose(); mat.dispose(); lamp.dispose(); } };

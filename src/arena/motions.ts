@@ -161,8 +161,30 @@ for (const [id, k] of Object.entries(KITS)) {
 export const poseList = (id: string): Pose[] => LIST.get(id)?.poses ?? [];
 export const build = (id: string): Build => KITS[id].build;
 
+/**
+ * 유충: 본편에서 구운 자세를 그대로 쓰되 때만 맞춘다. 땅에서 솟아 나오고, 물기 앞에서 젖혔다가 규칙이 피해를 넣는 때(쏜 뒤 0.05초)에 끝까지 문다.
+ * 공격 자세 여섯 장(100~105) 가운데 102 가 무는 순간이다.
+ */
+export const LARVA = { id: 'ves_larva', rise: 0.4, cock: 0.3, dash: 0.07, end: 0.46 } as const;
+interface Grub { born: number; at: number; rec: number; seen: number; side: number; k: [number, number, number, number] }
+const GRUBS = new Map<number, Grub>();
+function larvaPick(u: UnitState, now: number): Pick | null {
+  let g = GRUBS.get(u.uid); if (!g || now < g.seen) { if (GRUBS.size > 200) GRUBS.clear(); GRUBS.set(u.uid, g = { born: now, at: -9, rec: u.recoil, seen: now, side: 1, k: [0, 0, 0, 0] }); }
+  if (u.recoil > g.rec + 0.2) { g.at = now; g.side = -g.side; } g.rec = u.recoil; const q = 1 - Math.exp(-(now - g.seen) / 0.022), s = now - g.at, age = now - g.born; g.seen = now;
+  let a = -1, b = -1, f = 0, clip = 0, fwd = 0, pitch = 0, yaw = 0, side = g.side; // 앞으로 나간 몫 · 숙임 · 고개
+  if (age < LARVA.rise) { const k = 1 - ease(0.25 + 0.75 * age / LARVA.rise); g.k = [-0.3 * k, 0.7 * k, 0, -2.6 * k]; return { a, b, f, clip: -1, sway: { fwd: g.k[0], pitch: g.k[1], yaw: 0, up: g.k[3] } }; }
+  const ready = u.targetUid !== null && u.cooldown > 0 && u.cooldown < LARVA.cock && Math.hypot(u.vel.x, u.vel.y) < 5; let hit = -1;
+  if (s < 0.14) hit = Math.min(1, 0.6 + s / 0.1); else if (ready && u.cooldown < LARVA.dash) { hit = 0.6 * (1 - u.cooldown / LARVA.dash); side = -side; }
+  if (hit >= 0) { clip = 991; [a, b, f] = hit < 0.5 ? [100, 101, hit * 2] : [101, 102, hit * 2 - 1]; fwd = -0.45 + 1.4 * hit; pitch = 0.16 - 0.3 * hit; yaw = side * (-0.18 + 0.4 * hit); }
+  else if (s < LARVA.end) { clip = 991; const p = (s - 0.14) / (LARVA.end - 0.14), n = p * 3, k = 1 - ease(p); a = 102 + Math.min(2, Math.floor(n)); b = n >= 2 ? -1 : a + 1; f = n % 1; fwd = 0.95 * k; pitch = -0.14 * k; yaw = 0.22 * side * k; }
+  else if (ready) { clip = 991; const k = ease((LARVA.cock - u.cooldown) / (LARVA.cock - LARVA.dash)); b = 100; f = k; fwd = -0.45 * k; pitch = 0.16 * k; yaw = 0.18 * side * k; }
+  g.k[0] += (fwd - g.k[0]) * q; g.k[1] += (pitch - g.k[1]) * q; g.k[2] += (yaw - g.k[2]) * q; g.k[3] = 0;
+  return clip ? { a, b, f, clip, sway: { fwd: g.k[0], pitch: g.k[1], yaw: g.k[2], up: 0 } } : null;
+}
+
 /** 지금 스킬을 쓰는 중이면 그 자세. now: 전투 시각 */
 export function pickMotion(u: UnitState, now: number): Pick | null {
+  if (u.defId === LARVA.id) return larvaPick(u, now);
   const kit = KITS[u.defId], c = u.cast; if (!kit || !c) return null;
   const clip = kit.clips[c.id], t = now - c.at; if (!clip || t < 0) return null;
   const keys = clip.keys, end = keys[keys.length - 1][0];
@@ -190,6 +212,9 @@ const GAIT = new Map<number, Gait>();
 const clamp = (x: number, m: number) => Math.max(-m, Math.min(m, x));
 /** 용수철 하나: 목표로 당기고 살짝 넘쳤다 멈춘다 */
 export function gaitOf(u: UnitState, t: number, yaw: number, top: number): { pitch: number; roll: number } {
+  const g = swayOf(u, t, yaw, top); return u.defId === LARVA.id ? { pitch: clamp(g.pitch * 2, 0.4), roll: g.roll * 2 } : g; // 유충은 작아서 크게 움찔해야 보인다
+}
+function swayOf(u: UnitState, t: number, yaw: number, top: number): { pitch: number; roll: number } {
   let g = GAIT.get(u.uid);
   if (!g || t < g.t || t - g.t > 0.5) { if (GAIT.size > 400) GAIT.clear(); g = { t, x: u.pos.x, y: u.pos.y, spd: 0, slow: 0, p: 0, pv: 0, r: 0, rv: 0, yaw, turn: 0, hit: 0, hp: u.hp }; GAIT.set(u.uid, g); }
   const dt = t - g.t; if (dt < 0.001) return { pitch: g.p, roll: g.r };

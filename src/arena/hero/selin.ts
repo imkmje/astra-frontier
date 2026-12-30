@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { pace, type Feel } from './nerve';
 import type { Act, Moves } from './actor';
 import { ball, M, soft, spike, sweep } from './bits';
 import { faceOf } from './face';
@@ -261,7 +262,9 @@ export const selinHome: Act = cue({ keys: [[0, 'idle', 0], [1.6, 'idle', 1], [2.
 /* ───────────── 군체충 ───────────── */
 /** 다 자란 군체충의 크기 (장면 단위, 크기 배율 1 · 영웅은 10~12) */
 export const SWARMLING_SIZE = { tall: 1.9, long: 3.1 };
-export interface Swarmling { root: THREE.Group; /** t 화면 시각 · go 달리는 정도 · bite 무는 흐름 0~1 (0.4 에 문다) · rise 땅에서 솟은 정도 · fall 뒤집혀 죽는 정도 */ update(t: number, go?: number, bite?: number, rise?: number, fall?: number): void; dispose(): void }
+/** 걸음 한 바퀴에 나아가는 거리 (크기 배율 1) */
+export const SWARM_STRIDE = 1.64;
+export interface Swarmling { root: THREE.Group; /** t 화면 시각 · go 달리는 정도 · bite 무는 흐름 0~1 (0.4 에 문다) · rise 땅에서 솟은 정도 · fall 뒤집혀 죽는 정도 · f 몸의 느낌 */ update(t: number, go?: number, bite?: number, rise?: number, fall?: number, f?: Feel): void; dispose(): void }
 let BUG: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry } | null = null, BUGS = 0;
 /** 뼈: 0 몸통 · 1 배 · 2 머리 · 3·4 위아래가 아닌 좌우 큰턱 · 5~12 다리 넷 [윗마디, 아랫마디] */
 const BONES = 13;
@@ -284,13 +287,14 @@ export function swarmling(tint = 0xb06bff, scale = 1): Swarmling {
   const G = bugGeo(), root = new THREE.Group(), box = new THREE.Group(), mat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.2, iridescence: 0.7, iridescenceIOR: 1.6 }), lamp = new THREE.MeshBasicMaterial({ color: tint, toneMapped: false }), seed = ++BUGS * 1.9;
   const bones = Array.from({ length: BONES }, () => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; }), skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())); box.scale.setScalar(scale); for (const [g, x] of [[G.body, mat], [G.glow, lamp]] as Array<[THREE.BufferGeometry, THREE.Material]>) { const s = new THREE.SkinnedMesh(g, x); s.bind(skel, new THREE.Matrix4()); s.frustumCulled = false; s.castShadow = x === mat; box.add(s); } for (const b of bones) box.add(b); root.add(box);
   const p = V(), one = new THREE.Vector3(1, 1, 1), q = new THREE.Quaternion(), e = new THREE.Euler(), m4 = new THREE.Matrix4(), set = (i: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, par = -1) => { m4.compose(p.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one); if (par >= 0) bones[i].matrix.multiplyMatrices(bones[par].matrix, m4); else bones[i].matrix.copy(m4); }; let off = false;
-  const update = (t: number, go = 0, bite = 0, rise = 1, fall = 0): void => {
-    // 움츠렸다가 앞다리를 들고 달려들어 문다. 달릴 때는 대각선 두 다리씩 번갈아 튀듯 달린다
-    const cock = ramp(0, 0.26, bite) * ramp(0.4, 0.3, bite), snap = ramp(0.28, 0.4, bite) * ramp(1, 0.55, bite), ph = t * 17 + seed, hop = go * Math.abs(Math.sin(ph)) * 0.16, idle = Math.sin(t * 2.3 + seed), low = 1 - rise, dead = fall * fall * (3 - 2 * fall);
-    const y = 0.86 + 0.03 * idle * (1 - go) + hop - 0.2 * cock + 0.14 * snap - 2.6 * low + 0.55 * Math.sin(dead * PI) - 0.36 * dead; set(0, 0, y, -0.4 * cock + 0.85 * snap, -0.1 * cock * 2 + 0.24 * snap - 0.08 * go + 0.08 * go * Math.sin(ph * 2) - 0.75 * low, 0.05 * Math.sin(t * 1.7 + seed) * (1 - go), 0.06 * go * Math.sin(ph) + 2.85 * dead);
-    set(1, 0, 0.06, -0.38, 0.12 - 0.35 * cock + 0.2 * snap + 0.05 * idle + 0.07 * go * Math.sin(ph * 2 + 1), 0.1 * Math.sin(t * 3.1 + seed) + 0.08 * go * Math.sin(ph), 0, 0); set(2, 0, 0.02, 0.6, -0.15 * cock + 0.1 * snap + 0.05 * Math.sin(t * 2.9 + seed), 0.14 * Math.sin(t * 1.3 + seed) * (1 - go), 0, 0);
+  const update = (t: number, go = 0, bite = 0, rise = 1, fall = 0, { walk = 0, sore = 0, lean = 0, hand = 1, side = 1, flash = 0 }: Feel = {}): void => {
+    mat.emissive.setRGB(0.62 * flash, 0.59 * flash, 0.54 * flash);
+    // 움츠렸다가 앞다리를 들고 달려들어 문다. 거둘 때는 한 번 되밀린다. 달릴 때는 대각선 두 다리씩 번갈아 딛고, 디딘 발은 땅에 붙어 있다
+    const cock = ramp(0, 0.26, bite) * ramp(0.4, 0.3, bite) + 0.22 * ramp(0.7, 0.84, bite) * ramp(1, 0.86, bite), snap = ramp(0.28, 0.4, bite) * ramp(0.86, 0.52, bite), ph = walk * PI * 2, hop = go * Math.abs(Math.sin(ph)) * 0.07, idle = Math.sin(t * 2.3 + seed), low = 1 - rise, dead = fall * fall * (3 - 2 * fall);
+    const y = 0.86 + 0.03 * idle * (1 - go) + hop - 0.2 * cock + 0.14 * snap - 0.13 * sore - 2.6 * low + 0.55 * Math.sin(dead * PI) - 0.36 * dead; set(0, 0.1 * hand * snap, y, -0.4 * cock + 0.85 * snap - 0.42 * sore - 0.3 * dead, -0.1 * cock * 2 + 0.24 * snap - 0.34 * sore - 0.08 * go + 0.04 * go * Math.sin(ph * 2) - 0.75 * low, 0.05 * Math.sin(t * 1.7 + seed) * (1 - go) + 0.2 * hand * (snap - cock) + 0.26 * side * sore, 0.05 * go * Math.sin(ph) - 0.12 * lean + 2.85 * side * dead);
+    set(1, 0, 0.06, -0.38, 0.12 - 0.35 * cock + 0.2 * snap + 0.3 * sore + 0.05 * idle + 0.07 * go * Math.sin(ph * 2 + 1), 0.1 * Math.sin(t * 3.1 + seed) + 0.08 * go * Math.sin(ph) - 0.3 * lean, 0, 0); set(2, 0, 0.02, 0.6, -0.15 * cock + 0.1 * snap - 0.3 * sore + 0.05 * Math.sin(t * 2.9 + seed), 0.14 * Math.sin(t * 1.3 + seed) * (1 - go) + 0.25 * lean, 0, 0);
     const jaw = 0.12 + 0.07 * Math.sin(t * 5 + seed) + 0.75 * cock - 0.16 * snap; set(3, 0.14, -0.04, 0.42, 0, jaw, 0, 2); set(4, -0.14, -0.04, 0.42, 0, -jaw, 0, 2);
-    for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, fr = i < 2, w = ph + (i === 0 || i === 3 ? 0 : PI), sw = Math.sin(w), up = Math.max(0, Math.cos(w)), claw = fr ? cock * 0.9 - snap * 0.2 : -cock * 0.2, curl = dead; set(5 + i * 2, s * 0.36, -0.04, fr ? 0.34 : -0.28, 0, s * ((fr ? -0.42 : 0.42) - 0.62 * go * sw * -1 * s * s) * (1 - 0.4 * curl) - s * 0.25 * snap * (fr ? 1 : 0), s * (0.02 + 0.42 * go * up + claw + 0.25 * cock * (fr ? 0 : 1) + 0.55 * curl + 0.6 * low), 0); set(6 + i * 2, s * 0.56, 0.3, 0, 0, 0, s * (-0.08 + 0.32 * go * up + 0.5 * (fr ? cock : 0) - 0.25 * (fr ? snap : 0) - 1.15 * curl), 5 + i * 2); }
+    for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, fr = i < 2, [st, up] = pace(walk + (i === 0 || i === 3 ? 0 : 0.5)), lead = s === hand ? 1.25 : 0.7, claw = fr ? cock * 0.9 * lead - snap * 0.2 : -cock * 0.2, curl = dead; set(5 + i * 2, s * 0.36, -0.04, fr ? 0.34 : -0.28, 0, s * ((fr ? -0.36 : 0.36) - 1.3 * go * st) * (1 - 0.4 * curl) - s * 0.25 * lead * snap * (fr ? 1 : 0), s * (0.02 - 1.15 * hop + 0.42 * go * up + claw + 0.25 * cock * (fr ? 0 : 1) + 0.55 * curl + 0.6 * low), 0); set(6 + i * 2, s * 0.56, 0.3, 0, 0, 0, s * (-0.08 + 0.32 * go * up + 0.5 * (fr ? cock : 0) - 0.25 * (fr ? snap : 0) - 1.15 * curl), 5 + i * 2); }
     for (const b of bones) b.matrixWorldNeedsUpdate = true;
   };
   update(0); return { root, update, dispose() { if (off) return; off = true; root.removeFromParent(); skel.dispose(); mat.dispose(); lamp.dispose(); } };

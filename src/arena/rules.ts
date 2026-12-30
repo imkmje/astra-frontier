@@ -810,6 +810,8 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   tideFell(a, t, i); if (i.rank) rollCall(a, t, i); if (i.stake && staked(a, t)) wonStake(a, t, i);
   const b = a.b, foes = a.heroes.filter((h) => h.side !== t.side);
   deathFx(b, t.pos, t.radius, i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero].def.color : '#c9c2b2', unitById.get(t.defId));
+  // 부른 벌레와 망령, 식물과 허물은 기계처럼 하얗게 터지지 않는다: 막 넣은 번쩍임 한 점만 거둔다 (난수는 그대로 쓴다)
+  if (i.kind === 'larva' || i.kind === 'wraith' || i.kind === 'husk' || i.kind === 'plant' && !i.sentry) { const P = b.particles; for (let k = P.length - 1; k >= 0; k--) if (P[k].kind === 'flash') { P.splice(k, 1); break; } }
   if (i.kind === 'husk') { huskBroke(a, t, i); return; }
   if (i.kind === 'wraith' || i.kind === 'plant' || i.kind === 'decor' || i.kind === 'larva' || i.thrall) return; // 빼앗긴 병사는 빼앗길 때 이미 셈했다
   if (i.kind === 'beast') { temper(a, src, 2, t.pos); slain(a, t, i, src); return; }

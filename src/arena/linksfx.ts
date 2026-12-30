@@ -8,7 +8,8 @@ import type { Side, Vec2 } from '../engine/types';
 import { hoop, light, pond, shade, type FinaleStage } from './finale';
 import type { MotionSet } from '../render3d/bodyMotion';
 import { inView } from './groundfx';
-import { WORM_SIZE, burrowWorm, type BurrowWorm } from './hero/odra';
+import { Nerve } from './hero/nerve';
+import { WORM_SIZE, WORM_STRIDE, burrowWorm, type BurrowWorm } from './hero/odra';
 import { waspDrone, type WaspDrone } from './hero/seraph';
 import { DRONE, KNOT, MOUTH, cocoonOf, flightAt, threadsOf, type Flight, type Mouth, type Thread } from './links';
 import { bodyOf, seen, type ArenaState } from './rules';
@@ -210,7 +211,7 @@ export class LinksFx {
       const k = S(0, 0.35, now - D.at) * S(0, 0.35, D.until + 0.1 - now), shot = D.shot && now - D.shot.at < 0.14 ? D.shot : null; w.ray.visible = !!shot;
       for (let i = 0; i < DRONE.n; i++) {
         dronePos(i, real, P); const x = u.pos.x + P.x * k, y = u.pos.y + P.y * k, d = w.bodies[i], o = d.root, g = this.y(u.pos) + 1.4 + (P.h - 1.4) * k; o.position.set(x * U, g, y * U); o.scale.setScalar(k + 0.001);
-        const aim = D.shot && now - D.shot.at < 0.4 && D.shot.k === i; o.rotation.y = Math.PI / 2 - (aim ? Math.atan2(D.shot!.y - y, D.shot!.x - x) : real * 2.6 + i * TAU / DRONE.n + Math.PI / 2); d.update(real, aim ? C01(1 - (now - D.shot!.at) / 0.16) : 0, aim ? 0 : -0.3);
+        const s = D.shot && D.shot.k === i ? now - D.shot.at : 9, aim = S(-0.02, 0.05, s) * (1 - S(0.2, 0.6, s)), way = real * 2.6 + i * TAU / DRONE.n + Math.PI / 2, off = aim > 0 ? Math.atan2(D.shot!.y - y, D.shot!.x - x) - way : 0; o.rotation.y = Math.PI / 2 - way - Math.atan2(Math.sin(off), Math.cos(off)) * aim; d.update(real, C01(1 - s / 0.16), -0.3 * (1 - aim)); // 쏠 때 적을 보고, 천천히 제 길로 돌아온다
         if (shot && shot.k === i) { P.x = x; P.y = y; this.span(w.ray, P, g - this.y(P), shot, 1.4); w.mat.opacity = 1 - (now - shot.at) / 0.14; }
       }
     }
@@ -248,20 +249,17 @@ export class LinksFx {
 
 /** 굴벌레를 그리는 이 (괴수 떼의 Den 과 같은 꼴): 땅에서 솟고, 기고, 물고, 쓰러진다 */
 export class Worms {
-  private pen = new Map<number, { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; born: number; seen: number; go: number; rec: number; hit: number; /** 저마다 다른 숨과 꿈틀거림의 박자 */ beat: number }>(); private scene: THREE.Scene | null = null;
+  private pen = new Map<number, { w: BurrowWorm; n: Nerve }>(); private scene: THREE.Scene | null = null;
   enter(scene: THREE.Scene): void { this.scene = scene; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id === 'odr_worm', tallOf: () => WORM_SIZE.tall * WORM_K,
     place: (u, at, _n, t) => {
-      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = burrowWorm(u.side === 'player' ? 0xffb347 : 0xff5a3c, WORM_K); this.scene.add(w.root); this.pen.set(u.uid, e = { w, at: { x: at.x, y: at.y, z: at.z, yaw: at.yaw }, born: t, seen: t, go: 0, rec: 0, hit: -9, beat: (u.uid * 2.63) % 7 }); }
-      const dt = Math.min(0.1, Math.max(0, t - e.seen)), v = dt > 0 ? Math.hypot(at.x - e.at.x, at.z - e.at.z) / dt : 0; if (dt > 0) e.go += (C01(v / 5) - e.go) * (1 - Math.exp(-dt * 9)); e.at.x = at.x; e.at.y = at.y; e.at.z = at.z; e.at.yaw = at.yaw; e.seen = t;
-      // 0.4 에서 문다: 치기 0.3초 전부터 몸을 젖히고, 친 순간부터 되돌아온다
-      if (u.recoil > e.rec + 0.2) e.hit = t; e.rec = u.recoil; const since = t - e.hit, bite = since < 0.45 ? 0.4 + since / 0.75 : u.targetUid !== null && u.cooldown > 0 && u.cooldown < 0.3 ? 0.4 * (1 - u.cooldown / 0.3) : 0;
-      this.stand(e, t, bite < 1 ? bite : 0, S(0, 0.5, t - e.born), 0);
+      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = burrowWorm(u.side === 'player' ? 0xffb347 : 0xff5a3c, WORM_K); this.scene.add(w.root); this.pen.set(u.uid, e = { w, n: new Nerve(u, at, t) }); }
+      e.n.feel(u, at, t, { top: 5, quick: 14, late: false }); this.stand(e, t, e.n.bite(u, t), S(-0.25, 0.45, t - e.n.born), 0);
     },
-    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.at.y = floor - 3 * S(1.2, 2.2, sec); e.seen = t; e.go = 0; this.stand(e, t, 0, 1, S(0, 0.5, sec)); },
+    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.n.rest(t); e.n.y = floor - 3 * S(1.2, 2, sec); this.stand(e, t, 0, 1, S(0, 0.5, sec)); },
   };
-  private stand(e: { w: BurrowWorm; at: { x: number; y: number; z: number; yaw: number }; go: number; beat: number }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root; r.visible = true; r.position.set(e.at.x, e.at.y, e.at.z); r.rotation.y = e.at.yaw + Math.PI / 2; e.w.update(t + e.beat, e.go, bite, rise, fall); }
-  sweep(t: number): void { for (const [id, e] of this.pen) if (e.seen !== t) { e.w.root.visible = false; if (t - e.seen > 1) { e.w.dispose(); this.pen.delete(id); } } }
-  dispose(): void { for (const e of this.pen.values()) e.w.dispose(); this.pen.clear(); }
+  private stand(e: { w: BurrowWorm; n: Nerve }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root, n = e.n; r.visible = true; r.position.set(n.x, n.y, n.z); r.rotation.y = n.yaw + Math.PI / 2; n.walk = n.path / (WORM_STRIDE * WORM_K); e.w.update(t + n.beat, n.go, bite, rise, fall, n); }
+  sweep(t: number): void { for (const [id, e] of this.pen) if (e.n.seen !== t) { e.w.root.visible = false; if (t - e.n.seen > 1) { e.w.dispose(); e.w.root.removeFromParent(); this.pen.delete(id); } } }
+  dispose(): void { for (const e of this.pen.values()) { e.w.dispose(); e.w.root.removeFromParent(); } this.pen.clear(); }
 }

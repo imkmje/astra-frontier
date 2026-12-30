@@ -11,7 +11,8 @@ import { beam, hoop, light, pond, shade, type FinaleStage } from './finale';
 import { inView } from './groundfx';
 import { sunLens, tinySun, type SunLens, type TinySun } from './hero/helia';
 import { mourningBell, type MourningBell } from './hero/oyeon';
-import { SWARMLING_SIZE, swarmling, type Swarmling } from './hero/selin';
+import { Nerve } from './hero/nerve';
+import { SWARMLING_SIZE, SWARM_STRIDE, swarmling, type Swarmling } from './hero/selin';
 import { bodyOf, heroOf, seen, type ArenaState } from './rules';
 
 const TAU = Math.PI * 2, C01 = (x: number) => Math.min(1, Math.max(0, x)), S = (a: number, b: number, x: number) => { const t = C01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -186,20 +187,17 @@ export function dreadWord(a: ArenaState, u: Parameters<typeof heroOf>[1]): strin
 
 /** 새끼 군체충을 그리는 이 (굴벌레의 Worms 와 같은 꼴). 뼈가 몸과 함께 장면에 달리므로 묶는 방식을 Attached 로 되돌린다. 그대로 두면 자리가 두 번 더해져 화면 밖에 그려진다 */
 export class Swarm {
-  private pen = new Map<number, { w: Swarmling; at: { x: number; y: number; z: number; yaw: number }; born: number; seen: number; go: number; rec: number; hit: number; /** 저마다 다른 숨과 꿈틀거림의 박자 */ beat: number }>(); private scene: THREE.Scene | null = null;
+  private pen = new Map<number, { w: Swarmling; n: Nerve }>(); private scene: THREE.Scene | null = null;
   enter(scene: THREE.Scene): void { this.scene = scene; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id === 'sel_brood', tallOf: () => SWARMLING_SIZE.tall * BUG_K,
     place: (u, at, _n, t) => {
-      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = swarmling(u.side === 'player' ? 0xd9a6ff : 0xff7a6a, BUG_K); w.root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).bindMode = THREE.AttachedBindMode; }); this.scene.add(w.root); this.pen.set(u.uid, e = { w, at: { x: at.x, y: at.y, z: at.z, yaw: at.yaw }, born: t, seen: t, go: 0, rec: 0, hit: -9, beat: (u.uid * 2.63) % 7 }); }
-      const dt = Math.min(0.1, Math.max(0, t - e.seen)), v = dt > 0 ? Math.hypot(at.x - e.at.x, at.z - e.at.z) / dt : 0; if (dt > 0) e.go += (C01(v / 5) - e.go) * (1 - Math.exp(-dt * 9)); e.at.x = at.x; e.at.y = at.y; e.at.z = at.z; e.at.yaw = at.yaw; e.seen = t;
-      // 0.4 에서 문다: 치기 0.3초 전부터 몸을 젖히고, 친 순간부터 되돌아온다
-      if (u.recoil > e.rec + 0.2) e.hit = t; e.rec = u.recoil; const since = t - e.hit, bite = since < 0.45 ? 0.4 + since / 0.75 : u.targetUid !== null && u.cooldown > 0 && u.cooldown < 0.3 ? 0.4 * (1 - u.cooldown / 0.3) : 0;
-      this.stand(e, t, bite < 1 ? bite : 0, S(0, 0.45, t - e.born), 0);
+      let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const w = swarmling(u.side === 'player' ? 0xd9a6ff : 0xff7a6a, BUG_K); w.root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).bindMode = THREE.AttachedBindMode; }); this.scene.add(w.root); this.pen.set(u.uid, e = { w, n: new Nerve(u, at, t) }); }
+      e.n.feel(u, at, t, { top: 5, quick: 14, late: false }); this.stand(e, t, e.n.bite(u, t), S(-0.25, 0.4, t - e.n.born), 0);
     },
-    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.at.y = floor - 3 * S(1.2, 2.2, sec); e.seen = t; e.go = 0; this.stand(e, t, 0, 1, S(0, 0.5, sec)); },
+    fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.n.rest(t); e.n.y = floor - 3 * S(1.2, 2, sec); this.stand(e, t, 0, 1, S(0, 0.5, sec)); },
   };
-  private stand(e: { w: Swarmling; at: { x: number; y: number; z: number; yaw: number }; go: number; beat: number }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root; r.visible = true; r.position.set(e.at.x, e.at.y, e.at.z); r.rotation.y = e.at.yaw + Math.PI / 2; e.w.update(t + e.beat, e.go, bite, rise, fall); }
-  sweep(t: number): void { for (const [id, e] of this.pen) if (e.seen !== t) { e.w.root.visible = false; if (t - e.seen > 1) { e.w.dispose(); e.w.root.removeFromParent(); this.pen.delete(id); } } }
+  private stand(e: { w: Swarmling; n: Nerve }, t: number, bite: number, rise: number, fall: number): void { const r = e.w.root, n = e.n; r.visible = true; r.position.set(n.x, n.y, n.z); r.rotation.y = n.yaw + Math.PI / 2; n.walk = n.path / (SWARM_STRIDE * BUG_K); e.w.update(t + n.beat, n.go, bite, rise, fall, n); }
+  sweep(t: number): void { for (const [id, e] of this.pen) if (e.n.seen !== t) { e.w.root.visible = false; if (t - e.n.seen > 1) { e.w.dispose(); e.w.root.removeFromParent(); this.pen.delete(id); } } }
   dispose(): void { for (const e of this.pen.values()) { e.w.dispose(); e.w.root.removeFromParent(); } this.pen.clear(); }
 }
