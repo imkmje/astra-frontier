@@ -193,7 +193,15 @@ function updateCollapses(s: BattleState, ctx: BattleCtx, st: Phase3State): void 
     if (!at) return;
     const sp = c.spread ?? 0;
     const pos = sp > 0 ? { x: at.x + randRange(s, -sp, sp), y: at.y + randRange(s, -sp, sp) } : at;
-    startCollapse(s, pos, { radius: c.radius, warn: c.warn, damage: c.damage, blockFor: c.blockFor, hits: c.hits, spawnWave: c.spawnWave });
+    let wave = c.spawnWave;
+    if (wave && c.spawnTimes !== undefined) {
+      const n = (st.spawned ??= {})[key] ?? 0;
+      if (n >= c.spawnTimes) {
+        wave = undefined;
+        radioOnce(s, `hole_dry:${key}`, '관제', '무너진 구멍에서 더는 나오는 것이 없습니다. 남은 적을 정리하고 장치를 쥐십시오.', 'info');
+      } else st.spawned[key] = n + 1;
+    }
+    startCollapse(s, pos, { radius: c.radius, warn: c.warn, damage: c.damage, blockFor: c.blockFor, hits: c.hits, spawnWave: wave });
     radioOnce(s, 'collapse_first', '관제', `땅이 갈라집니다! 붉은 원 안이 ${Math.round(c.warn)}초 뒤 무너집니다. 적이든 우리든 휩쓸립니다. 빠져나오십시오.`, 'warn');
   });
 }

@@ -167,6 +167,16 @@ describe('무너지는 굴 (collapse)', () => {
     run(s, ctx, 4.2); // 8초 예고 → 10초에 또
     expect(s.units.filter((u) => u.waveId === 'hole').length).toBeGreaterThanOrEqual(3);
   });
+
+  it('5.198.7 spawnTimes 를 채우면 땅은 계속 무너지지만 더는 솟지 않는다', () => {
+    const wave: WaveDef = { id: 'hole', label: '구멍', trigger: { type: 'time', at: 0 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 0,
+      groups: [{ unitId: 'cd_worm', count: 2 }], fromCollapse: true };
+    const { s, ctx } = battle({ collapses: [{ ...C, at: 1, every: 4, spawnWave: 'hole', spawnTimes: 2 }], waves: [wave] });
+    const born = new Set<number>(); let falls = 0;
+    for (let i = 0; i < 24 * 30; i++) { const before = s.p3?.holes.filter((h) => h.hit).length ?? 0; step(s, ctx); if ((s.p3?.holes.filter((h) => h.hit).length ?? 0) > before) falls++; for (const u of s.units) if (u.waveId === 'hole') born.add(u.uid); }
+    expect(born.size).toBe(4);
+    expect(falls).toBeGreaterThanOrEqual(5);
+  });
 });
 
 describe('(5.12) 길찾기는 무너져 열린 구멍을 바위처럼 돌아간다', () => {

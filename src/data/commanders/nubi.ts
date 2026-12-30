@@ -118,7 +118,7 @@ const commander: CommanderDef = {
     {
       id: 'nb_wind',
       name: '순풍',
-      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 35%, 공격 속도가 14% 오릅니다. 그동안 홀씨 떼는 어디에 있든 40% 빨리 날고 꽃가루를 두 배로 모읍니다.',
+      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 35%, 공격 속도가 16% 오릅니다. 그동안 홀씨 떼는 어디에 있든 40% 빨리 날고 꽃가루를 두 배로 모읍니다.',
       cooldown: 24,
       etherCost: 20,
       unlockLevel: 3,

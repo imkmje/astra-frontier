@@ -1170,6 +1170,22 @@ function leashTo(t: UnitState, base2: number): number {
 /** 초소에서 이 정도 밀려난 것은 복귀하지 않는다 (서로 밀치며 떨지 않게) */
 const POST_SLACK = 36;
 
+/** (5.198.6) 사거리가 이보다 짧은 병력은 대기 중에도 곁의 아군·기지를 때리는 적에게 달려가 돕는다 (멀리 쏘는 병력은 그 자리에서 닿는다) */
+export const HELP_RANGE = 130;
+/** 초소의 목줄 안에서 우리 편을 때리고 있는 가장 가까운 적 */
+function foeAtMates(s: BattleState, u: UnitState, post: Vec2, leash2: number, units: Map<number, UnitState>): UnitState | null {
+  let best: UnitState | null = null, bd = Infinity;
+  for (const e of s.units) {
+    if (e.side === u.side || e.hp <= 0 || e.riftHeld || s.time < (e.veiledUntil ?? 0)) continue;
+    const d = dist2(e.pos, u.pos);
+    if (d >= bd || dist2(e.pos, post) > leash2) continue;
+    const m = e.targetUid !== null ? units.get(e.targetUid) : undefined;
+    const hits = m ? m.hp > 0 && m.side === u.side && inRange(e, m.pos, m.radius + 12) : !!e.targetPointId && s.points[e.targetPointId]?.owner === u.side;
+    if (hits) { best = e; bd = d; }
+  }
+  return best;
+}
+
 function sightOf(u: UnitState): number {
   return Math.max(u.stats.sightRange ?? 0, u.stats.attackRange + 60);
 }
@@ -1270,8 +1286,13 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       // 테레스 「사냥감 몰이」 교리: 사냥감에게는 초소에서 더 멀리까지 달려든다
       const hunting = u.targetUid !== null && u.targetUid === s.mechanic.trPrey && u.controller === 'player';
       const leash2 = (u.stats.attackRange + (hunting ? PREY_CALL + 40 : POST_LEASH)) ** 2;
+      const look = s.time >= u.retargetAt;
       acquire(s, ctx, u, u.stats.attackRange + 30, true);
       if (mobile) {
+        if (look && u.side === 'player' && u.chaseUid == null && u.targetUid === null && !u.targetPointId && u.stats.attackRange < HELP_RANGE && u.stats.attackDamage > 0 && !u.inLine) {
+          const foe = foeAtMates(s, u, post, leash2, units);
+          if (foe) u.chaseUid = foe.uid;
+        }
         // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 간다
         const atk = u.lastAttacker !== null ? units.get(u.lastAttacker) : undefined;
         if (atk && atk.hp > 0 && u.targetUid === null) u.chaseUid = atk.uid;

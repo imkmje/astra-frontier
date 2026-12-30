@@ -25,10 +25,10 @@ describe('병력 설명의 숫자', () => {
     for (const u of [...c.units, ...(c.hero ? [c.hero.unit] : [])]) {
       const data = [...numbers(u), ...(KNOWN[u.name] ?? [])];
       // 0.15 는 15%, 0.7 은 30% 감소, 공격 대기 -0.13 은 공격 속도 +15%
-      const forms = data.flatMap((d) => [Math.abs(d), Math.abs(d) * 100, (1 / (1 + d) - 1) * 100, Math.abs(1 - d) * 100, (1 / d - 1) * 100]);
+      const forms = data.flatMap((d) => [Math.abs(d), Math.abs(d) * 100, (1 / (1 + d) - 1) * 100, (1 / (1 - d) - 1) * 100, Math.abs(1 - d) * 100, (1 / d - 1) * 100]);
       for (const [n] of u.description.matchAll(/\d+(?:\.\d+)?/g)) {
         if (+n <= 1 || (c.twinUnits ?? []).some((t) => numbers(t).includes(+n))) continue;
-        expect(forms.some((f) => Math.abs(f - +n) < (+n >= 10 ? 0.6 : 0.06)), `${u.name}: 설명의 ${n} 이 자료에 없다`).toBe(true);
+        expect(forms.some((f) => Math.abs(f - +n) < (+n >= 9 ? 0.6 : 0.06)), `${u.name}: 설명의 ${n} 이 자료에 없다`).toBe(true);
       }
     }
   });

@@ -482,6 +482,8 @@ export interface CollapseDef {
   hits?: 'both' | 'player';
   /** 무너진 구멍에서 이 웨이브(fromCollapse)의 병력이 솟는다 */
   spawnWave?: Id;
+  /** (5.198.7) 병력이 솟는 횟수. 다 솟으면 땅만 무너진다 (없으면 끝없이) */
+  spawnTimes?: number;
 }
 
 export type UnitRole = 'front' | 'back';
@@ -3383,6 +3385,8 @@ export const inCocoon = (u: { buffs: Array<{ key?: string; since?: number; until
 
 /** 5.11 땅 밑 규칙 상태 */
 export interface Phase3State {
+  /** (5.198.7) 무너지는 굴마다 병력이 솟은 횟수 (spawnTimes 가 있는 것만) */
+  spawned?: Record<string, number>;
   /** 무너지는 굴 정의별 다음 예고 시각 (키: id 또는 c<순번>) */
   next: Record<string, number>;
   /** 예고 중이거나 뚫려 있는 구멍. hitAt 전 = 예고, hitAt ~ openUntil = 구멍 (blockFor 0 이면 맥동: 구멍 없음) */

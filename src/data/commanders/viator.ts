@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'wa_light',
       name: '앞장서는 빛',
-      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 30%, 공격 속도가 15% 빨라집니다. 비아토르의 병력은 「걸음」도 3개 얻습니다.',
+      description: '지정한 곳(반경 190)의 아군이 7초 동안 이동 속도가 30%, 공격 속도가 18% 빨라집니다. 비아토르의 병력은 「걸음」도 3개 얻습니다.',
       cooldown: 22,
       etherCost: 20,
       unlockLevel: 4,

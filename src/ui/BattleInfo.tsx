@@ -30,7 +30,7 @@ interface Props {
 
 const TAG: Partial<Record<UnitTag, string>> = {
   infantry: '보병', vehicle: '차량', mech: '보행 기갑', drone: '드론', structure: '구조물',
-  light: '경장갑', armored: '중장갑', heavy: '초중량', support: '지원', boss: '보스', train: '열차',
+  light: '경장갑', armored: '장갑', heavy: '중장갑', support: '지원', boss: '보스', train: '열차',
 };
 
 export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel, abyss, onClose }: Props) {

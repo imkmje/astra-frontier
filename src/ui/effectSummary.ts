@@ -17,7 +17,7 @@ const STAT: Record<string, string> = {
 
 /** 5.157.2 일부 병력에게만 드는 효과는 누구인지 앞에 적는다 ("보병 체력 +8%"). 없으면 모든 병력에게 드는 줄 알게 된다 */
 const TAG: Record<string, string> = {
-  infantry: '보병', vehicle: '차량', mech: '기계', drone: '드론', structure: '방어 시설', air: '공중', bio: '생체', light: '경장갑', dropTroop: '강하 부대', armored: '중장갑', support: '지원',
+  infantry: '보병', vehicle: '차량', mech: '기계', drone: '드론', structure: '방어 시설', air: '공중', bio: '생체', light: '경장갑', dropTroop: '강하 부대', armored: '장갑', heavy: '중장갑', support: '지원',
 };
 const whoText = (m: StatModifier): string => {
   const tags = (m.filter?.tagsAny ?? []).map((t) => TAG[t]).filter(Boolean);

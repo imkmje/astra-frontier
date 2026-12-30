@@ -197,7 +197,7 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
     text: '이번 전투 동안 내 병력의 공격 간격이 8% 짧아집니다.',
     mods: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: P }],
     tiers: {
-      2: t('기계 연동', 120, '차량·기갑 공격 속도 +20%', '차량과 기갑 병력의 공격 간격이 20% 짧아집니다. 다른 병력은 그대로입니다.',
+      2: t('기계 연동', 120, '차량·기갑 공격 속도 +20%', '차량과 기갑 병력의 공격 간격이 17% 짧아집니다. 다른 병력은 그대로입니다.',
         { mods: [{ stat: 'attackCooldown', op: 'mul', value: -0.17, filter: { side: 'player', tagsAny: ['vehicle', 'mech'] } }] }),
       3: t('탄막 개시', 190, '공세마다 8초 공격 속도 +40%', '적 공세가 시작될 때마다 모든 병력이 8초 동안 공격 속도 +40%로 탄막을 퍼붓습니다.',
         { rules: [{ kind: 'onWave', buff: { sec: 8, mods: [{ stat: 'attackCooldown', op: 'mul', value: -0.29 }] } }] }),

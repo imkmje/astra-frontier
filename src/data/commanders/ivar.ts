@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'iv_kettle',
       name: '뜨거운 찻주전자',
-      description: '지정한 곳(반경 180)의 아군이 최대 체력의 12%를 회복하고, 느려지거나 멈춘 몸이 바로 풀립니다. 7초 동안 공격 속도도 18% 빨라집니다.',
+      description: '지정한 곳(반경 180)의 아군이 최대 체력의 12%를 회복하고, 느려지거나 멈춘 몸이 바로 풀립니다. 7초 동안 공격 속도도 22% 빨라집니다.',
       cooldown: 24,
       etherCost: 25,
       unlockLevel: 4,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'iv_deputyKettle',
       name: '뜨거운 찻주전자',
-      description: '지정한 곳(반경 170)의 아군이 최대 체력의 10%를 회복하고, 느려지거나 멈춘 몸이 바로 풀립니다. 6초 동안 공격 속도도 14% 빨라집니다.',
+      description: '지정한 곳(반경 170)의 아군이 최대 체력의 10%를 회복하고, 느려지거나 멈춘 몸이 바로 풀립니다. 6초 동안 공격 속도도 16% 빨라집니다.',
       cooldown: 34,
       etherCost: 25,
       unlockLevel: 1,

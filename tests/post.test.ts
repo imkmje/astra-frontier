@@ -61,6 +61,31 @@ describe('교전 후 원위치 복귀 (3.30)', () => {
     expect(near('en_artillery')).toBeLessThan(60); // 보스가 아니면 예전처럼 자리를 지킨다
     expect(near('ug_hawkeye')).toBeLessThan(60);   // 아주 멀리서 쏘는 보스는 쫓지 않는다
   });
+  it('5.198.6 대기 중인 근접 병력은 곁에서 우리 편을 때리는 적에게 달려가 돕고 돌아온다', () => {
+    const fix = (u: ReturnType<typeof spawnUnit>, stat: string, value: number) => u!.buffs.push({ key: `t_${stat}`, until: 1e9, modifiers: [{ stat, op: 'mul', value } as never] });
+    const go = (range: number, away: number, hits: boolean) => {
+      const { s, ctx, u, post } = setup();
+      fix(u, 'attackRange', range / u.stats.attackRange - 1);
+      run(s, ctx, 0.5);
+      const mate = spawnUnit(s, u.defId, 'player', 'player', { x: post.x, y: post.y + away })!;
+      const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: post.x, y: post.y + away + 40 })!;
+      mate.order = { type: 'idle' }; e.order = { type: 'idle' };
+      fix(mate, 'attackRange', -0.99); fix(mate, 'moveSpeed', -1); fix(e, 'moveSpeed', -1); fix(e, 'attackRange', hits ? -0.5 : -0.99);
+      let farthest = 0;
+      for (let i = 0; i < 30 * 12; i++) {
+        mate.hp = mate.stats.maxHp; u.hp = u.stats.maxHp; if (i < 30 * 6) e.hp = e.stats.maxHp; else if (i === 30 * 6) e.hp = 0;
+        u.lastAttacker = null;
+        step(s, ctx); farthest = Math.max(farthest, d(u.pos, post));
+      }
+      return { farthest, end: d(u.pos, post) };
+    };
+    const helped = go(40, 120, true);
+    expect(helped.farthest).toBeGreaterThan(70);
+    expect(helped.end).toBeLessThan(45);                    // 끝나면 제자리로
+    expect(go(40, 120, false).farthest).toBeLessThan(45);   // 아무도 때리지 않는 적에게는 나가지 않는다
+    expect(go(40, 260, true).farthest).toBeLessThan(45);    // 목줄보다 먼 싸움에는 끼지 않는다
+    expect(go(200, 220, true).farthest).toBeLessThan(45);   // 멀리 쏘는 병력은 자리를 지킨다
+  });
   it('직접 내린 이동 명령은 초소를 지운다', () => {
     const { s, ctx, u, post } = setup();
     run(s, ctx, 0.5);
