@@ -956,8 +956,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <button className="cbtn cut" style={S.infoBtn} onClick={() => setShowInfo(true)}>정보</button>
         </div>
       )}
-        {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
-        {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
         {mechCoach.visible && mechCoach.hint && !info && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
         {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
         {toast && <div className="cut" style={S.toast} role="alert">{endDot(toast.text)}</div>}
@@ -980,6 +978,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
       {/* 4.58: 아래 띠 하나 — 왼쪽 지휘 패드 / 가운데 윗줄(건설·장치·스킬) + 아랫줄(생산) / 오른쪽 둥근 궁극기 */}
       <div className="hud-dock" style={S.dock}>
+        {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
+        {/* 6.0.1: 위쪽 가운데에 두면 안내가 누르라는 중계탑 A 를 덮는다 → 비어 있는 오른쪽 아래 */}
+        {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
         <div style={S.padWrap} data-hud>
           <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             attackMoving={attackMoving} onAttackMove={onAttackMove}

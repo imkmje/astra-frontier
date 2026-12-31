@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.1',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '눌러야 할 곳이 보인다',
+    changes: [
+      { category: '수정', text: '첫 작전의 안내 창이 「눌러 보세요」라고 한 중계탑 A를 덮고 있어 1024 너비의 화면에서는 눌러도 병력이 가지 않던 것을 고쳤습니다. 안내 창을 비어 있는 오른쪽 아래로 옮겼습니다.' },
+      { category: '수정', text: '전투가 막 시작될 때 영웅형 사령관이 아직 나오지 않았을 뿐인데 「쓰러짐」으로 적히던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '6.0.0',
     date: '2026-12-31',
     kind: 'major',

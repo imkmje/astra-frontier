@@ -101,7 +101,7 @@ export function TutorialCoach({ loop, onClose }: { loop: GameLoop; onClose: () =
 
 const S = {
   box: {
-    position: 'relative', width: 'min(440px, 42vw)', pointerEvents: 'auto',
+    position: 'absolute', right: 0, bottom: 'calc(100% + 12px)', width: 'min(440px, 42vw)', pointerEvents: 'auto',
     display: 'grid', gap: 8, padding: '12px 16px', background: 'rgba(13,19,29,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', zIndex: 20,
   },
   p: { margin: 0, fontSize: 15, lineHeight: 1.55 },
