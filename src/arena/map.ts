@@ -67,8 +67,8 @@ function mission(id: string, name: string, briefing: string, h: number, mid: num
       width: MAP_W, height: h,
       terrain: { contourSeed: 77, biome, blockers: [...rocks, ...rocks.map(mirror)] },
       points: [
-        { id: 'coreBlue', kind: 'playerBase', pos: { x: 250, y: mid }, radius: CORE_RADIUS, label: BASE_NAME.player, hp: 6200, bare: true },
-        { id: 'coreRed', kind: 'core', pos: { x: flip(250), y: mid }, radius: CORE_RADIUS, label: BASE_NAME.enemy, hp: 6200, bare: true },
+        { id: 'coreBlue', kind: 'playerBase', pos: { x: 250, y: mid }, radius: CORE_RADIUS, label: BASE_NAME.player, hp: 6900, bare: true },
+        { id: 'coreRed', kind: 'core', pos: { x: flip(250), y: mid }, radius: CORE_RADIUS, label: BASE_NAME.enemy, hp: 6900, bare: true },
         // 다져진 흙길이 지나는 자리 (그림 층이 여기에는 풀과 바위를 놓지 않는다)
         ...marks.map((pos, i) => ({ id: `mark${i}`, kind: 'defenseLine' as const, pos, radius: 95, label: '', bare: true })),
       ],
