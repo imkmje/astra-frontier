@@ -10,8 +10,9 @@ import { readRig } from '../src/arena/hero/rig';
 const b = readFileSync('public/assets3d/arena/rig.bin'), R = readRig(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), DEG = 180 / Math.PI;
 
 describe('아레나: 영웅이 서고 걷는 자세', () => {
-  it('등을 심하게 굽히거나 고개를 떨군 채 서고 걷는 영웅이 없다', () => {
-    for (const [id, D] of Object.entries(DESIGNS)) {
+  // 영웅이 늘 때마다 길어지므로 여섯 묶음으로 나눠 센다
+  it.each([0, 1, 2, 3, 4, 5])('등을 심하게 굽히거나 고개를 떨군 채 서고 걷는 영웅이 없다 (묶음 %i)', (part) => {
+    for (const [id, D] of Object.entries(DESIGNS).filter((_, i) => i % 6 === part)) {
       const s = tailor(R, id, 0.2), a = new Actor(R, s, D.moves), f = s.fig, p = new THREE.Vector3(), q = new THREE.Vector3(); let t = 0, z = 0;
       const u = { uid: 1, cooldown: 9, recoil: 0, targetUid: null, cast: null, hp: 1, hitFlash: 0, stats: { maxHp: 1, attackCooldown: 1.15 } } as never;
       const go = (v: number) => { t += 1 / 60; z += v / 60; a.update(u, { x: 0, y: 0, z, yaw: -Math.PI / 2, pitch: 0, roll: 0, tall: 1.83 }, t, t); };

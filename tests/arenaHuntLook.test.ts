@@ -18,7 +18,7 @@ describe('도하의 겉모습', () => {
     for (const [o, H] of Object.entries(HOMES)) if (o !== id) { expect(H, o).not.toBe(HOMES[id]); expect(H.act, o).not.toBe(HOMES[id].act); }
     for (const [n, s] of HEROES.doha.skills.entries()) expect(D.moves.casts[n === 3 ? 'ult' : s.icon], s.id).toBeTruthy(); for (const k of ['dh_drop', 'dh_back']) expect(D.moves.casts[k], k).toBeTruthy(); expect(D.moves.death).toBeTruthy();
   });
-  it('곧게 선다: 굽은 데가 없고 앞으로 기울지 않는다', () => { expect(D.habit?.hunch ?? 0).toBe(0); expect(D.moves.hover ?? 0).toBe(0); expect(D.moves.lean!).toBeLessThan(0.05); expect(D.moves.poise!).toBeGreaterThan(0.8); });
+  it('곧게 서고, 땅을 딛고 걷는다: 굽은 데가 없고, 윗몸을 굳힌 채 떠서 뛰지 않는다', () => { expect(D.habit?.hunch ?? 0).toBe(0); expect(D.moves.hover ?? 0).toBe(0); expect(D.moves.lean!).toBeLessThan(0.05); expect(D.moves.run).toBe('walk'); expect(D.moves.poise!).toBeGreaterThan(0.4); expect(D.moves.poise!).toBeLessThan(0.75); });
   it('귀환 물건은 어느 때나 자리가 멀쩡하다', () => {
     const g = new THREE.Group(), H = HOMES[id], f = H.build(g); let was = 0; for (let t = 0; t <= 5.6; t += 1 / 30) { f(t, { hit: (s) => was < s && t >= s, tick: () => true, puff: (_, at, z) => expect([...at, z].every(Number.isFinite)).toBe(true) }); was = t; for (const v of Object.values(H.body(t))) expect(Number.isFinite(v as number)).toBe(true); g.traverse((o) => { if (![...o.position.toArray(), ...o.scale.toArray()].every(Number.isFinite)) throw new Error(`${t}`); }); } expect(g.children.length).toBeGreaterThan(3);
   });
