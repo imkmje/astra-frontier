@@ -14,7 +14,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import type { ArenaSkill } from './heroes';
 import { cocoonOf, openSpot } from './links';
 import { push } from './moves';
-import { addUnit, blast, bodyOf, d2, dist, guarded, heal, hurt, inSky, kindOf, preyOf, refreshHero, seen, slow, stun, towersOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
+import { addUnit, blast, bodyOf, d2, dist, guarded, heal, hurt, inSky, kindOf, preyOf, refreshHero, seen, slow, stun, towersOf, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 넋 거두기: 거두는 거리 · 모으는 한도 · 하나마다 늘어나는 스킬 피해 · 날아오는 시간 · 병사와 괴수, 영웅이 남기는 수 */
 export const SOUL = { r: 300, max: 10, dmg: 0.03, fly: 0.9, small: 1, hero: 3 };
@@ -141,7 +141,9 @@ export function chipped(a: ArenaState, h: HeroSt, t: UnitState, dmg: number): vo
 /** 컴퓨터 그리트: 싸우러 가는 길에서 벗어나지 않을 만큼 가까운 고철을 주우러 간다 */
 export function rummage(a: ArenaState, h: HeroSt, u: UnitState): void {
   if (h.def.key !== 'grit' || h.brain.mode === 'retreat' || h.recallAt || h.relic.plates >= SCRAP.max && u.hp > u.stats.maxHp * 0.95) return; let best: Scrap | null = null, top = 150;
-  for (const s of a.scraps) { if (s.hero !== h.id || s.taken || !due(a, s.at + SCRAP.land)) continue; const d = dist(s.pos, u.pos); if (d < top) { top = d; best = s; } }
+  // 적 영웅과 맞붙은 동안에는 주먹이 닿는 자리를 떠나야 주울 수 있는 고철은 두고 싸운다
+  const foe = h.attack && h.focus !== null ? unitOf(a, h.focus) : null, tie = foe && kindOf(a, foe) === 'hero' ? foe : null, reach = tie ? u.stats.attackRange + tie.radius + u.radius * 2 + SCRAP.pick : 0;
+  for (const s of a.scraps) { if (s.hero !== h.id || s.taken || !due(a, s.at + SCRAP.land) || tie && dist(s.pos, tie.pos) > reach) continue; const d = dist(s.pos, u.pos); if (d < top) { top = d; best = s; } }
   if (!best || towersOf(a, h.side === 'player' ? 'enemy' : 'player').some((t) => d2(t.pos, best!.pos) < (t.stats.attackRange + 30) ** 2)) return;
   h.move = { x: (best.pos.x - u.pos.x) / (top || 1), y: (best.pos.y - u.pos.y) / (top || 1) };
 }

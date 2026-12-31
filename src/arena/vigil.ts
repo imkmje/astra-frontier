@@ -33,7 +33,7 @@ export const SONG = { sec: 4, lull: 1, slow: 0.2, every: 0.5 };
 /** 속삭임: 닿기까지 · 느려짐 · 쌓이는 졸음 */
 export const WHISPER = { late: 0.4, slow: 0.3, slowFor: 1.5, more: 0.6 };
 /** 단잠: 회복(최대 체력의 몫) · 곁에 잠든 적 하나마다 더 낫는 몫 · 치는 수 · 잠든 적을 찾는 거리 */
-export const REST = { heal: 0.13, more: 0.02, max: 5, r: 400 };
+export const REST = { heal: 0.12, more: 0.02, max: 5, r: 400 };
 /** 아무도 깨지 않는 밤: 내려앉기까지 · 이어지는 시간 · 머물면 잠드는 시간 · 피해의 사이 · 동틀 때의 피해(한 번의 몇 배) */
 export const NIGHT = { late: 0.7, sec: 4, lull: 0.5, every: 1, dawn: 2.5 };
 /** 끝난 뒤 그림이 스러지는 동안만 남겨 두는 시간 */

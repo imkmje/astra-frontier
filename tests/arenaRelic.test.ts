@@ -5,7 +5,7 @@ import { cocoonOf, openSpot } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
-import { BLIGHT, CALL, CHAIN, COVER_AT, COVER_FIRE, JUNK, MARCHING, NADE, RAISE, REBUILD, SCRAP, SOUL, SPINNING, SPORES, TITAN, WAIL, blightOf, covering, dropScrap, infect, raisedOf, scrapsOf } from '../src/arena/relic';
+import { BLIGHT, CALL, CHAIN, COVER_AT, COVER_FIRE, JUNK, MARCHING, NADE, RAISE, REBUILD, SCRAP, SOUL, SPINNING, SPORES, TITAN, WAIL, blightOf, covering, dropScrap, infect, raisedOf, rummage, scrapsOf } from '../src/arena/relic';
 import { relicWord } from '../src/arena/relicfx';
 import { addUnit, bodyOf, cast, dist, give, heroArmor, hurt, kindOf, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { fxOf } from '../src/arena/grade';
@@ -96,6 +96,10 @@ describe('그리트', () => {
     const c = scrapsOf(a, h)[0]; run(a, SCRAP.land + 0.05); u.pos = { ...c.pos }; const hp = u.hp, max = u.stats.maxHp; stepArena(a); expect(h.relic.plates).toBe(1); expect(u.hp).toBeGreaterThanOrEqual(hp + max * SCRAP.heal * 0.9); expect(heroArmor(h)).toBeCloseTo(armor + SCRAP.armor, 5); expect(relicWord(a, u)).toBe('고철 1');
     for (let i = 0; i < 7; i++) dropScrap(a, h, u.pos, u.pos); run(a, SCRAP.land + 0.1); expect(h.relic.plates).toBe(SCRAP.max); run(a, SCRAP.sec + 0.1); expect(h.relic.plates).toBe(0); expect(heroArmor(h)).toBeCloseTo(armor, 5);
     u.hp = u.stats.maxHp; for (let i = 0; i < 10; i++) hurt(a, u, 20, from(foe)); expect(scrapsOf(a, h).length).toBe(1);
+  });
+  it('컴퓨터: 적 영웅과 맞붙은 동안에는 주먹이 닿지 않게 되는 고철을 주우러 가지 않는다', () => {
+    const { a, h, u, s, v } = duo('grit'); u.hp = u.stats.maxHp * 0.5; dropScrap(a, h, { x: s.x - 140, y: s.y }, s); run(a, SCRAP.land + 0.05); const go = () => { h.move = { x: 0, y: 0 }; rummage(a, h, u); return h.move.x; };
+    expect(go()).toBeLessThan(-0.9); h.attack = true; h.focus = v.uid; expect(go()).toBe(0); a.scraps = []; dropScrap(a, h, { x: s.x + 20, y: s.y + 55 }, s); a.scraps[0].at = -9; h.move = { x: 0, y: 0 }; rummage(a, h, u); expect(h.move.y).toBeGreaterThan(0.5);
   });
   it('땅의 고철은 열두 개까지, 14초 뒤 사라지고, 무너진 건물은 셋을 남긴다', () => {
     const { a, h, u, s } = duo('grit'); for (let i = 0; i < 20; i++) dropScrap(a, h, { x: s.x + 200, y: s.y }, s); run(a, 0.05); expect(scrapsOf(a, h).filter((c) => a.b.time < c.until).length).toBe(SCRAP.lay); run(a, SCRAP.keep + 1); expect(a.scraps.length).toBe(0);

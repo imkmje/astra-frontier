@@ -264,9 +264,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kshir: {
     key: 'kshir', unitId: 'ksh_hero', born: { style: 'tracer', speed: 0 }, name: '크쉬르', role: '겹턱의 사냥꾼', cls: 'hunter', color: '#e0303c',
     blurb: '땅속에 숨어 다가가 솟구쳐 뭅니다. 「피 냄새」: 준 피해의 일부만큼 체력을 회복합니다. 들키면 오래 버티지 못합니다.',
-    melee: true, hp: 1095, hpUp: 115, atk: 72, atkUp: 6.5, armor: 35, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
+    melee: true, hp: 1185, hpUp: 124, atk: 76, atkUp: 6.9, armor: 35, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
     skills: [
-      { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
+      { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 150 },
       { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨고 이동 속도가 25% 빨라집니다. 포탑이나 바짝 붙은 적에게만 보이며, 나와서 치는 첫 평타는 두 배, 스킬은 40% 더 큰 피해를 줍니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },
       { id: 'lure', use: 'hold', icon: 'ksh_lure', name: '미끼 울음', desc: '고른 자리에서 울음을 울려 둘레의 적을 가운데로 끌어모으고 0.4초 동안 묶습니다.', aim: 'point', range: 290, size: 130, cd: 13, dmg: 95 },
       { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적에게 피해를 주고 1.5초 동안 30% 느리게 하며, 8초 동안 피의 표식을 남깁니다. 표식이 붙은 적은 숨어도 보입니다. 그동안 크쉬르는 이동 속도가 25%, 공격 속도가 15% 빨라지고 표식이 붙은 적에게 피해를 25% 더 줍니다. 표식이 붙은 영웅이 쓰러지면 체력을 회복하고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 66, dmg: 225 },
@@ -440,9 +440,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   selin: {
     key: 'selin', unitId: 'sel_hero', born: { style: 'tracer', speed: 0 }, name: '셀린', role: '공생 학자', cls: 'vanguard', color: '#c58cff',
     blurb: '몸에 깃든 군체와 함께 싸우는 생물학자. 싸울수록 변이해 강해집니다. 「재생 조직」: 1초마다 최대 체력의 0.6%를 회복합니다. 반경 280 안에서 병사가 쓰러지면 생체량 1, 영웅이 쓰러지면 4를 얻고, 10이 차면 8초 동안 「변이」가 켜져 몸이 커지고 공격력이 15% 늡니다.',
-    melee: true, hp: 1155, hpUp: 120, atk: 73, atkUp: 6.6, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1235, hpUp: 128, atk: 77, atkUp: 7, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 피해를 입고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 32, hits: 8 },
+      { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 피해를 입고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 35, hits: 8 },
       { id: 'swarmlings', use: 'plant', icon: 'sel_swarm', name: '군체 소집', desc: '고른 자리의 땅속에서 새끼 군체충 셋이 솟아올라 둘레의 적에게 피해를 주고 8초 동안 함께 싸웁니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'point', range: 260, size: 80, cd: 15, dmg: 55 },
       { id: 'frenzy', use: 'buff', icon: 'sel_frenzy', name: '광란', desc: '5초 동안 공격 속도가 35%, 이동 속도가 20% 빨라집니다. 「변이」나 「대변이」가 켜져 있으면 준 피해의 12%만큼 체력을 회복합니다(병사와 괴수에게서는 그 60%).', aim: 'self', range: 200, size: 60, cd: 13, dmg: 0 },
       { id: 'mutate', use: 'close', icon: 'ult_selin', name: '대변이', desc: '1초 동안 고치에 싸여 움직이지 못하는 대신 받는 피해가 70% 줄고, 큰 몸으로 깨어나며 둘레에 포자를 터뜨려 피해를 줍니다. 깨어난 뒤 12초 동안 최대 체력이 30%, 공격력이 25% 늡니다.', aim: 'self', range: 200, size: 200, cd: 86, dmg: 160 },
@@ -473,9 +473,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
     blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 피해를 입습니다.',
-    melee: true, hp: 1340, hpUp: 145, atk: 90, atkUp: 7.5, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1430, hpUp: 155, atk: 95, atkUp: 7.9, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 피해를 주고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 40, hits: 5 },
+      { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 피해를 주고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 44, hits: 5 },
       { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
       { id: 'smelter', use: 'plant', icon: 'mech_igna', name: '이동 용광로', desc: '고른 자리에 8초 동안 용광로를 세웁니다. 곁의 우리 영웅은 공격력이 15% 늘고, 곁의 적은 1초마다 화상이 한 겹 쌓입니다. 끝날 때 터져 둘레에 피해를 줍니다. 하나만 세울 수 있습니다.', aim: 'point', range: 220, size: 140, cd: 17, dmg: 110 },
       { id: 'firestorm', use: 'mass', icon: 'ult_igna', name: '불기둥', desc: '고른 자리에서 불 회오리가 솟아 6초 동안 가장 가까운 적 영웅을 쫓아갑니다. 걷는 영웅보다 느립니다. 닿은 적은 거듭 피해를 입고 0.5초마다 화상이 한 겹 쌓입니다. 지나간 자리는 3초 동안 불타며, 밟은 적에게 1초마다 화상을 한 겹 쌓습니다.', aim: 'point', range: 360, size: 105, cd: 84, dmg: 34, hits: 24 },
@@ -506,10 +506,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   veil: {
     key: 'veil', unitId: 'vel_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '베일', role: '위상 도약 사령관', cls: 'hunter', color: '#7ff0ff',
     blurb: '공간을 접어 다니는 전 항로 측량사. 「위상 회피」: 7초마다 적 영웅의 다음 평타 한 번이 몸을 지나쳐 빗나갑니다.',
-    melee: false, hp: 995, hpUp: 109, atk: 78, atkUp: 7.7, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1040, hpUp: 114, atk: 82, atkUp: 8.1, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 155 },
-      { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 피해를 입습니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 48, hits: 5 },
+      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 170 },
+      { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 피해를 입습니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 53, hits: 5 },
       { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아오고 관문은 닫힙니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
       { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 안에 있거나 들어온 적은 피해를 입고 바깥으로 200만큼 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 160, hits: 2 },
     ],
@@ -572,10 +572,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   grit: {
     key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
     blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 1.5%를 회복하고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
-    melee: true, hp: 1820, hpUp: 190, atk: 97, atkUp: 8.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1900, hpUp: 199, atk: 103, atkUp: 9, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
     skills: [
-      { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 48, hits: 5 },
-      { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 88, hits: 2 },
+      { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 53, hits: 5 },
+      { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 95, hits: 2 },
       { id: 'reassemble', use: 'buff', icon: 'mech_grit', name: '재조립', desc: '반경 260 안의 고철을 모두 끌어모아 줍고 몸에 덧댑니다. 5초 동안 보호막이 생기고, 모은 고철 하나마다 보호막이 15% 두꺼워집니다. 보호막이 끝나거나 깨지면 덧댄 판이 터져 둘레의 적이 피해를 입습니다.', aim: 'self', range: 260, size: 130, cd: 15, dmg: 92 },
       { id: 'scraptitan', use: 'mass', icon: 'ult_grit', name: '고철 거인', desc: '고른 자리에 굴착기를 이어 붙인 고철 거인을 세웁니다. 거인은 일어서며 둘레의 적에게 피해를 주고 1초 동안 묶습니다. 그 뒤 12초 동안 가까운 적을 내리찍어 둘레의 적에게까지 피해를 줍니다.', aim: 'point', range: 300, size: 130, cd: 92, dmg: 145 },
     ],
@@ -704,11 +704,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   lethe: {
     key: 'lethe', unitId: 'alt_hero', born: { style: 'tracer', speed: 700, trail: 18 }, name: '레테', role: '밤 간호사의 넋', cls: 'support', color: '#b8c4ff',
     blurb: '숨을 거둔 뒤에도 밤 병실을 돌보는 간호사의 넋. 자장가로 적을 재우고 우리 편을 쉬게 합니다. 「이어진 꿈」: 잠든 적이 맞으면, 반경 320 안에서 함께 잠든 적 둘까지 그 피해의 25%를 나눠 입습니다. 나눠 입은 피해로는 깨지 않습니다.',
-    melee: false, hp: 1085, hpUp: 116, atk: 62, atkUp: 6, armor: 24, armorUp: 3.2, speed: 121, range: 185, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1020, hpUp: 109, atk: 62, atkUp: 6, armor: 24, armorUp: 3.2, speed: 121, range: 185, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'lullaby', use: 'hold', icon: 'mech_lethe', name: '자장가', desc: '고른 자리에 4초 동안 자장가를 띄웁니다. 안의 적은 20% 느려지고 0.5초마다 조금씩 피해를 입으며, 1초를 머물면 1.6초 동안 잠듭니다. 잠든 적은 최대 체력의 12%만큼 맞으면 깨고, 깬 뒤 5초 동안은 다시 졸리지 않습니다. 괴수와 건물은 잠들지 않습니다.', aim: 'point', range: 340, size: 130, cd: 14, dmg: 18, hits: 8 },
-      { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적에게 피해를 주고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 105 },
-      { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 13%를 회복합니다. 그 자리의 반경 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 회복합니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
+      { id: 'lullaby', use: 'hold', icon: 'mech_lethe', name: '자장가', desc: '고른 자리에 4초 동안 자장가를 띄웁니다. 안의 적은 20% 느려지고 0.5초마다 조금씩 피해를 입으며, 1초를 머물면 1.6초 동안 잠듭니다. 잠든 적은 최대 체력의 12%만큼 맞으면 깨고, 깬 뒤 5초 동안은 다시 졸리지 않습니다. 괴수와 건물은 잠들지 않습니다.', aim: 'point', range: 340, size: 130, cd: 15.5, dmg: 18, hits: 8 },
+      { id: 'hushword', icon: 'lt_whisper', name: '속삭임', desc: '0.4초 뒤 고른 자리의 적에게 피해를 주고 1.5초 동안 30% 느리게 하며, 졸음을 60% 쌓습니다. 졸음이 가득 차면 잠듭니다.', aim: 'point', range: 330, size: 95, cd: 8, dmg: 96 },
+      { id: 'deeprest', use: 'aid', icon: 'lt_rest', name: '단잠', desc: '고른 자리의 우리 영웅이 최대 체력의 12%를 회복합니다. 그 자리의 반경 400 안에 잠든 적이 있으면 하나마다 2%씩, 다섯까지 더 회복합니다.', aim: 'point', range: 340, size: 170, cd: 13, dmg: 0 },
       { id: 'longnight', use: 'mass', icon: 'ult_lethe', name: '아무도 깨지 않는 밤', desc: '0.7초 뒤 고른 자리에 4초 동안 밤이 내려앉습니다. 안의 적은 0.5초만 머물러도 잠들고, 잠든 동안에는 맞아도 깨지 않으며, 이어진 꿈으로 나눠 입는 피해가 40%로 늘어납니다. 안의 적은 1초마다 피해를 입고, 동이 트는 마지막에는 2.5배로 입습니다.', aim: 'point', range: 380, size: 230, cd: 100, dmg: 48, hits: 4 }
     ],
   },
