@@ -992,12 +992,14 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
 
 /** 사람의 자동 공격이 병사보다 먼저 다가가 볼 영웅의 거리 (사거리 밖으로 이만큼까지) */
 export const CHASE = 220;
+/** 더 가까운 병사·괴수·건물을 두고 영웅에게 다가갈 만한 걸음: 보통 · 때리던 영웅이거나 네 대 안에 쓰러질 영웅. 이보다 멀면 손 닿는 것을 친다 */
+export const REACHING = { step: 70, keen: 140, hits: 4 };
 /** 손을 대신해 고를 상대: 곧 쓰러질 영웅 → 다른 영웅 → 약한 병사 → 싸우는 괴수 → 건물 */
 export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number): UnitState | null {
   const post = h.ai ? null : postAhead(a, h, u) ?? pegAhead(a, h, u); if (post) return post; // 결투장의 벽 쪽으로 밀며 공격하면 벽을 친다
   const f = unitOf(a, h.focus);
   if (f && (h.ai || (h.attack && !guarded(a, f) && seen(a, h.side, f)))) return f;
-  let best: UnitState | null = null, score = Infinity;
+  let best: UnitState | null = null, score = Infinity, hero: { gap: number; keen: boolean } | null = null, rest: UnitState | null = null, low = Infinity; // hero: 고른 영웅까지의 걸음 · rest: 영웅 말고 가장 칠 만한 것
   for (const t of preyOf(a, h.side)) {
     if (guarded(a, t) || !seen(a, h.side, t)) continue;
     const husk = kindOf(a, t) === 'husk'; if (husk && (h.ai || a.info.get(t.uid)!.wall !== undefined && a.bounds.some((p) => p.id === a.info.get(t.uid)!.wall && p.side === h.side))) continue; // 영웅은 허물에 속지 않는다 (사람은 다른 상대가 없을 때만 친다)
@@ -1007,11 +1009,13 @@ export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number
     if (!h.ai && !h.attack && kindOf(a, t) === 'beast' && a.info.get(t.uid)?.rage == null) continue; // 단추를 누르지 않았으면 가만있는 괴수를 건드리지 않는다
     if (foe && !h.ai) { // 사람: 평타 몇 대면 쓰러지나로 고른다. 때리던 상대는 두 대쯤 차이까지만 붙든다
       const left = t.hp * (100 + (a.info.get(t.uid)?.armor ?? 0)) / 100 / Math.max(1, u.stats.attackDamage), v = Math.min(60, left) * 10 + Math.max(0, gap) * 0.8 - (h.attack && t.uid === u.targetUid ? 20 : 0);
-      if (v < score) { score = v; best = t; } continue;
+      if (v < score) { score = v; best = t; hero = { gap, keen: left <= REACHING.hits || t.uid === u.targetUid }; } continue;
     }
     const s = (foe ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (!h.ai && gap <= 0 && finishing(a, h, u, t) ? FINISH.pull : h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않되, 사람의 손은 한 대면 쓰러질 병사를 먼저 친다
     if (s < score) { score = s; best = t; }
+    if (!h.ai && !husk && s < low) { low = s; rest = t; }
   }
+  if (hero && rest && hero.gap - Math.max(0, dist(rest.pos, u.pos) - rest.radius - u.radius - u.stats.attackRange) > (hero.keen ? REACHING.keen : REACHING.step)) return rest; // 멀리 있는 영웅을 쫓느라 곁의 병사를 두고 걸어가지 않는다
   return best;
 }
 

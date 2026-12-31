@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.33.1', date: '2026-12-31', title: '곁의 병사부터',
+    changes: [
+      { category: '수정', text: '공격을 누르고 서 있을 때, 멀리 있는 적 영웅에게 걸어가느라 바로 곁의 병사를 치지 않던 것을 고쳤습니다. 이제 한 걸음이면 닿을 영웅과 곧 쓰러질 영웅만 병사보다 먼저 노립니다.' },
+      { category: '변경', text: '칼릭스: 기록을 다 채웠을 때 뜨는 글이 「다 익혔다」에서 「약점 간파」로 바뀌었습니다. 이름표와 스킬 설명도 「간파」로 맞췄습니다.' },
+      { category: '변경', text: '미로, 타래, 도하, 메이든 아레의 짧은 알림 글을 알아보기 쉽게 다듬었습니다.' },
+    ],
+  },
+  {
     version: '1.33.0', date: '2026-12-31', title: '가벼운 난전',
     changes: [
       { category: '변경', text: '난전에서 화면을 그리는 일을 덜었습니다. 영웅과 병사가 한데 엉킬 때 전보다 매끄럽게 움직입니다. 효과와 그림자는 그대로입니다.' },
