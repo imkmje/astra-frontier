@@ -8,7 +8,7 @@
  */
 import type { MasteryAlloc } from '../data/mastery';
 import { APP_VERSION } from '../engine/version';
-import type { BattleState, Difficulty, Loadout } from '../engine/types';
+import type { BattleState, Difficulty, Loadout, SaveData } from '../engine/types';
 
 const KEY = 'astra-frontier.battle';
 
@@ -32,6 +32,8 @@ export interface BattleSnapshot {
     mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
     /** (4.15) 원정 작전 */
     expedition?: boolean;
+    /** 산 출격 보급품. 전투 효과는 state 에 들어 있고, 여기 것은 끝난 뒤 보상 배율에 쓴다 */
+    supplies?: string[];
     /** 심연 등반 층 (층·난수·가진 유물) */
     abyss?: { floor: number; seed: number; relics: string[] };
     /** 5.20 개척 지도 지역 */
@@ -40,11 +42,33 @@ export interface BattleSnapshot {
   state: BattleState;
 }
 
+/**
+ * 남겨 둔 전투가 지금 진행 중인 도전(원정·심연·개척 지도)의 전투가 맞나.
+ * 그 사이 도전을 끝내고 새로 시작했다면 옛 전투의 승패를 새 도전에 적지 않는다
+ */
+export function stillOnRun(
+  b: Pick<BattleSnapshot['setup'], 'missionId' | 'loadout' | 'expedition' | 'abyss' | 'frontier'>,
+  save: Pick<SaveData, 'expedition' | 'abyss' | 'frontier'>,
+): boolean {
+  if (b.abyss) return !!save.abyss && !save.abyss.awaitingRelic && save.abyss.seed === b.abyss.seed && save.abyss.floor === b.abyss.floor;
+  if (b.frontier) {
+    const run = save.frontier, id = b.frontier.nodeId;
+    return !!run && run.target === id && run.nodes.some((n) => n.id === id && n.missionId === b.missionId);
+  }
+  if (b.expedition) {
+    const ex = save.expedition;
+    return !!ex && !ex.awaitingSupply && ex.commanderId === b.loadout.mainCommanderId && ex.missionIds[ex.stage] === b.missionId;
+  }
+  return true;
+}
+
+/** 번호만 크게 오르고 전투 규칙은 그대로인 판: 뒤쪽을 앞쪽과 같은 판으로 본다 */
+const SAME_RULES: Record<string, string> = { '6.0': '5.198' };
 /** 하던 전투를 이어도 되는 판인가: 앞의 두 자리가 같으면 된다 */
 export function samePlay(a: unknown, b: string): boolean {
   if (typeof a !== 'string') return false;
-  const [x, y] = a.split('.'), [p, q] = b.split('.');
-  return !!y && x === p && y === q;
+  const line = (v: string) => { const [x, y] = v.split('.'); return y ? SAME_RULES[`${x}.${y}`] ?? `${x}.${y}` : ''; };
+  return !!line(a) && line(a) === line(b);
 }
 
 /** 다른 판에서 저장한 전투를 지금 판에 맞춘다. fresh: 같은 편성으로 방금 만든 전투. 없는 칸과 새로 생긴 지점은 거기서 가져오고, 사라진 병력은 뺀다 */
