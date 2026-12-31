@@ -39,6 +39,8 @@ import { Stick, Pad, TopBar, Mini, Allies, Signals, Errand, Siege, Me, Low, Note
 import { Turn, useTurned } from './Turn';
 import { Menu } from './PauseMenu';
 import { Result, type Next } from './Result';
+import { noteField, notePlace, noteStop, stopText } from './crash';
+import { DiaryCopy } from './DiaryCopy';
 
 const vars = (o: Record<string, string>) => o as CSSProperties;
 
@@ -98,6 +100,8 @@ function Arena() {
     const to = g.gate ? g : { ...g, ...next }; if (to.hero !== g.hero) setHero(to.hero); if (to.level !== g.level) setLevel(to.level);
     setGame({ ...to, run: undefined, map: g.practice || g.gate ? g.map : spend(g.any ? draw : g.map) }); setRound((n) => n + 1);
   };
+  // 화면을 그리다 멈춰도 어디였는지 알 수 있게 그리기 전에 적는다 (crash.ts)
+  notePlace(game ? { screen: '판', hero: game.hero, map: game.practice ? drillMap(game.map) : game.map, rule: game.rule, level: game.level, practice: game.practice, gate: game.gate?.n } : { screen: room ? '관문 사이' : '영웅 고르기', hero, map, rule, level });
   if (room && !game) return <GateRoom gone={gone} hot={hot} onFight={fight} onAgain={(r) => climb(r.hero, r.level, r.day)} onLeave={toPick} />;
   return game
     ? <Match key={round} {...game} onGate={toRoom} onAgain={(next) => again(game, next)} onBack={game.gate ? goOn : back} onLeave={() => setGame(null)} />
@@ -114,6 +118,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   const keep = useRef<Keeper | null>(null), [from] = useState(run?.a.b.time);
   const [team, setTeam] = useState<Array<{ k: HeroKey; foe: boolean; me: boolean }>>([]);
   const [shop, setShop] = useState(false), [board, setBoard] = useState(false), [book, setBook] = useState(false), [card, setCard] = useState<HeroSt | null>(null);
+  const [told, tell] = useState(''); // 「오류 내용 복사」를 누른 뒤의 안내
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [guide, setGuideNow] = useState<Guide | null>(() => (!practice && !gate && !(run && run.a.b.time > 120) && guideOn(readArenaLogs().length) ? new Guide() : null)), tick = useRef(guide); tick.current = guide;
 
@@ -129,15 +134,15 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
     let live = true;
     const q = new URLSearchParams(location.search);
     const field = run?.a ?? createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map, rule, ...(gate ? { seed: startOf(gate).plan.seed, gate: startOf(gate), teams: { player: [gate.hero, ...gate.mates], enemy: planNow(gate).foes } } : {}) });
-    field.heroes[0].auto = gradeAuto(); field.heroes[0].shopAuto = buyAuto();
+    noteField(field); field.heroes[0].auto = gradeAuto(); field.heroes[0].shopAuto = buyAuto();
     setTeam(field.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
     let undo = () => { /* 화면 코드를 받기 전에 나가면 치울 것이 없다 */ };
-    const fail = (e: unknown) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); };
+    const fail = (e: unknown) => { console.error('[아레나] 준비 실패', e); if (live) { noteStop(e); setStage('fail'); } };
     fetchField().then(({ ArenaView }) => {
       if (!live || !cv.current) return;
       const v = new ArenaView(field, cv.current);
       if (q.has('debug')) Object.assign(window, { __arena: v });
-      v.onLost = () => { ready.current = false; setStage('fail'); setTimeout(() => keep.current?.save()); }; // 그리던 손을 다 놓은 뒤에 적는다
+      v.onLost = (why, torn) => { noteStop(why); ready.current = false; setStage('fail'); if (torn) keep.current?.hold(); else setTimeout(() => keep.current?.save()); }; // 그리던 손을 다 놓은 뒤에 적는다
       const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } keep.current?.watch(v.fps); redraw(); });
       const ro = new ResizeObserver(() => v.resize());
       ro.observe(cv.current);
@@ -177,8 +182,9 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
       <Show ms={300}>{(stage === 'load' || stage === 'ready') && <Cover onEnter={stage === 'ready' && view ? () => enter(view) : undefined} gate={gate} rule={rule} map={practice ? drillMap(map) : map} team={team} practice={practice} pc={pc} />}</Show>
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
-          <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 열면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>
-          <div className="ar-row">{stage === 'fail' && !practice && (run || keep.current) && <button className="ar-btn main" onClick={() => { if (!onBack()) onAgain(); }}>하던 판 이어하기</button>}{stage === 'fail' && !gate && <button className={`ar-btn${practice || !(run || keep.current) ? ' main' : ''}`} onClick={again}>처음부터 다시</button>}<button className="ar-btn" onClick={onLeave}>영웅 고르기로</button></div></div></div>
+          <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 열면 대개 풀립니다. 되풀이되면 「오류 내용 복사」로 알려 주세요.'}</p>
+          {told && <p role="status">{told}</p>}
+          <div className="ar-row">{stage === 'fail' && !practice && (run || keep.current) && <button className="ar-btn main" onClick={() => { if (!onBack()) onAgain(); }}>하던 판 이어하기</button>}{stage === 'fail' && !gate && <button className={`ar-btn${practice || !(run || keep.current) ? ' main' : ''}`} onClick={again}>처음부터 다시</button>}<button className="ar-btn" onClick={onLeave}>영웅 고르기로</button>{stage === 'fail' && <DiaryCopy name="오류 내용" text={stopText} say={tell} />}</div></div></div>
       )}
       {view && a && stage === 'play' && (
         <>

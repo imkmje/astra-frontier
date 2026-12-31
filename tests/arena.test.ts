@@ -830,6 +830,10 @@ describe('아레나', () => {
     h.uid = null; g.tick(a); expect(g.now?.id).toBe('dead'); a.b.time += 1; g.tick(a); expect(g.now?.id).toBe('dead');
     h.uid = uid; a.b.time += 0.1; g.tick(a); expect(g.now).toBe(null); expect(g.did('dead')).toBe(true);
   });
+  it('쓰러져 있는 동안에는 걸으라고 하지 않는다', () => {
+    const a = createArena({ hero: 'velo', seed: 4 }), h = a.heroes[0], g = new Guide(), uid = h.uid; h.gold = 0; g.tick(a); expect(g.now?.id).toBe('walk');
+    h.uid = null; a.b.time += 4; g.tick(a); expect(g.now?.id).toBe('dead'); h.uid = uid; g.tick(a); expect(g.now?.id).toBe('walk');
+  });
   it('첫판 안내: 할 일을 하나씩 보여 주고, 해내면 넘어가고, 이미 해 본 것은 건너뛴다', () => {
     const a = createArena({ hero: 'velo', seed: 4 }), h = a.heroes[0], g = new Guide(); a.heroes.forEach((q) => { q.ai = false; }); h.gold = 400; run(a, 0.2);
     const go = (sec = 0.1) => { run(a, sec); g.tick(a); }, u = () => bodyOf(a, h)!;
