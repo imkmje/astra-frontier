@@ -304,7 +304,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss, frontier };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, supplies, abyss, frontier };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -320,7 +320,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const onVis = () => {
       if (!document.hidden) return;
       loop.setSpeed(0);
-      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss, frontier }, loop.state);
+      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, supplies, abyss, frontier }, loop.state);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
