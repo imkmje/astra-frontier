@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.32.0', date: '2026-12-31', title: '상점의 새 물건',
+    changes: [
+      { category: '신규', text: '상점에 새 완성품 여섯이 들어왔습니다. 쫓는 칼날, 긴 조준경, 마르지 않는 샘, 사슬 추, 끓는 보일러, 두 번째 심장입니다. 효과는 모두 저절로 일어납니다.' },
+      { category: '변경', text: '많은 영웅의 추천 순서 뒤쪽에 새 물건이 들어갔습니다. 처음 두 물건은 그대로입니다.' },
+      { category: '변경', text: '상대에 추격 영웅이 많으면 두 번째 심장을, 방벽과 선봉이 많으면 사슬 추를 먼저 추천합니다. 몸이 약한 영웅과 제압 영웅에게만 그렇습니다.' },
+      { category: '변경', text: '두 번째 심장과 수호 방벽은 다시 일어나기까지 남은 시간이 가방 칸에 보입니다.' },
+      { category: '변경', text: '쓰러졌을 때 나오는 받은 피해 목록에 병사, 포탑, 본진, 괴수의 그림이 들어갔습니다.' },
+    ],
+  },
+  {
     version: '1.31.1', date: '2026-12-31', title: '비켜 선 지도',
     changes: [
       { category: '수정', text: '아이폰에서 왼쪽 위 지도 뒤로 검은 판이 삐져나와 보이던 것을 고쳤습니다.' },
