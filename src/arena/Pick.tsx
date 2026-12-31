@@ -170,15 +170,30 @@ function Fields({ at, set, rule }: { at: MapPick; set: (m: MapPick) => void; rul
   );
 }
 
+/** 고른 영웅의 그림. wide: 가로 그림, tall: 가로 그림이 없어 오른쪽에 세우는 세로 초상, soon: 아직 오는 중이라 목록의 작은 얼굴을 흐리게 키운 것 */
+type Shown = { k: HeroKey; how: 'wide' | 'tall' | 'soon' };
+const got = new Map<HeroKey, 'wide' | 'tall'>(); // 한 번 받은 그림은 다시 기다리지 않는다
+const fetchArt = (k: HeroKey, done: (how: 'wide' | 'tall') => void): void => {
+  const know = got.get(k); if (know) { done(know); return; }
+  const ask = (src: string, how: 'wide' | 'tall', fail?: () => void) => { const i = new Image(); i.fetchPriority = 'high'; i.onload = () => { got.set(k, how); done(how); }; i.onerror = () => fail?.(); i.src = src; };
+  ask(`./portraits/wide/${k}.webp`, 'wide', () => ask(bust(k), 'tall'));
+};
+const SOON = 180;
+
 /** 화면 전체에 깔리는 고른 영웅의 가로 그림. 왼쪽에 글이 놓이므로 얼굴을 늘 화면 오른쪽(왼쪽 끝에서 72%쯤)에 세운다.
- *  새 그림이 다 올 때까지 먼저 그림을 그대로 두고, 오면 그 위로 떠올린다. 영웅을 넘길 때마다 화면이 비었다 켜지지 않게 */
+ *  새 그림이 다 오면 먼저 그림 위로 떠올린다. 늦으면 흐린 얼굴이라도 먼저 바꿔, 누른 것이 안 먹은 것처럼 보이지 않게 한다.
+ *  화면의 그림에 달린 onLoad 를 기다리지 않는다: 물러나던 그림을 다시 고르면 이미 불러온 것이라 onLoad 가 오지 않아 먼저 영웅에 멈춰 있었다 (1.31.3) */
 function Art({ hero }: { hero: HeroKey }) {
-  const [up, setUp] = useState<HeroKey | null>(null), [under, setUnder] = useState<HeroKey | null>(null), [tall, setTall] = useState<HeroKey[]>([]); // up: 다 떠오른 그림, under: 그 밑에서 물러나는 그림, tall: 가로 그림이 아직 없어 세로 초상을 오른쪽에 세운 영웅
-  useEffect(() => { if (!under) return; const t = setTimeout(() => setUnder(null), 400); return () => clearTimeout(t); }, [under, up]);
-  const list = [...new Set([up === hero ? under : up, hero])].filter((k): k is HeroKey => !!k);
+  const [list, setList] = useState<Shown[]>([]); // 아래에서 위로. 맨 위가 지금 그림
+  useEffect(() => {
+    let live = true; const put = (how: Shown['how']) => { if (live) setList((l) => { const top = l[l.length - 1]; return top?.k === hero && top.how === how ? l : [...l.filter((x) => x.k !== hero || x.how !== how).slice(-1), { k: hero, how }]; }); };
+    const t = setTimeout(() => put('soon'), SOON); fetchArt(hero, (how) => { clearTimeout(t); put(how); if (live && how === 'wide') new Image().src = bust(hero); /* 불러오기 화면의 큰 그림 */ });
+    return () => { live = false; clearTimeout(t); };
+  }, [hero]);
+  useEffect(() => { if (list.length < 2) return; const t = setTimeout(() => setList((l) => l.slice(-1)), 420); return () => clearTimeout(t); }, [list]);
   return (
     <div className="pk-art" aria-hidden>
-      {list.map((k) => <img key={k} className={`${up === k || under === k ? 'up' : ''}${tall.includes(k) ? ' tall' : ''}`} style={vars({ '--x': String(FACE_X[k]) })} src={`./portraits/wide/${k}.webp`} alt="" draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => { if (k !== hero || up === k) return; setUnder(up); setUp(k); new Image().src = bust(k); /* 불러오기 화면의 큰 그림 */ }} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; setTall((l) => [...l, k]); i.src = bust(k); }} />)}
+      {list.map(({ k, how }) => <img key={`${k} ${how}`} className={how} style={vars({ '--x': String(FACE_X[k]) })} src={how === 'wide' ? `./portraits/wide/${k}.webp` : how === 'tall' ? bust(k) : face(k)} alt="" draggable={false} decoding="sync" />)}
     </div>
   );
 }

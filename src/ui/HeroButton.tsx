@@ -23,6 +23,8 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall, onInfo }
   const rankText = st.rank > 0 ? `${st.rank}단계` : '0단계';
   const left = st.respawnAt !== null ? Math.max(0, Math.ceil(st.respawnAt - s.time)) : 0;
   const fill = h ? h.hp / h.stats.maxHp : null;
+  /** 전투가 막 시작돼 아직 한 번도 나오지 않았다 (쓰러진 것이 아니다) */
+  const waiting = !h && st.deaths === 0;
   // 철수 목표로 전장을 떠났다
   if (st.evacuated) {
     return (
@@ -34,7 +36,7 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall, onInfo }
       </HoldButton>
     );
   }
-  const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : `재출격 ${left}초`;
+  const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : waiting ? '출격 준비' : `재출격 ${left}초`;
   // 4.82 귀환: 곧장 기지 앞으로 돌아와 몇 초 동안 체력이 조금씩 찬다
   const rc = heroRecallCheck(s, ctx);
   const rcLeft = Math.max(0, Math.ceil((st.recallAt ?? 0) - s.time));
@@ -59,12 +61,12 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall, onInfo }
   return (
     <>
     <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${josa(nm, '으로/로')} 이동, 길게 누르면 설명`}
-      onTap={() => { if (h) onFocus(h.uid); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}
+      onTap={() => { if (h) onFocus(h.uid); else if (waiting) onToast(`${josa(nm, '이/가')} 곧 기지에서 나옵니다`); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}
       onHold={onInfo}
       style={{ ...S.btn, ...S.withFace, opacity: h ? 1 : 0.85 }} state={h ? undefined : 'aim'}>
       {/* 5.136 얼굴: 어느 단추가 사령관인지 글자를 읽지 않고도 보이게. 쓰러지면 흐려진다 */}
       <span aria-hidden style={{ ...S.face, filter: h ? undefined : 'grayscale(1) brightness(0.6)' }}><Portrait id={s.loadout.mainCommanderId} color="var(--accent)" size={38} /></span>
-      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{h ? nm : `${nm} ${def.downWord ?? (def.callName ? '쓰러짐' : '수리 중')}`}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{h || waiting ? nm : `${nm} ${def.downWord ?? (def.callName ? '쓰러짐' : '수리 중')}`}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       <span className="hud-bar" style={{ ...S.bar, width: `${(fill ?? 1 - left / Math.max(1, respawnSecOf(def, st.level) * resolveGlobal('heroRespawn', 1, s.modifiers.player))) * 100}%`, background: h && fill! < 0.3 ? '#ff6b5c' : 'var(--accent)' }} />
     </HoldButton>
