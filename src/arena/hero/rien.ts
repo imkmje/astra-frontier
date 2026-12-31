@@ -262,7 +262,7 @@ const fade: Act = { keys: [[0, 'hit', 0.05], [0.24, 'hit', 0.24], [0.8, 'kneel',
 play(fade, { hand: (t, A) => { const a = hump(0, 0.16, 0.34, 0.7, t), b = ramp(0.5, 1.0, t); for (const [i, s] of [[1, 1], [0, -1]] as const) { A.put(i, [s * 0.17, 1.42, 0.2], [-s * 0.25, 0.95, -0.1], [-s * 0.8, 0, -0.5], a); A.put(i, [s * 0.25, 0.58, 0.32], [s * 0.1, -0.6, 0.75], [0, 0.75, 0.6], b); } }, look: (t, L) => { L.voice = 1.2 * ramp(0.02, 0.12, t) * ramp(1.0, 0.4, t); L.split = 0.34 * ramp(0.05, 0.9, t) * ramp(1.9, 1.3, t) * (0.75 + 0.25 * Math.sin(t * 23)); L.halo = 0.8 * hump(0.5, 0.7, 1.1, 1.8, t); } });
 export const rienMoves: Moves = {
   // 가볍게 떠서 달린다. 앞선 발자국에 잔상이 겹친다
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.5, lean: 0.03, poise: 0.75, rise: 0.015, gear: echoGear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.35, heft: 0.1, lean: 0.03, poise: 0.65, rise: 0.015, gear: echoGear,
   gait: (ph) => { const s = Math.sin(ph * TAU); return { bend: { spine_02: [0.02, 0.04 * s, 0], spine_03: [0.02, 0.05 * s, 0], Head: [-0.06, -0.08 * s, 0] } }; },
   attacks: [push, flick], casts: { rie_burst: burst, rie_hush: hush, mech_rien: split, ult: choir }, death: fade,
 };

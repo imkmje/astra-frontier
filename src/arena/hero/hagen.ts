@@ -95,7 +95,7 @@ const G: P3 = [-0.826, 1.418, -0.058], hump = (c: number, w: number, t: number) 
 const fall: Act = { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.85, 'kneel', 0.95], [2.1, 'kneel', 1.2]], point: (t) => [1 - ramp(1.1, 1.6, t), -1.1, 0], sway: (t) => ({ up: -0.2 * ramp(1.15, 1.65, t) }), bend: (t) => { const s = ramp(0.35, 0.8, t) * ramp(1.5, 1.2, t); return { pelvis: [0, 0, 1.3 * ramp(1.1, 1.65, t)], neck_01: [0.3 * ramp(0.4, 1, t), 0, 0], Head: [0.2 * ramp(0.6, 1.3, t), 0, 0], upperarm_l: [-1.2 * s, 0, 0.3 * s], lowerarm_l: [-1.5 * s, 0, 0] }; } };
 export const hagenMoves: Moves = {
   // 사열하듯 걷는다: 등을 펴고 봉은 어깨에 붙여 세운다
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.5, heft: 0.2, lean: 0.05, poise: 0.72, point: { idle: [0.8, 0.75, 0.2], run: [0.9, 1.15, 0.1] },
+  idle: 'swordIdle', calm: 'idle', run: 'walk', stride: 2.2, heft: 0.4, lean: 0.04, poise: 0.65, point: { idle: [0.8, 0.75, 0.2], run: [0.9, 1.15, 0.1] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.25], b: [G[0], G[1], G[2] + 0.74], color: 0xffcf7a }],
   gait: (ph) => ({ up: -0.008 * Math.abs(Math.sin(ph * PI * 2)), bend: { spine_03: [-0.05, 0.05 * Math.sin(ph * PI * 2), 0], Head: [0.03, -0.05 * Math.sin(ph * PI * 2), 0] } }),
   attacks: [

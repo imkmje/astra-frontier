@@ -97,7 +97,7 @@ const fall: Act = { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.85, 'kneel
 const toss = (at: number, end: number, k: number): Act => ({ keys: [[0, 'idle', 0], [at * 0.55, 'spellIn', 0.12], [at, 'spellShoot', 0.1], [at + 0.2, 'spellShoot', 0.3], [end, 'idle', 0.1]], hit: at, heat: (t) => 1 + 1.6 * hump(at, 0.12, t), sway: (t) => ({ fwd: 0.06 * hump(at + 0.03, 0.12, t), yaw: k * 0.12 * hump(at, 0.16, t) }), bend: (t) => { const b = hump(at * 0.45, 0.09, t), o = hump(at + 0.05, 0.12, t); return { upperarm_r: [0.25 * b - 0.35 * o, 0.2 * b * k, 0], lowerarm_r: [-0.7 * b, 0, 0], spine_03: [0, -0.14 * b + 0.12 * o, 0] }; } });
 export const nubiMoves: Moves = {
   // 하루 종일 걷는 사람의 가벼운 걸음. 가방이 엉덩이에서 까딱인다
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.5, heft: 0.1, lean: 0, poise: 0.85,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.2, heft: 0.3, lean: 0.03, poise: 0.7,
   gait: (ph) => ({ up: 0.03 + 0.014 * Math.abs(Math.sin(ph * PI * 2)), bend: { spine_01: [-0.08, 0, 0], spine_02: [-0.1, 0, 0], spine_03: [-0.1, 0.06 * Math.sin(ph * PI * 2), 0], Head: [0.03, 0, 0.03 * Math.sin(ph * PI * 2)] } }),
   attacks: [toss(0.24, 0.8, 1), toss(0.22, 0.78, -1)],
   death: fall,

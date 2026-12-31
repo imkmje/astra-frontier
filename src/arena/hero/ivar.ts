@@ -110,7 +110,7 @@ const fall: Act = { two: 0, keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.85
 const shot = (at: number, end: number): Act => ({ keys: [[0, 'idle', 0], [at * 0.6, 'cross', 0.3], [at, 'cross', 0.32], [at + 0.16, 'cross', 0.26], [end, 'idle', 0]], hit: at, two: 0.95, point: (t) => [ramp(0, at * 0.55, t), 0.02 + 0.22 * hump(at + 0.07, 0.07, t), 0], heat: (t) => 1 + 2.4 * hump(at, 0.09, t), sway: (t) => ({ fwd: -0.09 * hump(at + 0.07, 0.08, t) }), bend: (t) => { const a = ramp(0, at * 0.6, t) * ramp(end, end - 0.25, t); return { spine_03: [0.05 * a - 0.08 * hump(at + 0.07, 0.07, t), 0, 0], Head: [0.05 * a, 0, 0.08 * a] }; } });
 export const ivarMoves: Moves = {
   // 눈밭을 걷듯 무겁게 디디고, 곧게 서서 총구를 아래로 내려 쥔다 (얼굴과 털깃이 가려지지 않게)
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.5, heft: 0.35, lean: 0.06, poise: 0.7, grip: { at: [G[0] + 0.0, G[1] - 0.008, G[2] + 0.34], k: 0.95, palm: [-0.92, 0.38, 0] }, point: { idle: [0.92, -0.2, 0.42], run: [0.92, 0.12, 0.7] },
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.15, heft: 0.6, lean: 0.05, poise: 0.65, grip: { at: [G[0] + 0.0, G[1] - 0.008, G[2] + 0.34], k: 0.95, palm: [-0.92, 0.38, 0] }, point: { idle: [0.92, -0.2, 0.42], run: [0.92, 0.12, 0.7] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1] + 0.046, G[2] + 0.82], b: [G[0], G[1] + 0.046, G[2] + 0.98], color: 0x8ff5d0 }],
   gait: (ph) => ({ up: -0.01 * Math.abs(Math.sin(ph * PI * 2)), bend: { spine_02: [-0.1, 0, 0], spine_03: [-0.08, 0.05 * Math.sin(ph * PI * 2), 0] } }),
   attacks: [shot(0.24, 0.85), shot(0.22, 0.8)],

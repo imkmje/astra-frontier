@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.35.1', date: '2027-01-01', title: '땅을 딛는 걸음',
+    changes: [
+      { category: '수정', text: '도하가 무릎을 접은 채 공중에 떠서 미끄러지듯 움직이던 것을 고쳤습니다. 이제 한 발씩 땅을 디디며 성큼성큼 걷습니다.' },
+      { category: '수정', text: '같은 문제가 있던 하겐, 누비, 리코, 이바르, 리엔의 걸음도 함께 고쳤습니다.' },
+    ],
+  },
+  {
     version: '1.35.0', date: '2026-12-31', title: '뜻대로 나가는 손',
     changes: [
       { category: '변경', text: '공격을 누르고 서 있을 때, 치던 포탑이나 괴수를 두고 멀리 있는 병사에게 걸어가지 않습니다.' },

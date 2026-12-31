@@ -177,7 +177,7 @@ const down: Act = { keys: [[0, 'death', 0], [0.5, 'death', 0.55], [1.7, 'death',
 play(down, { gun: (t, G) => path(t, G, [[0, ...R0], [0.28, [-0.22, 1.12, 0.32], [0.05, 0.98, -0.1], [0, 0.1, -1], 0, 1], [0.44, [-0.34, 1.0, 0.4], [-0.15, 0.95, 0.3], [0, 0.3, -1], 0, 0], [0.7, [-0.56, 0.4, 0.42], [-0.3, 0.45, 0.84], [0.1, -0.8, 0.5], 0, 0], [0.84, [-0.66, 0.05, 0.42], [-0.2, 0.0, 1], [0.1, -1, 0], 0, 0], [0.94, [-0.68, 0.085, 0.42], [-0.2, 0.03, 1], [0.3, -0.95, 0], 0, 0], [1.05, [-0.7, 0.05, 0.42], [-0.22, 0.0, 1], [0.6, -0.8, 0], 0, 0], [9, [-0.7, 0.05, 0.42], [-0.22, 0.0, 1], [0.6, -0.8, 0], 0, 0]], 0.05, 8, 9) });
 export const dohaMoves: Moves = {
   // 낮고 고른 걸음: 어깨는 거의 흔들리지 않는다
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.55, heft: 0.2, lean: 0.02, poise: 0.95, gear: huntGear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.3, heft: 0.4, lean: 0.07, poise: 0.6, gear: huntGear,
   gait: (ph) => { const s = Math.sin(ph * TAU); return { up: 0.006 * (1 + Math.cos(ph * TAU * 2)), bend: { spine_01: [-0.05, 0, 0], spine_02: [-0.05, 0.04 * s, 0], spine_03: [-0.05, 0.05 * s, 0], Head: [-0.1, -0.08 * s, 0] } }; },
   attacks: [jab, reap], casts: { dh_thrust: thrust, mech_doha: grapple, dh_vault: vault, ult: throwAct, dh_drop: plunge, dh_back: recover }, death: down, clothLooks: [],
 };

@@ -88,7 +88,7 @@ const R = (up: number, out: number, el: number): Bend => ({ upperarm_r: [-1.45 *
 const fall: Act = { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.9, 'kneel', 0.95], [2.1, 'kneel', 1.2]], sway: (t) => ({ up: -0.2 * ramp(1.2, 1.7, t) }), bend: (t) => { const s = hump(0.35, 0.7, 0.95, 1.3, t); return { pelvis: [0, 0, 1.3 * ramp(1.15, 1.7, t)], neck_01: [0.25 * ramp(0.4, 1, t), 0, 0], Head: [0.22 * ramp(0.6, 1.3, t), 0, 0], ...R(1.05 * s, -0.3 * s, 1.9 * s) }; } };
 export const rikoMoves: Moves = {
   // 가볍게 건들거리며 뛴다. 패 든 손은 허리께에 둔다
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.75, heft: 0, lean: 0.05, poise: 0.72, death: fall,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.35, heft: 0.25, lean: 0.04, poise: 0.6, death: fall,
   gait: (ph) => ({ bend: { spine_02: [-0.05, 0, 0], spine_03: [-0.1, 0.08 * Math.sin(ph * TAU), 0.03 * Math.sin(ph * TAU)], Head: [0.02, -0.07 * Math.sin(ph * TAU), 0] } }),
   attacks: [
     // 손목을 채어 패를 던진다 / 되돌려 던진다 / 두 손을 엇갈려 던진다
