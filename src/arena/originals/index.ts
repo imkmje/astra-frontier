@@ -18,7 +18,8 @@ export interface Original extends Pick<CommanderDef, 'id' | 'name' | 'title' | '
   /** 전장에서 하는 말. 본편 영웅형의 대사와 같은 모양 */ lines: NonNullable<HeroDef['lines']>;
 }
 export const ORIGINAL_MARK = '아레나 오리지널';
-export const ORIGINALS: ReadonlyMap<string, Original> = new Map(Object.values(import.meta.glob<{ default: Original }>('./!(index).ts', { eager: true })).map((m) => [m.default.id, m.default]));
+/** 모으는 말은 묶을 때도 통하는 꼴로 쓴다: './!(index).ts' 는 개발 때만 통하고 배포판에서는 빈 목록이 됐다 (1.31.2) */
+export const ORIGINALS: ReadonlyMap<string, Original> = new Map(Object.values(import.meta.glob<{ default: Original }>(['./*.ts', '!./index.ts'], { eager: true })).map((m) => [m.default.id, m.default]));
 export const originalOf = (k: string): Original | undefined => ORIGINALS.get(k);
-/** 원작 엔진이 전투 상태를 만들 때 넘길 사령관. 오리지널은 명부에 없으므로 이름만 빌린다 (병력도 특성도 가져오지 않는다) */
-export const loadoutKey = (k: string): string => (ORIGINALS.has(k) ? commanders[0].id : k);
+/** 원작 엔진이 전투 상태를 만들 때 넘길 사령관. 명부에 없는 영웅은 이름만 빌린다 (병력도 특성도 가져오지 않는다) */
+export const loadoutKey = (k: string): string => (commanders.some((c) => c.id === k) ? k : commanders[0].id);

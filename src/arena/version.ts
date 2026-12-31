@@ -3,6 +3,12 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.31.2', date: '2026-12-31', title: '막혔던 오리지널 넷',
+    changes: [
+      { category: '수정', text: '도하, 메이든 아레, 베스페르, 타래로 시작하면 「화면에 문제가 생겼습니다」가 뜨고 판이 열리지 않던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '1.31.1', date: '2026-12-31', title: '비켜 선 지도',
     changes: [
       { category: '수정', text: '아이폰에서 왼쪽 위 지도 뒤로 검은 판이 삐져나와 보이던 것을 고쳤습니다.' },
