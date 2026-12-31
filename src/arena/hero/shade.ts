@@ -54,8 +54,14 @@ function twinOf(m: THREE.Material): THREE.Material {
 export function propLag(root: THREE.Object3D): void {
   const taken = new Set<THREE.Material>();
   root.traverse((q) => {
-    const o = q as THREE.Mesh; if (!o.isMesh || !o.receiveShadow || !o.castShadow || Array.isArray(o.material) || !o.material.userData.ink || (o as THREE.SkinnedMesh).isSkinnedMesh || (o as THREE.InstancedMesh).isInstancedMesh) return;
+    const o = q as THREE.Mesh; if (!o.isMesh || !o.receiveShadow || !o.castShadow || Array.isArray(o.material) || !o.material.userData.ink || (o as THREE.InstancedMesh).isInstancedMesh) return;
     if (taken.has(o.material)) o.material = twinOf(o.material); taken.add(o.material); const ink = inkOf(o.material), was = new THREE.Matrix4(), sink = o.onBeforeShadow, draw = o.onBeforeRender; let at = -1e9;
+    const sk = (o as THREE.SkinnedMesh).isSkinnedMesh ? (o as THREE.SkinnedMesh).skeleton : null;
+    if (sk) { // 여러 조각을 한 덩이로 엮은 물건은 조각의 자리(뼈)를 통째로 적는다
+      o.onBeforeShadow = (...a) => { sink.apply(o, a); const f = a[0].info.render.frame; if (f !== at) copyBones(sk, ink.bones); at = f; };
+      o.onBeforeRender = (...a) => { draw.apply(o, a); ink.how.value = a[0].info.render.frame - at < 90 ? BACK.BONES : BACK.NONE; };
+      o.material.addEventListener('dispose', () => { ink.bones.value?.dispose(); ink.bones.value = null; }); return;
+    }
     o.onBeforeShadow = (...a) => { sink.apply(o, a); was.copy(o.matrixWorld); at = a[0].info.render.frame; };
     // 막 적었으면 되돌릴 것이 없어 제자리다. 한참 안 적혔으면(그림자를 껐거나 숨었던 물건) 제자리에서 읽는다
     o.onBeforeRender = (...a) => { draw.apply(o, a); const on = a[0].info.render.frame - at < 90; ink.how.value = on ? BACK.RIGID : BACK.NONE; if (on) ink.back.value.copy(o.matrixWorld).invert().premultiply(was); };

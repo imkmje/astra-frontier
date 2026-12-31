@@ -1816,7 +1816,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
-export const groundRingStyle = { /** 5.198.9 땅속에 숨은 병력을 덮은 흙더미의 반지름 (고리를 그 바깥에 그린다) */ dug: undefined as ((u: UnitState) => number | undefined) | undefined, fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null, /** 5.187 무너진 구덩이를 3D 로 그리는가 (그러면 바닥에는 둘레의 금만 긋는다) */ pits: false };
+export const groundRingStyle = { /** 외전 아레나: 고리를 그림판 대신 그림 장치가 찍게 넘긴다 (render3d/decalBake.ts). false 면 그림판에 그린다. 본편은 비워 둔다 */ stamp: undefined as ((im: HTMLCanvasElement, x: number, y: number, R: number, facing: number, alpha: number) => boolean) | undefined, /** 5.198.9 땅속에 숨은 병력을 덮은 흙더미의 반지름 (고리를 그 바깥에 그린다) */ dug: undefined as ((u: UnitState) => number | undefined) | undefined, fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null, /** 5.187 무너진 구덩이를 3D 로 그리는가 (그러면 바닥에는 둘레의 금만 긋는다) */ pits: false };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';
@@ -1931,7 +1931,7 @@ export function renderGroundLayer(
     // 색을 못 가려도 모양으로 구분된다: 내 병력 이어진 고리, AI 아군 끊긴 고리, 적 네 귀가 벌어지고 톱니가 난 고리
     const im = ringSprite(c, isSel ? 'own' : u.side === 'enemy' ? 'foe' : ally ? 'ally' : 'own'), R = rr / RING_R;
     ctx.globalAlpha = isSel ? 1 : dug ? 0.75 : Math.min(1, (u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke) * 1.15);
-    if (im) { ctx.save(); ctx.translate(u.pos.x, u.pos.y); ctx.rotate(u.facing); ctx.drawImage(im, -R, -R, R * 2, R * 2); ctx.restore(); }
+    if (im && !RS.stamp?.(im, u.pos.x, u.pos.y, R, u.facing, ctx.globalAlpha)) { ctx.save(); ctx.translate(u.pos.x, u.pos.y); ctx.rotate(u.facing); ctx.drawImage(im, -R, -R, R * 2, R * 2); ctx.restore(); }
     // 5.4.1 분신(리엔·에코·카론 등, 시간이 지나면 사라지는 병력): 은백색 잔점 고리를 한 겹 더
     if (u.echo && !u.infested && u.side !== 'enemy') {
       const er = rr + 3;

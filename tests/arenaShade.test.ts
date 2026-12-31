@@ -8,7 +8,7 @@ import { DESIGNS, tailor } from '../src/arena/hero/index';
 import { newLive, paint } from '../src/arena/hero/paint';
 import { readRig } from '../src/arena/hero/rig';
 import { scrapGiant } from '../src/arena/hero/grit';
-import { BACK, inkOf } from '../src/arena/hero/shade';
+import { BACK, inkOf, propLag } from '../src/arena/hero/shade';
 import { readTroops, Troops } from '../src/arena/hero/troops';
 
 const file = (n: string) => { const b = readFileSync(`public/assets3d/arena/${n}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; }, R = readRig(file('rig.bin'));
@@ -43,12 +43,16 @@ describe('아레나: 두 장면에 한 번 그리는 그림자 지도에 제 그
     for (let i = 0; i < 60; i++) step(0); Object.assign(u, { targetUid: 9, cooldown: 0.2 }); step(0); u.cooldown = 0.18; step(0); const pose = [...A.iPose.array.slice(0, 4)], turn = at.yaw; ink(); at.yaw += 0.3; u.cooldown = 0.1; step(0);
     expect([...A.iOldPose.array.slice(0, 4)]).toEqual(pose); expect([...A.iPose.array.slice(0, 4)]).not.toEqual(pose); expect(A.iOldTurn.array[1]).toBeCloseTo(Math.sin((turn + Math.PI / 2) / 2)); T.dispose();
   }, 60000);
-  it('홀로 서는 물건(고철 거인)은 조각마다 그때의 자리로 되돌린다', () => {
-    const g = scrapGiant(), L: THREE.Mesh[] = [], pose = (t: number) => { g.update(t, 1, t * 5); g.root.updateMatrixWorld(true); }, R0 = { info: { render: { frame: 1 } } }; pose(1); g.root.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh && m.receiveShadow) L.push(m); });
-    expect(L.length).toBeGreaterThan(5); expect(new Set(L.map((m) => m.material)).size).toBe(L.length); expect(new Set(L.map((m) => (m.material as THREE.Material).customProgramCacheKey())).size).toBe(1); // 값은 따로, 셰이더는 하나
-    const was = L.map((m) => m.matrixWorld.clone()), call = (m: THREE.Mesh, n: 'onBeforeShadow' | 'onBeforeRender') => (m[n] as unknown as (r: unknown) => void)(R0); for (const m of L) call(m, 'onBeforeShadow'); R0.info.render.frame = 2; pose(1.1);
-    L.forEach((m, i) => { call(m, 'onBeforeRender'); const k = inkOf(m.material as THREE.Material); expect(k.how.value).toBe(BACK.RIGID); k.back.value.clone().multiply(m.matrixWorld).elements.forEach((x, j) => expect(x).toBeCloseTo(was[i].elements[j], 3)); });
-    R0.info.render.frame = 999; call(L[0], 'onBeforeRender'); expect(inkOf(L[0].material as THREE.Material).how.value).toBe(BACK.NONE); let gone = 0; for (const m of L) (m.material as THREE.Material).addEventListener('dispose', () => gone++); g.dispose(); expect(gone).toBe(L.length);
+  it('홀로 서는 물건(고철 거인)은 한 덩이로 그리되, 조각마다 그때의 자리로 되돌린다', () => {
+    const g = scrapGiant(), L: THREE.SkinnedMesh[] = [], R0 = { info: { render: { frame: 1 } } }; g.root.traverse((q) => { const m = q as THREE.SkinnedMesh; if (m.isMesh && m.receiveShadow) L.push(m); }); expect(L.length).toBe(1); const m = L[0], sk = m.skeleton, k = inkOf(m.material as THREE.Material), call = (n: 'onBeforeShadow' | 'onBeforeRender') => (m[n] as unknown as (r: unknown) => void)(R0), pose = (t: number) => { g.update(t, 1, t * 5); g.root.updateMatrixWorld(true); sk.update(); };
+    expect(sk.bones.length).toBeGreaterThan(30); pose(1); const was = Float32Array.from(sk.boneMatrices!); call('onBeforeShadow'); R0.info.render.frame = 2; pose(1.1); call('onBeforeRender'); expect(k.how.value).toBe(BACK.BONES); expect([...(k.bones.value!.image.data as Float32Array)].slice(0, was.length)).toEqual([...was]); expect([...sk.boneMatrices!].slice(0, was.length)).not.toEqual([...was]);
+    R0.info.render.frame = 999; call('onBeforeRender'); expect(k.how.value).toBe(BACK.NONE); let gone = 0; (m.material as THREE.Material).addEventListener('dispose', () => gone++); g.dispose(); expect(gone).toBe(1); expect(k.bones.value).toBeNull();
+  });
+  it('홀로 서는 물건의 따로 노는 조각은 조각마다 그때의 자리로 되돌린다', () => {
+    const root = new THREE.Group(), geo = new THREE.BoxGeometry(), mat = paint({ color: 0x334455, kind: 'metal' }, newLive()), L = [0, 1, 2].map((i) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.position.x = i; root.add(m); return m; }), R0 = { info: { render: { frame: 1 } } }, call = (m: THREE.Mesh, n: 'onBeforeShadow' | 'onBeforeRender') => (m[n] as unknown as (r: unknown) => void)(R0); propLag(root); root.updateMatrixWorld(true);
+    expect(new Set(L.map((m) => m.material)).size).toBe(3); expect(new Set(L.map((m) => (m.material as THREE.Material).customProgramCacheKey())).size).toBe(1); // 값은 따로, 셰이더는 하나
+    const was = L.map((m) => m.matrixWorld.clone()); for (const m of L) call(m, 'onBeforeShadow'); R0.info.render.frame = 2; L.forEach((m, i) => { m.position.y = i + 1; m.rotation.z = i; }); root.updateMatrixWorld(true);
+    L.forEach((m, i) => { call(m, 'onBeforeRender'); const k = inkOf(m.material as THREE.Material); expect(k.how.value).toBe(BACK.RIGID); k.back.value.clone().multiply(m.matrixWorld).elements.forEach((x, j) => expect(x).toBeCloseTo(was[i].elements[j], 5)); });
   });
   it('그늘 읽는 자리를 바꾸는 글이 셰이더에 제대로 들어간다', () => {
     const m = paint({ color: 0x334455, kind: 'cloth' }, newLive()), s = { uniforms: {} as Record<string, unknown>, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader }; m.onBeforeCompile(s as never, null as never);

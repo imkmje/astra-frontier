@@ -81,6 +81,7 @@ import { ShadowKinds } from './shadowKinds';
 import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
 import { leanSetup, upload } from './lean';
+import { DecalBake } from './decalBake';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
@@ -1313,8 +1314,14 @@ export class Battle3D {
   get status(): { fps: number; scale: number; stuck: boolean; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, stuck: this.pacer.stuck, shaderErrors: this.shaderErrors }; }
   /** 외전 아레나가 느린 기기에서 그림자와 바닥 표시를 몇 장면 더 묵히는 수 (본편은 늘 0) */
   spare = 0;
+  /** 외전 아레나: 화면이 1초 30번에 묶였으니 해상도를 낮춰 보지 않는다 (pacer.ts) */
+  set capped(on: boolean) { this.pacer.hold = on; }
   /** 외전 아레나: 바닥 표시 그림을 뒤집지 않고 올린다. 뒤집는 일은 장면마다 백만 점을 다시 쓰는 셈이라, 대신 읽는 쪽의 자리를 거꾸로 잡는다 */
   set flatDecal(on: boolean) { this.decalTex.flipY = !on; }
+  /** 외전 아레나: 바닥 고리를 그림 장치가 직접 찍고, 그림판은 붓이 닿은 자리만 올린다 (decalBake.ts). flatDecal 을 켠 뒤에 부른다 */
+  leanDecal(): void { this.decalTex.flipY = false; this.bake ??= new DecalBake(this.decalCv, this.decalG); this.decalU.decalTex.value = this.bake.texture; }
+  private bake: DecalBake | null = null;
+  private readonly stamp = (im: HTMLCanvasElement, x: number, y: number, R: number, facing: number, alpha: number): boolean => { const r = this.decalRect; return this.bake!.ring(im, (x - r.x) / r.w, (y - r.y) / r.h, R / r.w, R / r.h, facing, alpha); };
 
   /** 4.81 궁극기 순간 카메라가 살짝 다가갔다가 돌아온다 (0~1) */
   private ultPunch = 0;
@@ -1637,9 +1644,11 @@ export class Battle3D {
     const r = this.decalRect;
     r.x = x0 / S; r.y = z0 / S; r.w = Math.max(10, (x1 - x0) / S); r.h = Math.max(10, (z1 - z0) / S);
     groundRingStyle.dug = this.dugOf; // 전장이 두 번 만들어져도 지금 그리는 쪽을 본다
+    groundRingStyle.stamp = this.bake ? this.stamp : undefined; this.bake?.begin();
     renderGroundLayer(this.decalG, state, this.mission, r, this.decalCv.width, this.decalCv.height, this.zoom, overlay, theme, t);
+    groundRingStyle.stamp = undefined;
     if (this.decalTex.flipY) this.decalU.decalRect.value.set(r.x * S, r.y * S, r.w * S, r.h * S); else this.decalU.decalRect.value.set(r.x * S, (r.y + r.h) * S, r.w * S, -r.h * S);
-    this.decalTex.needsUpdate = true;
+    if (this.bake) this.bake.bake(this.renderer); else this.decalTex.needsUpdate = true;
   }
 
   /* ───────────── 상태 변화 → 효과 ───────────── */
@@ -2042,7 +2051,7 @@ export class Battle3D {
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
     });
     letGoFused();
-    this.decalTex.dispose();
+    this.decalTex.dispose(); this.bake?.dispose();
     this.pipe.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

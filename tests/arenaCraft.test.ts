@@ -11,7 +11,7 @@ import type { UnitState } from '../src/engine/types';
 
 const flight = (kind: Flight['kind']): Flight => ({ id: 1, hero: 0, side: 'player', kind, at: 10, from: { x: 0, y: 0 }, dir: 0, len: 700, w: 120, n: 0, until: 14, hit: [] } as never);
 /** 그려지는 조각들의 한가운데 (안 보이는 것은 뺀다) */
-const spots = (root: THREE.Object3D): THREE.Vector3[] => { root.updateMatrixWorld(true); const l: THREE.Vector3[] = [], m = new THREE.Matrix4(); root.traverse((o) => { const q = o as THREE.InstancedMesh; if (!q.isMesh || !q.visible) return; if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); const c = q.geometry.boundingSphere!.center; if (q.isInstancedMesh) for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); l.push(c.clone().applyMatrix4(m).applyMatrix4(q.matrixWorld)); } else l.push(c.clone().applyMatrix4(q.matrixWorld)); }); return l; };
+const spots = (root: THREE.Object3D): THREE.Vector3[] => { root.updateMatrixWorld(true); const l: THREE.Vector3[] = [], m = new THREE.Matrix4(); root.traverse((o) => { const q = o as THREE.InstancedMesh; if (!q.isMesh || !q.visible) return; const sk = q as unknown as THREE.SkinnedMesh; if (sk.isSkinnedMesh) { const A = q.geometry.attributes, sum = sk.skeleton.bones.map(() => new THREE.Vector4()), v = new THREE.Vector3(); for (let i = 0; i < A.position.count; i++) { v.fromBufferAttribute(A.position as THREE.BufferAttribute, i); sum[A.skinIndex.getX(i)].add(new THREE.Vector4(v.x, v.y, v.z, 1)); } sum.forEach((s, i) => l.push(v.set(s.x, s.y, s.z).divideScalar(s.w).clone().applyMatrix4(sk.skeleton.bones[i].matrixWorld))); return; } if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); const c = q.geometry.boundingSphere!.center; if (q.isInstancedMesh) for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); l.push(c.clone().applyMatrix4(m).applyMatrix4(q.matrixWorld)); } else l.push(c.clone().applyMatrix4(q.matrixWorld)); }); return l; };
 
 describe('전투기와 모함', () => {
   it('모함의 폭탄은 규칙이 터뜨리는 바로 그때 그 자리에 떨어진다', () => {
@@ -28,7 +28,7 @@ describe('전투기와 모함', () => {
 
 describe('고철 거인', () => {
   const g = scrapGiant(), pose = (strike: number, collapse: number, blows: number, side = 1, beat = 0.9) => { g.update(3, 1, 0, strike, collapse, 0, { blows, side, beat }); return spots(g.root); };
-  const top = (blows: number): number => { g.update(3, 1, 0, 0.3, 0, 0, { blows }); g.root.updateMatrixWorld(true); const r = [0, 0], v = new THREE.Vector3(); g.root.traverse((o) => { const q = o as THREE.Mesh, p = q.isMesh ? q.geometry.attributes.position : null; if (p) for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); if (Math.abs(v.x) > 0.6) r[+(v.x > 0)] = Math.max(r[+(v.x > 0)], v.y); } }); return r[1] - r[0]; }; // 왼쪽(+x)이 오른쪽보다 높은 만큼
+  const top = (blows: number): number => { g.update(3, 1, 0, 0.3, 0, 0, { blows }); g.root.updateMatrixWorld(true); const r = [0, 0], v = new THREE.Vector3(); g.root.traverse((o) => { const q = o as THREE.Mesh, p = q.isMesh ? q.geometry.attributes.position : null; (q as THREE.SkinnedMesh).skeleton?.update(); if (p) for (let i = 0; i < p.count; i += 3) { q.getVertexPosition(i, v).applyMatrix4(q.matrixWorld); if (Math.abs(v.x) > 0.6) r[+(v.x > 0)] = Math.max(r[+(v.x > 0)], v.y); } }); return r[1] - r[0]; }; // 왼쪽(+x)이 오른쪽보다 높은 만큼
   it('오른손, 왼손, 두 손을 차례로 쳐든다', () => {
     expect(top(1)).toBeLessThan(-1); expect(top(2)).toBeGreaterThan(1); expect(Math.abs(top(3))).toBeLessThan(0.2); expect(top(4)).toBeLessThan(-1);
   });
