@@ -4,7 +4,8 @@
  * 굴 입구(a.mouths)·하늘을 지나는 비행기(a.flights)·땅의 거미줄(a.webs)은 판에 적는다.
  * 그림은 linksfx.ts.
  */
-import { art, by, enter } from './diary';
+import { art, by, enter, acts } from './diary';
+import { chain, giftMul } from './gear';
 import { flat, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -127,7 +128,7 @@ export function wrap(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: num
   const mate = linked(a, h.side).filter((o) => o.h !== h && d2(o.u.pos, u.pos) <= r * r).sort((p, q) => p.u.hp / p.u.stats.maxHp - q.u.hp / q.u.stats.maxHp || d2(p.u.pos, u.pos) - d2(q.u.pos, u.pos))[0];
   const out = mate ? [u, mate.u] : [u], hp = flat(h, COCOON.flat + COCOON.up * h.level) * mul;
   for (const v of out) {
-    a.info.get(v.uid)!.cocoon = { hp, max: hp, at: a.b.time, until: a.b.time + COCOON.sec };
+    const own = hp * giftMul(a, v); a.info.get(v.uid)!.cocoon = { hp: own, max: own, at: a.b.time, until: a.b.time + COCOON.sec };
     emit(a.b, 'ring', v.pos, h.def.color, { life: 0.5, size: 70 }); emit(a.b, 'ember', v.pos, '#fff4d8', { count: 8, speed: 50, life: 0.7, size: 2.4 });
   }
   return out;
@@ -145,7 +146,7 @@ export function soak(a: ArenaState, t: UnitState, dmg: number): number {
 export const rooted = (a: ArenaState, u: UnitState): boolean => a.b.time < (a.info.get(u.uid)?.rootUntil ?? 0);
 export function root(a: ArenaState, u: UnitState, sec: number): void {
   const k = kindOf(a, u), i = a.info.get(u.uid); if (!i || k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || guarded(a, u)) return;
-  i.rootUntil = Math.max(i.rootUntil ?? 0, a.b.time + sec * vigor());
+  chain(a, u); i.rootUntil = Math.max(i.rootUntil ?? 0, a.b.time + sec * vigor());
 }
 
 /* ───────────── 세라프 ───────────── */
@@ -323,7 +324,7 @@ export function clearLinks(h: HeroSt): void { h.wire = null; h.drones = null; h.
 /** 물리 한 번마다: 옮겨 가는 몸, 번개, 드론, 비행기, 굴 입구 */
 export function tickLinks(a: ArenaState): void {
   const now = a.b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const k = h.def.key; if (k !== 'silla' && k !== 'seraph' && k !== 'odra') continue;
     const u = bodyOf(a, h); if (!u || u.hp <= 0) continue;
     const t = h.trip;

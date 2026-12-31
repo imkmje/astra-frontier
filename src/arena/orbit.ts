@@ -5,7 +5,7 @@
  * 하늘에서 떨어질 것과 땅에 남는 것은 a.orbits 에, 뒤늦게 울릴 타격과 분신의 사정은 영웅(h.orbit)에, 쌓인 메아리는 맞은 몸(info.echo)에 적는다. 그림은 orbitfx.ts.
  * 분신은 병력이 아니라 그림자다. 맞지도 막지도 않고, 골드와 경험치도 없다.
  */
-import { again, art, by, enter } from './diary';
+import { again, art, by, enter, acts } from './diary';
 import { powerOf, vigor } from './grade';
 import { sound } from '../engine/fx';
 import { rand } from '../engine/rng';
@@ -157,7 +157,7 @@ export function unecho(a: ArenaState, u: UnitState): void { const i = a.info.get
 /** 물리 한 번마다 */
 export function tickOrbit(a: ArenaState): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const T = h.orbit.twin, u = bodyOf(a, h);
     // 분신이 사라지면 처음 쓴 때부터 셈한 재사용 대기로 돌아간다
     if (T && !a.orbits.some((p) => p.id === T.id && !p.gone && now < p.until - 1e-6)) { if (!T.swapped) h.cds[2] = Math.max(0, T.cd - (now - T.at)); h.orbit.twin = null; }

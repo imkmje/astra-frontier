@@ -4,7 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 모두 a.tides 에 둔다. 그림은 tidefx.ts. 때를 정하는 수는 영웅 모형의 몸짓(hero/linnea.ts 따위)에 맞춘 것이다.
  * 편 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
-import { art, by } from './diary';
+import { art, by, acts } from './diary';
 import { vigor } from './grade';
 import { STEP } from '../engine/simulation';
 import { emit, sound } from '../engine/fx';
@@ -179,7 +179,7 @@ export function clearTide(a: ArenaState, h: HeroSt): void {
 /** 물리 한 번마다 */
 export function tickTide(a: ArenaState): void {
   const b = a.b, now = b.time;
-  if (!a.winner) for (const h of a.heroes) {
+  if (!a.winner) for (const h of acts(a.heroes)) {
     if (h.tide.flying.length) h.tide.flying = h.tide.flying.filter((s) => now < s.at + LEDGER.fly);
     if (h.def.key !== 'linnea') continue; const u = bodyOf(a, h); if (u) allies(a, h.side, u.pos, BREATH.r, (_o, v) => { if (v.hp < v.stats.maxHp) heal(a, v, v.stats.maxHp * BREATH.heal * STEP); });
   }

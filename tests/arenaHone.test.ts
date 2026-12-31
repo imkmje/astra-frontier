@@ -24,7 +24,7 @@ describe('벼리기', () => {
   });
   it('여섯 칸이 모두 완성품이어야 하고, 골드와 쉼터가 있어야 한다', () => {
     const five = start(9999, SIX.slice(0, 5)); expect(hone(five.a, five.h, 'starblade')).toBe(false); expect(whyNotHone(five.h, itemById.get('starblade')!, true)).toContain('여섯 칸을 채우면');
-    buy(five.a, five.h, itemById.get('edge')!); expect(five.h.items.length).toBe(6); expect(allMade(five.h.items)).toBe(false); expect(hone(five.a, five.h, 'starblade')).toBe(false); expect(nextUp(five.a, five.h)?.id).toBe('bulwark');
+    buy(five.a, five.h, itemById.get('edge')!); expect(five.h.items.length).toBe(6); expect(allMade(five.h.items)).toBe(false); expect(hone(five.a, five.h, 'starblade')).toBe(false); expect(nextUp(five.a, five.h)?.id).toBe('secondheart');
     const { a, h } = start(HONE.cost - 1); expect(hone(a, h, 'starblade')).toBe(false); expect(whyNotHone(h, itemById.get('starblade')!, true)).toBe('1 골드가 모자랍니다');
     h.gold = 9999; bodyOf(a, h)!.pos.x = 1500; expect(hone(a, h, 'starblade')).toBe(false); expect(whyNotHone(h, itemById.get('starblade')!, false)).toContain('쉼터');
   });

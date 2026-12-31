@@ -4,7 +4,7 @@
  * 나디르: 띄웠다 던지는 들어 올리기와 남은 무게, 짓누르기, 한데 모으기, 세 번 뒤집히는 하늘.
  * 땅에 남거나 곧 일어날 것은 a.treks 에, 걸음과 띄워 둔 것은 영웅(h.trek)에 적는다. 주사위는 쓰지 않는다.
  */
-import { art, by, enter } from './diary';
+import { art, by, enter, acts } from './diary';
 import { vigor } from './grade';
 import { sound } from '../engine/fx';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -179,7 +179,7 @@ export function clearTrek(a: ArenaState, h: HeroSt): void {
 /** 물리 한 번마다 */
 export function tickTrek(a: ArenaState, dt: number): void {
   const b = a.b, now = b.time; if (!a.treks.length && !a.heroes.some((h) => h.def.key === 'viator')) return;
-  for (const h of a.heroes) { if (h.def.key !== 'viator') continue; const u = bodyOf(a, h); if (u) walk(a, h, u); else h.trek.last = null; }
+  for (const h of acts(a.heroes)) { if (h.def.key !== 'viator') continue; const u = bodyOf(a, h); if (u) walk(a, h, u); else h.trek.last = null; }
   for (const p of by(a.treks)) {
     if (p.gone) continue; const h = a.heroes[p.hero], from: HitFrom = { hero: h.id, uid: h.uid };
     switch (p.kind) {

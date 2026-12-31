@@ -5,7 +5,7 @@
  * 땅에 남거나 곧 일어날 것은 a.errands 에, 바늘을 세우는 대기와 홀씨 떼는 영웅(h.errand)에, 볕과 표시는 몸(UnitInfo)에 적는다. 주사위는 쓰지 않는다.
  * 각도: 오른쪽이 0, 커질수록 시계 방향. 열두 시는 NOON.
  */
-import { art, by, enter } from './diary';
+import { art, by, enter, acts } from './diary';
 import { vigor } from './grade';
 import { sound } from '../engine/fx';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -215,7 +215,7 @@ export function clearErrand(a: ArenaState, h: HeroSt): void {
 /** 물리 한 번마다 */
 export function tickErrand(a: ArenaState, dt: number): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) if (h.def.key === 'meridia') keepButton(a, h, dt); else if (h.def.key === 'nubi') runFlock(a, h, dt);
+  for (const h of acts(a.heroes)) if (h.def.key === 'meridia') keepButton(a, h, dt); else if (h.def.key === 'nubi') runFlock(a, h, dt);
   if (!a.errands.length) return;
   for (const p of by(a.errands)) {
     if (p.gone) continue; const h = a.heroes[p.hero], from: HitFrom = { hero: h.id, uid: h.uid };

@@ -9,6 +9,7 @@ import { HEROES, frontline, type HeroKey } from './heroes';
 import { BUILD } from './items';
 import { cocoonOf } from './links';
 import type { GateKind } from './gate';
+import { doing } from './diary';
 import { blast, boost, bodyOf, d2, guarded, heal, hurt, kindOf, living, other, say, slow, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 export type BoonId = 'twice' | 'chain' | 'frost' | 'quick' | 'execute' | 'burst' | 'third' | 'encore' | 'hunter' | 'feast' | 'vault' | 'revive' | 'shell' | 'thorns' | 'edge' | 'brink' | 'side' | 'march';
@@ -114,7 +115,7 @@ export function boonSave(a: ArenaState, h: HeroSt, t: UnitState): boolean {
 export function boonKill(a: ArenaState): void {
   const h = a.heroes[0], u = bodyOf(a, h);
   if (has(a, h, 'hunter')) h.cds[3] *= 1 - B.hunter.cut;
-  if (u && has(a, h, 'feast')) { heal(a, u, u.stats.maxHp * B.feast.heal); emit(a.b, 'ember', u.pos, '#8fe3a1', { count: 14, speed: 90, life: 0.8, size: 3 }); }
+  if (u && has(a, h, 'feast')) { doing(null, () => heal(a, u, u.stats.maxHp * B.feast.heal)); emit(a.b, 'ember', u.pos, '#8fe3a1', { count: 14, speed: 90, life: 0.8, size: 3 }); }
 }
 /** 받은 피해를 되돌리는 몫 */
 export const boonThorns = (a: ArenaState, h: HeroSt): number => (has(a, h, 'thorns') ? B.thorns.k : 0);

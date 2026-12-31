@@ -3,7 +3,7 @@
  * 층·공성 모드·돌아갈 자리는 영웅(HeroSt)에, 다른 차원에 가 있는 때(awayUntil)는 몸(UnitInfo)에, 덫은 판(a.traps)에 적는다.
  * 그림은 phasefx.ts.
  */
-import { art, by, enter } from './diary';
+import { art, by, enter, acts, doing } from './diary';
 import { ease, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -135,7 +135,7 @@ export function sendAway(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: numbe
 /** 물리 한 번마다: 끝난 층과 공성 모드, 피신의 회복, 덫, 돌아오는 적 */
 export function tickPhase(a: ArenaState): void {
   const now = a.b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     if (h.def.key !== 'janu' && h.def.key !== 'ironclad' && h.def.key !== 'miro') continue;
     const u = bodyOf(a, h);
     if (h.marchUntil && now >= h.marchUntil) { h.marchUntil = 0; refreshHero(a, h); }
@@ -156,6 +156,6 @@ export function tickPhase(a: ArenaState): void {
     i.sent = undefined; i.awayUntil = undefined; if (u.hp <= 0) continue;
     const h = a.heroes[s.hero], share = i.kind === 'hero' ? u.stats.maxHp * BEYOND.share * (100 + i.armor) / 100 : 0;
     emit(a.b, 'ring', u.pos, h.def.color, { life: 0.45, size: 70 });
-    enter(s.art); hurt(a, u, s.dmg + share, { hero: h.id, uid: h.uid }); enter(); if (u.hp > 0) { u.slowUntil = 0; stun(a, u, BEYOND.daze); }
+    enter(s.art); hurt(a, u, s.dmg + share, { hero: h.id, uid: h.uid }); enter(); if (u.hp > 0) { u.slowUntil = 0; doing(h.id, () => stun(a, u, BEYOND.daze)); }
   }
 }

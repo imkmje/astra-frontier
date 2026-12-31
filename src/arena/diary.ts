@@ -44,9 +44,20 @@ export const newDiary = (gold: number): Diary => ({
 let held = 0;
 export const art = (): number => held;
 export const enter = (n = 0): void => { held = n; };
-/** 하나씩 꺼내며 그것에 붙은 표를 든다. 다 돌면 전에 들던 표로 돌아간다 */
-export function* by<T extends { art?: number }>(l: readonly T[]): Generator<T> {
-  const was = held; try { for (const x of l) { held = x.art ?? 0; yield x; } } finally { held = was; }
+/**
+ * 지금 손쓰는 영웅의 번호 (없으면 null). 표에는 내 영웅의 것만 적히므로 따로 둔다. 회복·보호막·묶기에 딸려 일어나는 물건의 힘(gear.ts)이
+ * 누가 한 일인지를 이것으로 안다. 스킬을 쓰는 동안(cast), 그 스킬이 남긴 것이 움직이는 차례(by), 영웅마다 도는 차례(acts), 피해에 딸려 일어나는 일(hurt)에 선다
+ */
+let doer: number | null = null;
+export const hand = (): number | null => doer;
+export const act = (n: number | null = null): void => { doer = n; };
+/** f 를 하는 동안만 그 영웅의 손으로 친다. null 이면 누구의 손도 아니다 (쉼터, 전장, 축복, 흡혈) */
+export function doing<T>(n: number | null, f: () => T): T { const was = doer; doer = n; try { return f(); } finally { doer = was; } }
+/** 영웅을 하나씩 꺼내며 그 영웅의 손으로 친다 */
+export function* acts(l: readonly HeroSt[]): Generator<HeroSt> { const was = doer; try { for (const h of l) { doer = h.id; yield h; } } finally { doer = was; } }
+/** 하나씩 꺼내며 그것에 붙은 표와 그것을 놓은 영웅의 손을 든다. 다 돌면 전에 들던 것으로 돌아간다 */
+export function* by<T extends { art?: number; hero?: number }>(l: readonly T[]): Generator<T> {
+  const was = held, who = doer; try { for (const x of l) { held = x.art ?? 0; doer = x.hero ?? who; yield x; } } finally { held = was; doer = who; }
 }
 /** 표에 적힌 강화 횟수 · 강화 횟수를 지운 표 (피해에 딸려 일어나는 흡혈과 아이템의 힘은 강화를 타지 않는다) */
 export const levelsUp = (tag: number): number => Math.floor(tag / 8) % 8;
@@ -112,7 +123,7 @@ export const earned = (D: Diary): number => D.gold.reduce((n, x) => n + x, D.sta
 
 /** 한 걸음이 끝날 때마다. home: 본진 샘에 서 있나 */
 export function diaryStep(a: ArenaState, dt: number, home: boolean): void {
-  const D = a.diary; held = 0; if (!D || a.winner) return;
+  const D = a.diary; held = 0; doer = null; if (!D || a.winner) return;
   if (a.heroes[0].uid === null) D.down += dt; else if (home) D.rest += dt;
   if (a.b.time >= (D.rows.length + 1) * 60) D.rows.push(rowOf(a, D));
 }

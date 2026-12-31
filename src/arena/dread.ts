@@ -3,7 +3,8 @@
  * 공포(fear)·겁먹음(cowUntil)·더 아프게 다치는 때(doomUntil)·쓰러지지 않는 때(vow)는 몸(UnitInfo)에, 이어지는 울림·광선·변이는 영웅(HeroSt.dread)에,
  * 세워 둔 종(a.bells)과 땅에 남는 자리(a.glades: 렌즈·태양·포자)는 판에 적는다. 그림은 dreadfx.ts.
  */
-import { art, by, enter } from './diary';
+import { art, by, enter, acts, doing } from './diary';
+import { chain, giftMul } from './gear';
 import { flat, vigor } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
@@ -80,7 +81,7 @@ export const doomed = (a: ArenaState, u: UnitState): boolean => a.b.time < (a.in
 export function fear(a: ArenaState, u: UnitState, base: number, from: Vec2, by: Vec2 = from): boolean {
   const k = kindOf(a, u), i = a.info.get(u.uid), now = a.b.time;
   if (!i || u.hp <= 0 || k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || k === 'decor' || guarded(a, u)) return false;
-  if (k === 'beast') { slow(a, u, FEAR.beast, base); return false; }
+  if (k === 'beast') { slow(a, u, FEAR.beast, base); return false; } chain(a, u);
   const sec = base * vigor();
   const src = d2(u.pos, from) > 20 * 20 ? from : by, dir = d2(u.pos, src) > 1 ? Math.atan2(u.pos.y - src.y, u.pos.x - src.x) : u.facing + Math.PI;
   const was = i.fear && now < i.fear.until ? i.fear : null;
@@ -190,7 +191,7 @@ export function useDread(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
       return true;
     }
     case 'knell': a.bells = a.bells.filter((c) => c.hero !== h.id); a.bells.push({ id: b.nextId++, art: art(), hero: h.id, side: h.side, pos: openSpot(p, u.pos), r: sk.size, dmg: D, at: now, until: now + BELL.sec, n: 0, rang: -99, heard: new Map() }); return true;
-    case 'farewell': { const t = partingOf(a, h, u, sk.range); a.info.get(t.uid)!.vow = { at: now, until: now + VOW.sec * vigor(), art: art() }; emit(b, 'ring', t.pos, PALE, { life: 0.8, size: 90 }); emit(b, 'ember', t.pos, '#f2f6ea', { count: 12, speed: 40, life: 1.2, size: 2.8 }); return true; }
+    case 'farewell': { const t = partingOf(a, h, u, sk.range); a.info.get(t.uid)!.vow = { by: h.id, at: now, until: now + VOW.sec * vigor(), art: art() }; emit(b, 'ring', t.pos, PALE, { life: 0.8, size: 90 }); emit(b, 'ember', t.pos, '#f2f6ea', { count: 12, speed: 40, life: 1.2, size: 2.8 }); return true; }
     case 'hundred': S.peal = { art: art(), at: now, n: 0, dmg: D, r: sk.size }; return true;
     case 'sunray': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: SUNRAY.late }, p, dir, sk.icon, { dmg: D, core: { k: SUNRAY.core, mul: SUNRAY.mul } }).plain = true; return true;
     case 'lens': a.glades = a.glades.filter((g) => !(g.kind === 'lens' && g.hero === h.id)); glade('lens', 0, LENS.sec * vigor(), 0); return true;
@@ -209,9 +210,9 @@ export function clearDread(h: HeroSt): void { h.dread = newDread(); }
 /** 물리 한 번마다 */
 export function tickDread(a: ArenaState): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const u = bodyOf(a, h); if (!u) continue; const i = a.info.get(u.uid)!, S = h.dread, from: HitFrom = { hero: h.id, uid: u.uid };
-    if (i.vow && now >= i.vow.until) { enter(i.vow.art); i.vow = undefined; heal(a, u, (u.stats.maxHp - u.hp) * VOW.heal); enter(); emit(b, 'ring', u.pos, '#dff5e6', { life: 0.6, size: 80 }); }
+    if (i.vow && now >= i.vow.until) { const w = i.vow; enter(w.art); i.vow = undefined; doing(w.by ?? null, () => heal(a, u, (u.stats.maxHp - u.hp) * VOW.heal)); enter(); emit(b, 'ring', u.pos, '#dff5e6', { life: 0.6, size: 80 }); }
     switch (h.def.key) {
       case 'oyeon': {
         const p = S.peal; if (!p) break; enter(p.art);
@@ -223,7 +224,7 @@ export function tickDread(a: ArenaState): void {
         enter(); if (p.n >= PEAL.n) S.peal = null; break;
       }
       case 'helia': {
-        const c = i.cocoon, live = c && c.hp > 0 && now < c.until ? c : null, full = u.stats.maxHp * HALO.share;
+        const c = i.cocoon, live = c && c.hp > 0 && now < c.until ? c : null, full = u.stats.maxHp * HALO.share * giftMul(a, u);
         if (now - h.lastHurt >= HALO.sec && (!live || live.halo && live.hp < full - 0.5)) { i.cocoon = { hp: full, max: full, at: live ? live.at : now, until: Infinity, halo: true }; if (!live) emit(b, 'ring', u.pos, h.def.color, { life: 0.6, size: 64 }); }
         if (S.ray) { enter(S.ray.art); tickRay(a, h, u, S.ray); enter(); } break;
       }

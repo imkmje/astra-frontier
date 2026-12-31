@@ -27,7 +27,7 @@ import { callMul } from './muster';
 import { towPace } from './tow';
 import { lureFor } from './brood';
 import { tapeStep } from './tape';
-import { diaryStep, enter, newDiary } from './diary';
+import { diaryStep, enter, newDiary, act } from './diary';
 import { boonBlasts, boonTroops } from './boons';
 import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import { mirrorsStep, newMirrors } from './mirrors';
@@ -413,7 +413,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   for (const u of inTurn(a, b.units)) {
     if (u.hp <= 0) continue;
     const i = a.info.get(u.uid);
-    if (!i) continue; enter(i.art);
+    if (!i) continue; enter(i.art); act(i.kind === 'hero' ? i.hero : i.plant?.owner ?? i.sentry?.owner ?? null);
     u.cooldown = Math.max(0, u.cooldown - dt); u.hitFlash = Math.max(0, u.hitFlash - dt);
     u.muzzleFlash = Math.max(0, u.muzzleFlash - dt); u.recoil = Math.max(0, u.recoil - dt * 4);
     if (u.expireAt !== undefined && b.time >= u.expireAt) { u.hp = 0; continue; }
@@ -426,7 +426,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'decor' || i.kind === 'husk') continue;
     else troopStep(a, u, i, dt);
   }
-  enter();
+  enter(); act();
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
   skywayStep(a, dt); mirrorsStep(a, dt); alarm(a);

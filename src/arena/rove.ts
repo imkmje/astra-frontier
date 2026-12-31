@@ -5,7 +5,7 @@
  * 시구르: 던져 꽂고 되부르는 도끼와 나이테, 장작 패기, 쓰러진 언 나무, 천년목.
  * 땅에 남거나 곧 일어날 것은 a.roves 에, 지금 쓴 탈·꽂아 둔 도끼·나이테·수배는 영웅(h.rove)에 적는다. 주사위는 쓰지 않는다.
  */
-import { WAY, art, by, enter } from './diary';
+import { WAY, art, by, enter, acts, doing } from './diary';
 import { vigor } from './grade';
 import { sound } from '../engine/fx';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -159,7 +159,7 @@ function lend(a: ArenaState): void {
   if (!a.heroes.some((h) => h.def.key === 'muyoung')) return;
   for (const o of a.heroes) {
     const v = bodyOf(a, o); if (!v) continue; const [red, dark, pale] = facesAt(a, o.side, v.pos);
-    if (red) boost(a, o, 'maskRed', 0.8, { atk: MASK.atk }); if (dark) boost(a, o, 'maskDark', 0.8, { taken: MASK.taken }); if (pale && v.hp < v.stats.maxHp) heal(a, v, v.stats.maxHp * MASK.heal * 0.5);
+    if (red) boost(a, o, 'maskRed', 0.8, { atk: MASK.atk }); if (dark) boost(a, o, 'maskDark', 0.8, { taken: MASK.taken }); if (pale && v.hp < v.stats.maxHp) doing(a.heroes.find((h) => h.def.key === 'muyoung' && h.side === o.side)?.id ?? null, () => heal(a, v, v.stats.maxHp * MASK.heal * 0.5));
   }
 }
 /** 탈 하나가 울린다: 붉은 탈은 피해, 검은 탈은 어지러움(피해가 있으면 함께), 흰 탈은 회복 */
@@ -257,7 +257,7 @@ export function clearRove(a: ArenaState, h: HeroSt): void {
 /** 물리 한 번마다 */
 export function tickRove(a: ArenaState, dt: number): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const R = h.rove; if (h.def.key === 'kaya' && R.want < 0) R.want = nextWant(a, h, -1);
     if (R.rings && !a.winner && now >= R.ringAt) ring(a, h, -1);
     if (R.lock && now >= R.lock.until) R.lock = null;

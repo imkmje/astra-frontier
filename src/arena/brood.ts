@@ -4,7 +4,7 @@
  * 케흐트: 허물(병력 kind 'husk', 미끼), 깨진 허물의 독 가루, 새 살.
  * 구름(포자·독 가루)은 a.clouds 에 두고 view.ts 가 따로 그린다. 허물 모형은 hero/husk.ts.
  */
-import { WAY, art, by } from './diary';
+import { WAY, art, by, acts } from './diary';
 import { dmgOf, ease, flat, power, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -186,7 +186,7 @@ export function lureFor(a: ArenaState, u: UnitState, skip?: Set<number>): UnitSt
 /** 한 걸음: 새 살, 구름, 허물과 빼앗은 병사의 끝 */
 export function tickBrood(a: ArenaState, dt: number): void {
   const now = a.b.time;
-  for (const h of a.heroes) if (h.def.key === 'kecht') { const u = bodyOf(a, h); if (u && u.hp < u.stats.maxHp) heal(a, u, u.stats.maxHp * HUSK.regen * dt); }
+  for (const h of acts(a.heroes)) if (h.def.key === 'kecht') { const u = bodyOf(a, h); if (u && u.hp < u.stats.maxHp) heal(a, u, u.stats.maxHp * HUSK.regen * dt); }
   if (a.clouds.length) {
     a.clouds = a.clouds.filter((c) => now < c.until);
     if (Math.floor(now / CLOUD.every) !== Math.floor((now - dt) / CLOUD.every)) cloudTick(a);

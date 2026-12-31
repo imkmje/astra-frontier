@@ -19,6 +19,8 @@
 .ar-gain { display: grid; gap: 6px; } .ar-gain p { margin: 0; font-size: 15px; line-height: 1.5; } .ar-gain p b { margin-right: 6px; font-weight: 600; color: var(--coin); }
 /* 가방: 빈 칸은 파인 자리로 */
 .ar-bag { display: flex; gap: 3px; } .ar-bag > span { width: 30px; height: 30px; background: rgba(185, 199, 226, 0.12); overflow: hidden; } .ar-bag img { width: 100% !important; height: 100% !important; display: block; }
+/* 물건이 다시 일어나기까지 남은 초 (gear.ts waitOf) */
+.ar-bag > span { position: relative; } .ar-bag > span > i { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 17, 32, 0.72); color: var(--bone); font-size: 12px; letter-spacing: -0.06em; font-weight: 700; font-style: normal; font-variant-numeric: tabular-nums; animation: none; }
 
 .ar-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
 /* 표: 줄은 간격으로 나누고, 내 줄만 밝힌다 */

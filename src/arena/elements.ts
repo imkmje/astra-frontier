@@ -4,7 +4,8 @@
  * 땅에 남거나 곧 떨어질 것(눈보라·기름·용광로·불기둥 따위)은 판(a.elems)에 적는다. 그림은 elementsfx.ts.
  */
 import { brace } from './outpost';
-import { art, by, enter } from './diary';
+import { art, by, enter, acts, doing, hand } from './diary';
+import { giftMul } from './gear';
 import { ease, power, powerOf, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -51,7 +52,7 @@ export interface HeroElem {
   breath: { art?: number; at: number; n: number; dmg: number; len: number; half: number } | null;
 }
 export const newElem = (): HeroElem => ({ panL: 0, panR: 0, shift: 0, settle: null, scale: null, breath: null });
-export interface Chill { n: number; until: number; /** 이때까지는 냉기로 얼지 않는다 */ rest: number }
+export interface Chill { n: number; until: number; /** 이때까지는 냉기로 얼지 않는다 */ rest: number; /** 마지막으로 쌓은 영웅 */ hero?: number }
 export interface Burn { n: number; until: number; next: number; hero: number }
 
 /* ───────────── 냉기와 화상 ───────────── */
@@ -77,7 +78,7 @@ export function freeze(a: ArenaState, u: UnitState, base: number): boolean {
 export function chillBy(a: ArenaState, u: UnitState, n: number): void {
   const i = a.info.get(u.uid), now = a.b.time; if (!i || u.hp <= 0 || fixed(i.kind) || guarded(a, u) || frozen(a, u)) return;
   const c = i.chill ?? { n: 0, until: 0, rest: 0 }, was = now < c.until ? c.n : 0, rest = now < c.rest;
-  i.chill = { n: Math.min(rest ? CHILL.max - 1 : CHILL.max, was + n), until: now + CHILL.keep, rest: c.rest };
+  i.chill = { n: Math.min(rest ? CHILL.max - 1 : CHILL.max, was + n), until: now + CHILL.keep, rest: c.rest, hero: hand() ?? c.hero };
   if (i.chill.n >= CHILL.max) freeze(a, u, CHILL.freeze); else slow(a, u, CHILL.slow * i.chill.n, 0.1);
 }
 /** 화상을 쌓는다. 새로 쌓일 때마다 모든 겹의 시간이 다시 잡힌다 */
@@ -175,7 +176,7 @@ function pour(a: ArenaState, h: HeroSt, u: UnitState, s: NonNullable<HeroElem['s
   const b = a.b, now = b.time, full = fullOf(h); s.done = true;
   if (s.left) {
     h.elem.panL = 0; const l = mates(a, h, u, s.r), hp = ((SETTLE.flat + SETTLE.up * (h.level - 1)) * ease(h) + s.L * full * SETTLE.share / Math.max(1, l.length)) * power();
-    for (const v of l) { const i = a.info.get(v.uid)!, c = i.cocoon, own = c && c.hp > 0 && now < c.until ? c.hp : 0; i.cocoon = { hp: hp + own, max: hp + own, at: now, until: now + SETTLE.sec, gilt: true }; emit(b, 'ember', v.pos, '#ffe6a8', { count: 8, speed: 50, life: 0.8, size: 2.6 }); }
+    for (const v of l) { const i = a.info.get(v.uid)!, c = i.cocoon, own = c && c.hp > 0 && now < c.until ? c.hp : 0; const got = hp * giftMul(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + SETTLE.sec, gilt: true }; emit(b, 'ember', v.pos, '#ffe6a8', { count: 8, speed: 50, life: 0.8, size: 2.6 }); }
     return;
   }
   h.elem.panR = 0; const had = unitOf(a, s.foe), t = had && !guarded(a, had) && d2(had.pos, u.pos) < (s.r + 120) ** 2 ? had : heaviest(a, h, u, s.r); if (!t) return;
@@ -195,7 +196,7 @@ export const breathing = (h: HeroSt): boolean => !!h.elem.breath;
 /** 물리 한 번마다 */
 export function tickElements(a: ArenaState): void {
   const b = a.b, now = b.time, due = (t: number): boolean => now >= t - 1e-6;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const E = h.elem, u = bodyOf(a, h); if (!u) continue;
     if (E.shift && due(E.shift)) { E.shift = 0; const l = mates(a, h, u, h.def.skills[1].range); even(l, powerOf(E.shiftArt)); [E.panL, E.panR] = [E.panR, E.panL]; for (const v of l) { emit(b, 'ring', v.pos, '#ffe6a8', { life: 0.5, size: 70 }); emit(b, 'ember', v.pos, '#fff2cf', { count: 8, speed: 60, life: 0.8, size: 2.6 }); } }
     if (E.settle) { if (!E.settle.done && due(E.settle.at + SETTLE.late)) { enter(E.settle.art); pour(a, h, u, E.settle); enter(); } if (E.settle && due(E.settle.at + SETTLE.calm)) E.settle = null; }
@@ -218,7 +219,7 @@ export function tickElements(a: ArenaState): void {
   }
   for (const u of [...b.units]) {
     const i = a.info.get(u.uid); if (!i || u.hp <= 0) continue; const c = i.chill, f = i.burn;
-    if (c && now < c.until && c.n) slow(a, u, CHILL.slow * c.n, 0.1);
+    if (c && now < c.until && c.n) doing(c.hero ?? null, () => slow(a, u, CHILL.slow * c.n, 0.1));
     if (!f) continue;
     if (due(f.next) && f.next <= f.until + 1e-6) { f.next += BURN.every; const h = a.heroes[f.hero]; hurt(a, u, heroAtk(h) * BURN.atk * BURN.every * f.n, { hero: h.id, uid: h.uid, echo: true, sear: true }); }
     if (now >= f.until && i.burn === f && f.next > f.until + 1e-6) i.burn = undefined;

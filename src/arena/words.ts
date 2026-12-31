@@ -24,6 +24,7 @@ import { BEYOND, LAYER, MARCH, REFUGE, SIEGE } from './phase';
 import { RULES, type RuleKey } from './modes';
 import { SIGNALS } from './signals';
 import { GLOW, WRAP } from './dusk';
+import { GIFT } from './items';
 import { PULL, ROPE, STAKE as PEG } from './tow';
 import { CHIEF, GATES } from './gate';
 
@@ -141,6 +142,9 @@ export const WORDS: Array<[string, string]> = [
   ['증거 1~3', `카논이 적어 둔 증거의 장 수입니다. ${PROOF.keep}초 동안 새로 적히지 않으면 사라집니다.`],
   ['판결', `카논이 적은 증거가 ${PROOF.full}장 찼습니다. ${PROOF.wait}초 뒤 최대 체력의 ${pct(PROOF.share)}를 잃습니다.`],
   [`벼림 1~${FORGE.max}`, `포르낙스가 별 조각을 모아 오른 단계입니다. 한 단계마다 공격력 ${pct(FORGE.atk)}와 최대 체력 ${pct(FORGE.hp)}를 얻습니다.`],
+  ['추격', `쫓는 칼날을 가진 영웅이 적 영웅을 쓰러뜨렸거나 도왔습니다. ${GIFT.chase.sec}초 동안 이동 속도가 ${pct(GIFT.chase.speed)} 빨라집니다.`],
+  ['사슬 추', `사슬 추를 가진 적 때문에 느려지거나 묶였습니다. ${GIFT.chain.sec}초 동안 적 모두에게서 피해를 ${pct(GIFT.chain.more)} 더 입습니다.`],
+  ['두 번째 심장', `쓰러질 피해를 한 번 버티고 보호막을 둘렀습니다. 보호막은 ${GIFT.heart.sec}초 동안 남고, ${GIFT.heart.wait}초 뒤에 다시 일어날 수 있습니다.`],
 ];
 
 const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.', solis: '큰길의 포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 뒷골목의 거울탑을 켜면 큰길에 우리를 돕는 빛의 길이 놓입니다.' };
