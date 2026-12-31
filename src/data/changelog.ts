@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.0',
+    date: '2026-12-31',
+    kind: 'major',
+    title: '폭풍족과 파수대, 사령관의 색',
+    changes: [
+      { category: '변경', text: '앞서 나누어 넣은 새 기원 폭풍족과 파수대, 사령관마다 색이 바뀌는 새 화면을 한데 묶어 판 번호 첫째 자리를 올립니다. 앞으로 기원이 늘거나 화면을 크게 고치면 첫째 자리가 오릅니다.' },
+      { category: '수정', text: '원정·심연 등반·개척 지도의 전투를 남겨 둔 채 그 도전을 끝내고 새로 시작한 뒤 옛 전투를 이어 하면, 그 승패가 새 도전에 적히던 것을 고쳤습니다. 이제 새 도전에는 영향을 주지 않습니다.' },
+      { category: '수정', text: '보상을 늘려 주는 출격 보급품을 쓴 전투를 이어 하면 늘어난 보상이 빠지던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.198.17',
     date: '2026-12-31',
     kind: 'patch',

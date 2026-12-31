@@ -88,7 +88,7 @@ export const preloadBattle = (m?: MissionDef) => {
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { resetMechanicTried } from './mechanicHint';
 import { KeepBattleAsk } from './KeepBattleAsk';
-import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
+import { clearBattleSnapshot, loadBattleSnapshot, stillOnRun, type BattleSnapshot } from '../store/battleSnapshot';
 import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
@@ -369,8 +369,10 @@ function soundLoadout(lo: Loadout): Loadout {
     // 도전 과제(심연 n층)가 이번 판에 바로 잡히도록 기록보다 먼저 반영한다
     let afterOut = out.save;
     let abyssEnd = 0;
+    // 남겨 둔 전투를 이어 한 사이에 도전이 새로 시작됐으면 그 도전에는 적지 않는다
+    const onRun = stillOnRun({ ...battle, missionId: mission.id }, save);
     let abyssRes: FinishResult['abyss'];
-    if (battle.abyss && afterOut.abyss && !summary.noReward) {
+    if (onRun && battle.abyss && afterOut.abyss && !summary.noReward) {
       const run = afterOut.abyss;
       const pool = abyssPool(missions, (id) => afterOut.missions[id]?.clears ?? 0);
       const st = afterAbyssBattle(run, pool, { victory: summary.outcome === 'victory', carry: summary.carry ?? { baseHp: 1, units: [] } });
@@ -387,7 +389,7 @@ function soundLoadout(lo: Loadout): Loadout {
     // 도전 과제(정복)가 이번 판에 바로 잡히도록 기록보다 먼저 반영한다
     let frontierEnd = 0;
     let frontierRes: FinishResult['frontier'];
-    if (battle.frontier && afterOut.frontier && !summary.noReward) {
+    if (onRun && battle.frontier && afterOut.frontier && !summary.noReward) {
       const fid = battle.frontier.nodeId;
       const kindOf = afterOut.frontier.nodes.find((n) => n.id === fid)?.kind;
       const st = afterFrontierBattle(afterOut.frontier, fid, summary.outcome === 'victory');
@@ -426,7 +428,7 @@ function soundLoadout(lo: Loadout): Loadout {
     let final = dg.save;
     const expNotes: string[] = [];
     let expBonus = 0;
-    if (battle.expedition && final.expedition && !summary.noReward) {
+    if (onRun && battle.expedition && final.expedition && !summary.noReward) {
       const st = afterExpeditionBattle(final.expedition, { victory: summary.outcome === 'victory', carry: summary.carry ?? { baseHp: 1, units: [] } });
       if (st.kind === 'continue') {
         final = { ...final, expedition: st.exp };
@@ -474,7 +476,7 @@ function soundLoadout(lo: Loadout): Loadout {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, resumeOld: snap.gameVersion !== APP_VERSION, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition, abyss: st.abyss, frontier: st.frontier,
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, resumeOld: snap.gameVersion !== APP_VERSION, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition, supplies: st.supplies, abyss: st.abyss, frontier: st.frontier,
       ascension: ascFor(save, st.loadout.mainCommanderId, st.loadout.allyId, progression) }); // 이어 한 뒤 다시 도전해도 승천이 남게
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
