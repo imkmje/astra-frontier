@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.16',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '하던 전투를 잃지 않게',
+    changes: [
+      { category: '변경', text: '전투 도중에 나갔다가 돌아왔을 때 게임이 작은 업데이트를 받았더라도 「이어 하기」로 하던 전투를 계속할 수 있습니다. 전에는 판 번호가 조금만 달라져도 저장한 전투를 버렸습니다.' },
+      { category: '신규', text: '싸우는 동안에는 화면이 저절로 꺼지지 않습니다. 전투를 멈추거나 끝내면 평소대로 돌아갑니다.' },
+      { category: '수정', text: '엑스마키나로 하던 전투를 이어서 하다가 다시 도전하면 승천 보너스가 빠지던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.198.15',
     date: '2026-12-31',
     kind: 'patch',

@@ -117,7 +117,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; ascension?: { main?: number; ally?: number }; expedition?: boolean; carry?: CarryIn; supplies?: string[]; abyss?: AbyssBattle; frontier?: FrontierBattle } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; resumeOld?: boolean; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; ascension?: { main?: number; ally?: number }; expedition?: boolean; carry?: CarryIn; supplies?: string[]; abyss?: AbyssBattle; frontier?: FrontierBattle } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -473,7 +473,8 @@ function soundLoadout(lo: Loadout): Loadout {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition, abyss: st.abyss, frontier: st.frontier });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, resumeOld: snap.gameVersion !== APP_VERSION, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition, abyss: st.abyss, frontier: st.frontier,
+      ascension: ascFor(save, st.loadout.mainCommanderId, st.loadout.allyId, progression) }); // 이어 한 뒤 다시 도전해도 승천이 남게
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -610,7 +611,7 @@ function soundLoadout(lo: Loadout): Loadout {
 
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} deputyId={battle.loadout.deputyId} allyId={battle.loadout.allyId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies} abyss={battle.abyss} frontier={battle.frontier}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} resumeOld={battle.resumeOld} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies} abyss={battle.abyss} frontier={battle.frontier}
       onFrontierBack={() => { clearBattleSnapshot(); setBattle(null); setExpMode(false); setAbyssMode(false); setFrontierMode(true); setPickOps(true); setFrontierMap(true); }}
       onAbyssContinue={() => { clearBattleSnapshot(); setBattle(null); setExpMode(false); setAbyssMode(true); setPickOps(true); }}
       onAbyssEnd={() => { clearBattleSnapshot(); setBattle(null); endAbyss(); }}
@@ -781,7 +782,7 @@ function soundLoadout(lo: Loadout): Loadout {
         return (
           <div style={{ ...S.notice, borderColor: 'var(--accent)' }} role="status">
             <span>
-              <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'}, {cmd?.name ?? ''}, {Math.floor(t / 60)}분 {t % 60}초 진행
+              <b style={{ display: 'block' }}>끝내지 못한 작전이 있습니다.</b>{m?.name ?? '알 수 없는 작전'}, {cmd?.name ?? ''}, {Math.floor(t / 60)}분 {t % 60}초 진행
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
               <button style={{ ...S.btnSm, background: 'var(--accent)', color: 'var(--accent-ink)' }} onClick={resumeBattle}>이어 하기</button>
