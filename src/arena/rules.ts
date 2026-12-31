@@ -653,8 +653,7 @@ export function recall(a: ArenaState, h: HeroSt): boolean {
   if (h.me) cue(a, 'recall', u.pos, true);
   return true;
 }
-/** 괴수의 힘과 귀환을 시간에 맞춰 챙긴다 */
-/** 한 영웅을 챙긴다. 병과와 물건으로 나눠 주는 회복은 그 영웅의 손으로 친다 */
+/** 한 영웅의 괴수의 힘과 귀환을 시간에 맞춰 챙긴다. 병과와 물건으로 나눠 주는 회복은 그 영웅의 손으로 친다 */
 export function tend(a: ArenaState, h: HeroSt): void { doing(h.id, () => mindOf(a, h)); }
 function mindOf(a: ArenaState, h: HeroSt): void {
   const now = a.b.time; let off = false;

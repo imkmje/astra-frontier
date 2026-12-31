@@ -37,10 +37,10 @@ describe('물건 표', () => {
   it('추천의 앞 두 자리는 예전 물건이고, 상대를 보고 앞당긴다', () => {
     for (const k of HERO_KEYS) for (const id of BUILD[k].slice(0, 2)) expect(NEW.includes(id), `${k} ${id}`).toBe(false);
     const foe = (key: HeroKey) => ({ key, lifesteal: 0, cls: HEROES[key].cls }), hunters = (['skadi', 'seraph', 'veil'] as HeroKey[]).map(foe), wall = (['grit', 'bran', 'loco'] as HeroKey[]).map(foe);
-    expect(planFor('morgan', hunters).list[3]).toBe('secondheart'); expect(planFor('morgan', hunters).why).toContain('파고드는'); expect(planFor('miro', wall).list[2]).toBe('chainweight'); expect(planFor('bran', hunters).why).toBeNull();
+    expect(planFor('morgan', hunters).list[3]).toBe('secondheart'); expect(planFor('morgan', hunters).why).toContain('파고드는'); expect(planFor('borea', wall).list[2]).toBe('chainweight'); expect(planFor('bran', hunters).why).toBeNull();
   });
   it('컴퓨터 영웅은 골드가 모이면 새 물건까지 갖춘다', () => {
-    const a = createArena({ hero: 'ion', seed: 5, teams: { player: ['ion', 'teres', 'orr'], enemy: ['miro', 'bran', 'velo'] } } as never); stepArena(a); const got = new Set<string>();
+    const a = createArena({ hero: 'ion', seed: 5, teams: { player: ['ion', 'teres', 'orr'], enemy: ['borea', 'bran', 'velo'] } } as never); stepArena(a); const got = new Set<string>();
     for (const h of a.heroes) { h.gold = 99999; h.plan = { list: BUILD[h.def.key], why: null }; autoBuy(a, h); for (const id of h.items) got.add(id); } for (const id of NEW) expect(got.has(id), id).toBe(true);
   });
 });
