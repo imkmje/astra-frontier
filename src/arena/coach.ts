@@ -11,6 +11,9 @@ export const setCoach = (on: boolean): void => { try { localStorage.setItem(KEY,
 /** low 체력이 이 밑이면 · rich 살 것이 있으면 이 밑에서도 돌아가라 권한다 · calm 맞은 지 이만큼 지나야 · far 보이는 적 영웅이 이보다 멀어야 · near 이 안의 적 영웅만 살핀다 · close 이 안이면 이미 붙은 것이다 · speed 이보다 빨리 내 쪽으로 오고 · eta 이만큼 안에 붙을 적이면 다가오는 것이다 · pal 이 안의 우리 편을 센다 · rest 알린 뒤 이만큼 지나고, 몰리지 않은 채 lull 만큼 지나야 다시 알린다 */
 export const COACH = { low: 0.35, rich: 0.55, calm: 2, far: 750, near: 760, close: 360, speed: 60, eta: 3, pal: 560, rest: 12, lull: 6 };
 
+/** 몰릴 때의 알림 끝말. 쓰러지면 이 말로 끝나는 알림을 거둔다 */
+const FLEE = '다가옵니다. 물러나세요';
+
 const foesNear = (a: ArenaState, h: HeroSt, r: number): number => { const u = bodyOf(a, h); return u ? a.heroes.filter((o) => { const v = o.side === h.side ? null : unitOf(a, o.uid); return !!v && seen(a, h.side, v) && dist(v.pos, u.pos) < r; }).length : 0; };
 
 /** 지금 귀환을 누르기 좋은 때인가: 다쳤고, 둘레가 조용하다 */
@@ -27,7 +30,7 @@ export class GangWatch {
   /** 적 영웅마다: 나에게 다가오는 빠르기(px/초, 짧게 고른 값)와 잰 때 */
   private readonly coming = new Map<number, { v: number; at: number }>();
   step(a: ArenaState): void {
-    const h = a.heroes[0], u = bodyOf(a, h), now = a.b.time; if (!u || a.winner || a.gate || atFountain(a, h)) { this.coming.clear(); return; }
+    const h = a.heroes[0], u = bodyOf(a, h), now = a.b.time; if (!u || a.winner || a.gate || atFountain(a, h)) { this.coming.clear(); if (a.feed.some((f) => f.text.endsWith(FLEE))) a.feed = a.feed.filter((f) => !f.text.endsWith(FLEE)); return; }
     let foes = 0;
     for (const o of a.heroes) {
       if (o.side === h.side || isDummy(a, o)) continue; const v = unitOf(a, o.uid), d = v ? dist(v.pos, u.pos) : Infinity;
@@ -39,7 +42,7 @@ export class GangWatch {
     if (foes < 2) return;
     const pals = a.heroes.filter((o) => { const v = o === h || o.side !== h.side ? null : unitOf(a, o.uid); return !!v && dist(v.pos, u.pos) < COACH.pal; }).length;
     if (foes <= pals + 1) return;
-    if (now - this.told >= COACH.rest) { advise(a, `적 영웅 ${foes > 2 ? '셋이' : '둘이'} 다가옵니다. 물러나세요`); this.told = now; }
+    if (now - this.told >= COACH.rest) { advise(a, `적 영웅 ${foes > 2 ? '셋이' : '둘이'} ${FLEE}`); this.told = now; }
     else this.told = Math.max(this.told, now - COACH.rest + COACH.lull); // 몰려 있는 동안에는 되풀이하지 않는다
   }
 }

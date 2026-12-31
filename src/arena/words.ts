@@ -31,10 +31,10 @@ import { CHIEF, GATES } from './gate';
 export const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
 
-/** 컴퓨터 조작: 스킬 글쇠가 어떻게 나가는지 (설정 「마우스로 겨누기」에 따라 다르다) */
+/** 컴퓨터 조작: 스킬 글쇠가 어떻게 나가는지 (설정 「스킬을 마우스로 겨누기」에 따라 다르다) */
 export const aimNote = (on: boolean): string => on
   ? '스킬 키를 짧게 톡 누르면 알아서 적 영웅부터 노리고, 누른 채 마우스로 겨눈 뒤 떼면 그 자리로 나갑니다.'
-  : '스킬 키를 누르면 알아서 적 영웅부터 노립니다. 설정에서 「마우스로 겨누기」를 켜면 누른 채 마우스로 겨눌 수 있습니다.';
+  : '스킬 키를 누르면 알아서 적 영웅부터 노립니다. 설정에서 「스킬을 마우스로 겨누기」를 켜면 누른 채 마우스로 겨눌 수 있습니다.';
 
 /** 전장 이름표에 뜨는 글자의 뜻. 숫자는 규칙에서 가져온다 */
 export const WORDS: Array<[string, string]> = [

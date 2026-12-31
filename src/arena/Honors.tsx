@@ -61,7 +61,7 @@ export function Gain({ before, log }: { before: ArenaLog[]; log: ArenaLog }) {
     <div className="ar-gain">
       <MasteryBar m={g.to} from={up ? 0 : g.from.fill}>{`숙련 점수 +${g.got}${up ? `, ${g.to.step}단계가 되었습니다` : g.to.left ? `, 다음 단계까지 ${g.to.left}` : ''}`}</MasteryBar>
       {g.tasks.length > 0 && <p><b>이룬 영웅 과제</b> {g.tasks.map((c) => c.name).join(', ')}{crown ? '. 넷을 모두 이루어 숙련도 이름이 금빛이 됩니다' : ''}</p>}
-      {g.fresh.length > 0 && <p><b>이룬 도전 과제</b> {g.fresh.slice(0, 3).map((c) => c.name).join(', ')}{g.fresh.length > 3 ? ` 그 밖에 ${g.fresh.length - 3}개` : ''}</p>}
+      {g.fresh.length > 0 && <p><b>이룬 도전 과제</b> {g.fresh.slice(0, 3).map((c) => c.name).join(', ')}{g.fresh.length > 3 ? `, 그 밖에 ${g.fresh.length - 3}개` : ''}</p>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 /** 판 고르기: 방식과 규칙을 정한다. 고른 것이 보통 판과 무엇이 다른지 한 표로 보여 준다 */
+import { coin } from './glue';
 import { useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { GATES } from './gate';
@@ -52,8 +53,8 @@ const PLAIN: Array<[string, string, boolean]> = [['걸리는 시간', '12분 안
 export function ruleRows(k: RuleKey): Array<[string, string, boolean]> {
   const r = RULES[k], s = RULES.std, times = (v: number) => (v === 1 ? '보통' : `${v}배`), less = (v: number) => (v === 1 ? '보통' : v === 0.5 ? '절반' : `보통의 ${Math.round(v * 100)}%`);
   return [
-    ['이기는 길', r.kills ? `적 영웅을 먼저 ${r.kills}번 쓰러뜨리기` : '적의 본진 나이트폴 무너뜨리기', r.kills !== s.kills],
-    ['시작', `레벨 ${r.level}${r.purse ? `, 골드 ${r.purse} 더` : ''}`, r.level !== s.level || r.purse !== s.purse],
+    ['이기는 조건', r.kills ? `적 영웅을 먼저 ${r.kills}번 쓰러뜨리기` : '적의 본진 나이트폴 무너뜨리기', r.kills !== s.kills],
+    ['시작', `레벨 ${r.level}${r.purse ? `, 골드 ${coin(r.purse)} 더` : ''}`, r.level !== s.level || r.purse !== s.purse],
     ['골드와 경험치', times(r.gold), r.gold !== s.gold], ['스킬 대기 시간', less(r.cd), r.cd !== s.cd], ['다시 나오는 시간', less(r.back), r.back !== s.back],
     ['건물이 받는 피해', less(r.raze) === '보통' || r.raze < 1 ? less(r.raze) : times(r.raze), r.raze !== s.raze], ['병사의 힘', times(r.horde), r.horde !== s.horde], ['숙련 점수', k === 'std' ? '보통' : '보통의 70%', k !== 'std'],
   ];
@@ -72,7 +73,7 @@ function GateFacts({ day }: { day: boolean }) {
     {day && <ol className="su-gates">{plansOf(daySeed(t)).map((p, i) => <li key={i}><img src={sceneWide(p.map)} alt="" draggable={false} /><b>{GATES[p.kind].name}</b><small>{MAPS[p.map].mission.name}</small></li>)}</ol>}
     <Facts rows={[
       ['걸리는 시간', '관문 하나에 3~5분', false], ['축복', '관문을 깰 때마다 하나를 골라 점점 세집니다', false], ['기회', '한 번은 져도 다시 하고, 두 번 지면 끝납니다', false],
-      [day ? '오늘 가장 멀리' : '가장 멀리', b.t !== null ? `다섯을 모두 깸, ${clock(b.t)}` : b.n ? `${b.n}관문까지` : '아직 깬 관문이 없습니다', b.n > 0],
+      [day ? '오늘의 최고 기록' : '최고 기록', b.t !== null ? `다섯을 모두 깸, ${clock(b.t)}` : b.n ? `${b.n}관문까지` : '아직 깬 관문이 없습니다', b.n > 0],
       ['도전한 횟수', `${b.runs}번`, b.runs > 0], ...(b.heroes.length ? [['모두 깬 영웅', `${b.heroes.length}명`, true] as [string, string, boolean]] : []),
     ]} />
   </>;

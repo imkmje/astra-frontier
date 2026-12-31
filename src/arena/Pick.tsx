@@ -1,4 +1,5 @@
 /** 첫 화면: 영웅을 고르고 판을 시작한다. 설정·업데이트 기록·전적·판 고르기 창도 여기서 연다 */
+import { glue } from './glue';
 import type { ArenaLog } from '../engine/types';
 import { HeroTasks } from './Honors';
 import { Show } from './motion';
@@ -99,7 +100,7 @@ export function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map,
   const done = way === 'today' ? todayWord(bestOf(logs, day)) : '';
   const wide = Math.max(12, ...rows.map(([, keys]) => keys.length));
   const mine = <Mine hero={hero} own={one} mastery={masteryOf(logs, hero)} logs={logs} fav={favs.includes(hero)} onFav={() => { sfx.ui('select'); const next = toggleFav(favs, hero); setFavs(next); writeFavs(next); }} />;
-  const intro = all.n ? <p className="ar-intro">{passiveOf(h).intro}</p> : <p className="ar-intro">3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문을 깰 때마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>;
+  const intro = all.n ? <p className="ar-intro">{passiveOf(h).intro}</p> : <p className="ar-intro">3대3으로 겨룹니다. {gated ? '짧은 관문 다섯을 이어서 깹니다. 관문마다 축복을 하나 고르고, 두 번 지면 끝납니다.' : any && !RULES[rule].kills ? '포탑을 부수며 나아가 적의 본진 나이트폴을 무너뜨리면 이깁니다.' : goalOf(map, rule)}</p>;
   return (
     <main className="ar-pick" style={vars({ '--n': String(wide) })}>
       <Art hero={hero} />
@@ -226,7 +227,7 @@ function Kit({ h }: { h: (typeof HEROES)[HeroKey] }) {
       <div className="ar-chips" role="tablist" aria-label={`${h.name}의 힘`}>{tabs.map((x, i) => <button key={x.id} role="tab" aria-selected={i === at} aria-label={`${x.label}, ${x.name}`} className={`one${i === 4 ? ' ult' : ''}${x.id === 'cls' ? ' cls' : ''}`} onClick={() => { if (i !== at) sfx.ui('select'); setAt(i); }}>{x.icon}</button>)}</div>
       <div className="ar-say" role="tabpanel" key={t.id}>
         <h3>{t.name}<small>{t.meta}</small>{t.grow !== undefined && <button className="ar-btn low ar-grow" aria-pressed={note} onClick={() => { sfx.ui('select'); setNote(!note); }}>{note ? '설명 보기' : '강화하면'}</button>}</h3>
-        {note && t.grow !== undefined ? <p>{t.grow && `강화하면 ${josa(t.grow, '이/가')} 늘어납니다. `}{gradeNote(at === 4)}</p> : <p>{t.desc}</p>}
+        {note && t.grow !== undefined ? <p>{t.grow && `강화하면 ${josa(t.grow, '이/가')} 늘어납니다. `}{gradeNote(at === 4)}</p> : <p>{glue(t.desc)}</p>}
       </div>
     </div>
   );

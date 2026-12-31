@@ -154,7 +154,7 @@ function pullRope(a: ArenaState, h: HeroSt, u: UnitState | null, p: Tow, dt: num
   } else if (!post && u) want = (p.mate ? PULL.mate : PULL.foe) * haulK(u, t);
   if (!p.mate && want && underOurs(a, h.side, t)) want *= PULL.tower;
   const gap = dist(t.pos, goal) - rest, left = p.mate ? Infinity : PULL.cap - towedOf(a, i); if (gap <= 0 || left <= 0) want = 0;
-  if (p.mate && o && want > 0 && refuses(o, t, goal)) { finish(a, p, 'no'); if (o.me) pop(a, t.pos, '줄을 풀었다', 'note'); return; } // 끌까, 말까?
+  if (p.mate && o && want > 0 && refuses(o, t, goal)) { finish(a, p, 'no'); if (o.me) pop(a, t.pos, '줄을 풀었습니다', 'note'); return; } // 끌까, 말까?
   if (u && p.haul !== null && want > 0) { const wide = u.radius + t.radius + 14; if (segD2(u.pos, t.pos, goal) < wide * wide && dist(t.pos, goal) > dist(u.pos, goal)) { const w = p.dir + ((p.seat % 2 ? 1 : -1) * Math.PI) / 2; goal = ahead(u.pos, w, wide + 6); } } // 타래의 몸을 비켜 돌아간다
   p.v += (want - p.v) * Math.min(1, dt * 9); const by_ = tug(t, goal, Math.min(p.v * dt, Math.max(0, gap), Math.max(0, left)));
   if (by_ > 0) { p.drag += by_; if (!p.mate) i.towed = { n: towedOf(a, i) + by_, at: a.b.time }; }
@@ -162,7 +162,7 @@ function pullRope(a: ArenaState, h: HeroSt, u: UnitState | null, p: Tow, dt: num
   const full = post ? STAKE.len : ROPE.len, tight = Math.max(Math.min(1, Math.max(0, (now - full * 0.45) / (full * 0.5))), Math.min(1, p.v / 90)); p.taut += (tight - p.taut) * Math.min(1, dt * 10); p.to = { ...t.pos }; p.was = { ...t.pos };
 }
 /** 이동 스킬을 썼다: 걸린 줄이 모두 끊긴다 (rules.ts 의 castNow 와 leap 이 부른다) */
-export function slipTow(a: ArenaState, uid: number | null): void { for (const p of ropesOn(a, uid)) { finish(a, p, 'slip'); const h = a.heroes[p.hero], o = a.heroes.find((x) => x.uid === uid); if (o?.me && !p.mate) pop(a, p.to, '줄을 끊었다', 'note'); else if (h.me) pop(a, p.to, '줄이 끊겼다', 'note'); } }
+export function slipTow(a: ArenaState, uid: number | null): void { for (const p of ropesOn(a, uid)) { finish(a, p, 'slip'); const h = a.heroes[p.hero], o = a.heroes.find((x) => x.uid === uid); if (o?.me && !p.mate) pop(a, p.to, '줄을 끊었습니다', 'note'); else if (h.me) pop(a, p.to, '줄이 끊겼습니다', 'note'); } }
 /** 말뚝이 맞았다: 피해가 얼마든 한 대로 친다. 적 영웅만 뽑을 수 있다 */
 export function pegHit(a: ArenaState, t: UnitState, i: UnitInfo, from: HitFrom): number {
   const p = a.tows.find((q) => q.id === i.peg), now = a.b.time, src = from.hero !== null ? a.heroes[from.hero] : null; if (!p || !live(a, p) || !src || src.side === p.side || from.burn) return 0;
@@ -201,13 +201,13 @@ export function tickTow(a: ArenaState, dt: number): void {
         if (!u || limp(a, u)) { finish(a, p, 'cut'); break; } p.pos = { ...u.pos }; if (!due(a, p.at)) { p.to = { ...u.pos }; break; }
         if (p.mate) { // 우리 편에게 던진 줄은 따라가서 꼭 걸린다
           const t = unitOf(a, p.uid); if (!t || !catchable(a, t)) { finish(a, p, 'lost'); break; } const l = dist(p.to, t.pos), go = HOOK.fly * dt; if (l > go + t.radius) { p.to = { x: p.to.x + (t.pos.x - p.to.x) * go / l, y: p.to.y + (t.pos.y - p.to.y) * go / l }; break; }
-          p.to = { ...t.pos }; p.hitAt = now; finish(a, p, 'catch'); const old = ropeOf(a, h); if (old) finish(a, old, 'swap'); hitch(a, h, u, t, true, false, ROPE.sec); sound(a.b, 'hit', t.pos); if (heroOf(a, t)?.me) pop(a, t.pos, '타래의 줄: 반대로 걸으면 풀린다', 'note'); break;
+          p.to = { ...t.pos }; p.hitAt = now; finish(a, p, 'catch'); const old = ropeOf(a, h); if (old) finish(a, old, 'swap'); hitch(a, h, u, t, true, false, ROPE.sec); sound(a.b, 'hit', t.pos); if (heroOf(a, t)?.me) pop(a, t.pos, '타래의 줄: 반대로 걸으면 풀립니다', 'note'); break;
         }
         const was = { ...p.to }, l = dist(p.to, p.aim), go = HOOK.fly * dt, last = l <= go; p.to = last ? { ...p.aim } : { x: p.to.x + (p.aim.x - p.to.x) * go / l, y: p.to.y + (p.aim.y - p.to.y) * go / l };
         const men = a.heroes.flatMap((o) => { const v = o.side !== h.side ? bodyOf(a, o) : null; return v && catchable(a, v) ? [v] : []; });
         const t = men.filter((v) => segD2(v.pos, was, p.to) <= (HOOK.wide + v.radius) ** 2).sort((x, y) => d2(x.pos, was) - d2(y.pos, was))[0] ?? (last ? men.filter((v) => dist(v.pos, p.to) <= HOOK.snap + v.radius).sort((x, y) => d2(x.pos, p.to) - d2(y.pos, p.to))[0] ?? mobAt(a, p.side, p.to) : null);
         if (!t) { if (last) finish(a, p, 'miss'); break; } const mob = !heroOf(a, t); p.to = { ...t.pos }; p.hitAt = now; finish(a, p, 'catch'); hurt(a, t, p.dmg, from); sound(a.b, 'hit', t.pos); jolt(a, h, 0.2, 0.05); if (t.hp <= 0) break;
-        if (!mob) { const old = ropeOf(a, h); if (old) finish(a, old, 'swap'); } hitch(a, h, u, t, false, mob, mob ? 1 : ROPE.sec); if (!mob && h.me) cue(a, 'artHit', t.pos, true); if (heroOf(a, t)?.me) pop(a, t.pos, '줄에 걸렸다', 'take'); break;
+        if (!mob) { const old = ropeOf(a, h); if (old) finish(a, old, 'swap'); } hitch(a, h, u, t, false, mob, mob ? 1 : ROPE.sec); if (!mob && h.me) cue(a, 'artHit', t.pos, true); if (heroOf(a, t)?.me) pop(a, t.pos, '줄에 걸렸습니다', 'take'); break;
       }
       case 'rope': pullRope(a, h, u, p, dt); break;
       case 'swing': {
@@ -222,10 +222,10 @@ export function tickTow(a: ArenaState, dt: number): void {
         const r = ropeOf(a, h), t = r && unitOf(a, r.uid); if (!r || !t) break; r.post = p.id; r.until = p.until; r.len = Math.max(STAKE.len, dist(t.pos, p.pos)); r.v = 0; r.pos = { ...p.pos }; r.hitAt = now; h.cds[0] = 0; if (h.me) pop(a, p.pos, '말뚝에 맴: 줄 걸기 준비됨', 'note'); break; // 손이 비었다
       }
       case 'haul': {
-        if (!u || limp(a, u) || (u.leapAt ?? -9) > p.born) { finish(a, p, 'cut'); if (h.me && u) pop(a, u.pos, '줄이 모두 풀렸다', 'take'); break; }
+        if (!u || limp(a, u) || (u.leapAt ?? -9) > p.born) { finish(a, p, 'cut'); if (h.me && u) pop(a, u.pos, '줄이 모두 풀렸습니다', 'take'); break; }
         if (!p.n) {
           if (!due(a, p.at)) break; p.n = 1; const old = ropeOf(a, h); if (old) finish(a, old, 'swap'); let foe = 0, mate = 0;
-          for (const o of a.heroes) { const v = o !== h ? bodyOf(a, o) : null; if (!v || !catchable(a, v) || dist(v.pos, p.pos) > p.r + v.radius || o.side === h.side && !wants(a, h, o, v)) continue; const ours = o.side === h.side, e = hitch(a, h, u, v, ours, false, HAUL.sec); e.haul = p.id; e.seat = ours ? mate++ : foe++; e.len = dist(v.pos, u.pos); if (o.me) pop(a, v.pos, ours ? '타래의 줄: 반대로 걸으면 풀린다' : '줄에 걸렸다', ours ? 'note' : 'take'); }
+          for (const o of a.heroes) { const v = o !== h ? bodyOf(a, o) : null; if (!v || !catchable(a, v) || dist(v.pos, p.pos) > p.r + v.radius || o.side === h.side && !wants(a, h, o, v)) continue; const ours = o.side === h.side, e = hitch(a, h, u, v, ours, false, HAUL.sec); e.haul = p.id; e.seat = ours ? mate++ : foe++; e.len = dist(v.pos, u.pos); if (o.me) pop(a, v.pos, ours ? '타래의 줄: 반대로 걸으면 풀립니다' : '줄에 걸렸습니다', ours ? 'note' : 'take'); }
           p.hitAt = now; jolt(a, h, 0.4, 0.2); sound(a.b, 'shotRail', p.pos); break;
         }
         if (!due(a, p.until)) break;

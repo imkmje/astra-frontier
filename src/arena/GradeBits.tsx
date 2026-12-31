@@ -38,7 +38,7 @@ export function BuySetting({ h }: { h?: HeroSt }) {
 /** 설정 「싸움 조언」 */
 export function CoachSetting() {
   const [on, set] = useState(coachOn);
-  return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setCoach(!on); set(!on); }}><span><b>싸움 조언</b><small>{on ? '돌아가 쉴 때 귀환 단추가 빛나고, 홀로 여럿에게 몰리면 알려 줍니다.' : '조언을 띄우지 않습니다.'}</small></span><i /></button>;
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setCoach(!on); set(!on); }}><span><b>싸움 조언</b><small>{on ? '돌아가 쉬어야 할 때 귀환 단추가 빛나고, 홀로 여럿에게 몰리면 알려 줍니다.' : '조언을 띄우지 않습니다.'}</small></span><i /></button>;
 }
 
 /** 스킬 단추 안쪽 아래의 단계 점 */

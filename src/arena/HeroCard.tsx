@@ -1,4 +1,5 @@
 /** 영웅 하나의 힘을 읽는 자리: 병과·패시브·스킬 넷, 적이면 「상대할 때」. 점수판에서 여는 카드와 멈춤 창이 함께 쓴다 */
+import { glue } from './glue';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { SkillIcon } from '../ui/SkillIcon';
 import { sfx } from '../audio/sfx';
@@ -22,17 +23,17 @@ const vars = (o: Record<string, string>) => o as CSSProperties;
 export const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg className="ar-mark" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ color: CLASSES[k].color }}><path d={CLASSES[k].glyph} /></svg>;
 
 /** 「상대할 때」: 조심할 것과 대처 */
-export const FoeTip = ({ d }: { d: ArenaHero }) => <div className="hc-tip"><b>상대할 때</b><p><strong>{FOE_TIPS[d.key].watch}</strong> {FOE_TIPS[d.key].counter}</p></div>;
+export const FoeTip = ({ d }: { d: ArenaHero }) => <div className="hc-tip"><b>상대할 때</b><p><strong>{glue(FOE_TIPS[d.key].watch)}</strong> {glue(FOE_TIPS[d.key].counter)}</p></div>;
 
 /** 병과와 패시브, 스킬 넷. mine: 내 영웅이면 글쇠와 강화 단계도 적는다 */
 export function HeroPowers({ d, mine }: { d: ArenaHero; mine?: HeroSt }) {
   const c = CLASSES[d.cls], own = passiveOf(d);
   return <>
     <div className="ar-own">
-      <div className="ar-class"><Mark k={d.cls} size={30} /><span><b>{c.trait}</b><small>{c.name}의 고유한 힘. {c.note}</small><span>{c.desc}</span></span></div>
-      <div className="ar-class"><PassiveIcon k={d.key} size={44} /><span><b>{own.name}</b><small>{d.name}의 고유 패시브</small><span>{own.text}</span></span></div>
+      <div className="ar-class"><Mark k={d.cls} size={30} /><span><b>{c.trait}</b><small>{c.name}의 고유한 힘. {c.note}</small><span>{glue(c.desc)}</span></span></div>
+      <div className="ar-class"><PassiveIcon k={d.key} size={44} /><span><b>{own.name}</b><small>{d.name}의 고유 패시브</small><span>{glue(own.text)}</span></span></div>
     </div>
-    <ul className="ar-kit">{d.skills.map((s, i) => { const r = mine ? rankOf(mine, i) : 0; return <li key={s.id}><SkillIcon id={s.icon} size={44} /><span className="ar-sk"><b>{s.name}{mine && <kbd>{SKILL_KEYS[i]}</kbd>}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초{r ? `, 지금 ${r}단계` : ''}</small><span>{s.desc}</span></span></li>; })}</ul>
+    <ul className="ar-kit">{d.skills.map((s, i) => { const r = mine ? rankOf(mine, i) : 0; return <li key={s.id}><SkillIcon id={s.icon} size={44} /><span className="ar-sk"><b>{s.name}{mine && <kbd>{SKILL_KEYS[i]}</kbd>}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초{r ? `, 지금 ${r}단계` : ''}</small><span>{glue(s.desc)}</span></span></li>; })}</ul>
   </>;
 }
 
@@ -52,10 +53,10 @@ interface Part { id: string; /** 그림 밑의 이름 */ name: string; pic: Reac
 const partsOf = (h: HeroSt): Part[] => {
   const d = h.def, c = CLASSES[d.cls], own = passiveOf(d), tip = FOE_TIPS[d.key];
   return [
-    ...(h.side === 'enemy' ? [{ id: 'tip', name: '상대할 때', pic: <img src={face(d.key)} alt="" draggable={false} />, text: <><strong>{tip.watch}</strong> {tip.counter}</> }] : []),
-    { id: 'own', name: own.name, pic: <PassiveIcon k={d.key} size={44} />, note: '고유 패시브', text: own.text },
-    { id: 'trait', name: c.trait, pic: <span className="hc-trait"><Mark k={d.cls} size={30} /></span>, note: `${c.name}의 고유한 힘`, text: c.desc },
-    ...d.skills.map((s, i) => { const r = h.me ? rankOf(h, i) : 0; return { id: s.id, name: s.name, pic: <SkillIcon id={s.icon} size={44} />, note: `${i === 3 ? '궁극기, ' : ''}레벨 ${UNLOCK[i]}부터, ${AIM_WORD[s.aim]}, 대기 ${s.cd}초${r ? `, 지금 ${r}단계` : ''}`, text: s.desc }; }),
+    ...(h.side === 'enemy' ? [{ id: 'tip', name: '상대할 때', pic: <img src={face(d.key)} alt="" draggable={false} />, text: <><strong>{glue(tip.watch)}</strong> {glue(tip.counter)}</> }] : []),
+    { id: 'own', name: own.name, pic: <PassiveIcon k={d.key} size={44} />, note: '고유 패시브', text: glue(own.text) },
+    { id: 'trait', name: c.trait, pic: <span className="hc-trait"><Mark k={d.cls} size={30} /></span>, note: `${c.name}의 고유한 힘`, text: glue(c.desc) },
+    ...d.skills.map((s, i) => { const r = h.me ? rankOf(h, i) : 0; return { id: s.id, name: s.name, pic: <SkillIcon id={s.icon} size={44} />, note: `${i === 3 ? '궁극기, ' : ''}레벨 ${UNLOCK[i]}부터, ${AIM_WORD[s.aim]}, 대기 ${s.cd}초${r ? `, 지금 ${r}단계` : ''}`, text: glue(s.desc) }; }),
   ];
 };
 

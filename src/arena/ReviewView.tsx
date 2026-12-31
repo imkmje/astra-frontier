@@ -1,4 +1,5 @@
 /** 판 돌아보기 화면: 골드 차이의 흐름, 결정적 순간, 내 영웅에게 하는 한두 마디 */
+import { glue } from './glue';
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { ArenaLog } from '../engine/types';
 import { DiaryCopy, diaryOfLog } from './DiaryCopy';
@@ -79,7 +80,7 @@ export function ReviewView({ r, map }: { r: Review; map: string }) {
       <Flow r={r} />
       <div className="rv-cols">
         <section><h3>결정적 순간</h3><ol>{r.beats.map((b, i) => { const note = goldNote(b); return <li key={i}><b>{clock(b.t)}</b><p>{tell(b, r, map)}{note && <small> {note}</small>}</p></li>; })}</ol></section>
-        {tips.length > 0 && <section><h3>내 영웅</h3>{tips.map((t) => <p key={t.text} className="rv-tip"><b>{t.good ? '잘된 점' : '다음 판에는'}</b> {t.text}</p>)}</section>}
+        {tips.length > 0 && <section><h3>내 영웅</h3>{tips.map((t) => <p key={t.text} className="rv-tip"><b>{t.good ? '잘된 점' : '다음 판에는'}</b> {glue(t.text)}</p>)}</section>}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 /** 잠시 멈춤 창: 이 판(어디까지 왔는지와 여섯 영웅), 설정, 도움말(조작과 낱말 풀이) */
+import { glue } from './glue';
 import { useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { CLASSES, CLASS_KEYS } from './classes';
@@ -65,8 +66,8 @@ function Now({ a }: { a: ArenaState }) {
 function Help({ a, pc }: { a: ArenaState; pc: boolean }) {
   const [all, setAll] = useState(false), here = a.heroes.map((x) => x.def.name), cls = CLASS_KEYS.filter((k) => a.heroes.some((h) => h.def.cls === k));
   const [{ here: now, rest }] = useState(() => splitWords(WORDS.filter(([w]) => w !== '적장' || a.gate?.kind === 'chief'), Object.values(HEROES).map((x) => x.name), here));
-  const words = (list: Array<[string, string]>) => <dl className="ar-words">{list.map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{t}</dd></div>)}</dl>;
-  const kinds = (list: typeof cls) => <dl className="ar-words">{list.map((k) => <div key={k}><dt><Mark k={k} size={15} />{CLASSES[k].trait}<small>{CLASSES[k].name}</small></dt><dd>{CLASSES[k].desc}</dd></div>)}</dl>;
+  const words = (list: Array<[string, string]>) => <dl className="ar-words">{list.map(([w, t]) => <div key={w}><dt>{w}</dt><dd>{glue(t)}</dd></div>)}</dl>;
+  const kinds = (list: typeof cls) => <dl className="ar-words">{list.map((k) => <div key={k}><dt><Mark k={k} size={15} />{CLASSES[k].trait}<small>{CLASSES[k].name}</small></dt><dd>{glue(CLASSES[k].desc)}</dd></div>)}</dl>;
   return <>
     <h3>조작</h3>
     {pc ? <Keys /> : <Touches />}
