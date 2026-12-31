@@ -29,7 +29,8 @@ import {
   type CarryIn,
 } from '../engine/simulation';
 import type { BattleState, Difficulty, GameSpeed, HudRect, Loadout, MissionDef } from '../engine/types';
-import { writeBattleSnapshot } from '../store/battleSnapshot';
+import { fillFrom, writeBattleSnapshot } from '../store/battleSnapshot';
+import { useAwake } from '../arena/awake';
 import { makeBugReport } from '../store/bugReport';
 import { BugReportModal } from './BugReportModal';
 import { BattleInfo } from './BattleInfo';
@@ -119,6 +120,8 @@ interface Props {
   allyLevel: number;
   /** 이어 하기: 저장해 둔 전투 상태에서 시작 */
   resume?: BattleState;
+  /** 다른 판에서 저장한 전투인가 */
+  resumeOld?: boolean;
   /** 오늘의 작전 (날짜, 특수 조건 id) */
   daily?: { date: string; twistId: string };
   /** 3.19 무작위 전장 (이어 하기에도 남긴다) */
@@ -174,7 +177,7 @@ const FALL_SHOW = 3200;
 /** 이긴 뒤 적이 달아나는 모습을 보여 주는 시간 (ms) */
 const WIN_SHOW = 2800;
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onRegroup, onNext, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, resumeOld, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onRegroup, onNext, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
@@ -216,7 +219,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     }
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
-      const l = new GameLoop(resume, ctx);
+      const l = new GameLoop(resumeOld ? fillFrom(resume, state, (id) => unitById.has(id)) : resume, ctx);
       l.speed = 0;
       return l;
     }
@@ -396,6 +399,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     });
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [s.outcome, result]);
+  useAwake(loop.speed > 0 && !result); // 싸우는 동안에는 화면이 저절로 꺼지지 않게
   // 결과 화면이 전장을 덮으면 뒤에서 더 그리지 않는다 (뜨는 움직임이 끝난 뒤부터)
   useEffect(() => {
     if (!result) return;

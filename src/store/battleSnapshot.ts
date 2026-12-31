@@ -3,7 +3,7 @@
  * 사파리가 탭을 새로 불러오거나 앱이 꺼진 뒤 다시 열면 그 자리부터 잇는다.
  *
  * - 전투 상태(BattleState)는 순수 데이터라 JSON 그대로 저장한다. 연출용 조각(입자·소리)은 뺀다.
- * - 게임 버전이 다르면 버린다 (규칙이 바뀌었을 수 있으므로).
+ * - 셋째 자리만 다른 판(고침·조정)에서는 이어 한다. 새 판에서 늘어난 칸은 fillFrom 이 채운다. 앞의 두 자리가 다르면 버린다 (규칙이 크게 바뀌었을 수 있으므로).
  * - 기기 연동(세이브 동기화)과는 별개: 이 기기에만 남는다.
  */
 import type { MasteryAlloc } from '../data/mastery';
@@ -40,6 +40,18 @@ export interface BattleSnapshot {
   state: BattleState;
 }
 
+/** 하던 전투를 이어도 되는 판인가: 앞의 두 자리가 같으면 된다 */
+export function samePlay(a: unknown, b: string): boolean {
+  if (typeof a !== 'string') return false;
+  const [x, y] = a.split('.'), [p, q] = b.split('.');
+  return !!y && x === p && y === q;
+}
+
+/** 다른 판에서 저장한 전투를 지금 판에 맞춘다. fresh: 같은 편성으로 방금 만든 전투. 없는 칸과 새로 생긴 지점은 거기서 가져오고, 사라진 병력은 뺀다 */
+export function fillFrom(old: BattleState, fresh: BattleState, known: (defId: string) => boolean): BattleState {
+  return { ...fresh, ...old, points: { ...fresh.points, ...old.points }, units: old.units.filter((u) => known(u.defId)) };
+}
+
 export function writeBattleSnapshot(setup: BattleSnapshot['setup'], s: BattleState): void {
   if (s.outcome !== 'running') return;
   const snap: BattleSnapshot = {
@@ -56,7 +68,7 @@ export function loadBattleSnapshot(): BattleSnapshot | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const snap = JSON.parse(raw) as BattleSnapshot;
-    if (snap?.gameVersion !== APP_VERSION || !snap.state || snap.state.outcome !== 'running' || !snap.setup?.missionId) {
+    if (!snap || !samePlay(snap.gameVersion, APP_VERSION) || !snap.state || snap.state.outcome !== 'running' || !snap.setup?.missionId) {
       clearBattleSnapshot();
       return null;
     }
