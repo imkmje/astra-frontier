@@ -1816,7 +1816,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
-export const groundRingStyle = { /** 외전 아레나: 고리를 그림판 대신 그림 장치가 찍게 넘긴다 (render3d/decalBake.ts). false 면 그림판에 그린다. 본편은 비워 둔다 */ stamp: undefined as ((im: HTMLCanvasElement, x: number, y: number, R: number, facing: number, alpha: number) => boolean) | undefined, /** 5.198.9 땅속에 숨은 병력을 덮은 흙더미의 반지름 (고리를 그 바깥에 그린다) */ dug: undefined as ((u: UnitState) => number | undefined) | undefined, fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null, /** 5.187 무너진 구덩이를 3D 로 그리는가 (그러면 바닥에는 둘레의 금만 긋는다) */ pits: false };
+export const groundRingStyle = { /** 고리를 그림판 대신 그림 장치가 찍게 넘긴다 (render3d/decalBake.ts). false 면 그림판에 그린다 */ stamp: undefined as ((im: HTMLCanvasElement, x: number, y: number, R: number, facing: number, alpha: number) => boolean) | undefined, /** 5.198.9 땅속에 숨은 병력을 덮은 흙더미의 반지름 (고리를 그 바깥에 그린다) */ dug: undefined as ((u: UnitState) => number | undefined) | undefined, fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null, /** 5.187 무너진 구덩이를 3D 로 그리는가 (그러면 바닥에는 둘레의 금만 긋는다) */ pits: false };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';

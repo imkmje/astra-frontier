@@ -20,7 +20,7 @@ export class Pacer {
   /** 잇달아 낮추기 시작한 때의 배율과 빠르기 */
   private from: { scale: number; fps: number; cuts: number } | null = null;
   private raised = false;
-  /** 외전 아레나: 화면이 1초 30번에 묶인 것을 알아냈다. 해상도를 다시 낮춰 보지 않는다 (본편은 늘 false) */
+  /** 화면이 1초 30번에 묶인 것을 알아냈다. 해상도를 다시 낮춰 보지 않는다 (본편 frameLock.ts · 외전 arena/cadence.ts) */
   hold = false;
 
   constructor(start = 1) { this.scale = Math.max(PACE.floor, Math.min(1, start || 1)); }

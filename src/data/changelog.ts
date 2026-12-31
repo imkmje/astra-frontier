@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.8',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '매끈한 발밑 고리',
+    changes: [
+      { category: '변경', text: '병력 발밑의 고리 테두리가 매끈해졌습니다. 작은 병력의 고리가 끊겨 보이던 것도 없어졌습니다.' },
+      { category: '변경', text: '전투 화면을 그리는 일을 덜었습니다. 병력이 많을 때 조금 더 가볍게 움직입니다.' },
+      { category: '수정', text: '기기의 저전력 모드에서 화면이 이따금 흐려졌다 돌아오기를 되풀이하던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '6.0.7',
     date: '2026-12-31',
     kind: 'patch',

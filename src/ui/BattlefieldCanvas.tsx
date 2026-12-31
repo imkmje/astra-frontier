@@ -116,6 +116,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
       void import('../render3d/battle3d').then(async ({ Battle3D }) => {
         const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', true, true, commanderById.get(loop.state.loadout.mainCommanderId)?.origin);
         if (!alive) { b.dispose(); return; }
+        b.leanDecal(); b.watchLock = true; // 6.0.8 바닥 고리를 매끈하고 가볍게 · 저전력 모드에서 화면이 흐려졌다 돌아오지 않게
         glCanvas = b.canvas;
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
         canvas.parentElement?.insertBefore(glCanvas, canvas);
