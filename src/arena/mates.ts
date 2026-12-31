@@ -19,6 +19,7 @@ export const MATES = {
   /** 이 거리 안에 우리 편이 없으면 홀로다 · 이 안에 보이는 적은 모두 몰려오는 적으로 친다 */ lone: 520, gang: 750,
   /** 첫 적이 되살아나기까지 이만큼(초)은 남아야 몰아친다 · 병사 없이 포탑을 친다 */ left: 4, long: 6,
   /** 병사 없이 포탑을 칠 때 나와 짝의 체력 몫 */ fit: 0.55,
+  /** 도우러 가기로, 또는 몸을 사리기로 한 마음을 이만큼(초)은 지킨다 */ keep: 1.2,
   /** 골드가 이만큼 쌓였으면 싸움이나 포탑보다 물건을 사러 가는 것이 먼저다 */ rich: 2200,
 };
 const up = (a: ArenaState, side: HeroSt['side']): HeroSt[] => a.heroes.filter((h) => h.side === side && h.uid !== null);

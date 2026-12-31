@@ -237,7 +237,7 @@ export interface HeroSt {
   lastHurt: number; lastHit: number;
   /** 이때까지 본진 바람을 타고 빨리 달린다 */
   rushUntil: number;
-  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null; /** 맡은 길과 다시 고를 때 */ road: number; roadAt: number };
+  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null; /** 맡은 길과 다시 고를 때 */ road: number; roadAt: number; /** 마지막으로 가려던 쪽과 그쪽으로 마음먹은 때 (ai.ts 의 steady) */ want?: Vec2 & { at: number; seen: number }; /** 바닥 예고를 비켜난 쪽 */ duck?: Vec2 & { at: number }; /** 바위를 돌아 나가는 쪽 */ skirt?: { s: number; at: number }; /** 도우러 가던 자리 · 넘지 않기로 한 선 · 마지막으로 맞붙은 때 · 여럿에게 쫓겨 뛴 때 */ aid?: Vec2 & { at: number }; held?: { x: number; road: number; at: number }; bold?: number; ran?: number };
 }
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }

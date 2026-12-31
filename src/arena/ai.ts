@@ -4,7 +4,7 @@
  * 사람처럼 틈이 있도록 스킬은 생각한 뒤 조금 늦게 쓰고, 예고를 늘 피하지는 못한다.
  */
 import { FINISH, finishing } from './finish';
-import { clearLine, findPath, navOf } from '../engine/nav';
+import { blockedAt, clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import { plantsOf, segD2 } from './ground';
 import { FOLD, LAYER, SIEGE, away as gone, marching, sieged } from './phase';
@@ -15,7 +15,7 @@ import { DOUBLE, ECHO, GUNS, canSwap, doubleOf, echoOf, mended } from './orbit';
 import { asleep, blowAt, blowR, canBlow, coming as brewing, craters, lasting, rested, ripeOf, drowsy, type Vigil } from './vigil';
 import { FLOCK, HOURS, NOON, ahead, canPoint, coming as rising, dialOf, lasting as running, lit, type Errand } from './errand';
 import { AWARD, BEAM, DOME, ICE, VEIL, coming as mustering, dyed, lasting as laid, type Muster } from './muster';
-import { COMET, STAKE, broken, coming as fated, inTri, kinds, lasting as hung, signs, staked, starsOf, type Fate } from './fate';
+import { COMET, SIGN, STAKE, broken, coming as fated, inTri, kinds, lasting as hung, signs, staked, starsOf, type Fate } from './fate';
 import { LIFT, aloft, canThrow, coming as nearing, liftOf, onRoad as onMarch, postOf, type Trek } from './trek';
 import { AXE, FACES, MASK, canRecall, coming, eyeMul, isLine, nextFace, onLine, planted, type Rove } from './rove';
 import { HUSK, hostsAt, husksOf } from './brood';
@@ -30,7 +30,7 @@ import { HERE_R, gatherAt, orderFor } from './signals';
 import { MATES, canDive, holdLine, pressAt, pressRoad, pressing, rescue } from './mates';
 import { skywayPlan } from './skyway';
 import { mirrorsPlan } from './mirrors';
-import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
+import { ARENA_MISSION, CAMPS, CORE_POS, FOUNTAIN_R, HAVEN_POS, MAP, MAP_H, MAP_W, dirOf, laneY, roadOf } from './map';
 import {
   PAL, foeSkill, atFountain, resting, trespass, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
@@ -164,8 +164,38 @@ function sendMail(a: ArenaState, h: HeroSt): void {
   else if (h.brain.hunt !== null) { const c = a.b.units.find((m) => m.hp > 0 && kindOf(a, m) === 'beast' && dist(m.pos, u.pos) < 260); if (c) cast(a, h, 0, c.pos); }
 }
 
+/** 비켜야 할 것이 없어, 마음을 바꿔도 급하지 않은 때인가 (decide 가 적고 think 가 읽는다) */
+let calm = false;
+/** 급하지 않은 걸음에서 되돌아서려면 그 마음이 이만큼(초) 이어져야 한다 · 이만큼 서 있었으면 어디로든 바로 나선다 · 이 안에 적 영웅이 보이면 급한 때로 친다 */
+export const STEADY = { turn: 0.4, fresh: 1, far: 430, /** 비켜난 쪽으로 되돌아가지 않는 동안 (초) */ duck: 0.7 };
+/**
+ * 제자리에서 떨지 않게: 두 생각이 엎치락뒤치락하면(병사를 따라갈까 물러날까) 0.2초마다 되돌아서는 대신 마음이 굳을 때까지 서서 본다.
+ * 방금 비켜난 바닥 예고로 곧장 되돌아 들어가지도 않는다.
+ * 적 영웅이 가깝거나, 피해를 입었거나, 포탑 곁이거나, 물러나는 중이거나, 닿는 것을 치는 동안에는 끼어들지 않는다.
+ */
+function steady(a: ArenaState, h: HeroSt): void {
+  const u = bodyOf(a, h), br = h.brain, t = a.b.time, l = Math.hypot(h.move.x, h.move.y); if (!u || l < 0.08) return;
+  const x = h.move.x / l, y = h.move.y / l, w = br.want, back = !!w && t - w.seen < STEADY.fresh && x * w.x + y * w.y < -0.3; br.want = { x, y, at: back ? t : w?.at ?? -9, seen: t };
+  if (br.mode === 'retreat') return; if (!calm) { br.duck = { x, y, at: t }; return; }
+  const again = !!br.duck && t - br.duck.at < STEADY.duck && x * br.duck.x + y * br.duck.y < -0.2; if (!again && (t - br.want.at >= STEADY.turn || t - h.lastHurt < 1)) return;
+  if (a.heroes.some((f) => { const v = f.side !== h.side ? bodyOf(a, f) : null; return !!v && dist(v.pos, u.pos) < STEADY.far && seen(a, h.side, v); }) || enemyTowerAt(a, h, u.pos, 20)) return;
+  const f = h.attack ? unitOf(a, h.focus) : null; if (f && inReach(u, f)) { if (again) h.move = { x: 0, y: 0 }; return; }
+  h.move = { x: 0, y: 0 }; h.attack = false; // 공격하는 채로 서 있으면 몸이 저절로 상대에게 걸어간다
+}
+
+/** 비켜나거나 물러날 때는 길을 찾지 않고 곧장 걷는다. 그 앞이 바위나 싸움터 끝이면 가장 덜 꺾이는 트인 쪽으로 돈다 (포탑 아래에서 바위를 밀며 서 있지 않게) */
+function skirt(a: ArenaState, h: HeroSt): void {
+  const u = bodyOf(a, h), nav = navOf(ARENA_MISSION), l = Math.hypot(h.move.x, h.move.y); if (!u || !nav || l < 0.08) return;
+  const shut = (g: number) => { for (const d of [14, 34]) { const p = { x: u.pos.x + Math.cos(g) * d, y: u.pos.y + Math.sin(g) * d }; if (p.x < 30 || p.y < 40 || p.x > MAP_W - 30 || p.y > MAP_H - 40 || blockedAt(nav, p)) return true; } return false; };
+  const g = Math.atan2(h.move.y, h.move.x); if (!shut(g)) return;
+  // 한번 돌기로 한 쪽으로 끝까지 돈다 (위로 한 번 아래로 한 번 번갈아 떨지 않게)
+  const br = h.brain, t = a.b.time, on = br.skirt && t - br.skirt.at < 1.2 ? br.skirt.s : 0, turn = (s: number) => { for (let k = 1; k <= 6; k++) if (!shut(g + s * k * Math.PI / 8)) return k; return 99; };
+  const p = turn(1), q = turn(-1), s = on && (on > 0 ? p : q) < 99 ? on : p === q ? (br.strafe > 0 ? 1 : -1) : p < q ? 1 : -1, k = s > 0 ? p : q; if (k > 6) return;
+  br.skirt = { s, at: t }; h.move = { x: Math.cos(g + s * k * Math.PI / 8) * l, y: Math.sin(g + s * k * Math.PI / 8) * l };
+}
+
 export function think(a: ArenaState, h: HeroSt): void {
-  decide(a, h);
+  const last = h.brain.think; calm = false; decide(a, h); if (h.brain.think !== last) { steady(a, h); skirt(a, h); }
   // 하겐: 훈장이 있으면 싸움이 붙었거나 병사들과 함께 밀 때 곧바로 단다
   if (h.def.key === 'hagen' && h.muster.medals && a.b.time >= h.brain.castAt && canCast(a, h, 2)) {
     const u = bodyOf(a, h)!, close = (r: number) => a.heroes.some((f) => { const v = f.side !== h.side ? bodyOf(a, f) : null; return !!v && seen(a, h.side, v) && dist(v.pos, u.pos) < r; });
@@ -198,7 +228,9 @@ function decide(a: ArenaState, h: HeroSt): void {
   const go = (to: Vec2, stop = 12) => {
     // 바위가 가로막으면 길을 찾아 돌아간다. 멈출지는 마지막 자리로만 정한다 (꺾이는 점에서 멈추면 바위 곁에 하염없이 선다)
     const nav = navOf(ARENA_MISSION), p = nav && !clearLine(nav, u.pos, to) ? findPath(nav, u.pos, to)?.find((v) => dist(v, u.pos) > 24) ?? to : to;
-    const l = dist(u.pos, p); h.move = dist(u.pos, to) < stop || l < 1 ? { x: 0, y: 0 } : { x: (p.x - u.pos.x) / l, y: (p.y - u.pos.y) / l }; };
+    const l = dist(u.pos, p), end = dist(u.pos, to); if (end < stop || l < 1) { h.move = { x: 0, y: 0 }; return; }
+    // 다음에 생각할 때까지 걸을 길보다 가까우면 그만큼만 천천히: 지나쳤다가 되돌아오기를 되풀이하지 않는다
+    const k = p === to ? Math.max(0.2, Math.min(1, end / Math.max(1, u.stats.moveSpeed * (b.time < h.rushUntil ? 1.4 : 1) * (br.think - b.time)))) : 1; h.move = { x: (p.x - u.pos.x) / l * k, y: (p.y - u.pos.y) / l * k }; };
   const away = (p: Vec2, home = 0.6) => {
     let x = u.pos.x - p.x, y = u.pos.y - p.y; const l = Math.hypot(x, y) || 1;
     x = x / l - dir * home; y = y / l + (mid - u.pos.y) / 600; const m = Math.hypot(x, y) || 1;
@@ -423,6 +455,7 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (al > 0 && al < r.len + 20 && Math.abs(off) < r.w / 2 + u.radius + 30) { const s = off >= 0 ? 1 : -1; h.move = { x: -cy * s, y: cx * s }; return; }
   }
 
+  calm = true;
   /* 3. 적 포탑 아래에 홀로 있으면 나온다. 적이 모두 비었고 짝이 있으면 병사 없이도 친다 */
   const dive = !!prize && canDive(a, h, u, prize, K.team) && (!tower || tower === prize);
   if (tower && !dive && !(finish && hp > 0.55) && (!shielded(a, h, tower) || (tower.targetUid === h.uid && hp < 0.8))) { away(tower.pos, 1.2); return; }
@@ -433,20 +466,27 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (a.gate && gateLead(a, h, u, near, go)) { useSkills(a, h, u, near, false); return; }
 
   /* 3-2. 홀로 있는데 적 여럿이 몰려온다: 다치기 전에 우리 포탑 앞으로 뛴다 */
-  const told = orderFor(a, h), hold = told ? null : holdLine(a, h, u, road, K.team); // 신호를 따르는 중이면 그쪽이 먼저다
-  if (hold !== null && !finish && u.pos.x * dir > hold + 60 && foes.reduce((s, f) => s + (f.d < MATES.gang ? might(f.h, f.u) : 0), 0) > power * 1.3) {
+  const told = orderFor(a, h), free = !told && hp > 0.45 && !near.some((f) => f.d < 330); // 신호를 따르는 중이면 그쪽이 먼저다
+  // 도우러 나섰거나 몸을 사리기로 했으면 잠깐은 그 마음을 지킨다 (보였다 안 보였다 하는 적 하나에 갈팡질팡하지 않는다)
+  let aid = free ? rescue(a, h, u, K.team) : null; if (aid) br.aid = { ...aid, at: b.time }; else if (free && br.aid && b.time - br.aid.at < MATES.keep && dist(br.aid, u.pos) > 120) aid = br.aid;
+  let hold = told || aid ? null : holdLine(a, h, u, road, K.team); if (hold !== null) br.held = { x: hold, road, at: b.time }; else if (!told && !aid && !press && br.held && br.held.road === road && b.time - br.held.at < MATES.keep) hold = br.held.x;
+  if (hold !== null && !finish && u.pos.x * dir > hold + 60 && foes.reduce((s, f) => s + (f.d < MATES.gang ? might(f.h, f.u) : 0), 0) > power * (b.time - (br.ran ?? -9) < 1 ? 1 : 1.3)) {
+    br.ran = b.time;
     useSkills(a, h, u, near, !!near[0] && near[0].d < 260); go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 40 }); return;
   }
 
   /* 4. 싸움: 이길 만하고, 적 포탑 아래로 끌려가지 않을 때 */
   const okAt = (p: Vec2) => { const t = enemyTowerAt(a, h, p, -20); return !t || shielded(a, h, t); };
+  // 적이 제 포탑 아래에 있어도, 내 사거리 끝에서 치면 포탑이 닿지 않는 자리인가 (멀리서 치는 영웅)
+  const edge = (t: UnitState): Vec2 | null => { const d = dist(t.pos, u.pos) || 1, k = Math.max(0, d - (u.stats.attackRange + t.radius + u.radius - 8)) / d, p = { x: u.pos.x + (t.pos.x - u.pos.x) * k, y: u.pos.y + (t.pos.y - u.pos.y) * k }; return enemyTowerAt(a, h, p, u.radius + 14) ? null : p; };
   // 손발이 맞을수록 우리 편이 이미 노리는 적을 함께 노린다
-  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0);
-  const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6))).sort((p, q) => want(p) - want(q))[0];
-  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) || !!finish || !!a.gate && dauntless(a, h);
+  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0) + (okAt(f.u.pos) ? 0 : 200);
+  const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6) || K.team >= MATES.team && !!edge(f.u))).sort((p, q) => want(p) - want(q))[0];
+  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) * (b.time - (br.bold ?? -9) < 1 ? 0.95 : 1.05) || !!finish || !!a.gate && dauntless(a, h);
   if (prey) useSkills(a, h, u, near, false);
   if (prey && brave) {
-    h.attack = true; h.focus = prey.u.uid;
+    h.attack = true; h.focus = prey.u.uid; br.bold = b.time;
+    const rim = okAt(prey.u.pos) || prey === finish ? null : edge(prey.u); if (rim) { if (near[0].d < 110) away(near[0].u.pos, 0.6); else if (!inReach(u, prey.u)) go(rim, 4); return; } // 포탑 아래의 적은 포탑이 닿지 않는 자리에서만 친다
     const reach = u.stats.attackRange + prey.u.radius + u.radius;
     // 실라: 실에 번개가 흐르는 동안에는 적이 실라 둘레(90)에 들 만큼 다가선다
     if (weaving(a, h) && hp > 0.45 && near.filter((f) => f.d < 320).length <= pals.filter((p) => p.d < 480).length + 1) { if (prey.d > KNOT.near * 0.8) go(prey.u.pos, 4); }
@@ -465,7 +505,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (a.gate && gateRest(a, h, u, go)) return;
 
   /* 4-2. 곁의 우리 영웅이 맞붙었으면 함께 싸우러 간다. 수가 모자란데 홀로면 우리 포탑 앞까지 물러나 기다린다 */
-  if (!told && hp > 0.45 && !near.some((f) => f.d < 330)) { const p = rescue(a, h, u, K.team); if (p) { go(p, 40); return; } }
+  if (aid) { go(aid, 40); return; }
   if (hold !== null && u.pos.x * dir > hold + 160) { go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 60 }); return; }
 
   /* 5. 건물 치기: 우리 병사가 앞에 있을 때만 */
@@ -478,29 +518,31 @@ function decide(a: ArenaState, h: HeroSt): void {
   }
 
   /* 5-1. 별다리 (스텔라 브리지) */
-  if (a.skyway && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
+  if (a.skyway && hold === null && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
   /* 5-1. 거울탑 (솔리스 스퀘어). 관문에서는 할 일이 따로 있어 포탑 관문에서만 간다 */
-  if (a.mirrors && (!a.gate || a.gate.kind === 'siege') && mirrorsPlan(a, h, hp, danger > power * 1.25, go)) return;
+  if (a.mirrors && hold === null && (!a.gate || a.gate.kind === 'siege') && mirrorsPlan(a, h, hp, danger > power * 1.25, go)) return;
 
   /* 5-2. 가까이에서 밀리는 사람을 도우러 간다 */
   if (hp > 0.5 && !near.length) { const m = troubled(a, h); if (m && dist(m.u.pos, u.pos) < 1100 && !enemyTowerAt(a, h, m.u.pos, 0)) { go({ x: m.u.pos.x - dir * 50, y: m.u.pos.y }, 60); return; } }
 
+  // 적이 모두 비었고 적의 본진이 드러났는데 그 곁이면, 물건도 괴수도 나중이다
+  const bare = foes.length === 0 && !guarded(a, a.cores[foeSide]) && a.cores[foeSide].hp > 0 && dist(a.cores[foeSide].pos, u.pos) < 1000 && a.heroes.every((f) => f.side === side || f.uid === null);
   /* 6-0. 살 것(여섯 칸이 찼으면 벼릴 것)이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && (!press || h.gold > MATES.rich) && !told && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  if (!near.length && (!press || h.gold > MATES.rich) && !told && a.gate?.kind !== 'giant' && !bare && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
-  if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
+  if (bare && !told) br.hunt = null; else if (hunt(a, h, u, near.length, pals.length, hp, go, hold, near.filter((f) => f.d < CLOSE).length)) return; // 몸을 사리는 동안에는 그 선 너머의 괴수를 두고 간다
 
   /* 6. 병사 잡기: 곧 쓰러질 병사부터 */
   let best: UnitState | null = null, score = Infinity;
   for (const m of living(a, foeSide)) {
     const k = kindOf(a, m), weed = k === 'plant'; // 적이 심은 식물도 뽑는다 (병사보다는 나중에)
     if ((!soldier(k) && !weed) || !seen(a, side, m)) continue;
-    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) || hold !== null && m.pos.x * dir > hold + 260) continue;
+    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) && !edge(m) || hold !== null && m.pos.x * dir > hold + 260) continue;
     const s = dd + m.hp * 0.6 + (weed ? 260 : 0); if (s < score) { score = s; best = m; }
   }
   if (best) {
     h.attack = true; h.focus = best.uid;
-    if (!inReach(u, best)) go(best.pos); else if (!vanguard(h) && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
+    if (!inReach(u, best)) go(okAt(best.pos) ? best.pos : edge(best) ?? best.pos, 4); else if (!vanguard(h) && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
     sweep(a, h, u);
     return;
   }
@@ -517,8 +559,17 @@ function decide(a: ArenaState, h: HeroSt): void {
   // 갈 길이 멀면 선로를 깔고 달린다
   const rail = h.def.skills.findIndex((s) => s.use === 'path');
   if (rail >= 0 && dist(goal, u.pos) > 650 && b.time >= br.castAt && canCast(a, h, rail) && cast(a, h, rail, goal)) br.castAt = b.time + 1;
-  go(goal, 26);
+  // 맞붙기에는 밀리는 적이 앞에 있으면 다가섰다 물러섰다 하지 않고, 떨어져 선 채 옆걸음으로 살핀다
+  const foe = near[0]; if (foe && foe.d < STEADY.far && !brave && (goal.x - u.pos.x) * (foe.u.pos.x - u.pos.x) + (goal.y - u.pos.y) * (foe.u.pos.y - u.pos.y) > 0) {
+    const l = foe.d || 1, s = br.strafe * STROLL.pace; h.move = { x: -(foe.u.pos.y - u.pos.y) / l * s, y: (foe.u.pos.x - u.pos.x) / l * s }; return;
+  }
+  // 다 와서 기다리는 동안에는 말뚝처럼 서 있지 않고 둘레를 천천히 거닌다 (가만히 서야 힘이 나는 루엔은 선다)
+  const idle = !(foe && foe.d < STEADY.far) && h.def.key !== 'ruen' && dist(goal, u.pos) < STROLL.r + 40, spot = idle ? stroll(b.time, h.id) : null;
+  if (!spot) { go(goal, 26); return; } go({ x: goal.x - dir * spot.x, y: goal.y + spot.y }, 10); h.move = { x: h.move.x * STROLL.pace, y: h.move.y * STROLL.pace };
 }
+/** 기다리며 거닐기: 이만큼(초)마다 자리를 바꾸고 · 이 둘레 안에서(적 쪽으로는 나서지 않는다) · 이 빠르기로 */
+const STROLL = { sec: 3.4, r: 60, pace: 0.45 };
+function stroll(t: number, id: number): Vec2 { const n = Math.floor((t + id * 1.3) / STROLL.sec), k = Math.imul(n * 6 + id + 1, 0x9e3779b1) >>> 0; return { x: (k % 97) / 96 * STROLL.r * 0.7, y: ((k >>> 8) % 97 / 48 - 1) * STROLL.r }; }
 
 /** 비켜 갈 쪽 (비킬 것이 아니면 null) */
 function dodgeTrek(a: ArenaState, h: HeroSt, u: UnitState, p: Trek, hp: number): number | null {
@@ -608,13 +659,15 @@ function dodgeRove(a: ArenaState, h: HeroSt, u: UnitState, p: Rove, hp: number):
   return dist(p.pos, u.pos) < 6 ? h.brain.strafe * Math.PI / 2 : Math.atan2(u.pos.y - p.pos.y, u.pos.x - p.pos.x);
 }
 
+/** 괴수를 잡으러 나선 뒤에는 적 영웅이 이만큼 다가와야 그만둔다 (나설 때는 560 안에 아무도 없어야 한다. 같은 거리로 재면 그 언저리의 적 하나에 오락가락한다) */
+const CLOSE = 470;
 /**
  * 괴수를 잡으러 갈까. 줄마다 한 명(번호 2, 5)이 우리 쪽 작은 괴수를 맡고,
  * 거수는 둘 넘게 살아 있고 적이 비었거나 우리가 레벨로 앞설 때 함께 간다.
  */
-function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number, hp: number, go: (p: Vec2, stop?: number) => void): boolean {
-  const br = h.brain, up = (n: number) => a.camps[n].left > 0;
-  if (br.hunt !== null && (!up(br.hunt) || (near > 0 && !(CAMPS[br.hunt].kind === 'giant' && (orderFor(a, h)?.kind === 'giant' && near < 2 || a.gate?.kind === 'giant'))) || hp < 0.35)) br.hunt = null;
+function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number, hp: number, go: (p: Vec2, stop?: number) => void, hold: number | null = null, close = near): boolean {
+  const br = h.brain, up = (n: number) => a.camps[n].left > 0 && (hold === null || CAMPS[n].pos.x * dirOf(h.side) < hold + 160);
+  if (br.hunt !== null && (!up(br.hunt) || (close > 0 && !(CAMPS[br.hunt].kind === 'giant' && (orderFor(a, h)?.kind === 'giant' && near < 2 || a.gate?.kind === 'giant'))) || hp < 0.35)) br.hunt = null;
   const asked = orderFor(a, h)?.kind === 'giant' || a.gate?.kind === 'giant';
   if (br.hunt === null && asked && near < 2) br.hunt = CAMPS.findIndex((c) => c.kind === 'giant');
   if (br.hunt === null && !near && hp > 0.7) {
@@ -891,7 +944,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'sneezedust') { const f = h.errand.flock; if (!f || f.mode === 'go' || !near.some((q) => dist(q.u.pos, f) < s.size * 0.85)) continue; }
     else if (s.id === 'skyreply') { const m = pals(a, h, u, 480), low = Math.min(...m.map((v) => v.hp / v.stats.maxHp)), n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.85).length; if (t.d > s.range + s.size * 0.3 || !(n > 1 || m.length > 1 && low < 0.65 || thin < 0.5 || fleeing)) continue; }
     // 라엘: 별은 적의 둘레에 돌아가며 놓아 좁은 세모로 가두고, 옮기기는 별자리가 적을 놓쳤을 때, 별똥별은 별자리 안의 적부터
-    else if (s.id === 'starhang') { if (t.d > s.range + 70) continue; const n = starsOf(a, h).length, w = Math.atan2(u.pos.y - t.u.pos.y, u.pos.x - t.u.pos.x) + (b.nextId % 3) * 0.2 + n * 2.094, c = lead(a, t.u, 0.5, K.miss * 0.5), q = fleeing ? toward(0.45) : { x: c.x + Math.cos(w) * 85, y: c.y + Math.sin(w) * 85 }, l = Math.max(1, dist(q, u.pos)), k = Math.min(1, s.range / l); at = { x: u.pos.x + (q.x - u.pos.x) * k, y: u.pos.y + (q.y - u.pos.y) * k }; }
+    else if (s.id === 'starhang') { if (t.d > s.range + 70) continue; const hangs = starsOf(a, h).slice(-2), c = lead(a, t.u, 0.5, K.miss * 0.5), w0 = Math.atan2(u.pos.y - t.u.pos.y, u.pos.x - t.u.pos.x) + (b.nextId % 3) * 0.2 + starsOf(a, h).length * 2.094, far = hangs.find((p) => Math.hypot(c.x + Math.cos(w0) * 85 - p.pos.x, c.y + Math.sin(w0) * 85 - p.pos.y) > SIGN.far - 10), w = far ? Math.atan2(far.pos.y - c.y, far.pos.x - c.x) : w0, /* 적이 옮겨 가 이어지지 않을 만큼 벌어졌으면 먼저 건 별 쪽에 건다 */ q = fleeing ? toward(0.45) : { x: c.x + Math.cos(w) * 85, y: c.y + Math.sin(w) * 85 }, l = Math.max(1, dist(q, u.pos)), k = Math.min(1, s.range / l); at = { x: u.pos.x + (q.x - u.pos.x) * k, y: u.pos.y + (q.y - u.pos.y) * k }; }
     else if (s.id === 'comet') { const g = signs(a, h), v = (g && near.find((f) => f.d < s.range && inTri(f.u.pos, g.p, f.u.radius))) ?? t; if (v.d > s.range + s.size * 0.4) continue; at = lead(a, v.u, COMET.late, K.miss); }
     else if (s.id === 'starshift') { const l = starsOf(a, h), g = signs(a, h); if (!l.length || t.d > s.range + 40 || !fleeing && (l.length < 2 || g && near.some((f) => inTri(f.u.pos, g.p, f.u.radius)))) continue; at = fleeing ? toward(0.6) : lead(a, t.u, 0.5, K.miss * 0.5); }
     else if (s.id === 'polestar' || s.id === 'allin') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size * 0.9).length; if (t.d > s.range + s.size * 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; at = lead(a, t.u, 0.5, K.miss * 0.5); }

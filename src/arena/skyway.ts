@@ -139,7 +139,7 @@ export function skywayPlan(a: ArenaState, h: HeroSt, u: UnitState, hp: number, l
   if (rank < 0 || lost) return false;
   if (s.phase === 'awake' || s.phase === 'sleep' && s.at - t < SKYWAY.soon) {
     if (rank > 1 || mates[rank].d > 1500 || hp < 0.5) return false;
-    go({ x: D.at.x - dirOf(h.side) * 46, y: D.at.y + (rank ? 48 : -48) }, 20); return true;
+    go({ x: D.at.x - dirOf(h.side) * 46, y: D.at.y + (mates[1 - rank] && mates[1 - rank].o.id < h.id ? 48 : -48) }, 20); return true;
   }
   if (s.phase !== 'open' || s.side !== h.side || s.at - t < 14 || rank > 0 || hp < 0.6) return false;
   const pack = a.b.units.filter((o) => o.side === h.side && o.hp > 0 && a.info.get(o.uid)?.march); if (!pack.length) return false;
