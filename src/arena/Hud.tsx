@@ -8,6 +8,7 @@ import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES } from './classes';
 import { MAX_LEVEL, UNLOCK } from './heroes';
 import { useHint } from './hint';
+import { FoePic } from './FoePic';
 import { LOW, buyable, deadTip, lastBlow, lastFoe, lowGlow } from './mystate';
 import { FOE_TIPS } from './foetips';
 import { AIM_WORD, Mark as Crest } from './HeroCard';
@@ -401,14 +402,11 @@ export function Notes({ a, view }: { a: ArenaState; view: ArenaView }) {
   return <div className="ar-notes" ref={el}><Feed a={a} /><Calls a={a} /></div>;
 }
 
-/** 영웅이 아닌 것에 쓰러졌을 때의 그림: 포탑은 작은 지도처럼 세모, 본진은 네모, 나머지는 마름모 */
-const Foe = ({ name }: { name: string }) => <i><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ff6a4d" d={/본진|나이트폴/.test(name) ? 'M8 8h16v16H8z' : /포탑/.test(name) ? 'M16 6l10 19H6z' : 'M16 6l9 10-9 10-9-10z'} /></svg></i>;
-
 export function Dead({ h, a, pc, onFoe }: { h: HeroSt; a: ArenaState; pc: boolean; /** 나를 쓰러뜨린 영웅의 카드를 연다 */ onFoe: (h: HeroSt) => void }) {
   if (h.uid !== null || a.winner) return null;
   const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1, tip = deadTip(list), blow = lastBlow(a, h), foe = lastFoe(a, h);
   return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
-    {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <Foe name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
+    {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <FoePic name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
     {tip && <p className="dead-tip">{tip}</p>}
     {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{FOE_TIPS[foe.def.key].watch}</span><u>상대하는 법</u></button>}</div>;
 }
