@@ -104,7 +104,7 @@ describe('라엘·리코: 글과 소리, 컴퓨터', () => {
   it('같은 씨앗은 같은 판이고, 도중에 저장했다 이어도 똑같이 흐른다. 예전에 적은 판도 읽힌다', () => {
     const play = () => createArena({ hero: 'rael', seed: 77, auto: true, teams }), sig = (a: ArenaState) => JSON.stringify([a.b.units.map((u) => [u.uid, u.hp, u.pos.x, u.pos.y, a.info.get(u.uid)?.stake]), a.fates, a.heroes.map((h) => [h.fate, h.cds, h.gold, h.kills])]);
     const a = play(), b = play(); run(a, 200); run(b, 200); expect(sig(b)).toBe(sig(a)); const c = unpack(pack(b)); run(a, 40); run(c, 40); expect(sig(c)).toBe(sig(a));
-    const o = createArena({ hero: 'velo', seed: 5, auto: true }); run(o, 20); delete (o as Partial<ArenaState>).fates; for (const h of o.heroes) delete (h as Partial<typeof h>).fate; const q = fromText(toText(o)); run(q, 10); expect(q.fates).toEqual([]); expect(q.heroes.every((h) => h.fate.hand.length === 0)).toBe(true);
+    const o = createArena({ hero: 'velo', seed: 5, auto: true, teams: { player: ['velo', 'lennox', 'charon'], enemy: ['halvar', 'orr', 'teres'] } } as never); run(o, 20); delete (o as Partial<ArenaState>).fates; for (const h of o.heroes) delete (h as Partial<typeof h>).fate; const q = fromText(toText(o)); run(q, 10); expect(q.fates).toEqual([]); expect(q.heroes.every((h) => h.fate.hand.length === 0)).toBe(true);
   }, 120000);
   it('여러 전장과 규칙에서 컴퓨터가 여덟 스킬을 모두 쓰고, 별자리를 잇고, 패를 모아서 편다', () => {
     const used = new Set<string>(), met = new Set<number>(); let plays = 0, good = 0, bad = 0, linked = 0, all = 0;

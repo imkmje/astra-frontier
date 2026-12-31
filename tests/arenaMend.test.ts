@@ -66,7 +66,7 @@ describe('쉼터의 상점과 샘', () => {
   });
   it('귀환하면 되살아나는 자리에 그대로 서고, 컴퓨터 영웅은 쉼터를 나와 싸우러 간다', () => {
     for (const id of ids) {
-      const a = createArena({ hero: 'velo', seed: 3, map: id }); a.heroes[0].ai = false;
+      const a = createArena({ hero: 'velo', seed: 3, map: id, teams: { player: ['velo', 'lennox', 'charon'], enemy: ['halvar', 'orr', 'teres'] } } as never); a.heroes[0].ai = false;
       // 싸우다 다쳐 돌아와 있을 수도 있으니, 마흔 초 동안 싸움터까지 나간 적이 있는지 본다
       const far = new Map<string, number>(); for (let t = 0; t < 40; t++) { run(a, 1); for (const h of a.heroes.slice(1)) { const u = bodyOf(a, h); if (u) far.set(h.def.key, Math.max(far.get(h.def.key) ?? 0, dist(u.pos, HAVEN_POS[h.side]))); } }
       for (const h of a.heroes.slice(1)) expect(far.get(h.def.key), `${id} ${h.def.key}`).toBeGreaterThan(FOUNTAIN_R * 3);
