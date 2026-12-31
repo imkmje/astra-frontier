@@ -547,12 +547,12 @@ function decide(a: ArenaState, h: HeroSt): void {
   for (const m of living(a, foeSide)) {
     const k = kindOf(a, m), weed = k === 'plant'; // 적이 심은 식물도 뽑는다 (병사보다는 나중에)
     if ((!soldier(k) && !weed) || !seen(a, side, m)) continue;
-    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) && !edge(m) || hold !== null && m.pos.x * dir > hold + 260) continue;
+    const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) || hold !== null && m.pos.x * dir > hold + 260) continue;
     const s = dd + m.hp * 0.6 + (weed ? 260 : 0); if (s < score) { score = s; best = m; }
   }
   if (best) {
     h.attack = true; h.focus = best.uid;
-    if (!inReach(u, best)) go(okAt(best.pos) ? best.pos : edge(best) ?? best.pos, 4); else if (!vanguard(h) && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
+    if (!inReach(u, best)) go(best.pos); else if (!vanguard(h) && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
     sweep(a, h, u);
     return;
   }

@@ -57,16 +57,16 @@ describe('떨지 않는 걸음', () => {
 });
 
 describe('할 일을 두고 서 있지 않는다', () => {
-  it('적 포탑 아래의 병사도 포탑이 닿지 않는 자리에서 칠 수 있으면 친다. 포탑의 사거리에는 들어가지 않는다', () => {
-    const a = set([P(2000), null, null, null, null, null], ['teres', 'lennox', 'halvar']), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], m = troop(a, 'enemy', P(t.pos.x - 200)); at(a, 0).pos = P(t.pos.x - 480); m.stats = { ...m.stats, moveSpeed: 0, attackRange: 1 }; const hp = m.hp = m.stats.maxHp = 9000; let under = false;
-    live(a, 0, 6, () => { if (enemyTowerAt(a, a.heroes[0], at(a, 0).pos, 0)) under = true; }); expect(m.hp).toBeLessThan(hp); expect(under).toBe(false); expect(inReach(at(a, 0), m)).toBe(true);
-  });
   it('도우러 가는 길에 적 포탑의 사거리를 가로지르지 않고 둘레로 돌아간다', () => {
     const a = set([P(2000), null, null, null, null, null]), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], h = a.heroes[0]; at(a, 0).pos = P(t.pos.x - 330, t.pos.y - 40); const to = P(t.pos.x + 80, t.pos.y - 390); let under = false;
     const l = live(a, 0, 4, () => { h.brain.aid = { ...to, at: a.b.time }; if (enemyTowerAt(a, h, at(a, 0).pos, 0)) under = true; }); expect(under).toBe(false); expect(turns(l)).toBeLessThan(4); expect(Math.hypot(l.at(-1)!.x - to.x, l.at(-1)!.y - to.y)).toBeLessThan(250);
   });
-  it('주먹으로 치는 영웅은 병사를 치러 포탑 아래로 들어가지 않는다', () => {
-    const a = set([P(2000), null, null, null, null, null], ['halvar', 'lennox', 'velo']), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], m = troop(a, 'enemy', P(t.pos.x - 200)); at(a, 0).pos = P(t.pos.x - 480); m.stats = { ...m.stats, moveSpeed: 0, attackRange: 1 }; const hp = m.hp = m.stats.maxHp = 9000; live(a, 0, 5); expect(m.hp).toBe(hp);
+  it('멀리서 치는 동료는 적 포탑 아래의 영웅을 포탑이 닿지 않는 자리에서만 친다. 손발이 맞지 않는 보통의 적은 하지 않는다', () => {
+    const shot = (enemy: boolean) => { const us: HeroKey[] = ['teres', 'lennox', 'halvar'], a = createArena({ hero: 'bran', seed: 4, auto: false, map: 'horizon', teams: enemy ? { player: ['bran', 'ion', 'canon'], enemy: us } : { player: us, enemy: ['bran', 'ion', 'canon'] } }); stepArena(a); a.nextWave = 1e9;
+      const k = enemy ? 3 : 0, v = enemy ? 0 : 3, side = enemy ? 'enemy' : 'player', d = enemy ? -1 : 1; a.heroes.forEach((h, i) => { h.level = 8; h.gold = 0; if (i !== k && i !== v) { a.b.units = a.b.units.filter((u) => u.uid !== h.uid); h.uid = null; h.respawnAt = a.b.time + 60; } h.ai = i === k; });
+      const t = towersOf(a, enemy ? 'player' : 'enemy').sort((p, q) => (p.pos.x - q.pos.x) * d)[0]; at(a, k).pos = P(t.pos.x - 480 * d); const u = at(a, v); u.pos = P(t.pos.x - 200 * d); u.stats = { ...u.stats, maxHp: 1500, moveSpeed: 0, attack: 1 }; u.hp = 600; let under = false, hit = false; a.heroes[k].cds = [9, 9, 9, 9]; a.heroes[v].cds = [99, 99, 99, 99];
+      for (let n = 0; n < 150; n++) { all(a); stepArena(a); if (enemyTowerAt(a, a.heroes[k], at(a, k).pos, 0)) under = true; if (a.heroes[k].lastHit > 0) hit = true; } void side; return { under, hit }; };
+    expect(shot(false)).toEqual({ under: false, hit: true }); expect(shot(true).hit).toBe(false);
   });
   it('여럿이 보여도, 함께 싸우면 해볼 만한 우리 편이 곁에 있으면 물러나지 않고 도우러 간다', () => {
     const a = set([P(1750), P(2000, 700), P(2040, 700), P(2130, 700), P(2160, 700), null]); a.heroes[1].lastHurt = a.b.time; for (const i of [3, 4]) at(a, i).hp = 1100; a.heroes[2].lastHurt = a.heroes[2].lastHit = -99; const h = a.heroes[0]; think(a, h); expect(h.brain.aid).toBeTruthy(); expect(h.move.x).toBeGreaterThan(0.3); expect(h.move.y).toBeGreaterThan(0.3);
