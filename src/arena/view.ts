@@ -891,6 +891,8 @@ export class ArenaView {
   }
   /** 내 몸이 선 네모. 남의 이름표와 뜨는 숫자가 몸을 덮지 않고 둘레로 비켜 서게 한다 */
   private bodyBox(u: UnitState): Box { const f = this.at(u.pos)!, m = this.b3d!.anchorOf(u); return { x0: f.x - 18, x1: f.x + 18, y0: f.y - (f.y - m.y) * 1.8, y1: f.y + 4 }; }
+  /** 내 영웅이 화면 가로 어디에 서 있나 (화면 점). 쓰러져 있으면 null. 본진에서는 화면이 더 밀리지 않아 왼쪽에 치우친다 (GuideCard) */
+  get myX(): number | null { const u = bodyOf(this.a, this.a.heroes[0]); return u && u.hp > 0 ? this.at(u.pos)?.x ?? null : null; }
   /** 내 자리: 영웅들이 엉키면 내 발밑에 연두 고리를 두른다. 둘레가 비면 스러진다 */ private crowd = 0;
   private myPlace(u: UnitState | null): void {
     const on = !!u && !inSky(this.a, u) && crowded(this.a, u); this.crowd = Math.max(0, Math.min(1, this.crowd + (on ? 0.12 : -0.05))); if (!u || this.crowd <= 0) return;

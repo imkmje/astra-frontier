@@ -210,6 +210,14 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
   const l = dist(p.pos, u.pos); if (l > 12 && l < 280) h.move = { x: (p.pos.x - u.pos.x) / l, y: (p.pos.y - u.pos.y) / l };
 }
+/**
+ * 다쳐서 물러나던 길에 체력이 이만큼(hp) 돌아왔으면 귀환을 그만두고 싸움터로 돌아선다.
+ * 쉼터가 이보다(far) 가깝거나, 귀환이 이보다(left초) 적게 남았거나, 살 돈이 이만큼(gold) 모였으면 마저 돌아가 채우고 사는 편이 낫다. calm: 마지막으로 맞고 지난 시간(초)
+ */
+export const WELL = { hp: 0.7, far: 700, left: 2, gold: 900, calm: 1 };
+/** 체력이 이 아래이고 이 시간(초) 안에 맞았으면 곧 쓰러질 수 있다: 궁극기를 더 좋은 때까지 아껴 둘 까닭이 없다 */
+export const SINK = { hp: 0.5, hurt: 1.5 };
+const sinking = (a: ArenaState, h: HeroSt, u: UnitState): boolean => u.hp < u.stats.maxHp * SINK.hp && a.b.time - h.lastHurt < SINK.hurt;
 function decide(a: ArenaState, h: HeroSt): void {
   const u = bodyOf(a, h), b = a.b, br = h.brain, K = skillOf(a, h);
   if (!u) return;
@@ -260,6 +268,8 @@ function decide(a: ArenaState, h: HeroSt): void {
 
   // 물건을 사러 돌아가려는데 곁에서 싸움이 붙었으면 그만두고 간다
   if (br.shop && br.mode === 'retreat' && hp > 0.6 && h.gold < MATES.rich && !atFountain(a, h) && rescue(a, h, u, K.team)) { br.shop = false; br.mode = 'lane'; h.recallAt = 0; }
+  // 다쳐서 물러나던 길에 체력이 넉넉히 돌아왔고 둘레가 이길 만하면 돌아선다
+  if (br.mode === 'retreat' && !br.shop && hp > WELL.hp && h.gold < WELL.gold && dist(u.pos, rest) > WELL.far && !(h.recallAt && h.recallAt - b.time < WELL.left) && b.time - h.lastHurt > WELL.calm && danger < power * 0.9 && !tower) { br.mode = 'lane'; h.recallAt = 0; }
   // 귀환하는 중: 적이 다가오지 않으면 기다린다
   if (h.recallAt) { if (!near.length) return; h.recallAt = 0; }
 
@@ -319,7 +329,7 @@ function decide(a: ArenaState, h: HeroSt): void {
       const esc = h.def.skills.findIndex((s, i) => !(s.id === 'foldway' && h.fold && h.fold.x * dir > u.pos.x * dir) && !(s.id === 'phasegate' && gate && !safer) && (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, h.def.skills[esc].id === 'tunnel' && wayHome(a, h, u) || { x: u.pos.x - dir * 300, y: u.pos.y + (mid - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
-    }
+    } else if (chaser && canCast(a, h, 3) && sinking(a, h, u)) useSkills(a, h, u, near, true); // 멀리서 쏘며 쫓아오는 적에게도 궁극기는 쓰고 물러난다
     // 멀리서는 길을 따라 물러나다가 본진 앞에서 쉼터로 꺾는다
     if (u.pos.x * dir > (home.x + dir * 500) * dir) go({ x: home.x + dir * 420, y: laneY(road, home.x + dir * 420) + (h.id % 3 - 1) * 40 }); else go(rest);
     return;
@@ -760,7 +770,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
   if (b.time < br.castAt || !near.length) return;
   if (h.hideUntil > b.time + 0.8 && near[0].d > 90 && !fleeing) return; // 숨어 다가가는 동안에는 스킬로 들키지 않는다
   const done = () => { br.castAt = b.time + (0.55 + rand(b) * 0.7) * K.wait; };
-  const weak = [...near].sort((p, q) => p.u.hp - q.u.hp);
+  const weak = [...near].sort((p, q) => p.u.hp - q.u.hp), sink = sinking(a, h, u);
   for (const i of [3, 0, 1, 2]) {
     if (!canCast(a, h, i)) continue;
     const s = skillNow(a, h, i);
@@ -841,7 +851,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     // 볼코바: 분석은 함께 칠 적에게, 집결은 적이 사거리에 들 자리에
     else if (s.id === 'analyze') { if (t.d > s.range || fleeing && thin > 0.4) continue; at = { x: t.u.pos.x + t.u.vel.x * 0.25, y: t.u.pos.y + t.u.vel.y * 0.25 }; }
     else if (s.id === 'gather') { if (t.d > s.range + 120) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.7, s.range / Math.max(1, t.d))); }
-    else if (s.id === 'swarmstorm') { const n = near.filter((f) => f.d < s.size * 0.9).length; if (dronesAway(a, h) && thin > 0.4 || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
+    else if (s.id === 'swarmstorm') { const n = near.filter((f) => f.d < s.size * 0.9).length; if (dronesAway(a, h) && thin > 0.4 && !sink || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
     // 아르케: 둥지는 싸움터와 나 사이에서 내 쪽으로 (적 앞에 심으면 새끼를 낳기도 전에 부서진다), 의식은 새끼가 있거나 붙었을 때
     else if (s.id === 'broodnest') { if (fleeing && t.d < 160 || t.d > s.range + 220 || nestsOf(a, h).filter((v) => dist(v.pos, t.u.pos) < 260).length > 1) continue; at = toward(fleeing ? 0.2 : Math.min(0.35, s.range / Math.max(1, t.d))); }
     else if (s.id === 'hivemind') { if (fleeing || !(t.d < u.stats.attackRange + 40 || pupsOf(a, h).some((v) => dist(v.pos, t.u.pos) < 160))) continue; }
@@ -995,7 +1005,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
     else if (s.id === 'wall') { if (fleeing || t.d > s.range + s.size) continue; at = t.d <= s.range ? { ...t.u.pos } : toward(s.range / t.d); }
-    else if (s.id === 'molt') { const sick = a.heroes.filter((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return v && dist(v.pos, u.pos) < s.size && v.hp < v.stats.maxHp * 0.55; }).length; if (sick < 2 && u.hp / u.stats.maxHp > 0.4) continue; }
+    else if (s.id === 'molt' && !sink) { const sick = a.heroes.filter((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return v && dist(v.pos, u.pos) < s.size && v.hp < v.stats.maxHp * 0.55; }).length; if (sick < 2 && u.hp / u.stats.maxHp > 0.4) continue; }
     else
     switch (s.use) {
       // 선로: 붙으러 갈 때 적 쪽으로 (달아날 때는 물러남 판단이 본진 쪽으로 깐다)
@@ -1006,9 +1016,10 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
         if (t.d > s.range + s.size * 0.5) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.6, s.range / Math.max(1, t.d))); break;
       // 씨앗: 싸움터와 우리 사이에. 싹은 우리 편을 고치고, 자란 덤불은 다가오는 적을 붙잡는다
       case 'plant': if (fleeing || t.d > s.range + s.size) continue; at = toward(Math.min(0.5, 150 / Math.max(1, t.d))); break;
-      case 'mass': if (hit.filter((f) => f.d < Math.max(160, s.range * 0.75)).length < (thin < 0.5 ? 1 : 2)) continue; break;
-      case 'line': if (thin > 0.55 || fleeing || near[0].d < 160) continue; break;
-      case 'kill': if (thin > 0.65 || fleeing) continue; break;
+      // 여럿이 모였을 때를 기다리지만, 내가 곧 쓰러질 참이면 하나에게라도 쓴다
+      case 'mass': if (hit.filter((f) => f.d < Math.max(160, s.range * (i === 3 && sink ? 0.95 : 0.75))).length < (thin < 0.5 || i === 3 && sink ? 1 : 2)) continue; break;
+      case 'line': if (fleeing || !(i === 3 && sink) && thin > 0.55 || near[0].d < (i === 3 && sink ? 70 : 160)) continue; break;
+      case 'kill': if (!(i === 3 && sink) && (thin > 0.65 || fleeing)) continue; break;
       case 'call': if (t.d > 330) continue; break;
       case 'close': if (t.d > s.size * 0.85) continue; break;
       case 'aid': if (s.id === 'rewind') { if (!lost(a, h, s.range)) continue; break; }
@@ -1020,7 +1031,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
         } if (u.hp / u.stats.maxHp > 0.6 && !a.heroes.some((o) => { const v = o.side === h.side && o !== h ? bodyOf(a, o) : null; return !!v && dist(v.pos, u.pos) < s.range && v.hp < v.stats.maxHp * 0.55; })) continue; break; // 곁의 다친 우리 편도 살핀다
       // 밀어내는 바람: 붙어서 때리는 중에는 적을 떼어 놓지 않는다. 쫓길 때와 주먹이 닿지 않을 때만
       case undefined: if (s.id === 'palm' && !fleeing && t.d < u.stats.attackRange + t.u.radius + 45) continue; break;
-      case 'buff': if (fleeing || t.d > u.stats.attackRange + 90) continue; break;
+      case 'buff': if (fleeing && !(i === 3 && sink) || t.d > u.stats.attackRange + 90) continue; break;
       // 숨기: 아직 붙지 않았을 때 몰래 다가간다
       case 'hide': if (t.d < 130 || t.d > 460 || fleeing || u.hp / u.stats.maxHp < 0.5 || (thin > 0.8 && near.length > 1) || enemyTowerAt(a, h, t.u.pos, 0)) continue; break;
       case 'dash': {

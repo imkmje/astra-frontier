@@ -3,7 +3,8 @@ import fs from 'fs';
 import { describe, expect, it } from 'vitest';
 import { overNix } from '../src/arena/castwhy';
 import { PHONE, TURNED } from '../src/arena/phone';
-import { deck, topBar } from '../src/arena/shy';
+import { aside } from '../src/arena/GuideCard';
+import { deck, shy, topBar } from '../src/arena/shy';
 import { PHONE_SIGHT, SIGHTS, spanOf } from '../src/arena/sight';
 
 const css = fs.readFileSync('src/arena/phoneplay.css', 'utf8');
@@ -36,5 +37,23 @@ describe('가로로 든 휴대폰', () => {
   });
   it('이름표가 피할 자리도 휴대폰의 칸 크기를 따른다. 태블릿은 그대로다', () => {
     expect(topBar(956, false, 440).y1).toBeLessThan(topBar(1024, false, 768).y1); expect(topBar(1024, false, 768)).toEqual({ x0: 342, y0: 0, x1: 682, y1: 58 }); const [pad, me] = deck(956, 440); expect(pad.x0).toBeGreaterThanOrEqual(me.x1); expect(me.y0).toBe(350);
+  });
+  it('펼친 첫판 안내는 스킬 설명처럼 작은 지도 밑 왼쪽에 서고, 내 영웅이 그 자리에 있으면 가운데로 비킨다', () => {
+    const w = +css.match(/\.ar-guide \{ top: calc\(12px \+ var\(--mini-h\)\); left: var\(--sl\); right: auto; width: (\d+)px/)![1], right = 62 + 8 + w, body = 18;
+    // 왼쪽에 서 있는 동안 영웅의 몸은 늘 카드 오른쪽에 있다 (문턱의 여유만큼은 닿는다)
+    let was = false, turns = 0; for (let x = 60; x < 480; x++) { const on = aside(x, was); if (on) expect(x - body, String(x)).toBeGreaterThanOrEqual(right); if (on !== was) turns++; was = on; } expect(turns).toBe(1); expect(was).toBe(true);
+    for (let k = 0; k < 40; k++) { const on = aside(334 + (k % 2 ? 3 : -3), was); if (on !== was) turns++; was = on; } expect(turns, '문턱에서 오락가락하지 않는다').toBe(1);
+    expect(aside(null, true), '쓰러지면 가운데').toBe(false); expect(aside(160, true), '본진').toBe(false);
+  });
+  it('안내가 펼쳐진 동안 알림은 발밑으로 내려서고, 처치 알림이 뜨면 소식은 한 줄뿐이다', () => {
+    const inside = css.slice(css.indexOf(`@media ${PHONE} {`), css.indexOf('/* 폭이 좁은 휴대폰 */'));
+    const low = +inside.match(/:has\(\.ar-guide:not\(\.fold\)\):not\(:has\(\.ar-dead\)\) \.ar-notes \{ top: auto; bottom: calc\((\d+)px \+ var\(--sb\)\)/)![1], call = 38 + 3, line = 27;
+    // 내 정보 칸(높이 56) 위에 서고, 가장 낮은 화면에서도 가운데 선 영웅의 발(화면 높이의 절반)보다 아래에서 시작한다. 낮은 화면에서는 처치 알림만 남는다
+    expect(low).toBeGreaterThanOrEqual(56); for (const H of [440, 412, 390, 368, 340]) expect(H - 21 - low - (H <= 430 ? Math.max(call, line) : call + line), String(H)).toBeGreaterThanOrEqual(H / 2);
+    expect(inside).toContain('.ar-match:has(.ar-calls > div) .ar-feed li:nth-last-child(n + 2) { display: none; }'); expect(css).toMatch(/max-height: 430px\) and \(orientation: landscape\) \{\s*\.ar-match:has\(\.ar-calls > div\) \.ar-feed \{ display: none; \}/);
+  });
+  it('왼쪽에 선 안내 카드에 걸린 괴수 글은 화면 밖이 아니라 오른쪽으로 비킨다', () => {
+    const card = { x0: 70, y0: 63, x1: 320, y1: 194 };
+    for (let x = 120; x < 460; x += 9) for (let y = 70; y < 240; y += 9) { const r = { x0: x - 110, x1: x + 110, y0: y - 38, y1: y }, o = shy(r, card, 264), m = { x0: r.x0 + o.dx, x1: r.x1 + o.dx, y0: r.y0 + o.dy, y1: r.y1 + o.dy }; expect(m.x0 < card.x1 && m.x1 > card.x0 && m.y0 < card.y1 && m.y1 > card.y0, `${x} ${y}`).toBe(false); expect(m.x0).toBeGreaterThanOrEqual(Math.min(0, r.x0)); }
   });
 });
