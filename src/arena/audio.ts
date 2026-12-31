@@ -369,7 +369,7 @@ export const SKILL_SOUND: Record<string, Def> = {
 export const LIFT: Record<string, number> = {
   chase: 1.1, polish: 1.51, trap: 1.82, foldway: 1.32, threads: 1.14, cocoon: 1.12, climb: 1.66, worms: 1.48, lens: 1.26, sporecloud: 1.22, swarmlings: 1.41, frenzy: 1.26,
   citadel: 0.75, analyze: 2.4, hivemind: 1.82, icecitadel: 0.65, polarity: 0.72, shipsalvo: 0.66, shockshell: 0.63, shipsupply: 1.41, twilightguns: 0.73, greattree: 0.74, wakemount: 0.85, awardmedal: 1.23,
-  icehunt: 1.1, windup: 1.41, sendflock: 1.48, sneezedust: 2.4, starshift: 1.12, raisestake: 1.6, spearthrust: 1.3, polevault: 1.22, dusksweep: 1.3, callwind: 1.8,
+  icehunt: 1.1, windup: 1.41, sendflock: 1.48, sneezedust: 2.4, starshift: 1.12, raisestake: 1.6, spearthrust: 1.3, polevault: 1.22, dusksweep: 1.3, callwind: 1.8, hookline: 1.35, haulall: 1.25,
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {
