@@ -63,7 +63,7 @@ export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {
     <div style={S.wrap}>
       {/* 5.0.1 지도를 크게 깔고 그 위 왼쪽 위에 장·작전 이름을 얹는다 */}
       <div className="md-hero">
-        <MapPreview mission={m} accent={accent} />
+        <MapPreview mission={m} accent={accent} titled />
         <div className="md-hero-t">
           <span>{missionKicker(m)}</span>
           <h2>{m.name}</h2>

@@ -49,15 +49,16 @@ export function Portrait({ id, color, size = 64, dim = false, apex = false }: { 
 }
 
 function PortraitBody({ id, color, size, dim }: { id: string; color: string; size: number; dim: boolean }) {
-  const [broken, setBroken] = useState(false);
-  if (PHOTO.has(id) && !broken) {
+  // 6.0.5: 못 불러온 사람만 기억한다. 예전에는 한 번 실패하면 같은 자리에 나오는 다음 사람까지 모두 투구 그림이 되었다
+  const [broken, setBroken] = useState('');
+  if (PHOTO.has(id) && broken !== id) {
     return (
       <span aria-hidden style={{
         flex: 'none', width: size, height: size, borderRadius: Math.round(size / 8),
         overflow: 'hidden', display: 'inline-block', position: 'relative',
         background: '#121924', opacity: dim ? 0.45 : 1,
       }}>
-        <img src={`./portraits/${id}.webp`} alt="" draggable={false} onError={() => setBroken(true)}
+        <img src={`./portraits/${id}.webp`} alt="" draggable={false} onError={() => setBroken(id)}
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />
         <span style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: `inset 0 0 0 1.5px ${color}99` }} />
       </span>

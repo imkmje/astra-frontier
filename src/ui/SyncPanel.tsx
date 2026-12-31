@@ -160,7 +160,7 @@ export function SyncPanel({ sync }: { sync: CloudSync }) {
   );
 }
 
-/* ───── 세이브 코드: 연동 없이 손으로 옮기거나 백업 ───── */
+/* ───── 백업 코드: 연동 없이 손으로 옮기거나 백업 ───── */
 
 const PREFIX = 'AF1:';
 const toCode = (s: SaveData) => PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(JSON.parse(exportSaveJson(s))))));
@@ -178,11 +178,12 @@ function fromCode(text: string): string {
 export function BackupCode({ save, onRestore }: { save: SaveData; onRestore: (json: string) => string | null }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [paste, setPaste] = useState('');
+  const [open, setOpen] = useState(false);
   const copy = async () => {
     const code = toCode(save);
     try {
       await navigator.clipboard.writeText(code);
-      setMsg('세이브 코드를 복사했습니다. 메모 앱 등에 붙여 두세요.');
+      setMsg('백업 코드를 복사했습니다. 메모 앱 등에 붙여 두세요.');
     } catch {
       setPaste(code);
       setMsg('자동 복사가 막혀 아래 칸에 코드를 넣었습니다. 길게 눌러 전체 선택 후 복사하세요.');
@@ -191,23 +192,25 @@ export function BackupCode({ save, onRestore }: { save: SaveData; onRestore: (js
   const restore = () => {
     const json = fromCode(paste);
     if (!json) return setMsg('코드를 읽지 못했습니다. 처음부터 끝까지 모두 붙여 넣었는지 확인하세요.');
-    if (!confirm('이 기기의 진행을 코드의 내용으로 바꿀까요?')) return;
+    if (!confirm('지금 진행을 이 코드의 진행으로 바꿀까요? 지금 진행은 되돌리기 지점에 남겨 둡니다.')) return;
     const err = onRestore(json);
     setMsg(err ?? null);
     if (!err) setPaste('');
   };
   return (
-    <details style={S.box}>
-      <summary style={{ ...S.h3, minHeight: 48, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>세이브 코드 (수동 백업)</summary>
-      <p style={S.p}>진행을 글자 코드 하나로 복사해 둡니다. 연동이 안 될 때 다른 기기로 옮기거나 백업용으로 쓰세요.</p>
+    <div style={S.box}>
+      <button style={{ ...S.btn, justifySelf: 'start' }} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? '백업 코드 접기' : '백업 코드 펼치기'}</button>
+      {open && <>
+      <p style={S.p}>진행을 글자 코드 하나로 복사합니다. 메모 앱에 붙여 두었다가, 되살릴 때 아래 칸에 붙여 넣으세요.</p>
       <div style={S.row}>
         <button style={S.btn} onClick={() => void copy()}>코드 복사</button>
         <button style={S.btn} onClick={restore} disabled={!paste.trim()}>코드로 되살리기</button>
       </div>
-      <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="여기에 세이브 코드를 붙여 넣기"
+      <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="여기에 백업 코드를 붙여 넣기"
         style={{ ...S.input, minHeight: 72, resize: 'vertical', userSelect: 'text', WebkitUserSelect: 'text' }} spellCheck={false} />
       {msg && <div style={{ fontSize: 14, color: '#f0c03c' }}>{msg}</div>}
-    </details>
+      </>}
+    </div>
   );
 }
 

@@ -3,6 +3,8 @@ import { Icon } from './Icon';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { partialRewardRatio } from '../store/saveManager';
+import { commanderById } from '../data/registry';
+import { gainedBetween } from './levelRows';
 import { difficultyOf } from '../engine/difficulty';
 import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../engine/types';
 import type { BattleNote } from '../engine/afterAction';
@@ -37,8 +39,8 @@ export interface BattleSummary {
   contestGoal?: number;
   /** (1.3) 승리 후 대화 */
   outro?: DialogueLine[];
-  /** (1.5) 새로 이룬 도전 과제 */
-  achievements?: string[];
+  /** 새 소식: 도전 과제·칭호·훈장·일일 목표·원정 */
+  news?: ResultNews[];
   /** (3.18) 고유 장치 사용 횟수 */
   mechanicUses?: number;
   /** (4.53) 궁극기 쓴 횟수 · 궁극기 직후 처치 최고 기록 */
@@ -63,7 +65,7 @@ export function ConfirmExit({ summary, onConfirm, onCancel, onReport }: { summar
           ? '지금 종료해도 막은 웨이브만큼 보상을 받습니다. 진행 중인 웨이브는 포함되지 않습니다.'
           : summary.noReward
             ? '테스트 옵션(전체 해금)이 켜져 있어 보상이 없습니다.'
-            : `지금까지 진행도 ${pct(summary.progress ?? 0)}만큼, 보상의 ${pct(partialRewardRatio('retreat', summary.progress ?? 0))}를 받습니다. (패배하면 ${pct(partialRewardRatio('defeat', summary.progress ?? 0))})`}
+            : `지금 종료하면 승리했을 때의 ${pct(partialRewardRatio('retreat', summary.progress ?? 0))}를 받습니다. (패배하면 ${pct(partialRewardRatio('defeat', summary.progress ?? 0))})`}
       </p>
       {summary.endless && <Stats summary={summary} />}
       <div style={S.row}>
@@ -121,8 +123,20 @@ export interface AbyssResult {
   onEnd?: () => void;
 }
 
+export interface ResultNews { tag: string; text: string; data?: number }
+export interface LevelUp { id: string; name: string; from: number; to: number }
+
+/** 6.0.4 레벨이 올라 새로 열린 것. 열린 것이 없으면 오른 능력치를 적는다 */
+function LevelGains({ up }: { up: LevelUp }) {
+  const c = commanderById.get(up.id);
+  const rows = c ? gainedBetween(c, up.from, up.to) : [];
+  const open = rows.filter((r) => r.big);
+  if (rows.length === 0) return null;
+  return <span className="rs-gains">{(open.length ? open : rows.slice(0, 2)).map((r) => <span key={r.kind + r.name}>{r.kind ? `새 ${r.kind} ` : ''}<b>{r.name}</b></span>)}</span>;
+}
+
 export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onRegroup, onNext, onDone, onEnding, abyss, frontier, suggest }: {
-  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; /** 5.198.14 같은 작전의 출격 준비로 (졌을 때 편성을 바꿔 다시) */ onRegroup?: () => void; onDone: () => void;
+  summary: BattleSummary; levelUps: LevelUp[]; ctx?: ResultContext; onRetry?: () => void; /** 5.198.14 같은 작전의 출격 준비로 (졌을 때 편성을 바꿔 다시) */ onRegroup?: () => void; onDone: () => void;
   /** 5.196 이긴 뒤 다음 이야기 작전의 출격 준비로 바로 간다 */
   onNext?: { name: string; go: () => void };
   abyss?: AbyssResult;
@@ -194,7 +208,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
               ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없습니다.</p>
               : <p className="rs-reward tnum">경험치 <b><CountUp to={summary.reward.commanderExp} /></b> 개척 데이터 <b><CountUp to={summary.reward.frontierData} /></b></p>}
             {partial && (
-              <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
+              <p style={R.note}>승리했을 때의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다. 작전을 많이 진행할수록 늘어납니다.</p>
             )}
             {summary.bonus && summary.bonus.length > 0 && (
               <ul className="rs-list" aria-label="보너스 목표. 이루면 승패와 상관없이 보상을 다 받습니다">
@@ -230,19 +244,20 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
                 ))}
               </ul>
             )}
-            {(levelUps.length > 0 || (summary.achievements ?? []).length > 0) && (
+            {(levelUps.length > 0 || (summary.news ?? []).length > 0) && (
               <ul className="rs-list rs-news">
                 {levelUps.map((l) => (
                   <li key={l.name} className="done">
                     <span aria-hidden className="mark"><Icon name="check" size={14} /></span>
-                    <span className="what"><b>{l.name}</b> 레벨이 올랐습니다.</span>
+                    <span className="what"><b>{l.name}</b> 레벨이 올랐습니다.<LevelGains up={l} /></span>
                     <span className="tnum gain">Lv.{l.from} → Lv.{l.to}</span>
                   </li>
                 ))}
-                {(summary.achievements ?? []).map((a) => (
-                  <li key={a} className="star">
+                {(summary.news ?? []).map((n) => (
+                  <li key={n.tag + n.text} className="star">
                     <span aria-hidden className="mark"><Icon name="star" size={14} /></span>
-                    <span className="what">도전 과제 <b>{a}</b> 달성</span>
+                    <span className="what">{n.tag ? <>{n.tag} <b>{n.text}</b></> : n.text}</span>
+                    {n.data ? <span className="tnum gain">데이터 {n.data}</span> : null}
                   </li>
                 ))}
               </ul>

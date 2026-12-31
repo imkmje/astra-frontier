@@ -5,9 +5,8 @@
  */
 import { useState, type CSSProperties } from 'react';
 import { commanders, progression, skillById, unitById } from '../data/registry';
-import type { CommanderDef, CommanderLevelDef, SaveData } from '../engine/types';
-import { ULT_UNLOCK } from '../engine/types';
-import { APEX_LEVEL, APEX_TITLE, isApex } from '../data/levelsBeyond';
+import type { CommanderDef, SaveData } from '../engine/types';
+import { isApex } from '../data/levelsBeyond';
 import { levelFromExp, trainCommander, trainCost, TRAIN_EXP } from '../store/saveManager';
 import { masteryPoints, masteryUsed } from '../data/mastery';
 import { ASC_EXP_PER, ascends, ascensionOf, ascensionTitle, expToNextAscension } from '../data/ascension';
@@ -18,6 +17,7 @@ import { clampMastery, EMPTY_MASTERY } from '../data/mastery';
 import { Portrait } from './Portrait';
 import { SkillIcon } from './SkillIcon';
 import { UnitThumb } from './CommandDock';
+import { rowsOf, type LevelRow } from './levelRows';
 import { MasteryPanel } from './MasteryTab';
 import type { ToastMsg } from './Toast';
 
@@ -29,21 +29,7 @@ interface Props {
   setMsg: (m: string, tone?: ToastMsg['tone']) => void;
 }
 
-/** 레벨 하나에 붙는 보상 줄 (아이콘 + 글) */
-type Row = { key: string; icon: 'unit' | 'skill' | 'ult' | 'doctrine' | 'apex' | 'stat'; id?: string; text: string; big: boolean };
-function rowsOf(c: CommanderDef, l: CommanderLevelDef): Row[] {
-  const out: Row[] = l.perks.map((p, i): Row => {
-    if (p.type === 'unlockUnit') return { key: `u${i}`, icon: 'unit', id: p.unitId, text: `병종 해금 · ${unitById.get(p.unitId)?.name ?? p.unitId}`, big: true };
-    if (p.type === 'unlockSkill') return { key: `s${i}`, icon: 'skill', id: p.skillId, text: `스킬 해금 · ${skillById.get(p.skillId)?.name ?? p.skillId}`, big: true };
-    return { key: `m${i}`, icon: 'stat', text: p.label, big: false };
-  });
-  for (const d of c.doctrines ?? []) if (d.unlockLevel === l.level) out.push({ key: d.id, icon: 'doctrine', text: `교리 해금 · ${d.name}`, big: true });
-  if (l.level === ULT_UNLOCK && c.ultimate) out.push({ key: 'ult', icon: 'ult', text: `궁극기 해금 · ${c.ultimate.name}`, big: true });
-  if (l.level === APEX_LEVEL) out.push({ key: 'apex', icon: 'apex', text: `초상 금테 · 칭호 「${APEX_TITLE}」`, big: true });
-  return out;
-}
-
-function RowIcon({ r, color, size }: { r: Row; color: string; size: number }) {
+function RowIcon({ r, color, size }: { r: LevelRow; color: string; size: number }) {
   if (r.icon === 'unit' && r.id) return <span className="cg-unit" style={{ width: size, height: size }}><UnitThumb id={r.id} shape={unitById.get(r.id)?.visual.hull ?? 'circle'} size={size} /></span>;
   if (r.icon === 'skill' && r.id) return <SkillIcon id={r.id} glyph={skillById.get(r.id)?.glyph} size={size} />;
   const ch = r.icon === 'ult' ? '✦' : r.icon === 'doctrine' ? '◆' : r.icon === 'apex' ? '♛' : '+';

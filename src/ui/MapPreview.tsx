@@ -9,6 +9,7 @@
  */
 import { fieldNotes, gatePoly } from '../engine/fieldWorks';
 import type { Biome, MapPointDef, MissionDef } from '../engine/types';
+import { placeTags, pointR, type PlacedTag } from './mapTags';
 
 const KIND: Record<string, { color: string; label: string }> = {
   playerBase: { color: '#8fd0f0', label: '아군 기지' },
@@ -38,7 +39,8 @@ export const BIOME_NAME: Record<Biome, string> = {
 /** 정해진 씨앗으로 같은 지도는 늘 같은 무늬 */
 const seedOf = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
 
-export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent: string }) {
+/** titled: 왼쪽 위에 작전 이름을 얹는 화면. 이름표가 그 자리를 피한다 */
+export function MapPreview({ mission: m, accent, titled }: { mission: MissionDef; accent: string; titled?: boolean }) {
   const { width: W, height: H, points, terrain, paths } = m.map;
   const order = new Map<string, number>();
   m.objectives.forEach((o, i) => { if ('pointId' in o && o.pointId && !order.has(o.pointId)) order.set(o.pointId, i + 1); });
@@ -51,6 +53,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
   const seed = seedOf(m.id);
   const step = W / 16;
   const cx = W / 2, cy = H / 2;
+  const tags = placeTags(points, new Set(order.keys()), W, H, titled ? [{ x: 0, y: 0, w: Math.min(W * 0.7, s * (5 + m.name.length * 2.6)), h: s * 6.4 }] : []);
 
   return (
     <figure style={{ margin: 0, display: 'grid', gap: 6 }}>
@@ -160,7 +163,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
         {points.map((p) => {
           const k = KIND[p.kind];
           if (!k) return null;
-          const r = Math.max(p.radius, s * 1.4);
+          const r = pointR(p, s);
           const n = order.get(p.id);
           const ang = Math.atan2(cy - p.pos.y, cx - p.pos.x) * 180 / Math.PI;
           return (
@@ -171,7 +174,6 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
                     <path d={`M${s * 0.2} ${-s * 1.5} L${s * 1.6} 0 L${s * 0.2} ${s * 1.5} L${s * 0.7} 0 Z`} />
                   </g>
                 : <PointIcon p={p} r={r} s={s} color={k.color} glow={`url(#${id}-glow)`} />}
-              {p.label && p.kind !== 'spawn' && <Tag x={p.pos.x} y={p.pos.y + r + s * 1.9} s={s} text={p.label} />}
               {n !== undefined && (
                 <g>
                   <circle cx={p.pos.x} cy={p.pos.y - r - s * 1.5} r={s * 1.45} fill={accent} stroke="#0e1013" strokeWidth={s * 0.3} />
@@ -182,8 +184,9 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
           );
         })}
 
-        {/* 테두리 어둡게 + 모서리 꺾쇠 */}
+        {/* 테두리 어둡게 + 모서리 꺾쇠. 이름표는 그 위에 그려 가장자리에서도 또렷하게 */}
         <rect width={W} height={H} fill={`url(#${id}-vig)`} pointerEvents="none" />
+        {tags.map((g) => <Tag key={g.id} tag={g} s={s} />)}
         <g stroke="#fff" strokeOpacity={0.5} strokeWidth={s * 0.22} fill="none">
           {[[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].map(([x, y, dx, dy], i) => (
             <path key={i} d={`M${x + dx * s * 0.8} ${y + dy * s * 3.5} L${x + dx * s * 0.8} ${y + dy * s * 0.8} L${x + dx * s * 3.5} ${y + dy * s * 0.8}`} />
@@ -208,12 +211,11 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
 }
 
 /** 지점 이름표: 어두운 띠 위 글자 */
-function Tag({ x, y, s, text }: { x: number; y: number; s: number; text: string }) {
-  const w = text.length * s * 1.25 + s * 1.2;
+function Tag({ tag: g, s }: { tag: PlacedTag; s: number }) {
   return (
     <g>
-      <rect x={x - w / 2} y={y - s * 1.15} width={w} height={s * 2.1} rx={s * 0.35} fill="#0e1013" fillOpacity={0.72} />
-      <text x={x} y={y} dy={s * 0.45} textAnchor="middle" fontSize={s * 1.3} fontWeight={600} fill="#ece6d6">{text}</text>
+      <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={s * 0.35} fill="#0e1013" fillOpacity={0.78} />
+      <text x={g.x + g.w / 2} y={g.y + g.h / 2} dy={s * 0.47} textAnchor="middle" fontSize={s * 1.3} fontWeight={600} fill="#ece6d6">{g.text}</text>
     </g>
   );
 }
