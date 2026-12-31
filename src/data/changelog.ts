@@ -21,6 +21,27 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.15',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '쉴 때는 쉰다',
+    changes: [
+      { category: '수정', text: '전투 중에 다른 앱에 다녀오면 전장이 끝날 때까지 어둡게 남을 수 있던 것을 고쳤습니다.' },
+      { category: '변경', text: '결과 화면을 보는 동안에는 뒤의 전장을 더 그리지 않고, 전투를 멈춘 채 가만히 두면 절반만 그립니다. 배터리를 덜 쓰고 기기가 덜 뜨거워집니다.' },
+    ],
+  },
+  {
+    version: '5.198.14',
+    date: '2026-12-30',
+    kind: 'patch',
+    title: '다시 도전',
+    changes: [
+      { category: '변경', text: '작전에 졌을 때 결과 화면의 큰 단추가 [다시 도전]이 되었습니다. 같은 편성으로 바로 다시 시작합니다.' },
+      { category: '신규', text: '졌을 때 [출격 준비로]를 누르면 같은 작전의 출격 준비 화면으로 바로 갑니다. 부관, 아군, 난이도, 교리를 바꿔 다시 나갈 수 있습니다. 주력 사령관을 바꾸려면 [정비로]를 누릅니다.' },
+      { category: '수정', text: '결과 화면의 병력 수 그래프 눈금에 12.5처럼 소수가 나오던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.198.13',
     date: '2026-12-30',
     kind: 'patch',

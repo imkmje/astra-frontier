@@ -618,6 +618,11 @@ function soundLoadout(lo: Loadout): Loadout {
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={battle.expedition || battle.abyss || battle.frontier ? undefined : () => retry()}
       onNext={nextStory ? { name: nextStory.name, go: goNextStory } : undefined}
+      onRegroup={battle.expedition || battle.abyss || battle.frontier ? undefined : () => {
+        clearBattleSnapshot(); setBattle(null);
+        setMissionId(battle.mission.id); // 오늘의 작전·주간 작전·무작위는 고른 상태가 그대로 남아 있다
+        setPickOps(true); setBriefing(true);
+      }}
       onExit={() => { clearBattleSnapshot(); setBattle(null); if (wonStory.current && nextStory) setMissionId(nextStory.id); }} /></Suspense>;
   }
 

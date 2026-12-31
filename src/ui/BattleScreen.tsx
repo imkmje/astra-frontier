@@ -155,6 +155,8 @@ interface Props {
   /** (1.5) 부대 색. 생략 = 사령관 색 */
   unitColor?: string;
   onRetry?: () => void;
+  /** 졌을 때: 같은 작전의 출격 준비로 */
+  onRegroup?: () => void;
   onNext?: { name: string; go: () => void };
   onExit: () => void;
 }
@@ -172,7 +174,7 @@ const FALL_SHOW = 3200;
 /** 이긴 뒤 적이 달아나는 모습을 보여 주는 시간 (ms) */
 const WIN_SHOW = 2800;
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onNext, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onRegroup, onNext, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
@@ -394,6 +396,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     });
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [s.outcome, result]);
+  // 결과 화면이 전장을 덮으면 뒤에서 더 그리지 않는다 (뜨는 움직임이 끝난 뒤부터)
+  useEffect(() => {
+    if (!result) return;
+    const t = setTimeout(() => { loop.covered = true; }, 700);
+    return () => { clearTimeout(t); loop.covered = false; };
+  }, [loop, !!result]);
   const sel = loop.overlay.selected as Set<number>;
   // 죽은 유닛은 선택에서 제외
   for (const uid of sel) if (!s.units.some((u) => u.uid === uid)) sel.delete(uid);
@@ -1095,7 +1103,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} suggest={result.suggest} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onNext={result.summary.outcome === 'victory' ? onNext : undefined} onDone={onExit}
+      {result && <ResultScreen summary={result.summary} suggest={result.suggest} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onRegroup={onRegroup} onNext={result.summary.outcome === 'victory' ? onNext : undefined} onDone={onExit}
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
         frontier={result.frontier ? { ...result.frontier, onBack: onFrontierBack } : undefined}
         onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION || mission.id === PHASE4_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{

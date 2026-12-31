@@ -426,18 +426,16 @@ export class Battle3D {
     const rich = !!bio.dress && LOOKS[currentLook()].towers && !new URLSearchParams(location.search).has('oldfield'); // ?oldfield: 예전 모습과 비교
     const hf = new Heightfield(mission, rich);
     const b = new Battle3D(mission, quality, hf);
-    const pmrem = new THREE.PMREMGenerator(b.renderer);
     const gl = new GLTFLoader();
     const loadModel = async (n: string) => (await gl.loadAsync(`${BASE}models/${n}/${n}.gltf`)).scene;
     const W = hf.w + 140, D = hf.d + 140;
     const [hdr, tex] = await Promise.all([
-      new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
+      b.loadSky(),
       loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex, b.bio.half),
       loadTurrets(BASE), loadHumans(BASE), old || !b.L.towers ? Battle3D.loadOld() : null,
     ]);
-    hdr.mapping = THREE.EquirectangularReflectionMapping;
-    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
-    hdr.dispose(); pmrem.dispose();
+    b.bakeSky(hdr); b.scene.environmentIntensity = b.bio.env * b.L.env;
+    if (b.L.towers) b.canvas.addEventListener('webglcontextrestored', b.relight); // 아레나는 제 쪽에서 되살린다
     drapeFlat(b.scene);
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     { const m = Math.min(0.62, Math.max(0.2, tex.mean[0] * 1.5)), t = b.bio.tint, top = Math.max(...t); b.fx.soil.setRGB(m * (t[0] / top), m * (t[1] / top) * 0.94, m * (t[2] / top) * 0.82); }
@@ -1288,6 +1286,20 @@ export class Battle3D {
     this.fx.viewH.value = height * pr;
   }
 
+  private loadSky(): Promise<THREE.DataTexture> { return new HDRLoader().loadAsync(`${BASE}hdri/${this.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`); }
+  private bakeSky(hdr: THREE.DataTexture): void {
+    const pm = new THREE.PMREMGenerator(this.renderer); hdr.mapping = THREE.EquirectangularReflectionMapping;
+    this.scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
+  }
+  private gone = false;
+  /** 다른 앱에 다녀오면 기기가 그림 장치를 거두었다가 돌려줄 수 있다. 하늘에서 오는 빛은 장치 안에서만 구운 것이라, 다시 굽지 않으면 판이 끝날 때까지 어둡다 */
+  private relight = (): void => {
+    void this.loadSky().then((hdr) => { if (this.gone || this.renderer.getContext().isContextLost()) hdr.dispose(); else this.bakeSky(hdr); }, () => { /* 못 읽으면 어두운 채로라도 이어 한다 */ });
+  };
+
+  /** 일부러 한 장 걸렀다. 그 틈을 느려진 것으로 보고 해상도를 낮추지 않게 한다 */
+  skipped(): void { this.lastFrameAt = -1; }
+
   /** 장면 간격을 보고 해상도를 자동으로 낮추거나 되돌린다 */
   private adapt(realTime: number): void {
     if (this.lastFrameAt >= 0 && realTime > this.lastFrameAt && this.pacer.tick(realTime - this.lastFrameAt)) {
@@ -2015,6 +2027,7 @@ export class Battle3D {
   private readonly dugOf = (u: UnitState): number | undefined => this.units.dug.get(u.uid);
 
   dispose(): void {
+    this.gone = true; this.canvas.removeEventListener('webglcontextrestored', this.relight);
     if (groundRingStyle.dug === this.dugOf) groundRingStyle.dug = undefined;
     this.scars?.dispose(); this.plantCold?.dispose();
     this.units.dispose();

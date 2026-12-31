@@ -121,8 +121,8 @@ export interface AbyssResult {
   onEnd?: () => void;
 }
 
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onNext, onDone, onEnding, abyss, frontier, suggest }: {
-  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onRegroup, onNext, onDone, onEnding, abyss, frontier, suggest }: {
+  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; /** 5.198.14 같은 작전의 출격 준비로 (졌을 때 편성을 바꿔 다시) */ onRegroup?: () => void; onDone: () => void;
   /** 5.196 이긴 뒤 다음 이야기 작전의 출격 준비로 바로 간다 */
   onNext?: { name: string; go: () => void };
   abyss?: AbyssResult;
@@ -140,6 +140,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
   const color = summary.endless ? 'var(--accent)' : summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
   const climbing = !!abyss && !abyss.ended && summary.outcome === 'victory';
   const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : climbing ? `${abyss!.cleared}층 돌파` : TITLE[summary.outcome];
+  const lost = summary.outcome === 'defeat' && !summary.endless; // 졌을 때는 다시 도전이 큰 단추
   const partial = summary.outcome !== 'victory' && !summary.endless && !summary.noReward;
   const notes = summary.notes ?? [];
   const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0) || notes.length > 0;
@@ -286,6 +287,10 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
           </> : frontier && !frontier.ended && frontier.onBack ? <>
             <button className="rs-retry" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
             <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); frontier.onBack!(); }}>개척 지도로</button>
+          </> : lost && onRetry ? <>
+            <button className="rs-retry rs-min" onClick={() => { sfx.ui('back'); onDone(); }}>정비로</button>
+            {onRegroup && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRegroup(); }}>출격 준비로</button>}
+            <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onRetry(); }}>다시 도전</button>
           </> : <>
             {onNext && !onEnding && <button className="rs-retry" onClick={() => { sfx.ui('back'); onDone(); }}>정비로</button>}
             {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
