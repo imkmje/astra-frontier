@@ -40,7 +40,7 @@ export function lennox(f: Forge, m: Mats): void {
 /** 쏜 순간 튀었다가 잦아드는 반동 */
 const kick = (t: number, at: number) => (t < at ? 0 : Math.exp(-(t - at) * 8) * Math.min(1, (t - at) / 0.025));
 export const lennoxMoves: Moves = {
-  idle: 'idle', calm: 'idle', run: 'idle', stride: 9, lean: 0.62, hover: 0.34,
+  idle: 'idle', calm: 'idle', run: 'idle', stride: 9, lean: 0.61, hover: 0.34,
   attacks: [
     // 팔을 들어 겨누고, 쏘면 팔이 접히며 어깨와 몸이 뒤로 밀렸다가 다시 겨눈 뒤 내린다
     { keys: [[0, 'spellIn', 0.12], [0.2, 'spellShoot', 0.04], [0.29, 'spellIn', 0.36], [0.48, 'spellShoot', 0.3], [0.85, 'spellShoot', 0.5]], hit: 0.2, heat: (t) => 1 + 1.6 * kick(t, 0.2), sway: (t) => ({ fwd: -0.15 * kick(t, 0.2), pitch: -0.17 * kick(t, 0.2), yaw: -0.24 * kick(t, 0.2), up: 0.04 * kick(t, 0.2) }) },

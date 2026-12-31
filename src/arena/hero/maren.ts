@@ -189,8 +189,8 @@ play(fall, { gun: (t, G) => path(t, G, [[0, ...R0], [0.3, [-0.3, 1.14, 0.3], [0.
 // 머리카락이 매달리는 줄: 머리통 틀(얼굴 자리는 뼈대에서 옮겨 적었다) 위의 활
 const SK = skullOf([0, 1.6767, 0.0921], 1.13), arc = (a0: number, a1: number, e: number, lift: number, n: number): P3[] => Array.from({ length: n }, (_, i) => SK(mix(a0, a1, i / (n - 1)), e, lift));
 export const marenMoves: Moves = {
-  // 통통 튀는 뜀걸음: 발끝으로 차고 오르며 어깨가 가볍게 흔들린다
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.5, heft: 0.1, lean: 0.08, poise: 0.5, gear: diverGear,
+  // 통통 튀는 걸음: 발끝으로 밀며 성큼 나아가고 어깨가 가볍게 흔들린다
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.35, heft: 0.15, lean: 0.05, poise: 0.5, gear: diverGear,
   gait: (ph) => { const s = Math.sin(ph * TAU), d = 0.5 + 0.5 * Math.cos(ph * TAU * 2); return { up: 0.018 * d, bend: { spine_02: [0.02, 0.06 * s, 0.03 * s], spine_03: [0.02, 0.07 * s, 0.02 * s], Head: [-0.05 - 0.02 * d, -0.11 * s, -0.04 * s] } }; },
   attacks: [shot, scoop], casts: { mar_jet: jet, mar_wave: surf, mech_maren: spring, ult: torrent }, death: fall, clothLooks: [STRANDS],
   cloth: [

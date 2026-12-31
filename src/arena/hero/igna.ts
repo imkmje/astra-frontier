@@ -299,8 +299,8 @@ const pillar = cue({ whole: true, two: 0.95, keys: [[0, 'idle', 0], [1.9, 'idle'
   sway: (t) => ({ yaw: spin(t), up: -0.05 * hump(0.05, 0.2, 0.95, 1.05, t) + 0.09 * hump(1.02, 1.16, 1.19, 1.3, t) + 0.008 * Math.sin(t * 60) * hump(1.31, 1.33, 1.38, 1.55, t), fwd: 0.1 * hump(1.16, 1.32, 1.55, 1.86, t), pitch: -0.07 * hump(0.2, 0.5, 0.95, 1.08, t) }) } as Act, { sparks: [[0.45, 0.3], [0.65, 0.35], [0.85, 0.4], [1.31, 1.4], [1.45, 0.6]], vent: (t) => 0.7 * hump(0.25, 0.6, 1.2, 1.35, t), pump: (t) => hump(0.1, 0.4, 1.2, 1.6, t) });
 
 export const ignaMoves: Moves = {
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.35, heft: 0.55, lean: 0.06, poise: 0.3, grip: { at: [G[0], G[1], G[2] - 0.29], k: 0.92 }, point: { idle: REST, run: [1, 2.72, -0.1] }, gear: forgeGear,
-  // 달리기: 망치를 오른어깨에 메고 두 손으로 자루를 당겨 쥔다. 디딜 때마다 망치 무게가 어깨를 누른다
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.15, heft: 0.75, lean: 0.04, poise: 0.45, grip: { at: [G[0], G[1], G[2] - 0.29], k: 0.92 }, point: { idle: REST, run: [1, 2.72, -0.1] }, gear: forgeGear,
+  // 걸음: 망치를 오른어깨에 메고 두 손으로 자루를 당겨 쥔다. 디딜 때마다 망치 무게가 어깨를 누른다
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4), lag = 0.5 + 0.5 * Math.cos(ph * PI * 4 - 0.9); return { up: -0.014 * d, bend: { spine_02: [0.05 + 0.03 * lag, -0.05 * s, 0.03 * s], spine_03: [0.03 + 0.03 * lag, -0.03 * s, 0.03], Head: [-0.08 - 0.04 * lag, 0.07 * s, 0], clavicle_r: [0, 0, -0.06 + 0.05 * lag], upperarm_r: [-0.3 + 0.06 * lag, 0, 0.04], lowerarm_r: [-1.72 + 0.08 * lag, 0, 0.16] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.5], b: [G[0], G[1], G[2] + HEAD_Z + 0.13], color: 0xffa040 }],
   attacks: [slam, swing],

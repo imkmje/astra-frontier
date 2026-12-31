@@ -362,8 +362,8 @@ const hip = (a: number, y = 1.034): P3 => { const c = Math.cos(a), s = Math.sin(
 const strip = (a: number, b: number, n: number, y?: number): P3[] => Array.from({ length: n }, (_, i) => hip(a + (b - a) * i / (n - 1), y)).sort((p, q) => (Math.abs(a + b) > 5 ? 0 : p[0] - q[0]));
 
 export const aureaMoves: Moves = {
-  // 땅에서 한 뼘 떠서 미끄러진다. 두 다리는 모아 뒤로 흘리고, 걷는 시늉만 엇갈려 남긴다
-  idle: 'idle', calm: 'idle', run: 'idle', stride: 3.4, lean: 0.085, poise: 0.92, hover: 0.075, gear: scaleGear,
+  // 땅에서 한 뼘 떠서 미끄러진다. 뒤로 흘린 발끝이 땅에 묻히지 않을 만큼 뜬다. 두 다리는 모아 뒤로 흘리고, 걷는 시늉만 엇갈려 남긴다
+  idle: 'idle', calm: 'idle', run: 'idle', stride: 3.4, lean: 0.085, poise: 0.92, hover: 0.14, gear: scaleGear,
   gait: (ph) => { const w = Math.sin(ph * TAU), a = 0.5 + 0.5 * w, b = 0.5 - 0.5 * w; return { up: 0.01 * Math.cos(ph * PI * 4), bend: { thigh_l: [0.42 - 0.24 * a, 0, -0.07], calf_l: [-0.28 + 0.2 * a, 0, 0], foot_l: [0.34, 0, 0.05], thigh_r: [-0.28 - 0.24 * b, 0, 0.07], calf_r: [-0.32 + 0.2 * b, 0, 0], foot_r: [0.36, 0, -0.05], spine_01: [0.02, 0.03 * w, 0], spine_02: [0, -0.03 * w, 0], Head: [-0.04, 0, 0] } }; },
   post: { up: 0, bend: { thigh_l: [0.12, 0, -0.075], foot_l: [0.16, 0, 0.07], thigh_r: [-0.12, 0, 0.06], calf_r: [0.1, 0, 0], foot_r: [0.3, 0, -0.05] } },
   attacks: [

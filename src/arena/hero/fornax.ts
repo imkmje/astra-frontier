@@ -45,7 +45,7 @@ const G: P3 = [-0.826, 1.418, -0.058];
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const fornaxMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.2, lean: 0.09, poise: 0.72, grip: { at: [G[0], G[1], G[2] + 0.26], k: 0.55 }, point: { idle: [0.6, 0.72, -0.1], run: [0.45, 0.85, -0.2] },
+  idle: 'swordIdle', calm: 'idle', run: 'walk', stride: 2, heft: 0.9, lean: 0.05, poise: 0.6, grip: { at: [G[0], G[1], G[2] + 0.26], k: 0.55 }, point: { idle: [0.6, 0.72, -0.1], run: [0.45, 0.85, -0.2] },
   // 걸음: 발을 디딜 때마다 몸이 내려앉고, 디딘 발 쪽으로 어깨가 넘어간다 (무거운 몸)
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.022 * d, bend: { pelvis: [0, 0, 0.05 * s], spine_02: [0.05 * d, -0.1 * s, 0.07 * s], Head: [-0.04 * d, 0.06 * s, -0.06 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.55], b: [G[0], G[1], G[2] + 0.8], color: 0xffa640 }],

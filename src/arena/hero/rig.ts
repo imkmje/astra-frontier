@@ -101,6 +101,16 @@ export function sample(R: Rig, c: Clip, sec: number, out: Stance): Stance {
   const P = c.p; out.p.set(P[a * 3] + (P[b * 3] - P[a * 3]) * f, P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * f, P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * f);
   return out;
 }
+/** 자세를 넘기는 동안 쓰는 섞기: from(멈춘 자세)에서 to(움직이는 자세)로. 가까운 쪽으로만 돌면 to 가 반 바퀴를 지나는 순간 도는 쪽이 뒤집혀 팔이 한 장면에 넘어간다.
+ *  way 에 지난 장면의 to 를 적어 두고 그 흐름을 따라가며 처음 잡은 쪽으로 끝까지 돈다. fresh: 넘기기 시작한 첫 장면 */
+export function glide(from: Stance, to: Stance, f: number, way: Float32Array, fresh: boolean): void {
+  const A = from.q, B = to.q; for (let k = 0; k < B.length; k += 4) {
+    const ref = fresh ? A : way, s = ref[k] * B[k] + ref[k + 1] * B[k + 1] + ref[k + 2] * B[k + 2] + ref[k + 3] * B[k + 3] < 0 ? -1 : 1; for (let c = 0; c < 4; c++) way[k + c] = B[k + c] * s;
+    const d = Math.max(-1, Math.min(1, A[k] * way[k] + A[k + 1] * way[k + 1] + A[k + 2] * way[k + 2] + A[k + 3] * way[k + 3])), h = Math.acos(d), n = Math.sin(h), far = d < 0 && n > 1e-3, e = far ? Math.sin((1 - f) * h) / n : 1 - f, g = far ? Math.sin(f * h) / n : f; let l = 0;
+    for (let c = 0; c < 4; c++) { B[k + c] = A[k + c] * e + way[k + c] * g; l += B[k + c] ** 2; } l = 1 / (Math.sqrt(l) || 1); for (let c = 0; c < 4; c++) B[k + c] *= l;
+  }
+  to.p.lerpVectors(from.p, to.p, f);
+}
 function mixQ(A: ArrayLike<number>, i: number, B: ArrayLike<number>, j: number, f: number, o: Float32Array, k: number, s: number): void {
   const d = A[i] * B[j] + A[i + 1] * B[j + 1] + A[i + 2] * B[j + 2] + A[i + 3] * B[j + 3] < 0 ? -f : f, e = 1 - f;
   const x = A[i] * e + B[j] * d, y = A[i + 1] * e + B[j + 1] * d, z = A[i + 2] * e + B[j + 2] * d, w = A[i + 3] * e + B[j + 3] * d, l = 1 / (Math.hypot(x, y, z, w) || 1); void s;

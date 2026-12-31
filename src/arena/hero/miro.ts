@@ -286,7 +286,7 @@ const squat = (a: number, lean = 0): Record<string, P3> => ({ thigh_l: [-a, 0, 0
 const drop = (a: number) => -0.9 * (1 - Math.cos(a));
 
 export const miroMoves: Moves = {
-  idle: 'idle', calm: 'shieldIdle', run: 'walk', stride: 2.05, lean: 0.07, poise: 0.35, gear: foldGear,
+  idle: 'idle', calm: 'shieldIdle', run: 'walk', stride: 2.05, heft: 0.1, lean: 0.07, poise: 0.35, gear: foldGear,
   // 걸음: 발끝으로 톡톡 튀듯. 디딜 때마다 가볍게 떠오르고 어깨와 고개가 엇갈려 흔들린다
   gait: (ph) => { const s = Math.sin(ph * TAU), h = Math.abs(Math.sin(ph * TAU + 0.5)); return { up: 0.03 * h, bend: { spine_01: [0.05, 0, 0], spine_02: [0.02, -0.1 * s, 0.04 * s], spine_03: [0, -0.08 * s, 0.03 * s], Head: [-0.04 + 0.03 * h, 0.14 * s, -0.09 * s], upperarm_l: [0.1, 0, 0.16 + 0.06 * h], upperarm_r: [0.1, 0, -0.16 - 0.06 * h], lowerarm_l: [-0.35, 0, 0.12], lowerarm_r: [-0.35, 0, -0.12] } }; },
   attacks: [

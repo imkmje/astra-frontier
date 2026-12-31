@@ -223,7 +223,7 @@ const fall: Act = { keys: [[0, 'hit', 0.05], [0.2, 'hit', 0.22], [0.6, 'kneel', 
 play(fall, { gun: (t, G) => { G.to([-0.2, 0.95, 0.4], [0.02, 0.99, 0.08], hump(0.2, 0.55, 0.9, 1.1, t), [0, -0.08, 1], 1, 1, -0.05); const d = ramp(0.92, 1.42, t); G.to([-0.42, 0.045, 0.32], [-0.25, 0.012, 0.97], d, [1, 0.06, 0.2], 0, 0); const s = fall.sway!(t); G.p.y -= (s.up ?? 0) * d; G.p.z -= (s.fwd ?? 0) * d; } });
 export const kayaMoves: Moves = {
   // 서두르지 않는 긴 걸음: 발뒤꿈치부터 디디고 어깨는 흔들리지 않는다
-  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.05, lean: 0.05, poise: 0.55, gear: rifleGear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.05, heft: 0.15, lean: 0.05, poise: 0.55, gear: rifleGear,
   gait: (ph) => { const s = Math.sin(ph * TAU), d = 0.5 + 0.5 * Math.cos(ph * TAU * 2); return { up: 0.012 * d, bend: { pelvis: [0, 0.07 * s, 0.03 * s], spine_01: [0.02, -0.04 * s, -0.03 * s], spine_02: [0.03, -0.05 * s, 0], spine_03: [0.02, 0.05 * s, 0], Head: [-0.06, -0.03 * s, 0] } }; },
   attacks: [single, second], casts: { ky_lasso: lasso, ky_roll: roll, mech_kaya: deadeye, ult: noon }, death: fall,
   clothLooks: [{ color: 0x4a2f1f, kind: 'hide', rough: 0.78, freq: 60, bump: 1, chip: { color: 0x7a5638, amt: 0.2, freq: 16 } }, { color: 0xb59d72, kind: 'cloth', rough: 0.97, freq: 190, bump: 2.2 }],

@@ -221,7 +221,7 @@ export const vesHome: Act = hive({ whole: true, keys: [[0, 'idle', 0], [7, 'idle
   bend: (t) => { const open = hump(0.1, 0.8, 1.1, 1.9, t), hug = ramp(1.1, 2.3, t), up = ramp(3.2, 4.0, t); return { spine_02: [-0.06 * open + 0.06 * hug, 0, 0], spine_03: [-0.08 * open + 0.1 * hug - 0.1 * up, 0, 0], Head: [-0.1 * open + 0.3 * hug - 0.55 * up, 0, 0], upperarm_l: [-0.25 * open - 0.62 * hug, 0, 0.55 * open - 0.1 * hug], lowerarm_l: [-0.3 * open - 1.15 * hug, 0, -0.95 * hug], upperarm_r: [-0.25 * open - 0.5 * hug, 0, -0.55 * open + 0.1 * hug], lowerarm_r: [-0.3 * open - 0.9 * hug, 0, 0.95 * hug] }; } }, (t, o) => { o.limp = 0.7 * ramp(1.1, 2.3, t); });
 
 export const vespaMoves: Moves = {
-  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.2, lean: 0.1, rise: 0.035, poise: 0.55, gear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.2, heft: 0.1, lean: 0.1, rise: 0.035, poise: 0.55, gear,
   // 걸음: 발끝으로 미끄러지듯. 골반이 살짝 실리고 어깨는 고요하다
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.008 * d, bend: { spine_01: [0.05, 0.05 * s, 0.035 * s], spine_03: [0.02, -0.07 * s, -0.03 * s], Head: [-0.03, 0.04 * s, 0], upperarm_r: [-0.12, 0, -0.1], lowerarm_r: [-0.35 + 0.06 * s, 0, 0] } }; },
   attacks: [
