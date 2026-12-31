@@ -7,8 +7,9 @@
 
 /* 그림: 너비는 화면과 같고, 얼굴이 72% 자리에 온다. 왼쪽과 아래는 밤에 잠긴다 */
 .pk-art { --w: max(100vw, 124vh); position: absolute; inset: 0; overflow: clip; pointer-events: none; }
-.pk-art img { position: absolute; top: 0; left: max(100vw - var(--w), 72vw - var(--x) * var(--w)); width: var(--w); height: calc(var(--w) * 0.5625); object-fit: cover; opacity: 0; transition: opacity 0.35s; -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); mask-image: linear-gradient(90deg, transparent, #000 32%); }
-.pk-art img.up { opacity: 1; } .pk-art img.tall { left: auto; right: 0; width: calc(var(--w) * 0.5); object-position: 50% 12%; }
+.pk-art img { position: absolute; top: 0; left: max(100vw - var(--w), 72vw - var(--x) * var(--w)); width: var(--w); height: calc(var(--w) * 0.5625); object-fit: cover; animation: pk-rise 0.35s ease-out; -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%); mask-image: linear-gradient(90deg, transparent, #000 32%); }
+@keyframes pk-rise { from { opacity: 0; } }
+.pk-art img.tall, .pk-art img.soon { left: auto; right: 0; width: calc(var(--w) * 0.5); object-position: 50% 12%; } .pk-art img.soon { filter: blur(14px); }
 .pk-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(var(--night-rgb), 0.94), rgba(var(--night-rgb), 0.76) 40%, transparent 63%), linear-gradient(rgba(var(--night-rgb), 0.82), rgba(var(--night-rgb), 0.55) 48px, transparent 120px), linear-gradient(transparent 34%, rgba(var(--night-rgb), 0.86) 56%, var(--night) 74%); }
 .ar-pick > :not(.pk-art, .ar-modal, .ar-show) { position: relative; z-index: 1; }
 
@@ -80,7 +81,7 @@
 @media (max-height: 860px) { .ar-pick:has(.bk section + section) { --big: 76px; } } /* 하던 것이 둘이면 풍경이 자리를 내준다 */
 @media (prefers-reduced-motion: no-preference) { .ar-fields .big { animation: pk-near 0.2s ease-out; } .ar-fields button:not(.big) { animation: mo-in 0.2s ease-out; } }
 @keyframes pk-near { from { opacity: 0.2; transform: translateY(14px); } }
-@media (prefers-reduced-motion: reduce) { .pk-art img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pk-art img { animation: none; } }
 
 /* 방식과 규칙 (Setup.tsx): 방식은 풍경으로, 규칙은 말로 고르고, 그 아래 표가 바뀌는 것을 적는다 */
 .su-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; } .su-ways button { height: clamp(140px, 100vh - 568px, 440px); overflow: hidden; } .su-ways button > :not(.pk-mix) { display: block; } .su-ways button > :first-child { width: 100%; height: 100%; object-fit: cover; } .su-ways .door { object-position: 78% 0; }
