@@ -12,6 +12,10 @@ export interface CodexEntry {
   /** 문단은 빈 줄(\n\n)로 나눈다 */
   body: string;
   unlock: 'start' | string;
+  /** 6.0.5 머리 사진으로 쓸 전장 (없으면 이 기록을 얻은 작전) */
+  art?: string;
+  /** 6.0.5 이 기록의 사람들. 전장 사진 위에 초상을 세운다 */
+  faces?: string[];
 }
 
 export const CODEX_KINDS: CodexKind[] = ['세력', '장소', '인물', '옛 기록'];
@@ -19,7 +23,7 @@ export const CODEX_KINDS: CodexKind[] = ['세력', '장소', '인물', '옛 기�
 export const CODEX: CodexEntry[] = [
   // ── 처음부터 ──
   {
-    id: 'astra', kind: '장소', title: '행성 아스트라', unlock: 'start',
+    id: 'astra', kind: '장소', title: '행성 아스트라', unlock: 'start', art: 'beaconRelay',
     body: '개척 연합이 일곱 번째로 개척단을 보낸 행성. 숨 쉴 수 있는 대기와 풍부한 에테르 광맥이 있지만, 앞선 개척단 여섯 가운데 이 땅에 남은 곳은 없다.\n\n북쪽 극지에는 구름을 뚫고 선 거대한 고리가 있다. 개척민들은 그것을 "하늘문"이라 부를 뿐, 누가 왜 세웠는지는 모른다.',
   },
   {
@@ -27,11 +31,11 @@ export const CODEX: CodexEntry[] = [
     body: '일곱 번째 개척단을 지키려고 꾸린 부대. 개척 연합의 기계화 부대를 바탕으로, 이 행성에서 만난 여러 종족이 함께 이름을 올렸다.\n\n위상 종족, 태양족, 서리족, 망령, 군체와 함께 사는 사람들, 그리고 앞선 개척단의 생존자들인 유랑단. 서로 말도 겉모습도 다르지만 같은 기지에서 같은 경보를 듣는다.',
   },
   {
-    id: 'crew', kind: '인물', title: '관제 · 하나 · 룩 · 벡스', unlock: 'start',
+    id: 'crew', kind: '인물', title: '관제 · 하나 · 룩 · 벡스', unlock: 'start', faces: ['ctrl', 'dp_hana', 'dp_rook', 'dp_vex'],
     body: '관제: 이름 대신 자리로 불리는 작전 관제관. 짧게 보고하고 다음 목표를 정한다.\n\n하나: 통신 장교. 신호를 가장 먼저 듣고, 그 결을 사람 마음처럼 읽어 낸다.\n\n룩: 의무 장교. 건조한 농담을 하지만 늘 한발 앞을 본다.\n\n벡스: 폭파 전문가. 문제가 보이면 일단 날려 버리자고 한다.',
   },
   {
-    id: 'ether', kind: '옛 기록', title: '에테르에 관한 개척 안내서', unlock: 'start',
+    id: 'ether', kind: '옛 기록', title: '에테르에 관한 개척 안내서', unlock: 'start', art: 'crystalFoothold',
     body: '「에테르는 아스트라 땅속을 흐르는 빛나는 액체 결정이다. 정제하면 거의 모든 장비를 움직일 수 있다. 다만 에테르 광맥은 일정한 방향으로 흐르는데, 모든 광맥의 흐름이 북쪽 극지를 향하는 까닭은 아직 밝혀지지 않았다.」\n\n— 제1개척단 지질 조사 보고서 머리말',
   },
 
@@ -115,7 +119,7 @@ export const CODEX: CodexEntry[] = [
     body: '「착륙 사흘째. 반응로를 켜자 북쪽 극지에서 진동 감지. 원인 불명.」\n\n「착륙 후 430일. 이레 선장 명령: 전 승무원 냉동 수면. 관리 지능은 선체를 지키고 반응로를 끄지 말 것. 이유는 기록하지 않음.」\n\n— 격납고 기록 장치에서 복원',
   },
   {
-    id: 'cradleAI', kind: '인물', title: '관리 지능 「요람」', unlock: 'cradleHeart',
+    id: 'cradleAI', kind: '인물', title: '관리 지능 「요람」', unlock: 'cradleHeart', faces: ['cradle'],
     body: '요람호를 이백 년 동안 혼자 지킨 관리 지능. 승무원 명부에 없는 우리를 침입자로 보고 막았다.\n\n냉동실이 열리자 요람은 스스로 멈췄다. 마지막 기록은 이렇다. 「승무원 깨어남 확인. 선체 보호 임무를 넘깁니다. …반응로 정지. 선장님, 명령을 지켰습니다.」\n\n그날 밤, 하늘문 봉인의 빛이 아주 조금 흐려졌다.',
   },
   {
@@ -125,7 +129,7 @@ export const CODEX: CodexEntry[] = [
 
   // ── 7장 (4.61): 여기서부터 진실을 쓴다 ──
   {
-    id: 'captainIre', kind: '인물', title: '요람호 선장 이레', unlock: 'truthConvoy',
+    id: 'captainIre', kind: '인물', title: '요람호 선장 이레', unlock: 'truthConvoy', faces: ['ire'],
     body: '이백 년 전 요람호를 이 행성에 내린 선장. 승무원 412명을 냉동실에 재우고 마지막으로 잠들었다. 말이 짧고, 사과보다 할 일을 먼저 꺼낸다.\n\n반응로를 처음 켠 날 북쪽 고리가 떨리는 것을 보았고, 선주의 기록을 읽어 그 너머에 무엇이 있는지 알아냈다. 그러고도 아무에게 말하지 않았다. 말하면 사람들이 이 땅을 떠나자고 할 것이고, 떠나면 봉인을 받칠 사람이 없을 것이었기 때문이다.',
   },
   {

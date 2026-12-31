@@ -7,12 +7,15 @@ import { FieldPhoto } from './FieldPhoto';
 import { ScreenHeader } from './ScreenHeader';
 import { CODEX, CODEX_KINDS, codexUnlocked, type CodexKind } from '../data/lore/codex';
 import { missions } from '../data/registry';
+import { PHASES } from '../data/chapters';
 import type { SaveData } from '../engine/types';
 import { endingUnlocked, phase2EndingUnlocked, phase3EndingUnlocked, phase4EndingUnlocked } from '../data/lore/ending';
 import { EndingScreen } from './EndingScreen';
 
 interface Props { save: SaveData; onBack: () => void }
 
+/** 이야기 네 부분의 이름 (봉인 · 귀환선 · 땅 밑 · 문 너머) */
+const sagaPart = (n: number) => PHASES[n - 1].name.split(' · ')[1];
 const missionName = (id: string) => missions.find((m) => m.id === id)?.name ?? id;
 
 export function ArchiveScreen({ save, onBack }: Props) {
@@ -40,9 +43,9 @@ export function ArchiveScreen({ save, onBack }: Props) {
         tabs={CODEX_KINDS.map((k) => [k, k] as [CodexKind, string])} tab={kind} onTab={changeKind}
         right={<>
           {canEnding && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 14 }}>
-            <span style={{ marginRight: 4 }}>{canEnding2 ? '페이즈별 결말' : '결말'}</span>
+            <span style={{ marginRight: 4 }}>결말</span>
             {([1, 2, 3, 4] as const).filter((n) => [canEnding, canEnding2, canEnding3, canEnding4][n - 1]).map((n) => (
-              <button key={n} className="cbtn cut tnum" style={S.endBtn} aria-label={`페이즈 ${n} 결말 다시 보기`} onClick={() => setEnding(n)}>{canEnding2 ? n : '다시 보기'}</button>
+              <button key={n} className="cbtn cut" style={S.endBtn} aria-label={`「${sagaPart(n)}」 결말 다시 보기`} onClick={() => setEnding(n)}>{canEnding2 ? sagaPart(n) : '다시 보기'}</button>
             ))}
           </span>}
           열린 기록 <b className="tnum">{open.size}</b>/ {CODEX.length}
@@ -67,8 +70,9 @@ export function ArchiveScreen({ save, onBack }: Props) {
         <article className="cut" style={S.page} aria-live="polite">
           {cur && open.has(cur.id)
             ? <>
-                <header className="cx-head">
-                  <FieldPhoto id={cur.unlock === 'start' ? missions[0].id : cur.unlock} />
+                <header className={`cx-head${cur.faces ? ' faced' : ''}`}>
+                  <FieldPhoto id={cur.art ?? (cur.unlock === 'start' ? missions[0].id : cur.unlock)} />
+                  {cur.faces && <span className={`cx-faces${cur.faces.length === 1 ? ' one' : ''}`} aria-hidden>{cur.faces.map((f) => <img key={f} src={`./portraits/${f}.webp`} alt="" draggable={false} />)}</span>}
                   <div><span style={S.kind}>{cur.kind}</span><h2 style={S.h2}>{cur.title}</h2></div>
                   {cur.unlock !== 'start' && <small>「{missionName(cur.unlock)}」에서 얻은 기록</small>}
                 </header>

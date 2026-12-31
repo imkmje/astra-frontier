@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.5',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '얼굴이 있는 기록',
+    changes: [
+      { category: '변경', text: '기록 보관소의 인물 기록에 초상이 들어갔습니다. 관제·하나·룩·벡스, 요람호 선장 이레, 관리 지능 「요람」을 얼굴로 볼 수 있습니다. 모두 같은 기지 사진을 쓰던 첫 기록들의 사진도 나눴습니다.' },
+      { category: '변경', text: '보관소에서 결말을 다시 보는 버튼이 1·2·3·4 대신 「봉인」, 「귀환선」, 「땅 밑」, 「문 너머」로 적힙니다.' },
+      { category: '수정', text: '인터넷이 잠깐 끊겨 초상 하나를 못 불러오면, 같은 자리에 나오는 다음 사람까지 모두 투구 그림으로 나오던 것을 고쳤습니다.' },
+    ],
+  },
+  {
     version: '6.0.4',
     date: '2026-12-31',
     kind: 'patch',
