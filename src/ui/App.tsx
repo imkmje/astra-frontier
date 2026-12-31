@@ -87,6 +87,7 @@ export const preloadBattle = (m?: MissionDef) => {
 };
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { resetMechanicTried } from './mechanicHint';
+import { KeepBattleAsk } from './KeepBattleAsk';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
 import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
@@ -477,6 +478,9 @@ function soundLoadout(lo: Loadout): Loadout {
       ascension: ascFor(save, st.loadout.mainCommanderId, st.loadout.allyId, progression) }); // 이어 한 뒤 다시 도전해도 승천이 남게
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
+  /** 하던 전투가 남아 있으면 바로 지우지 않고 한 번 묻는다 */
+  const [askLaunch, setAskLaunch] = useState<(() => void) | null>(null);
+  const keepAsk = (go: () => void) => { if (snapshot && errors.length === 0) setAskLaunch(() => go); else go(); };
 
   const launch = () => {
     if (!mission || errors.length) return;
@@ -639,25 +643,33 @@ function soundLoadout(lo: Loadout): Loadout {
     marked: markedOn ? { name: MARKED_NAME, bonus: Math.round((MARKED_REWARD_MUL - 1) * 100), text: MARKED_TEXT } : undefined,
   });
 
+  const heldName = snapshot && (() => {
+    const t = Math.floor(snapshot.state.time);
+    return `${missions.find((x) => x.id === snapshot.setup.missionId)?.name ?? '알 수 없는 작전'}, ${commanderById.get(snapshot.setup.loadout.mainCommanderId)?.name ?? ''}, ${Math.floor(t / 60)}분 ${t % 60}초 진행`;
+  })();
+  const askBox = askLaunch && heldName ? <KeepBattleAsk what={heldName} onClose={() => setAskLaunch(null)}
+    onLaunch={() => { setAskLaunch(null); askLaunch(); }}
+    onResume={() => { setAskLaunch(null); setBriefing(false); setPickOps(false); setFrontierMap(false); resumeBattle(); }} /> : null;
+
   if (briefing && mission) {
     preloadBattle(mission);
-    return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
+    return <>{askBox}<BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
-      onBack={() => setBriefing(false)} onLaunch={launch} flags={flags}
+      onBack={() => setBriefing(false)} onLaunch={() => keepAsk(launch)} flags={flags}
       supplies={supplyOk} onSupplies={setSupplyPick}
       marked={markedCan ? { on: markedOn, toggle: () => { writeMarkedOff(markedOn); setMarkedOff(markedOn); } } : undefined}
-      rules={rulesCan ? { picked: pickedList.map((r) => r.id), toggle: togglePickedRule, clear: () => { setPickedRules([]); writePickedRules([]); } } : undefined} />;
+      rules={rulesCan ? { picked: pickedList.map((r) => r.id), toggle: togglePickedRule, clear: () => { setPickedRules([]); writePickedRules([]); } } : undefined} /></>;
   }
 
   if (pickOps && frontierMap && save.frontier) {
-    return <FrontierScreen run={save.frontier} missions={missions} mainId={mainCmdr?.id} mainName={mainCmdr?.name ?? ''} accent={mainCmdr?.themeColor ?? '#4fd1e8'} disabled={errors.length > 0}
-      onBack={() => setFrontierMap(false)} onAttack={launchFrontier} onAbandon={endFrontier}
-      squad={<SquadPicker save={save} mainId={save.loadout.mainCommanderId} onPick={pickSquad} />} />;
+    return <>{askBox}<FrontierScreen run={save.frontier} missions={missions} mainId={mainCmdr?.id} mainName={mainCmdr?.name ?? ''} accent={mainCmdr?.themeColor ?? '#4fd1e8'} disabled={errors.length > 0}
+      onBack={() => setFrontierMap(false)} onAttack={(id) => keepAsk(() => launchFrontier(id))} onAbandon={endFrontier}
+      squad={<SquadPicker save={save} mainId={save.loadout.mainCommanderId} onPick={pickSquad} />} /></>;
   }
 
   if (pickOps && mission) {
     preloadBattle(mission);
-    return <OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
+    return <>{askBox}<OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
       kind={frontierMode ? 'frontier' : abyssMode ? 'abyss' : expMode ? 'expedition' : dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
       nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0 || (!unlockAll && !missionOpen(mission, missions, clearsOfId))}
       daily={daily ? { missionName: daily.mission.name, twistName: daily.twist.name, done: dailyDone === today } : null}
@@ -675,13 +687,13 @@ function soundLoadout(lo: Loadout): Loadout {
           card: <ExpeditionCard inOps save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
             supplies={expSupplyOk} onSupplies={setSupplyPick}
             mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
-            onStart={startExp} onLaunch={launchExp}
+            onStart={startExp} onLaunch={() => keepAsk(launchExp)}
             onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
             onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))}
             squad={ex ? <SquadPicker save={save} mainId={ex.commanderId} onPick={pickSquad} /> : undefined} />,
           cta: !ex ? { label: ready ? (expSupplyOk.length ? `원정 시작 (데이터 -${suppliesPrice(expSupplyOk) * EXPEDITION_SUPPLY_MUL})` : '원정 시작') : '아직 열리지 않음', disabled: !ready, onClick: startExp }
             : ex.awaitingSupply ? { label: '보급을 먼저 고르세요', disabled: true, onClick: () => {} }
-            : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchExp },
+            : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: () => keepAsk(launchExp) },
         };
       })()}
       abyss={(() => {
@@ -699,7 +711,7 @@ function soundLoadout(lo: Loadout): Loadout {
             squad={run ? <SquadPicker save={save} mainId={run.commanderId} onPick={pickSquad} /> : undefined} />,
           cta: !run ? { label: abyssOpen ? '등반 시작' : '아직 열리지 않음', disabled: !abyssOpen || abyssMissions.length === 0, onClick: startAbyssRun }
             : run.awaitingRelic ? { label: '유물을 먼저 고르세요', disabled: true, onClick: () => {} }
-            : { label: `${run.floor}층 「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchAbyss },
+            : { label: `${run.floor}층 「${next?.name ?? ''}」 출격`, disabled: !next, onClick: () => keepAsk(launchAbyss) },
         };
       })()}
       frontier={(() => {
@@ -725,7 +737,7 @@ function soundLoadout(lo: Loadout): Loadout {
         if (kind === 'weekly' && weekly) { setMissionId(weekly.mission.id); setWeeklyMode(true); setDailyMode(false); setRandomMode(false); return; }
         if (id) { setMissionId(id); setDailyMode(false); setWeeklyMode(false); setRandomMode(false); }
       }}
-      onBack={() => setPickOps(false)} onNext={() => setBriefing(true)} />;
+      onBack={() => setPickOps(false)} onNext={() => setBriefing(true)} /></>;
   }
 
   if (archive) {
@@ -775,14 +787,11 @@ function soundLoadout(lo: Loadout): Loadout {
       <div className="hq-left">
       {latest && <UpdateBanner latest={latest} />}
 
-      {snapshot && (() => {
-        const m = missions.find((x) => x.id === snapshot.setup.missionId);
-        const cmd = commanders.find((c) => c.id === snapshot.setup.loadout.mainCommanderId);
-        const t = Math.floor(snapshot.state.time);
-        return (
+      {askBox}
+      {heldName && (
           <div style={{ ...S.notice, borderColor: 'var(--accent)' }} role="status">
             <span>
-              <b style={{ display: 'block' }}>끝내지 못한 작전이 있습니다.</b>{m?.name ?? '알 수 없는 작전'}, {cmd?.name ?? ''}, {Math.floor(t / 60)}분 {t % 60}초 진행
+              <b style={{ display: 'block' }}>끝내지 못한 작전이 있습니다.</b>{heldName}
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
               <button style={{ ...S.btnSm, background: 'var(--accent)', color: 'var(--accent-ink)' }} onClick={resumeBattle}>이어 하기</button>
@@ -792,8 +801,7 @@ function soundLoadout(lo: Loadout): Loadout {
               </button>
             </span>
           </div>
-        );
-      })()}
+      )}
 
       {notice && (
         <div style={S.notice}>
@@ -825,7 +833,7 @@ function soundLoadout(lo: Loadout): Loadout {
             <li><b>작전</b><span>{frontierMode && save.frontier ? `개척 지도, ${capturedCount(save.frontier)}곳 점령` : abyssMode && save.abyss ? `심연 등반 ${save.abyss.floor}층${save.abyss.awaitingRelic ? ', 유물을 고를 차례' : ''}` : save.expedition?.awaitingSupply ? '원정: 보급을 고를 차례' : expMode && save.expedition ? `원정 ${save.expedition.stage + 1}/${save.expedition.missionIds.length}` : mission.name}</span></li>
             <li><b>출격 준비</b><span>{canQuick ? quickSquad : '부관, 아군, 난이도'}</span></li>
           </ol>
-          {canQuick && <button className="hq-quick" data-sfx="confirm" onClick={() => { if (quickKnown) launch(); else { setPickOps(true); setBriefing(true); } }}><span>{quickKnown ? '바로 출격' : '출격 준비로'}</span><small>{mission.name}</small></button>}
+          {canQuick && <button className="hq-quick" data-sfx="confirm" onClick={() => { if (quickKnown) keepAsk(launch); else { setPickOps(true); setBriefing(true); } }}><span>{quickKnown ? '바로 출격' : '출격 준비로'}</span><small>{mission.name}</small></button>}
           <button className="cta" data-sfx="open" disabled={errors.length > 0} onClick={() => setPickOps(true)}>작전 고르기</button>
         </div>
       )}
@@ -996,7 +1004,7 @@ const S = {
   btnSm: { minHeight: 48, minWidth: 72, background: 'rgba(255,255,255,0.1)', color: 'var(--ink)', border: 'none', font: 'inherit' },
   toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#121924', border: '2px solid', borderRadius: 3, fontSize: 15 },
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 6, background: '#ff6b6b' },
-  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: 'rgba(16,24,36,0.92)', border: '1px solid var(--line-strong)' },
+  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 0 0', padding: '6px 6px 6px 14px', background: 'rgba(16,24,36,0.92)', border: '1px solid var(--line-strong)' },
   mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#121924', border: '1px solid #263141', borderRadius: 3 },
   issues: { display: 'grid', gap: 4, padding: 12, background: '#101722', borderRadius: 3, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
 } satisfies Record<string, CSSProperties>;

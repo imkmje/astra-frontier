@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.198.17',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '버리기 전에 묻는다',
+    changes: [
+      { category: '변경', text: '끝내지 못한 전투가 남아 있을 때 새로 출격하면 그 전투가 말없이 사라지던 것을, 출격하기 전에 한 번 묻게 했습니다. 이어 하거나, 버리고 출격하거나, 닫을 수 있습니다.' },
+      { category: '수정', text: '정비 화면의 안내 상자가 아래 목록과 양 끝이 어긋나던 것을 맞췄습니다.' },
+    ],
+  },
+  {
     version: '5.198.16',
     date: '2026-12-31',
     kind: 'patch',
