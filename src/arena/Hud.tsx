@@ -2,7 +2,7 @@
 import { josa } from '../engine/josa';
 import { Pop } from './motion';
 import { BoardHint, BoardTap } from './ScoreBoard';
-import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { sfx } from '../audio/sfx';
 import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES } from './classes';
@@ -393,13 +393,15 @@ function Calls({ a }: { a: ArenaState }) {
     <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${josa(h.def.name, '이/가')} ${josa(o!.def.name, '을/를')} 쓰러뜨림`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
 }
 
-/** 위쪽 가운데 알림들. 크기가 바뀔 때마다 놓인 자리를 화면에 알려 영웅 이름표가 밑에 깔리지 않게 한다 */
+/** 위쪽 가운데 알림들. 크기나 자리가 바뀔 때마다 놓인 자리를 화면에 알려 영웅 이름표가 밑에 깔리지 않게 한다 */
 export function Notes({ a, view }: { a: ArenaState; view: ArenaView }) {
-  const el = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const d = el.current!, eye = new ResizeObserver(() => { const w = d.offsetWidth / 2, x = d.offsetLeft, y = d.offsetTop, h = d.offsetHeight; view.note = h > 4 ? { x0: x - w, x1: x + w, y0: y, y1: y + h } : null; });
-    eye.observe(d); return () => { eye.disconnect(); view.note = null; };
+  const el = useRef<HTMLDivElement>(null), look = useRef(() => { /* 화면에 놓인 뒤에 정해진다 */ });
+  useLayoutEffect(() => {
+    const d = el.current!; look.current = () => { const w = d.offsetWidth / 2, x = d.offsetLeft, y = d.offsetTop, h = d.offsetHeight; view.note = h > 4 ? { x0: x - w, x1: x + w, y0: y, y1: y + h } : null; };
+    const eye = new ResizeObserver(() => look.current()); eye.observe(d); return () => { eye.disconnect(); view.note = null; };
   }, [view]);
+  // 안내를 펴거나 접고, 점수판을 여닫으면 크기는 그대로인 채 자리만 옮겨 가 위의 눈이 알아채지 못한다. 알림이 떠 있는 동안에는 화면을 다시 그릴 때마다 잰다
+  useLayoutEffect(() => { if (a.feed.length || a.calls.length) look.current(); });
   return <div className="ar-notes" ref={el}><Feed a={a} /><Calls a={a} /></div>;
 }
 

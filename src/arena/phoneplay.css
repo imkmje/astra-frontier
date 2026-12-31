@@ -24,6 +24,7 @@
   .ar-notes { top: 50px; gap: 4px; } .ar-match.gated .ar-notes { top: 68px; }
   .ar-feed { gap: 2px; } .ar-feed li { padding: 2px 34px; font-size: 13px; } .ar-feed li.big { padding: 3px 40px; font-size: 16px; }
   .ar-feed li:nth-last-child(n + 3), .ar-calls > div:nth-last-child(n + 2) { display: none; } /* 한가운데를 비우려고 새 알림만 */
+  .ar-match:has(.ar-calls > div) .ar-feed li:nth-last-child(n + 2) { display: none; } /* 처치 알림이 뜨면 새 소식은 한 줄만. 두 줄이면 내 이름표와 몸에 닿는다 */
   .ar-calls { gap: 3px; } .ar-calls > div { gap: 8px; padding: 2px 44px; } .ar-calls img { width: 40px; height: 34px; } .ar-calls b { font-size: 16px; } .ar-calls small { font-size: 12px; }
 
   /* ── 내 정보: 두 줄 ── 위는 레벨과 체력, 아래는 병과의 힘·가방·골드. 처치 수는 점수판에 있다 */
@@ -90,12 +91,20 @@
   .ar-dead li { grid-template-columns: 28px minmax(0, 1fr) 40px; gap: 8px; font-size: 14px; line-height: 17px; } .ar-dead li em { display: none; } .ar-dead li img, .ar-dead li > i, .ar-dead li svg { width: 28px; height: 28px; } .ar-dead li small { font-size: 12px; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ar-dead .dead-tip, .ar-match .ar-dead .hc-ask { width: auto; min-width: 0; margin: 0; font-size: 13px; line-height: 1.4; } .ar-match .ar-dead .hc-ask { padding: 0; } .hc-ask u { font-size: 13px; }
 
-  /* 첫판 안내: 펼치면 점수 아래 한 덩이, 줄어들면 점수와 멈춤 단추 사이의 빈 칸 */
-  .ar-guide { top: 48px; right: auto; left: calc(50% - 176px); width: 352px; padding: 0 14px 8px; } .ar-guide::before { inset: 0; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
-  .ar-guide > h3 > :is(span, button) { min-height: 44px; font-size: 16px; } .ar-guide:not(.fold) > h3 { padding-right: 150px; } .ar-guide.ok > h3 { padding-right: 0; }
-  .ar-guide p { margin: 0; font-size: 14px; line-height: 1.45; } .ar-guide div { position: absolute; top: 0; right: 12px; margin: 0; gap: 0; } .ar-match .ar-guide div button { font-size: 13px; }
-  .ar-guide.fold { top: 0; left: auto; right: calc(66px + var(--sr)); padding: 0 12px; } .ar-guide.fold h3 button { gap: 7px; font-size: 14px; }
-  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 164px; } /* 석 줄짜리 안내 밑 */
+  /* 첫판 안내: 펼치면 스킬 설명과 같은 자리(작은 지도 밑)에 서서 내 영웅과 이름표를 비킨다. 줄어들면 점수와 멈춤 단추 사이의 빈 칸.
+     너비가 모자라 「안내 끄기」는 뺐다 (멈춤 창의 설정에 있다) */
+  .ar-guide { top: calc(12px + var(--mini-h)); left: var(--sl); right: auto; width: 250px; padding: 0 12px 8px; } .ar-guide::before { inset: 0; clip-path: none; }
+  .ar-guide > h3 > :is(span, button) { min-height: 44px; font-size: 16px; } .ar-guide:not(.fold, .ok) > h3 { padding-right: 46px; }
+  .ar-guide p { margin: 0; font-size: 14px; line-height: 1.45; } .ar-guide div { position: absolute; top: 0; right: 6px; margin: 0; gap: 0; } .ar-match .ar-guide div button { min-width: 44px; padding: 0 6px; font-size: 13px; } .ar-guide div button + button { display: none; }
+  .ar-guide.fold { top: 0; left: auto; right: calc(66px + var(--sr)); width: auto; padding: 0 12px; } .ar-guide.fold h3 button { gap: 7px; font-size: 14px; }
+  .ar-guide.fold::before { clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
+  .ar-match:has(.ar-guide:not(.fold, .mid)) .ar-allies { visibility: hidden; }
+  /* 안내가 펼쳐진 동안 알림은 발밑, 내 정보 바로 위로 내려선다. 위에 두면 안내와 이름표 사이에 들 자리가 없다 */
+  .ar-match:has(.ar-guide:not(.fold)):not(:has(.ar-dead)) .ar-notes { top: auto; bottom: calc(74px + var(--sb)); } .ar-match:has(.ar-guide:not(.fold)):has(.ar-buffs):not(:has(.ar-dead)) .ar-notes { bottom: calc(112px + var(--sb)); }
+  .ar-match:has(.ar-guide:not(.fold)):has(.ar-buffs) .ar-feed li.big { font-size: 14px; } /* 올라선 자리는 귀환 단추 곁이라 줄을 짧게 한다 */
+  /* 본진에서는 내 영웅이 화면 왼쪽에 서고, 쓰러져 있을 때는 왼쪽 아래에 쓰러짐 창이 선다. 그때는 점수 아래 한 덩이로 놓는다 (GuideCard.tsx 의 mid) */
+  .ar-guide.mid:not(.fold) { top: 48px; left: calc(50% - 176px); width: 352px; padding: 0 14px 8px; } .ar-guide.mid:not(.fold, .ok) > h3 { padding-right: 140px; } .ar-guide.mid div button + button { display: block; }
+  .ar-match:has(.ar-guide:not(.fold)):has(.ar-dead) .ar-notes { visibility: hidden; } /* 안내와 쓰러짐 창 사이에 들 자리가 없다. 누구에게 쓰러졌는지는 쓰러짐 창에 있다 */
   .ar-match:has(.ar-sign > div, .ulc-side, .ulc-mine) .ar-guide { visibility: hidden; } /* 컷신이 뜬 1초 동안도 비켜 준다 */
 
   /* 연습 도구: 접어 두면 동료 얼굴 옆 한 줄 */
@@ -125,24 +134,31 @@
 @media (max-height: 560px) and (max-width: 899px) and (orientation: landscape) {
   .ar-match { --mini-w: 184px; --me-w: 296px; --me-x: 41.5%; }
   .ar-notes { left: 47%; } .ar-calls > div { padding: 2px 24px; } /* 귀환 단추와 닿지 않게 */
-  .ar-match:has(.ar-guide:not(.fold)) .ar-notes { top: 224px; } .ar-match:has(.ar-guide:not(.fold)):has(.ar-calls > div) .ar-feed { display: none; } .ar-guide.fold small { display: none; } /* 점수 칸과 멈춤 단추 사이에 들도록 */
+  .ar-guide.fold small { display: none; } /* 점수 칸과 멈춤 단추 사이에 들도록 */
   /* 신호: 점수 칸 밑, 스킬 단추들 왼쪽 */
   .ar-match:not(.pc) .ar-sign > div { top: 48px; right: calc(246px + var(--sr)); } .ar-match.gated:not(.pc) .ar-sign > div { top: 68px; } .ar-match.ar-match:has(.ar-sign > div) .ar-notes { top: 150px; } .ar-match.gated:has(.ar-sign > div) .ar-notes { top: 170px; }
   .ulc-side.them { top: calc(47px + var(--row) * 42px); height: 40px; } .ulc-side.them .ulc-pic { height: 34px; } .ar-match.gated .ulc-side.them { top: calc(67px + var(--row) * 42px); }
-  .ar-guide:not(.fold) { left: calc(var(--mini-w) + 14px + var(--sl)); width: 274px; } .ar-guide:not(.fold) > h3 { padding-right: 0; } .ar-guide:not(.fold) div { position: static; margin: 0 -8px; } .ar-guide:not(.fold) { padding-bottom: 0; }
-  /* 쓰러졌을 때는 쓰러짐 창 위에 들도록 낮고 넓게 */
-  .ar-match:has(.ar-dead) .ar-guide:not(.fold) { width: 326px; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) > h3 { padding-right: 132px; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) div { position: absolute; margin: 0; }
+  .ar-match:has(.ar-guide:not(.fold, .mid)) .ar-calls { position: relative; left: 36px; } /* 왼쪽에 선 안내를 비킨다 */
+  .ar-guide.mid:not(.fold) { left: calc(var(--mini-w) + 14px + var(--sl)); width: 274px; } .ar-guide.mid:not(.fold, .ok) > h3 { padding-right: 46px; } .ar-guide.mid div button + button { display: none; }
   .ar-match .ar-buffs button { gap: 3px; padding: 0 9px; } .ar-buffs { margin-left: -14px; }
-  .ar-dead { padding: 7px 14px; column-gap: 14px; } .ar-dead h3 { grid-column: 1 / 3; } .ar-dead p { font-size: 13px; line-height: 1.35; } .ar-dead > small { grid-row: 2; } .ar-dead > ul { grid-row: 3 / 6; } .ar-dead > p { grid-row: 2 / 4; } .ar-dead ul { gap: 1px; }
+  .ar-dead { padding: 7px 14px; column-gap: 14px; } .ar-dead h3 { grid-column: 1 / 3; } .ar-dead p { font-size: 13px; line-height: 1.35; } .ar-dead > small { grid-row: 2; } .ar-dead > ul { grid-row: 3 / 6; } .ar-dead > p:not(.dead-tip) { grid-row: 2 / 4; } .ar-dead ul { gap: 1px; }
   .ar-me .ar-bag > span { width: 22px; height: 22px; } .ar-me .ar-bag { gap: 2px; }
   .sb .ar-bag { visibility: hidden; } .sh-top p { display: none; } .sh-it small i { margin-left: 3px; font-size: 12px; }
+}
+/* 높이가 모자라면(가장 큰 휴대폰이 아니거나 주소줄이 있으면) 처치 알림이 뜬 동안 그 위의 소식 줄을 거둔다. 둘 다 두면 내 영웅의 몸이나 쓰러짐 창에 닿는다.
+   쓰러짐 창이 안내 자리까지 올라오므로, 쓰러져 있는 동안에는 안내도 거둔다. 상점을 열 수 있다는 것은 상점 단추가 빛나는 것으로 알린다 */
+@media (max-height: 430px) and (orientation: landscape) {
+  .ar-match:has(.ar-calls > div) .ar-feed { display: none; }
+  .ar-match:has(.ar-dead) .ar-guide:not(.fold) { visibility: hidden; }
 }
 /* 낮으면 취소 칸이 멈춤 단추에 닿는다. 겨누는 동안만 멈춤 단추를 거둔다 */
 @media (max-height: 389px) and (orientation: landscape) { .ar-match:has(.ar-cancel.on) .ar-menu { visibility: hidden; } }
 /* 아주 낮을 때 (주소줄이 있는 작은 휴대폰): 신호가 멈춤 단추와 강화 단추 사이에 들도록 */
 @media (max-height: 359px) and (orientation: landscape) {
-  .ar-match:has(.ar-dead) .ar-notes, .ar-dead li:nth-child(n + 4) { display: none; } .ar-match:has(.ar-dead) .ar-guide:not(.fold) { visibility: hidden; } /* 상점 단추가 빛나는 것으로 알린다 */
+  .ar-match:has(.ar-dead) .ar-notes, .ar-dead li:nth-child(n + 4), .ar-dead .dead-tip:has(+ .hc-ask) { display: none; } /* 창이 점수와 작은 지도에 닿지 않게 조언은 하나만 */
   .ar-tip .ar-tip-end { display: none; }
+  /* 안내가 펼쳐진 동안에는 얻은 힘 칸을 거두고 알림을 그 자리에 둔다 */
+  .ar-match:has(.ar-guide:not(.fold)) .ar-buffs { visibility: hidden; } .ar-match:has(.ar-guide:not(.fold)):has(.ar-buffs):not(:has(.ar-dead)) .ar-notes { bottom: calc(74px + var(--sb)); }
   .ar-match:not(.pc) .ar-sign { right: calc(48px + var(--sr)); bottom: calc(100% - 98px); } .ar-match:not(.pc) .ar-sign > button { width: 44px; height: 44px; } /* 강화 단추와 멀어지게 안쪽으로 */
   .ulc-text { top: 58%; } .ulc-side.them { right: calc(246px + var(--sr)); } .ar-match:has(.ulc-side.them) .ar-notes { top: 134px; }
   .ar-match.gated .ar-feed li:nth-last-child(n + 2) { display: none; }

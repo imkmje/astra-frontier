@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STEADY, enemyTowerAt, think } from '../src/arena/ai';
+import { SINK, STEADY, WELL, enemyTowerAt, think } from '../src/arena/ai';
 import { MATES } from '../src/arena/mates';
 import { ARENA_MISSION, CAMPS, MAP, laneY, type MapId } from '../src/arena/map';
 import { bodyOf, inReach, kindOf, towersOf, type ArenaState } from '../src/arena/rules';
@@ -86,5 +86,29 @@ describe('할 일을 두고 서 있지 않는다', () => {
     const shop = (open: boolean) => { const a = set([P(3100, 100), null, null, null, null, null]); if (open) a.b.units = a.b.units.filter((u) => !(kindOf(a, u) === 'tower' && u.side === 'enemy')); for (const h of a.heroes.slice(3)) h.respawnAt = a.b.time + 4; all(a); const h = a.heroes[0]; h.gold = 1900; think(a, h); return h.brain.shop; };
     { const a = set([null, null, P(3100, 850), null, null, null]), c = CAMPS.findIndex((x) => x.kind === 'acid' && x.pos.x > 2000), h = a.heroes[2]; a.b.units = a.b.units.filter((u) => !(kindOf(a, u) === 'tower' && u.side === 'enemy')); for (const f of a.heroes.slice(3)) f.respawnAt = a.b.time + 4; all(a); a.camps[c].left = 1; h.brain.hunt = c; think(a, h); expect(h.brain.hunt).toBeNull(); }
     expect(shop(true)).toBe(false); expect(shop(false)).toBe(true);
+  });
+});
+
+describe('체력이 돌아왔으면 돌아서고, 쓰러지기 전에 궁극기를 쓴다', () => {
+  const back = (hp: number, more: (a: ArenaState) => void = () => {}) => { const a = set([P(1600), null, null, null, null, null]), h = a.heroes[0]; at(a, 0).hp = 1500 * hp; h.lastHurt = a.b.time - 10; h.brain.mode = 'retreat'; more(a); think(a, h); return { mode: h.brain.mode, call: h.recallAt > 0 }; };
+  it('물러나던 길에 체력이 넉넉히 돌아왔으면 귀환을 거두고 싸움터로 돌아선다', () => {
+    expect(back(WELL.hp + 0.05)).toEqual({ mode: 'lane', call: false }); expect(back(WELL.hp - 0.05).mode).toBe('retreat');
+    expect(back(0.8, (a) => { a.heroes[0].recallAt = a.b.time + 4; }), '귀환을 막 시작했다').toEqual({ mode: 'lane', call: false });
+  });
+  it('거의 다 돌아왔거나, 살 돈이 모였거나, 앞의 적이 더 세거나, 방금 맞았으면 마저 돌아간다', () => {
+    expect(back(0.8, (a) => { a.heroes[0].recallAt = a.b.time + 1; })).toEqual({ mode: 'retreat', call: true }); expect(back(0.8, (a) => { a.heroes[0].gold = WELL.gold; }).mode).toBe('retreat');
+    expect(back(0.8, (a) => { a.heroes[0].brain.shop = true; }).mode).toBe('retreat'); expect(back(0.8, (a) => { a.heroes[0].lastHurt = a.b.time - 0.3; }).mode).toBe('retreat'); expect(back(0.8, (a) => { at(a, 0).pos = P(500); }).mode, '쉼터 곁').toBe('retreat');
+    const a = set([P(1600), null, null, P(1900), P(1950, 560), null]), h = a.heroes[0]; at(a, 0).hp = 1200; h.lastHurt = a.b.time - 10; h.brain.mode = 'retreat'; think(a, h); expect(h.brain.mode).toBe('retreat');
+  });
+  /** 멀쩡한 적 하나와 맞붙은 영웅이 궁극기를 쓰는가 (다른 스킬은 쉬는 중) */
+  const ult = (k: HeroKey, hp: number, hurt: number, foe = 1, d = 120, more: (a: ArenaState) => void = () => {}) => { const a = set([P(1700), null, null, P(1700 + d), null, null], [k, 'lennox', 'halvar']), h = a.heroes[0]; at(a, 0).hp = 1500 * hp; at(a, 3).hp = 1500 * foe; h.cds = [9, 9, 9, 0]; h.lastHurt = a.b.time - hurt; h.brain.castAt = 0; more(a); think(a, h); return h.cds[3] > 0; };
+  it('여럿이 모일 때까지 아끼던 궁극기도, 맞고 있고 체력이 반 아래면 적 하나에게 쓴다', () => {
+    for (const k of ['ion', 'velo', 'fornax', 'orr', 'canon'] as const) { expect(ult(k, 1, 0.3), `${k} 멀쩡할 때`).toBe(false); expect(ult(k, SINK.hp - 0.05, 0.3), `${k} 쓰러질 참`).toBe(true); expect(ult(k, SINK.hp - 0.05, SINK.hurt + 0.5), `${k} 맞지 않는다`).toBe(false); }
+    expect(ult('zarkan', 1, 0.3)).toBe(false); expect(ult('zarkan', 0.45, 0.3)).toBe(true); expect(ult('teres', 1, 0.3)).toBe(false); expect(ult('teres', 0.45, 0.3)).toBe(true);
+    const out = (a: ArenaState) => { a.hatch.push({ hero: 0, side: 'player', kind: 'swarm', id: 9999, pos: P(1800), r: 100, born: a.b.time - 3, until: a.b.time + 3 } as never); }; // 볼코바: 드론을 내보낸 동안에는 궁극기를 아낀다
+    expect(ult('volkova', 0.45, 0.3, 1, 120, out)).toBe(true); expect(ult('volkova', 0.45, SINK.hurt + 0.5, 1, 120, out)).toBe(false);
+  });
+  it('물러나는 중에 멀리서 쏘며 쫓아오는 적에게도 쓰고, 닿는 적이 없으면 헛되이 쓰지 않는다', () => {
+    expect(ult('canon', 0.2, 0.3, 1, 340)).toBe(true); expect(ult('ion', 0.45, 0.3, 1, 400)).toBe(false); expect(ult('fornax', 0.45, 0.3, 1, 400)).toBe(false);
   });
 });
