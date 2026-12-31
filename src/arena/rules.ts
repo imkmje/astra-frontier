@@ -14,7 +14,7 @@ import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { CLASS_RULE } from './classes';
-import { HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
+import { HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type ArenaSkill, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
 import { GIFT, HONE, allMade, gearOf, itemById, nextBuy, nextHone, planFor, priceOf, sellPrice, SLOTS, type Gear, type Item } from './items';
 import './born';
@@ -1173,13 +1173,37 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 /** 자동 조준: 가장 많이 맞는 자리나 방향을 고른다. 닿는 영웅이 있으면 병사가 아무리 많아도 영웅이 맞는 자리부터. 닿는 적이 없으면 가까운 적 쪽으로, 아무도 없으면 보는 쪽 */
 /** 스킬을 쓴 뒤 기다리는 시간 (아이템과 판의 규칙까지) */
 export const cdOf = (a: ArenaState, h: HeroSt, i: number): number => h.def.skills[i].cd * cdMul(h, i) * (1 - h.gear.haste) * RULES[a.rule][i === 3 ? 'ult' : 'cd'];
-export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
+/** 우리 편이 안에 서야 듣는 자리와, 적 쪽으로 이만큼 내밀어 놓는 거리: 집광 렌즈 · 얼음 성소 */
+const MINE: ReadonlyMap<string, number> = new Map([['lens', 60], ['icesanctum', 70]]);
+/** 막 맞은 우리 영웅 가운데 가장 약한 이의 자리. 없으면 내 자리. 가까운 적 영웅 쪽으로 조금 내민다 */
+function bedAim(a: ArenaState, h: HeroSt, u: UnitState, s: ArenaSkill, out: number): Vec2 {
+  const hit = s.id === 'lens' ? null : a.heroes.map((o) => (o.side === h.side && a.b.time - o.lastHurt < 2 ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && d2(v.pos, u.pos) <= s.range ** 2).sort((p, q) => p.hp / p.stats.maxHp - q.hp / q.stats.maxHp)[0], c = (hit ?? u).pos;
+  const foe = a.heroes.map((o) => (o.side !== h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && !guarded(a, v) && seen(a, h.side, v) && d2(v.pos, c) < 400 ** 2).sort((p, q) => d2(p.pos, c) - d2(q.pos, c))[0];
+  if (!foe) return { ...c }; const l = dist(foe.pos, c) || 1, k = Math.min(out, l / 2) / l; return { x: c.x + (foe.pos.x - c.x) * k, y: c.y + (foe.pos.y - c.y) * k };
+}
+/** 자동 조준이 셈하는 한 적의 값. 영웅은 언제나 병사 떼보다 크다 */
+function worthOf(a: ArenaState, h: HeroSt, u: UnitState, e: UnitState, want: number | null): number {
+  const k = kindOf(a, e); if (h.ai) return heroOf(a, e) ? 1000 : k === 'beast' ? 0.9 : 1;
+  const on = e.uid === u.targetUid && dist(e.pos, u.pos) <= reach(u, e) + 80; // 방금까지 치던 상대
+  if (heroOf(a, e)) return 1000 + (1 - e.hp / e.stats.maxHp) * 100 + (e.uid === want ? WORTH.want : on ? WORTH.mine : 0);
+  if (e.uid === want) return WORTH.beast; if (k === 'tower' || k === 'core') return WORTH.wall; if (k === 'husk') return WORTH.husk;
+  return on ? (k === 'beast' ? WORTH.beast : WORTH.foe) : k === 'beast' ? 0.9 : 1;
+}
+/** 이동 스킬을 톡 눌렀을 때 적 쪽 대신 스틱이 미는 쪽으로 가는 때: 그 적이 영웅이면 스틱과 이만큼(cos) 넘게 벌어졌을 때, 영웅이 아니면 조금만 벌어져도 */
+export const AWAY = { hero: -0.17, rest: 0.5 };
+/** 자동 조준이 셈하는 값. mine 때리던 영웅에게 주는 덤(남은 체력 비율의 차이 %) · want 마우스로 고른 상대 · foe 때리던 괴수나 병사 · wall 건물 · husk 허물 */
+export const WORTH = { mine: 30, want: 300, beast: 2.5, foe: 1.5, wall: 0.4, husk: 0.3 };
+/** want: 사람이 마우스로 고른 상대 (있으면 그쪽부터) */
+export function autoAim(a: ArenaState, h: HeroSt, i: number, want: number | null = null): Vec2 {
   const u = bodyOf(a, h)!, s0 = skillNow(a, h, i), s = s0.id === 'crater' || s0.id === 'sundial' ? h.def.skills[i] : s0.id === 'drawline' || s0.id === 'duelring' ? { ...s0, size: 36 } : s0 /* 아레의 선과 결투장은 한 사람을 겨눈다 */, ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
   if (s.aim === 'self') return ahead;
+  const push = h.ai ? 0 : Math.hypot(h.move.x, h.move.y), stick = push > 0.08 ? { x: h.move.x / push, y: h.move.y / push } : null, along = stick && { x: u.pos.x + stick.x * s.range, y: u.pos.y + stick.y * s.range };
+  if (along && (s.use === 'path' || s.id === 'waypost')) return along; // 선로와 이정표는 걸어가는 쪽에
+  if (!h.ai && MINE.has(s.id)) return bedAim(a, h, u, s, MINE.get(s.id)!); // 우리 편이 안에 서야 듣는 자리
   if (s.id === 'tunnel') { const m = tunnelAim(a, h, u, s.range); if (m) return m; }
   if (s.id === 'crater') { const m = craterAim(a, h); if (m) return m; } // 벨켄: 적이 든 화구를 터뜨린다
   if (s.id === 'sundial' || s.id === 'sendflock') { const m = s.id === 'sundial' ? dialAim(a, h) : flockAim(a, h); if (m) return m; } // 메리디아의 바늘, 누비의 홀씨 떼
-  if (s.id === 'hookline') { const m = hookAim(a, h); if (m) return m; } // 타래: 위험한 우리 편, 없으면 가장 가까운 적
+  if (s.id === 'hookline') { const m = hookAim(a, h, want); if (m) return m; } // 타래: 위험한 우리 편, 없으면 가장 가까운 적
   if (s.use === 'aid') {
     // 고치는 자리: 닿는 우리 영웅 가운데 가장 다친 이, 다친 이가 없으면 가까운 내 식물, 그도 없으면 발밑
     const near = (p: Vec2) => d2(p, u.pos) <= (s.range + s.size * 0.6) ** 2;
@@ -1188,8 +1212,13 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
     if (hurtOne || bed || !(s.dmg > 0 && s.id === 'thawbreath')) return { ...(hurtOne ?? bed ?? u).pos }; // 린네아의 숨결은 적도 다치게 하니, 고칠 이가 없으면 적을 노린다
   }
   // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
-  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
-    .map((e) => ({ e, k: leadOf(s.id, dist(e.pos, u.pos) / Math.max(1, s.range)) })).map(({ e, k }) => ({ x: e.pos.x + e.vel.x * k, y: e.pos.y + e.vel.y * k, r: e.radius, w: heroOf(a, e) ? 1000 + (h.ai ? 0 : (1 - e.hp / e.stats.maxHp) * 100) : kindOf(a, e) === 'beast' ? 0.9 : 1, u: e }));
+  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')) && !(!h.ai && s.use === 'dash' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
+    .map((e) => ({ e, k: leadOf(s.id, dist(e.pos, u.pos) / Math.max(1, s.range)) })).map(({ e, k }) => ({ x: e.pos.x + e.vel.x * k, y: e.pos.y + e.vel.y * k, r: e.radius, w: worthOf(a, h, u, e, want), u: e }));
+  // 스틱을 밀며 누른 이동 스킬: 달아나는 쪽이면 그리로 간다. 뒤의 적에게 되돌아 뛰어들지 않는다
+  if (along && stick && s.use === 'dash') {
+    const turn = (f: { x: number; y: number }) => ((f.x - u.pos.x) * stick.x + (f.y - u.pos.y) * stick.y) / (Math.hypot(f.x - u.pos.x, f.y - u.pos.y) || 1), front = foes.filter((f) => turn(f) > (f.w >= 1000 ? AWAY.hero : AWAY.rest));
+    if (!front.some((f) => Math.hypot(f.x - u.pos.x, f.y - u.pos.y) <= s.range + s.size * 0.6)) return along; foes.splice(0, foes.length, ...front);
+  }
   if (isLone(s.id)) { const m = loneAim(a, h, u, s, foes); if (m) return m; } // 한 적만 맞히는 스킬: 여럿이 드는 자리가 아니라 노린 적이 정말 맞는 자리
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));

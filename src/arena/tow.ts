@@ -104,10 +104,10 @@ export function hookMark(a: ArenaState, h: HeroSt, at: Vec2): { u: UnitState; wh
 }
 const mobAt = (a: ArenaState, side: Side, p: Vec2): UnitState | null => { let best: UnitState | null = null, near = HOOK.snap; for (const t of preyOf(a, side)) { if (!isTroop(kindOf(a, t)) || guarded(a, t) || !seen(a, side, t)) continue; const l = dist(t.pos, p) - t.radius; if (l < near) { near = l; best = t; } } return best; };
 /** 짧게 눌렀을 때 던질 자리: 싸우다 체력이 절반 아래로 떨어진 우리 영웅, 없으면 가장 가까운 적 영웅, 그도 없으면 가까운 병사 */
-export function hookAim(a: ArenaState, h: HeroSt): Vec2 | null {
+export function hookAim(a: ArenaState, h: HeroSt, want: number | null = null): Vec2 | null {
   const u = bodyOf(a, h); if (!u) return null; const R = h.def.skills[0].range;
   const mate = a.heroes.flatMap((o) => { const v = o !== h && o.side === h.side ? bodyOf(a, o) : null; return v && catchable(a, v) && v.hp < v.stats.maxHp * 0.5 && a.b.time - o.lastHurt < 3 && dist(v.pos, u.pos) <= R + HOOK.pick && wants(a, h, o, v) ? [v] : []; }).sort((p, q) => p.hp / p.stats.maxHp - q.hp / q.stats.maxHp)[0]; if (mate) return { ...mate.pos };
-  const foe = a.heroes.flatMap((o) => { const v = o.side !== h.side ? bodyOf(a, o) : null; return v && catchable(a, v) && seen(a, h.side, v) && dist(v.pos, u.pos) <= R + HOOK.snap + v.radius ? [v] : []; }).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
+  const foe = a.heroes.flatMap((o) => { const v = o.side !== h.side ? bodyOf(a, o) : null; return v && catchable(a, v) && seen(a, h.side, v) && dist(v.pos, u.pos) <= R + HOOK.snap + v.radius ? [v] : []; }).sort((p, q) => +(q.uid === want) - +(p.uid === want) || d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
   if (foe) { const k = HOOK.late + dist(foe.pos, u.pos) / HOOK.fly; return { x: foe.pos.x + foe.vel.x * k, y: foe.pos.y + foe.vel.y * k }; }
   let best: Vec2 | null = null, near = R; for (const t of preyOf(a, h.side)) if (isTroop(kindOf(a, t)) && !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) < near) { near = dist(t.pos, u.pos); best = { ...t.pos }; } return best;
 }

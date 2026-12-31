@@ -12,7 +12,7 @@ import { covering, lordOf, rising, rummage } from './relic';
 import { whirling } from './rove';
 import { createBattle, STEP } from '../engine/simulation';
 import { emit, sound, updateParticles } from '../engine/fx';
-import { blockedAt, navOf } from '../engine/nav';
+import { blockedAt, clearLine, findPath, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { autoUpgrade } from './grade';
 import { cue } from './audio';
@@ -200,6 +200,9 @@ function lured(a: ArenaState, u: UnitState, t: UnitState, dt: number): void {
   const sp = h && (sieged(a, h) || a.b.time < (u.leapAt ?? -9) + 0.4) ? 0 : speedOf(a, u); walk(u, Math.cos(w) * sp, Math.sin(w) * sp, dt); if (h && sp > 0) h.movedAt = a.b.time;
 }
 
+/** 저절로 다가갈 때 디딜 다음 자리: 바위가 가로막으면 돌아가는 길의 첫 모퉁이 */
+function detour(from: Vec2, to: Vec2): Vec2 { const nav = navOf(ARENA_MISSION); return nav && !clearLine(nav, from, to) ? findPath(nav, from, to)?.find((p) => dist(p, from) > 24) ?? to : to; }
+
 function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const h = heroOf(a, u), b = a.b;
   if (!h) return;
@@ -211,12 +214,12 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   let mx = h.move.x, my = h.move.y;
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   const still = l < 0.08;
-  // 사람: 공격을 누르면 조금 먼 적에게도 다가간다. 가만히 서 있으면 닿는 적을 알아서 친다
-  const t = h.attack || (still && !h.ai && h.hideUntil <= a.b.time) ? pickTarget(a, h, u, h.attack && still ? 170 : 0) : null;
+  // 사람: 공격을 누르면 조금 먼 적에게도 다가간다. 가만히 서 있으면 닿는 적을 알아서 친다. 발이 묶였거나 공성 모드면 걸을 수 없으니 닿는 적만 본다
+  const t = h.attack || (still && !h.ai && h.hideUntil <= a.b.time) ? pickTarget(a, h, u, h.attack && still && (h.ai || !sieged(a, h) && speedOf(a, u) > 0) ? 170 : 0) : null;
   let hitting = false;
   if (t) {
     if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil && !breathing(h) && !covering(a, h) && !whirling(a, h)) strike(a, u, t); hitting = true; }
-    else if (h.attack && still) { const d = dist(t.pos, u.pos); mx = (t.pos.x - u.pos.x) / d; my = (t.pos.y - u.pos.y) / d; }
+    else if (h.attack && still) { const to = h.ai ? t.pos : detour(u.pos, t.pos), d = dist(to, u.pos) || 1; mx = (to.x - u.pos.x) / d; my = (to.y - u.pos.y) / d; }
   }
   let sp = speedOf(a, u);
   if (sieged(a, h)) sp = 0;
