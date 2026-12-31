@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.6',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '무전에도 얼굴',
+    changes: [
+      { category: '신규', text: '개척 연합 총독 세베린과 감찰관 오텔의 초상을 새로 그렸습니다. 브리핑과 무전, 기록 보관소에 나옵니다.' },
+      { category: '변경', text: '전투 중 무전에서 하나·룩·벡스처럼 이야기에 나오는 인물의 얼굴이 이름 옆에 함께 나옵니다. 예전에는 관제와 몇 사람만 얼굴이 나왔습니다.' },
+    ],
+  },
+  {
     version: '6.0.5',
     date: '2026-12-31',
     kind: 'patch',

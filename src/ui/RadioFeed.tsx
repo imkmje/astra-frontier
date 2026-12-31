@@ -5,7 +5,8 @@ import type { CSSProperties } from 'react';
 import { RADIO_SHOW_SECONDS } from '../engine/radio';
 import { commanderById } from '../data/registry';
 import type { BattleState } from '../engine/types';
-import { NPC_PORTRAIT, Portrait } from './Portrait';
+import { Portrait } from './Portrait';
+import { speakerOf } from './speaker';
 
 const TONE = { info: 'var(--ink)', good: '#8dffb0', warn: '#ffb35c' } as const;
 
@@ -28,9 +29,10 @@ export function RadioFeed({ state: s }: { state: BattleState }) {
             </span>
           </div>
         );
+        const face = speakerOf(r.who);
         return (
           <div key={`${r.at}-${i}`} className="cut" style={{ ...S.line, opacity: Math.max(0, fade) }}>
-            {NPC_PORTRAIT[r.who] && <span style={{ alignSelf: 'center', display: 'flex' }}><Portrait id={NPC_PORTRAIT[r.who].id} color={NPC_PORTRAIT[r.who].color} size={26} /></span>}
+            {face && <span style={{ alignSelf: 'center', display: 'flex' }}><Portrait id={face.id} color={face.color} size={30} /></span>}
             <b style={{ color: TONE[r.tone], flex: 'none' }}>[{r.who}]</b>
             <span>{r.text}</span>
           </div>
