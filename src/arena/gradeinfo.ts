@@ -85,7 +85,7 @@ export const GROWS: Record<string, Grow[]> = {
   groundstake: [{ k: 's', label: '말뚝이 서 있는 시간', v: PEG.sec }, drag(PEG.slowFor)], haulall: [hold(HAUL.stun), { k: 's', label: '보호막이 남는 시간', v: HAUL.wrap }],
   mirrorcharge: [drag(RAM.slowFor), { k: 's', label: '노을 때 묶는 시간', v: RAM.stun }], dusksweep: [{ k: 'p', label: '영웅 하나마다 회복(최대 체력)', v: SWEEP.mend }], lastlight: [many('보호막', (h) => h.def.skills[2].dmg * skillMul(h)), last(WRAP.sec)], sunset: [drag(SUNSET.slowFor)],
   callwind: [last(LANE.sec)], harpoonrain: [hold(RAIN.stun)], opensail: [many('보호막', (h) => (SAIL.flat + SAIL.up * h.level) * ease(h) * gearMul(h)), last(SAIL.sec)], stormfront: [hold(FRONT.stun), { k: 's', label: '우리 편이 빨라지는 시간', v: FRONT.sec }],
-  rubbing: [drag(SLAB.slowFor), { k: 's', label: '익힌 적의 발을 묶는 시간', v: SLAB.hold }], annotate: [last(MEMO.sec), { k: 's', label: '익힌 적을 묶는 시간', v: MEMO.stun }], oldslabs: [last(SHELF.sec)], thousandyears: [drag(TOME.slowFor)],
+  rubbing: [drag(SLAB.slowFor), { k: 's', label: '간파한 적의 발을 묶는 시간', v: SLAB.hold }], annotate: [last(MEMO.sec), { k: 's', label: '간파한 적을 묶는 시간', v: MEMO.stun }], oldslabs: [last(SHELF.sec)], thousandyears: [drag(TOME.slowFor)],
   crater: [{ k: 's', label: '가득 찼을 때 묶는 시간', v: VENT.stun }], stokeup: [drag(STOKE.slowFor)], lullaby: [last(SONG.sec)], hushword: [drag(WHISPER.slowFor)], deeprest: [mend(REST.heal), { k: 'p', label: '잠든 적 하나마다 회복', v: REST.more }],
 };
 

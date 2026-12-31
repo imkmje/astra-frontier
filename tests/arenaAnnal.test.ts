@@ -37,7 +37,7 @@ describe('칼릭스: 적 익히기', () => {
   it('다 익히면 더 주고 덜 받는다. 다른 적에게는 그대로다', () => {
     const { a, h, f, u, v } = duel(), w = bodyOf(a, a.heroes[4])!, deal = () => lost(() => hurt(a, v, 1000, { hero: 0, uid: u.uid }), v), take = (o: typeof v, id: number) => lost(() => hurt(a, u, 1000, { hero: id, uid: o.uid }), u);
     const d0 = deal(), t0 = take(v, 3), o0 = take(w, 4); h.annal.lines[3] = LEARN.full; expect(learned(h, f)).toBe(true); near(deal() / d0, 1 + LEARN.more, 0.001); near(take(v, 3) / t0, 1 - LEARN.less, 0.001); near(take(w, 4), o0, 0.001);
-    expect(annalWord(a, v)).toBe('익힘'); for (const x of ['익힘', '주석']) expect(WORDS.some((l) => l[0] === x), x).toBe(true);
+    expect(annalWord(a, v)).toBe('간파'); for (const x of ['간파', '주석']) expect(WORDS.some((l) => l[0] === x), x).toBe(true);
   });
   it('쓰러지면 반으로 줄고, 쓰러져 있는 동안에는 적지 못한다', () => {
     const { a, h, f, u } = duel(); studyAll(a, h, true); h.annal.lines[4] = 5; u.hp = 1; hurt(a, u, 9e6, { hero: 3, uid: f.uid }); expect(h.uid).toBeNull(); expect(h.annal.lines.slice(3)).toEqual([4, 2, 4]); jot(a, h, f, 3); expect(h.annal.lines[3]).toBe(4); expect(learned(h, f)).toBe(false);

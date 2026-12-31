@@ -108,7 +108,7 @@ function open(a: ArenaState, p: Bound): void {
 function close(a: ArenaState, h: HeroSt, u: UnitState, p: Bound): void {
   const foes = a.heroes.map((o) => (o.side !== h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && !inSky(a, v) && !guarded(a, v) && dist(v.pos, p.pos) < p.r - 10 && !duelOf(a, heroOf(a, v)!)), aim = ahead(p.pos, p.dir, 70);
   const t = foes.sort((x, y) => d2(x.pos, aim) - d2(y.pos, aim))[0];
-  if (!t || dist(u.pos, p.pos) > p.r) { p.gone = a.b.time; h.cds[3] = Math.min(h.cds[3], cdOf(a, h, 3) * RING.back); if (h.me) pop(a, p.pos, '빗나감: 대기 절반', 'note'); sound(a.b, 'boomSmall', p.pos); return; }
+  if (!t || dist(u.pos, p.pos) > p.r) { p.gone = a.b.time; h.cds[3] = Math.min(h.cds[3], cdOf(a, h, 3) * RING.back); if (h.me) pop(a, p.pos, '빗나감: 대기 시간 절반', 'note'); sound(a.b, 'boomSmall', p.pos); return; }
   p.foe = t.uid; const other: Side = h.side === 'player' ? 'enemy' : 'player';
   bare(() => { for (let i = 0; i < RING.posts; i++) { const w = p.dir + (i + 0.5) / RING.posts * Math.PI * 2, at = ahead(p.pos, w, p.r), side = i % 2 ? h.side : other, s = addUnit(a, 'kt_husk', side, side === 'player' ? 'allyAI' : 'enemyAI', at, { kind: 'husk', hero: null, armor: 0, xp: 0, gold: 0, splash: 0, wall: p.id }, { hp: RING.hits, atk: 0, cd: 9, range: 1, speed: 0, body: 13 }); s.facing = s.turretAngle = w; p.posts.push(s.uid); } });
   hurt(a, t, p.dmg, { hero: h.id, uid: h.uid }); cross(a, h, t); jolt(a, h, 0.7, 0.35); sound(a.b, 'boomBig', p.pos); const o = heroOf(a, t); if (o?.me) pop(a, t.pos, '결투장: 벽을 쳐서 깰 수 있습니다', 'take', true);

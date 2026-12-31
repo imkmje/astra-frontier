@@ -682,7 +682,7 @@ export interface HitFrom { hero: number | null; uid: number | null; basic?: bool
 /** 미로, 틈새 걸음: 때가 되었으면 피해 하나를 흘린다 */
 function slips(a: ArenaState, who: HeroSt, t: UnitState): boolean {
   const b = a.b; if (who.def.key !== 'miro' || b.time < who.slipAt) return false;
-  who.slipAt = b.time + SLIP; pop(a, t.pos, '흘림', 'heal'); emit(b, 'ring', t.pos, who.def.color, { life: 0.35, size: 50 }); return true;
+  who.slipAt = b.time + SLIP; pop(a, t.pos, '피해 흘려냄', 'heal'); emit(b, 'ring', t.pos, who.def.color, { life: 0.35, size: 50 }); return true;
 }
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);

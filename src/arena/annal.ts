@@ -66,7 +66,7 @@ export const tomeOf = (a: ArenaState, side: Side): Annal | null => a.annals.find
 export function jot(a: ArenaState, h: HeroSt, o: HeroSt, n: number): void {
   if (!isScribe(h) || h.side === o.side || h.uid === null) return; const A = h.annal, was = A.lines[o.id]; if (was >= LEARN.full) return;
   A.lines[o.id] = Math.min(LEARN.full, was + n); A.at[o.id] = a.b.time; if (A.lines[o.id] < LEARN.full) return;
-  A.full[o.id] = a.b.time; if (!h.me) return; const u = bodyOf(a, o); cue(a, 'levelUp', undefined, true); if (u) pop(a, u.pos, '다 익혔다', 'note', true);
+  A.full[o.id] = a.b.time; if (!h.me) return; const u = bodyOf(a, o); cue(a, 'levelUp', undefined, true); if (u) pop(a, u.pos, '약점 간파', 'note', true);
 }
 /** 누가 스킬을 썼다: 가까이서 본 적 칼릭스가 적고, 주석이 붙은 적이면 띠가 죈다 (rules.ts 의 castNow 가 부른다) */
 export function witness(a: ArenaState, o: HeroSt, i: number): void {
@@ -156,5 +156,5 @@ export function tickAnnal(a: ArenaState): void {
 }
 /** 이름표에 붙는 글 */
 export function annalWord(a: ArenaState, u: UnitState): string {
-  const o = heroOf(a, u), l: string[] = []; if (!o) return ''; const c = scribeOf(a, o.side === 'player' ? 'enemy' : 'player'); if (c && learned(c, o)) l.push('익힘'); if (bandOn(a, u.uid)) l.push('주석'); return l.join(' · ');
+  const o = heroOf(a, u), l: string[] = []; if (!o) return ''; const c = scribeOf(a, o.side === 'player' ? 'enemy' : 'player'); if (c && learned(c, o)) l.push('간파'); if (bandOn(a, u.uid)) l.push('주석'); return l.join(' · ');
 }

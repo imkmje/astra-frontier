@@ -219,7 +219,7 @@ export function tickTow(a: ArenaState, dt: number): void {
         if (!due(a, p.at)) { if (!u || limp(a, u)) finish(a, p, 'cut'); break; } if (p.n) { if (due(a, p.until)) finish(a, p, 'done'); break; }
         p.n = 1; p.hitAt = now; blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => slow(a, t, STAKE.slow, STAKE.slowFor)); jolt(a, h, 0.35, 0.12); sound(a.b, 'boomSmall', p.pos);
         { const k = art(); enter(); const s = addUnit(a, 'kt_husk', p.side, p.side === 'player' ? 'allyAI' : 'enemyAI', p.pos, { kind: 'husk', hero: null, armor: 0, xp: 0, gold: 0, splash: 0, peg: p.id }, { hp: STAKE.hits, atk: 0, cd: 9, range: 1, speed: 0, body: 10 }); enter(k); p.body = s.uid; }
-        const r = ropeOf(a, h), t = r && unitOf(a, r.uid); if (!r || !t) break; r.post = p.id; r.until = p.until; r.len = Math.max(STAKE.len, dist(t.pos, p.pos)); r.v = 0; r.pos = { ...p.pos }; r.hitAt = now; h.cds[0] = 0; if (h.me) pop(a, p.pos, '옮겨 맸다: 줄 걸기 준비됨', 'note'); break; // 손이 비었다
+        const r = ropeOf(a, h), t = r && unitOf(a, r.uid); if (!r || !t) break; r.post = p.id; r.until = p.until; r.len = Math.max(STAKE.len, dist(t.pos, p.pos)); r.v = 0; r.pos = { ...p.pos }; r.hitAt = now; h.cds[0] = 0; if (h.me) pop(a, p.pos, '말뚝에 맴: 줄 걸기 준비됨', 'note'); break; // 손이 비었다
       }
       case 'haul': {
         if (!u || limp(a, u) || (u.leapAt ?? -9) > p.born) { finish(a, p, 'cut'); if (h.me && u) pop(a, u.pos, '줄이 모두 풀렸다', 'take'); break; }

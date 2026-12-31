@@ -186,7 +186,7 @@ export function tickHunt(a: ArenaState): void {
         if (!u) { p.gone = now; break; } if (!due(a, p.at)) { p.pos = { ...u.pos }; p.to = { ...u.pos }; break; }
         if (!p.met) {
           const l0 = Math.min(p.r, HUNT.fly * Math.max(0, now - p.at - STEP)), l = Math.min(p.r, HUNT.fly * (now - p.at)), t = snag(a, p.side, ahead(p.pos, p.dir, l0), ahead(p.pos, p.dir, l), HUNT.wide, (x) => { const k = kindOf(a, x); return k === 'hero' || k === 'beast'; }); p.to = ahead(p.pos, p.dir, l);
-          if (!t) { if (l >= p.r - 1e-6) { p.gone = now; h.cds[3] = Math.min(h.cds[3], cdOf(a, h, 3) * HUNT.back); if (h.me) pop(a, p.to, '빗나감: 대기 절반', 'note'); u.cast = { id: 'dh_back', at: now }; sound(b, 'boomSmall', p.to); } break; }
+          if (!t) { if (l >= p.r - 1e-6) { p.gone = now; h.cds[3] = Math.min(h.cds[3], cdOf(a, h, 3) * HUNT.back); if (h.me) pop(a, p.to, '빗나감: 대기 시간 절반', 'note'); u.cast = { id: 'dh_back', at: now }; sound(b, 'boomSmall', p.to); } break; }
           p.met = p.hitAt = now; p.uid = t.uid; p.to = { ...t.pos }; p.until = now + HUNT.bind; hurt(a, t, p.dmg * (kindOf(a, t) === 'beast' ? 1 + HUNT.beast : 1), from); jolt(a, h, 0.35, 0.12); sound(b, 'boomSmall', p.to); break;
         }
         const t = p.uid !== null ? unitOf(a, p.uid) : null; if (!t || guarded(a, t) || dist(t.pos, u.pos) > HUNT.rope * 5) { plunge(a, h, p); break; } if (!inSky(a, t)) p.to = { ...t.pos }; p.pos = { ...u.pos };
