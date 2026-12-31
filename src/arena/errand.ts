@@ -154,7 +154,7 @@ export function addressee(a: ArenaState, h: HeroSt, q: Vec2): UnitState | null {
 export function flockAim(a: ArenaState, h: HeroSt): Vec2 | null {
   const u = bodyOf(a, h), f = h.errand.flock; if (!u) return null; const R = h.def.skills[0].range, near = (v: UnitState) => dist(v.pos, u.pos) <= R + FLOCK.grab * 0.5; let sick: UnitState | null = null, low = 0.4 + 0.45 * (f?.pollen ?? 0);
   if ((f?.pollen ?? 0) >= 0.3) for (const [, v] of crew(a, h.side)) { const k = v.hp / v.stats.maxHp; if (near(v) && k < low) { low = k; sick = v; } } if (sick) return { ...sick.pos };
-  let best: UnitState | null = null, top = Infinity; for (const t of preyOf(a, h.side)) { if (stiff(a, t) || guarded(a, t) || inSky(a, t) || !seen(a, h.side, t) || !near(t)) continue; const v = dist(t.pos, u.pos) + (heroOf(a, t) ? 0 : 1000); if (v < top) { top = v; best = t; } }
+  let best: UnitState | null = null, top = Infinity; for (const t of preyOf(a, h.side)) { if (stiff(a, t) || guarded(a, t) || inSky(a, t) || !seen(a, h.side, t) || !near(t) || !h.ai && kindOf(a, t) === 'beast' && a.info.get(t.uid)?.rage == null) continue; const v = dist(t.pos, u.pos) + (heroOf(a, t) ? 0 : 1000); if (v < top) { top = v; best = t; } }
   return { ...(best ?? u).pos };
 }
 /** 배달: 모은 꽃가루를 모두 풀어 낫게 한다 */

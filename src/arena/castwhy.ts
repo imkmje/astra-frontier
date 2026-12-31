@@ -63,11 +63,11 @@ export class HomeWatch {
     return a.b.time - h.lastHurt < 0.3 ? '피해를 입어 귀환이 끊겼습니다' : Math.hypot(h.move.x, h.move.y) > 0.08 ? '움직여서 귀환이 끊겼습니다' : h.attack ? '공격해서 귀환이 끊겼습니다' : '귀환이 끊겼습니다';
   }
 }
-/** 가만히 서서 공격을 눌러도 칠 적이 없나. 이만큼(REACH) 떨어진 적에게는 알아서 다가가 친다 (sim.ts heroStep) */
-const REACH = 170;
+/** 가만히 서서 공격을 눌러도 칠 적이 없나. 이만큼(REACH, 영웅은 FAR) 떨어진 적에게는 알아서 다가가 친다 (sim.ts heroStep, ai.ts CHASE) */
+const REACH = 170, FAR = 220;
 export function strikeVoid(a: ArenaState, h: HeroSt): boolean {
   const u = bodyOf(a, h); if (!u || a.winner || Math.hypot(h.move.x, h.move.y) > 0.08) return false;
-  return ![...preyOf(a, h.side)].some((t) => !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= u.stats.attackRange + u.radius + t.radius + REACH);
+  return ![...preyOf(a, h.side)].some((t) => !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= u.stats.attackRange + u.radius + t.radius + (kindOf(a, t) === 'hero' ? FAR : REACH));
 }
 
 /** 내 영웅 위에 띄운다. 같은 글이 이미 떠 있으면 다시 띄우지 않는다 */

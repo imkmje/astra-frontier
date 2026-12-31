@@ -370,7 +370,7 @@ export class ArenaView {
     if (this.tell(i)) return false;
     if (!this.loose(m)) { const r = skillNow(a, h, i).range; return cast(a, h, i, { x: u.pos.x + m.x * r, y: u.pos.y + m.y * r }); }
     if (castVoid(a, h, i) && !this.sure(i)) { tellMe(a, '닿는 적이 없습니다 (한 번 더 누르면 씁니다)'); return false; }
-    return cast(a, h, i, autoAim(a, h, i));
+    return cast(a, h, i, autoAim(a, h, i, this.prey));
   }
   /** 닿는 적이 없는데 톡 누른 스킬: 처음에는 아끼고, SURE 초 안에 같은 단추를 다시 누르면 내보낸다 (끌어 겨눈 것은 바로 나간다) */
   private twice: { i: number; at: number } | null = null;
@@ -445,6 +445,7 @@ export class ArenaView {
       const t = unitOf(a, this.prey); if (!t || guarded(a, t) || !seen(a, 'player', t)) { this.prey = null; return { move, attack }; }
       if (inReach(u, t)) { me.focus = t.uid; return { move, attack: true }; }
       if (move.x || move.y) return { move, attack };
+      if (sieged(a, me) || rooted(a, u)) return { move, attack: true }; // 걸을 수 없는 동안에는 닿는 적이라도 친다
       const d = dist(t.pos, u.pos) || 1; return { move: { x: (t.pos.x - u.pos.x) / d, y: (t.pos.y - u.pos.y) / d }, attack: false };
     }
     if (this.walkTo) { const d = dist(this.walkTo, u.pos); if (d < 10) this.walkTo = null; else return { move: { x: (this.walkTo.x - u.pos.x) / d, y: (this.walkTo.y - u.pos.y) / d }, attack }; }
@@ -457,7 +458,7 @@ export class ArenaView {
     if (!u || !this.aim) return null;
     const r = skillNow(this.a, this.a.heroes[0], this.aim.slot).range;
     if (this.loose(this.aim)) { // 아직 안 끌었으면 자동으로 노릴 자리를 미리 보여 준다
-      const p = autoAim(this.a, this.a.heroes[0], this.aim.slot), l = dist(p, u.pos), k = Math.min(1, r / Math.max(1, l));
+      const p = autoAim(this.a, this.a.heroes[0], this.aim.slot, this.prey), l = dist(p, u.pos), k = Math.min(1, r / Math.max(1, l));
       return { x: u.pos.x + (p.x - u.pos.x) * k, y: u.pos.y + (p.y - u.pos.y) * k };
     }
     return { x: u.pos.x + this.aim.x * r, y: u.pos.y + this.aim.y * r };

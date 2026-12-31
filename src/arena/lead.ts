@@ -15,7 +15,7 @@ export const SAME: Readonly<Record<string, number>> = {
   polestar: 0.5, bog: 0.53, drift: 0.53, stasis: 0.53, brood: 0.53, toll: 0.57, company: 0.57, swarm: 0.6, ashfall: 0.6, shards: 0.6, grasp: 0.6, starhammer: 0.6,
   sunflare: 0.6, lightrain: 0.6, volley: 0.6, barrage: 0.6, trap: 0.6, tunnel: 0.6, foldspace: 0.6, timber: 0.6, twelvenoons: 0.6, sunset: 0.6, seedparcel: 0.6, comet: 0.6,
   climb: 0.7, collapse: 0.7, sunray: 0.7, matriarch: 0.7, deadeye: 0.7, wakemount: 0.7, allin: 0.77, acidrain: 0.8, shipsalvo: 0.8, ironrain: 0.83, meteor: 0.9,
-  abyss: 0.9, descent: 0.9, orbital: 0.9, podraid: 0.9, citadel: 0.9, sporenade: 0.9, junkfall: 0.9, shockshell: 0.9, twilightguns: 0.9, skyfall: 0.9, skyreply: 0.9,
+  abyss: 0.9, descent: 0.9, orbital: 0.9, podraid: 0.9, citadel: 0.9, sporenade: 0.9, junkfall: 0.9, shockshell: 0.9, twilightguns: 0.9, skyfall: 0.9, skyreply: 0.9, sporecloud: 0.9, scraptitan: 0.9, greattree: 0.9,
 };
 /** 날아가는 것: 사거리의 40% 와 90% 에 선 적에게 닿기까지 */
 export const FLIES: Readonly<Record<string, readonly [number, number]>> = {
