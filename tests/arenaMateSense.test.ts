@@ -33,6 +33,10 @@ describe('떨지 않는 걸음', () => {
     const step = Math.max(...l.slice(5).map((p, k) => Math.hypot(p.x - l[k + 4].x, p.y - l[k + 4].y))); expect(step).toBeLessThan(at(a, 0).stats.moveSpeed * 0.2 * 0.7);
     const b = set([P(1590, 405), null, null, null, null, null], ['ruen', 'lennox', 'halvar']), r = live(b, 0, 8).slice(10); expect(Math.max(...r.map((p) => Math.hypot(p.x - r[0].x, p.y - r[0].y)))).toBeLessThan(6);
   });
+  it('우리 포탑에 가로막힌 자리로는 거닐지 않는다 (포탑을 밀며 서 있지 않는다)', () => {
+    const a = set([P(1600), null, null, null, null, null], ['velo', 'lennox', 'halvar'], 'sylvan'), t = towersOf(a, 'player').sort((p, q) => q.pos.x - p.pos.x)[0]; at(a, 0).pos = P(t.pos.x + 49, t.pos.y + 22); let push = 0;
+    live(a, 0, 20, () => { const u = at(a, 0), h = a.heroes[0], d = Math.hypot(t.pos.x - u.pos.x, t.pos.y - u.pos.y); if (d < t.radius + u.radius + 3 && h.move.x * (t.pos.x - u.pos.x) + h.move.y * (t.pos.y - u.pos.y) > 0.2 * d) push++; }); expect(push).toBeLessThan(15);
+  });
   it('이길 수 없는 적 앞에서는 다가섰다 물러섰다 하지 않는다', () => {
     const a = set([P(1600), P(1650, 800), P(1650, 850), P(2030), P(2040, 560), P(2040, 440)]); at(a, 0).hp = 900; for (const i of [1, 2]) at(a, i).hp = 60; a.heroes.forEach((h) => { h.cds = [9, 9, 9, 9]; });
     const l = live(a, 0, 5, () => { for (const i of [3, 4, 5]) { at(a, i).pos = P(at(a, 0).pos.x + 340, 440 + (i - 3) * 60); } }); expect(turns(l)).toBeLessThan(4);
@@ -56,6 +60,10 @@ describe('할 일을 두고 서 있지 않는다', () => {
   it('적 포탑 아래의 병사도 포탑이 닿지 않는 자리에서 칠 수 있으면 친다. 포탑의 사거리에는 들어가지 않는다', () => {
     const a = set([P(2000), null, null, null, null, null], ['teres', 'lennox', 'halvar']), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], m = troop(a, 'enemy', P(t.pos.x - 200)); at(a, 0).pos = P(t.pos.x - 480); m.stats = { ...m.stats, moveSpeed: 0, attackRange: 1 }; const hp = m.hp = m.stats.maxHp = 9000; let under = false;
     live(a, 0, 6, () => { if (enemyTowerAt(a, a.heroes[0], at(a, 0).pos, 0)) under = true; }); expect(m.hp).toBeLessThan(hp); expect(under).toBe(false); expect(inReach(at(a, 0), m)).toBe(true);
+  });
+  it('도우러 가는 길에 적 포탑의 사거리를 가로지르지 않고 둘레로 돌아간다', () => {
+    const a = set([P(2000), null, null, null, null, null]), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], h = a.heroes[0]; at(a, 0).pos = P(t.pos.x - 330, t.pos.y - 40); const to = P(t.pos.x + 80, t.pos.y - 390); let under = false;
+    const l = live(a, 0, 4, () => { h.brain.aid = { ...to, at: a.b.time }; if (enemyTowerAt(a, h, at(a, 0).pos, 0)) under = true; }); expect(under).toBe(false); expect(turns(l)).toBeLessThan(4); expect(Math.hypot(l.at(-1)!.x - to.x, l.at(-1)!.y - to.y)).toBeLessThan(250);
   });
   it('주먹으로 치는 영웅은 병사를 치러 포탑 아래로 들어가지 않는다', () => {
     const a = set([P(2000), null, null, null, null, null], ['halvar', 'lennox', 'velo']), t = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x)[0], m = troop(a, 'enemy', P(t.pos.x - 200)); at(a, 0).pos = P(t.pos.x - 480); m.stats = { ...m.stats, moveSpeed: 0, attackRange: 1 }; const hp = m.hp = m.stats.maxHp = 9000; live(a, 0, 5); expect(m.hp).toBe(hp);

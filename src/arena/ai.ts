@@ -166,6 +166,8 @@ function sendMail(a: ArenaState, h: HeroSt): void {
 
 /** 비켜야 할 것이 없어, 마음을 바꿔도 급하지 않은 때인가 (decide 가 적고 think 가 읽는다) */
 let calm = false;
+/** 길을 찾아 정한 걸음인가 (바위를 이미 돌아가고 있으니 skirt 가 끼어들지 않는다) */
+let led = false;
 /** 급하지 않은 걸음에서 되돌아서려면 그 마음이 이만큼(초) 이어져야 한다 · 이만큼 서 있었으면 어디로든 바로 나선다 · 이 안에 적 영웅이 보이면 급한 때로 친다 */
 export const STEADY = { turn: 0.4, fresh: 1, far: 430, /** 비켜난 쪽으로 되돌아가지 않는 동안 (초) */ duck: 0.7 };
 /**
@@ -195,7 +197,7 @@ function skirt(a: ArenaState, h: HeroSt): void {
 }
 
 export function think(a: ArenaState, h: HeroSt): void {
-  const last = h.brain.think; calm = false; decide(a, h); if (h.brain.think !== last) { steady(a, h); skirt(a, h); }
+  const last = h.brain.think; calm = led = false; decide(a, h); if (h.brain.think !== last) { steady(a, h); if (!led) skirt(a, h); }
   // 하겐: 훈장이 있으면 싸움이 붙었거나 병사들과 함께 밀 때 곧바로 단다
   if (h.def.key === 'hagen' && h.muster.medals && a.b.time >= h.brain.castAt && canCast(a, h, 2)) {
     const u = bodyOf(a, h)!, close = (r: number) => a.heroes.some((f) => { const v = f.side !== h.side ? bodyOf(a, f) : null; return !!v && seen(a, h.side, v) && dist(v.pos, u.pos) < r; });
@@ -225,12 +227,18 @@ function decide(a: ArenaState, h: HeroSt): void {
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
   const home = CORE_POS[side], rest = HAVEN_POS[side];
+  let wary = false; // 싸우러 가는 길이 아니면 적 포탑의 사거리를 가로지르지 않고 둘레로 돌아간다
   const go = (to: Vec2, stop = 12) => {
+    led = true;
     // 바위가 가로막으면 길을 찾아 돌아간다. 멈출지는 마지막 자리로만 정한다 (꺾이는 점에서 멈추면 바위 곁에 하염없이 선다)
     const nav = navOf(ARENA_MISSION), p = nav && !clearLine(nav, u.pos, to) ? findPath(nav, u.pos, to)?.find((v) => dist(v, u.pos) > 24) ?? to : to;
     const l = dist(u.pos, p), end = dist(u.pos, to); if (end < stop || l < 1) { h.move = { x: 0, y: 0 }; return; }
     // 다음에 생각할 때까지 걸을 길보다 가까우면 그만큼만 천천히: 지나쳤다가 되돌아오기를 되풀이하지 않는다
-    const k = p === to ? Math.max(0.2, Math.min(1, end / Math.max(1, u.stats.moveSpeed * (b.time < h.rushUntil ? 1.4 : 1) * (br.think - b.time)))) : 1; h.move = { x: (p.x - u.pos.x) / l * k, y: (p.y - u.pos.y) / l * k }; };
+    const k = p === to ? Math.max(0.2, Math.min(1, end / Math.max(1, u.stats.moveSpeed * (b.time < h.rushUntil ? 1.4 : 1) * (br.think - b.time)))) : 1; h.move = { x: (p.x - u.pos.x) / l * k, y: (p.y - u.pos.y) / l * k };
+    if (!wary) return; const next = { x: u.pos.x + h.move.x * 36, y: u.pos.y + h.move.y * 36 }, t = enemyTowerAt(a, h, next); if (!t || shielded(a, h, t) || dist(t.pos, next) >= dist(t.pos, u.pos)) return;
+    if (enemyTowerAt(a, h, to) === t) { h.move = { x: 0, y: 0 }; return; } // 닿을 곳이 그 포탑 아래면 문턱에서 멈춘다
+    const x = u.pos.x - t.pos.x, y = u.pos.y - t.pos.y, r = Math.hypot(x, y) || 1, s = h.move.x * -y + h.move.y * x >= 0 ? 1 : -1; led = false; h.move = { x: -y / r * s, y: x / r * s };
+  };
   const away = (p: Vec2, home = 0.6) => {
     let x = u.pos.x - p.x, y = u.pos.y - p.y; const l = Math.hypot(x, y) || 1;
     x = x / l - dir * home; y = y / l + (mid - u.pos.y) / 600; const m = Math.hypot(x, y) || 1;
@@ -505,6 +513,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (a.gate && gateRest(a, h, u, go)) return;
 
   /* 4-2. 곁의 우리 영웅이 맞붙었으면 함께 싸우러 간다. 수가 모자란데 홀로면 우리 포탑 앞까지 물러나 기다린다 */
+  wary = true;
   if (aid) { go(aid, 40); return; }
   if (hold !== null && u.pos.x * dir > hold + 160) { go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 60 }); return; }
 
@@ -531,6 +540,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (!near.length && (!press || h.gold > MATES.rich) && !told && a.gate?.kind !== 'giant' && !bare && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextUp(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (bare && !told) br.hunt = null; else if (hunt(a, h, u, near.length, pals.length, hp, go, hold, near.filter((f) => f.d < CLOSE).length)) return; // 몸을 사리는 동안에는 그 선 너머의 괴수를 두고 간다
+  wary = false;
 
   /* 6. 병사 잡기: 곧 쓰러질 병사부터 */
   let best: UnitState | null = null, score = Infinity;
@@ -555,6 +565,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   let gx = front * dir;
   // 병사 없이 적 포탑 앞을 어슬렁거리지 않는다
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && onRoad(a, t, road) && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }
+  wary = true;
   const goal = { x: gx, y: Math.max(120, Math.min(MAP_H - 120, laneY(road, gx) + (h.id % 3 - 1) * 95)) };
   // 갈 길이 멀면 선로를 깔고 달린다
   const rail = h.def.skills.findIndex((s) => s.use === 'path');
@@ -564,8 +575,10 @@ function decide(a: ArenaState, h: HeroSt): void {
     const l = foe.d || 1, s = br.strafe * STROLL.pace; h.move = { x: -(foe.u.pos.y - u.pos.y) / l * s, y: (foe.u.pos.x - u.pos.x) / l * s }; return;
   }
   // 다 와서 기다리는 동안에는 말뚝처럼 서 있지 않고 둘레를 천천히 거닌다 (가만히 서야 힘이 나는 루엔은 선다)
-  const idle = !(foe && foe.d < STEADY.far) && h.def.key !== 'ruen' && dist(goal, u.pos) < STROLL.r + 40, spot = idle ? stroll(b.time, h.id) : null;
-  if (!spot) { go(goal, 26); return; } go({ x: goal.x - dir * spot.x, y: goal.y + spot.y }, 10); h.move = { x: h.move.x * STROLL.pace, y: h.move.y * STROLL.pace };
+  const idle = !(foe && foe.d < STEADY.far) && h.def.key !== 'ruen' && dist(goal, u.pos) < STROLL.r + 40, step = idle ? stroll(b.time, h.id) : null, spot = step && { x: goal.x - dir * step.x, y: goal.y + step.y }, nav = navOf(ARENA_MISSION);
+  // 거닐 자리가 바위 속이거나 우리 건물에 가로막히면 그냥 선다
+  const walled = (p: Vec2) => [...towersOf(a, side), a.cores[side]].some((t) => { const x = p.x - u.pos.x, y = p.y - u.pos.y, k = Math.max(0, Math.min(1, ((t.pos.x - u.pos.x) * x + (t.pos.y - u.pos.y) * y) / (x * x + y * y || 1))); return dist(t.pos, { x: u.pos.x + x * k, y: u.pos.y + y * k }) < t.radius + u.radius + 8; });
+  if (!spot || walled(spot) || nav && (blockedAt(nav, spot) || !clearLine(nav, u.pos, spot))) { go(goal, 26); return; } go(spot, 10); h.move = { x: h.move.x * STROLL.pace, y: h.move.y * STROLL.pace };
 }
 /** 기다리며 거닐기: 이만큼(초)마다 자리를 바꾸고 · 이 둘레 안에서(적 쪽으로는 나서지 않는다) · 이 빠르기로 */
 const STROLL = { sec: 3.4, r: 60, pace: 0.45 };
