@@ -43,6 +43,10 @@
 - **참고 그림:** `ironclad` 또는 `lennox`
 - **문구:** `human soldier, dark grey matte tactical plate armor with scratches, a few small cyan indicator lights, blurred military base at dusk with warm amber dust`
 
+### 개척 연합 본대 (사령관이 아닌 이야기 인물, 6.0.6)
+- **옷:** 짙은 숯색 제복, 닳은 놋쇠 단추, **심홍색**은 깃 안쪽이나 어깨띠에만. 방위대의 청록 표시등을 쓰지 않는다. 배경의 작은 불빛도 붉은색.
+- **이미 쓴 머리:** 세베린=예순 줄 후반 남성·뒤로 넘긴 은발·수염 없음·긴 얼굴, 배경은 호박빛 행성이 보이는 옛 전함의 함교 (Canva MAHfSKDR0eo) / 오텔=마흔 줄 초반 남성·짙은 갈색 피부·짧게 다듬은 검은 머리·서류 가방끈, 배경은 새벽의 하늘문 고리 앞 조사 기지 (Canva MAHfSGKJc30)
+
 ### 공생 (군체)
 - **기존:** 셀린·아르케·베스파·자르칸·루엔
 - **누구:** 사람과 비인간이 섞인다. 사람(셀린·베스파·자르칸)은 진짜 얼굴, 아르케는 곤충형 외계 얼굴.

@@ -11,5 +11,5 @@ it('보관소 기록의 초상과 전장 사진이 모두 있다', () => {
     const art = e.art ?? (e.unlock === 'start' ? undefined : e.unlock);
     if (art) expect(has(`fields/${art}.webp`), `${e.title} ${art}`).toBe(true);
   }
-  expect(CODEX.filter((e) => e.faces).length).toBe(3);
+  expect(CODEX.filter((e) => e.faces).length).toBe(5);
 });
