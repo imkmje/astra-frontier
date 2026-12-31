@@ -72,7 +72,7 @@ const G: P3 = [-0.826, 1.418, -0.058];
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const gridaMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.35, lean: 0.1, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'walk', stride: 2.1, heft: 0.6, lean: 0.05, poise: 0.6, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
   // 걸음: 갑옷 무게로 디딜 때마다 내려앉고 어깨가 좌우로 실린다
   gait: (ph) => { const s = Math.sin(ph * Math.PI * 2), d = 0.5 + 0.5 * Math.cos(ph * Math.PI * 4); return { up: -0.024 * d, bend: { spine_02: [0.04 * d, -0.08 * s, 0.05 * s], Head: [-0.03 * d, 0.05 * s, -0.04 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.62], b: [G[0], G[1], G[2] + 0.95], color: 0x8fd0ff }],

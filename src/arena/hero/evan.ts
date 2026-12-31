@@ -258,7 +258,7 @@ const fall: Act = { keys: [[0, 'hit', 0.05], [0.18, 'hit', 0.2], [0.55, 'kneel',
   bend: (t) => { const s = hump(0.4, 0.58, 0.72, 0.95, t), k = ramp(0.78, 1.28, t) ** 1.6, e = ramp(1.2, 1.5, t); return { pelvis: [0.12 * k, 0, -1.42 * k], spine_01: [0.12 * s - 0.06 * k, 0, -0.06 * k], spine_02: [0.16 * s - 0.08 * k, 0, 0], thigh_l: [0.5 * k, 0, 0], thigh_r: [0.28 * k, 0, 1.0 * k], calf_r: [-0.2 * k, 0, 0.3 * k], calf_l: [-0.35 * k, 0, 0], upperarm_r: [0, 0, 0.35 * k], neck_01: [0.12 * s, 0, 0], Head: [0.3 * s + 0.1 * k, 0, -0.1 * k + 0.02 * e] } as Bend; } };
 export const evanMoves: Moves = {
   // 낮춰 든 총과 굽힌 무릎: 발소리를 죽여 다가간다
-  idle: 'idle', calm: 'idle', run: 'stalk', stride: 1.95, lean: 0.08, poise: 0.5, gear: rifleGear,
+  idle: 'idle', calm: 'idle', run: 'stalk', stride: 1.95, heft: 0.15, lean: 0.08, poise: 0.5, gear: rifleGear,
   gait: (ph) => { const s = Math.sin(ph * TAU); return { up: 0, bend: { spine_02: [0.03, 0.03 * s, 0], spine_03: [0.02, 0.03 * s, 0], Head: [-0.1, -0.05 * s, 0] } }; },
   attacks: [aimed, hip], casts: { ev_sporeGrenade: lob, ev_coverFire: coverFire, mech_evan: chain, ult: storm }, death: fall,
 };

@@ -214,7 +214,7 @@ const PANEL = (a0: number, a1: number, lap: string, n = 7): ClothSpec => ({ bone
 const TAIL = (look: number, a: number, len: number, w = 0.045): ClothSpec => ({ bone: 'pelvis', look, len, rows: 9, flare: 1.35, stiff: 0.16, wind: 1, legs: 1.9, pleat: [1, 0.006], drop: [Math.sin(a) * 0.42, -1, Math.cos(a) * 0.42], hem: (u) => 1 - 0.1 * u, top: [-1, 0, 1].map((i): P3 => { const q = a + i * w / 0.2; return [Math.sin(q) * 0.232, 1.0, -0.005 + Math.cos(q) * 0.208]; }) });
 export const muyoungMoves: Moves = {
   // 사뿐사뿐 무릎을 들어 디디고, 디딜 때마다 어깨가 덩실 솟는다
-  idle: 'idle', calm: 'idle', run: 'walk', stride: 1.95, lean: 0.02, poise: 0.9, gear: danceGear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 1.95, heft: 0.1, lean: 0.02, poise: 0.9, gear: danceGear,
   gait: (ph) => { const pk = (c: number, w = 4) => Math.exp(w * (Math.cos((ph - c) * TAU) - 1)), a = pk(0.86), b = pk(0.36), s = Math.sin(ph * TAU + 0.6), d = pk(0.1, 5) + pk(0.6, 5); return { up: 0.05 * (a + b) - 0.03 * d, bend: { thigh_l: [-0.55 * a, 0, 0.06 * a], calf_l: [0.75 * a, 0, 0], foot_l: [0.2 * a, 0, 0], thigh_r: [-0.55 * b, 0, -0.06 * b], calf_r: [0.75 * b, 0, 0], foot_r: [0.2 * b, 0, 0], pelvis: [0, 0.08 * s, 0], spine_01: [0, -0.05 * s, 0.05 * s], spine_02: [-0.02, -0.08 * s, 0.07 * s], spine_03: [-0.02, -0.06 * s, 0.05 * s], clavicle_l: [0, 0, 0.13 * d], clavicle_r: [0, 0, -0.13 * d], Head: [0.04 * d, 0.1 * s, -0.16 * s] } }; },
   attacks: [hitA, hitB], casts: { mech_muyoung: swap, mu_whirl: whirl, mu_toss: toss, ult: revel }, death: fall,
   clothLooks: [{ color: IVORY, kind: 'cloth', rough: 0.94, freq: 190, bump: 1.8 }, { color: RED, kind: 'cloth', rough: 0.8, freq: 260, bump: 1.3 }, { color: BLUE, kind: 'cloth', rough: 0.8, freq: 260, bump: 1.3 }],

@@ -7,7 +7,7 @@ import type { UnitState } from '../../engine/types';
 import { Cloth, type Capsule, type ClothSpec } from './cloth';
 import { shadeOn, shareAll } from './lean';
 import { newLive, paint, type Look } from './paint';
-import { blend, newStance, sample, type Rig, type Stance } from './rig';
+import { blend, glide, newStance, sample, type Rig, type Stance } from './rig';
 import { aliveOf, habitOf } from './physique';
 import { elbow, Steady, swivel } from './steady';
 import { shadeLag } from './shade';
@@ -36,6 +36,8 @@ export interface Moves {
 export const SWING = 0.2;
 /** 무기가 번쩍임보다 이만큼 먼저 몸에 닿는다 (그림은 규칙보다 한 걸음 늦게 그려진다) */
 const LEAD = 0.015;
+/** 비껴 걸을 때 엉덩이를 트는 한도(라디안) */
+const HIP = 0.85;
 const DEATH: Act = { keys: [[0, 'death', 0], [2.1, 'death', 2.4]] };
 const v = (p: P3) => new THREE.Vector3(...p), S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -51,7 +53,7 @@ const PACE: Record<string, number> = { walk: 1.41, stalk: 1.37, jog: 5.48, sprin
 
 export class Actor {
   readonly doll: Doll; readonly group = new THREE.Group(); private cloth: Cloth[] = []; private trails: Trail[] = [];
-  private st: Stance; private tmp: Stance; private tmp2: Stance; private from: Stance; /** 마지막으로 보인 자세 */ private shown: Stance; private mixAt = -9; private mixSec = 0.16; private key = '';
+  private st: Stance; private tmp: Stance; private tmp2: Stance; private from: Stance; /** 마지막으로 보인 자세 */ private shown: Stance; /** 넘기는 동안 지난 장면의 목표 자세 */ private way: Float32Array; private mixAt = -9; private mixSec = 0.16; private key = '';
   private phase = Math.random(); private speed = 0; private last: { x: number; z: number; t: number } | null = null;
   private atkAt = -9; private atkN = 0; private rec = 0; private fight = -9; private low: Float32Array; private calmUp?: Float32Array; private legs = 0; private hipH: number; private hipQ: THREE.Quaternion;
   private caps: Array<[string, string, number]> = [['pelvis', 'spine_03', 0.15], ['spine_03', 'neck_01', 0.17], ['thigh_l', 'calf_l', 0.11], ['thigh_r', 'calf_r', 0.11], ['calf_l', 'foot_l', 0.09], ['calf_r', 'foot_r', 0.09]];
@@ -62,7 +64,8 @@ export class Actor {
   private gear?: (act: Act | null, at: number, dead: number, dt: number) => void;
   /** 규칙이 알려 주는 상태: 쓸 평타(없으면 돌아가며) · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나. 부품(gear)은 doll.mood 에서 0~1 로 부드럽게 바뀌는 값을 읽는다 */
   want: { hit?: number; post: number; shade: number; both: number; mutate: number; panL?: number; panR?: number } = { post: 0, shade: 0, both: 0, mutate: 0 };
-  /** 살아서 마지막으로 기운 각 [앞뒤, 옆] */ private tilt: [number, number] = [0, 0]; private lag: (k: number) => void; private steady: Steady; /** 왼팔 팔꿈치가 굽은 쪽 (몸 기준) */ private pole = elbow(); /** 지금 얹힌 몸 전체 움직임과, 동작이 바뀐 순간의 것 */ private swayNow = { fwd: 0, up: 0, yaw: 0, pitch: 0 }; private swayFrom = { fwd: 0, up: 0, yaw: 0, pitch: 0 };
+  /** 살아서 마지막으로 기운 각 [앞뒤, 옆] */ private tilt: [number, number] = [0, 0]; private lag: (k: number) => void; private steady: Steady; /** 왼팔 팔꿈치가 굽은 쪽 (몸 기준) */ private pole = elbow(); /** 지금 얹힌 몸 전체 움직임과, 동작이 바뀐 순간의 것 */ private swayNow = { fwd: 0, up: 0, yaw: 0, pitch: 0 }; private swayFrom = { fwd: 0, up: 0, yaw: 0, pitch: 0 }; /** 동작이 덧얹은 굽힘과, 동작이 바뀐 순간의 것 */ private bendNow: Record<string, P3> = {}; private bendFrom: Record<string, P3> = {};
+  /** 걸음에 드는 정도(용수철로 따라간다) · 뒷걸음인가 · 앞(1)·뒤(-1) 어느 쪽으로 가나 · 엉덩이를 가는 쪽으로 튼 각 */ private pace = { go: 0, v: 0, back: false, way: 1, turn: 0 };
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
     if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.stand) this.alive = aliveOf(suit.fig); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
@@ -70,7 +73,7 @@ export class Actor {
     const live = newLive(); this.doll = dollOf(suit, live); this.group.add(this.doll.root); this.toes = this.doll.bones.filter((b) => /^ball_/.test(b.name));
     [this.st, this.tmp, this.tmp2, this.from, this.shown] = [0, 0, 0, 0, 0].map(() => newStance(R));
     this.low = Float32Array.from(R.body.map((b) => (UPPER.has(suit.fig.names[b]) ? 0 : 1))); if (this.M.poise) this.calmUp = this.low.map((w) => 1 - (1 - w) * this.M.poise!);
-    this.hipH = suit.fig.at('pelvis').y / 0.917; this.hipQ = suit.fig.restQ[0].clone().invert();
+    this.way = new Float32Array(this.st.q.length); this.hipH = suit.fig.at('pelvis').y / 0.917; this.hipQ = suit.fig.restQ[0].clone().invert();
     for (const c of M.cloth ?? []) { const k = new Cloth(c, paint(M.clothLooks![c.look], live)); this.cloth.push(k); this.group.add(k.mesh); }
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
@@ -85,15 +88,23 @@ export class Actor {
   private attack(u: UnitState, now: number, t: number): { act: Act; at: number } | null {
     const h = this.want.hit, /** 지금 쓰는 평타만 (도끼를 던진 시구르는 주먹) */ W = this.doll.root.userData.swings as number[] | undefined, A = W ? W.map((i) => this.M.attacks[i]) : h !== undefined && this.M.attacks[h] ? [this.M.attacks[h]] : this.M.attacks; if (!A.length) return null;
     if (u.recoil > this.rec + 0.2) { if (this.atkAt < t - 0.05) this.atkN++; this.atkAt = t; this.fight = t; this.late = u.swingAt !== undefined && Math.abs(now - u.swingAt) < 0.1 ? SWING - LEAD - Math.max(0, now - u.swingAt) : 0; } this.rec = u.recoil;
-    const late = this.late, cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt - late, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown + late;
-    if (this.atkAt > 0 && since < end && !(left < next.hit! * 0.85 && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: Math.max(0, cur.hit! + since) };
-    if (u.targetUid !== null && u.cooldown > 0 && left < next.hit! && t - this.atkAt < 2.2) return { act: next, at: next.hit! - left };
+    const late = this.late, cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt - late, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown + late, /** 다음 것을 들기 시작하는 때. 짧게 치는 동작은 치자마자 몇 장면 만에 다 휘둘러야 하므로, 먼저 감아 쥐고 기다린다 */ early = late > 0 ? Math.max(next.hit!, late + 0.1) : next.hit!;
+    if (this.atkAt > 0 && since < end && !(left < (late > 0 ? early : next.hit! * 0.85) && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: Math.max(0, cur.hit! + since) };
+    if (u.targetUid !== null && u.cooldown > 0 && left < early && t - this.atkAt < 2.2) return { act: next, at: Math.max(0, next.hit! - left) };
     return null;
   }
   private eval(a: Act, t: number, out: Stance): void {
     const K = a.keys; let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
     const [t0, c0, s0] = K[i], [t1, c1, s1] = K[i + 1], f = Math.min(1, Math.max(0, (t - t0) / (t1 - t0 || 1)));
     if (c0 === c1) sample(this.R, this.clip(c0), s0 + (s1 - s0) * f, out); else { sample(this.R, this.clip(c0), s0, out); sample(this.R, this.clip(c1), s1, this.tmp2); blend(out, this.tmp2, S(0, 1, f)); }
+  }
+  /** 서 있기와 걷기를 넘기는 정도. 몇 장면 만에 다리가 껑충 벌어지거나 모이지 않게 용수철로 따라간다 */
+  private ease(goal: number, dt: number): number {
+    const Y = this.pace; for (let left = dt; left > 0; left -= 0.008) { const h = Math.min(0.008, left); Y.v += ((goal - Y.go) * 625 - Y.v * 50) * h; Y.go += Y.v * h; } return Y.go = Y.go < 0.001 && goal === 0 ? 0 : Math.min(1, Math.max(0, Y.go));
+  }
+  /** 첫걸음: 지금 선 다리와 가장 닮은 때부터 걷기 시작한다 */
+  private first(run: { sec: number }, now: Stance): number {
+    let best = this.phase, least = Infinity; for (let i = 0; i < 24; i++) { sample(this.R, run as never, i / 24 * run.sec, this.tmp); let far = 0; for (let b = 0; b < this.low.length; b++) if (this.low[b] && b) { let dot = 0; for (let c = 0; c < 4; c++) dot += this.tmp.q[b * 4 + c] * now.q[b * 4 + c]; far += 1 - dot * dot; } if (far < least) { least = far; best = i / 24; } } return best;
   }
   private clip(n: string) { const c = this.R.clips.get(n); if (!c) throw new Error(`동작 없음 ${n}`); return c; }
 
@@ -103,14 +114,17 @@ export class Actor {
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); this.steady.reset(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
     const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0, jump = d > 1.2 * k, sp = dt > 0 && !jump ? d / dt / k : this.speed; this.last = { x: p.x, z: p.z, t }; if (dt > 0) this.speed += (sp - this.speed) * (1 - Math.exp(-dt * 14));
-    const jolt = o.jolt ?? 0, give = this.suit.give ?? 1, go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(M.heft ? 1.45 : 1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
+    const jolt = o.jolt ?? 0, give = this.suit.give ?? 1, goal = S(0.3, 1.4, this.speed), go = this.ease(goal, jump ? 0 : dt), near = PACE[M.run] ? Math.min(M.heft ? 1.45 : 1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; const Y = this.pace, legged = !!PACE[M.run] && !M.hover;
+    // 가는 쪽: 적을 보고 물러날 때는 걸음을 거꾸로 디디고, 비껴 갈 때는 엉덩이를 그쪽으로 튼다. 그러지 않으면 앞으로 걷는 발이 뒤나 옆으로 미끄러진다
+    if (!jump && d > 1e-5 && legged) { const a = Math.atan2(L!.z - p.z, p.x - L!.x) - p.yaw; Y.way += (Math.cos(a) - Y.way) * (1 - Math.exp(-dt * 8)); Y.back = Y.back ? Y.way < 0.1 : Y.way < -0.3; const b = Y.back ? a + Math.PI : a, off = Math.atan2(Math.sin(b), Math.cos(b)); Y.turn += (Math.max(-HIP, Math.min(HIP, off)) * go - Y.turn) * (1 - Math.exp(-dt * 9)); } else Y.turn *= Math.exp(-dt * 9);
+    if (!jump) this.phase = (this.phase + (Y.back ? 1 - (d / (M.stride * k)) % 1 : d / (M.stride * k))) % 1;
     // 떠다니는 몸: 기울기가 용수철처럼 따라가 출발·멈춤에 넘쳤다 돌아오고, 돌 때는 안쪽으로 눕는다
     const H = this.hv, fly = !!M.hover && dead < 0;
     if (fly) { if (dt > 0 && !jump) { let dy = p.yaw - H.yaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2; const bank = Math.max(-0.28, Math.min(0.28, -dy / dt * 0.09)) * go, n = Math.ceil(dt / 0.017), h = dt / n;
-      for (let i = 0; i < n; i++) { H.av += ((go - H.a) * 60 - H.av * 6.4) * h; H.a += H.av * h; H.bv += ((H.a - H.b) * 26 - H.bv * 3.6) * h; H.b += H.bv * h; H.rv += ((bank - H.roll) * 40 - H.rv * 7) * h; H.roll += H.rv * h; } } H.yaw = p.yaw; }
+      for (let i = 0; i < n; i++) { H.av += ((goal - H.a) * 60 - H.av * 6.4) * h; H.a += H.av * h; H.bv += ((H.a - H.b) * 26 - H.bv * 3.6) * h; H.b += H.bv * h; H.rv += ((bank - H.roll) * 40 - H.rv * 7) * h; H.roll += H.rv * h; } } H.yaw = p.yaw; }
     // 1) 바탕: 서 있기와 달리기를 빠르기만큼 섞는다
     const calm = M.calm && t - this.fight > 3.5 ? M.calm : M.idle, idle = this.clip(calm), run = this.clip(M.run);
-    sample(R, idle, t * slow, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go, this.calmUp); }
+    sample(R, idle, t * slow, st); if (legged && go < 0.02 && Y.v > 0) this.phase = this.first(run, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go, this.calmUp); }
     // 2) 위에 얹는 동작
     let act: Act | null = null, at = 0, key = `loco${calm}`; const cast = o.cast ?? u?.cast, /** 같은 스킬이라도 때에 따라 다른 동작 (도끼 던지기와 되부르기) */ as = this.doll.root.userData.castAs as Record<string, string> | undefined; let same = '';
     if (dead >= 0) { act = M.death ?? DEATH; at = dead; key = 'dead'; }
@@ -125,8 +139,8 @@ export class Actor {
       sway = act.sway?.(at) ?? {}; if (act.two !== undefined) two += (act.two - two) * fade * S(0, 0.1, at + 0.02); if (act.point) { const q = act.point(at); point = [q[0] * fade + point[0] * (1 - fade), q[1], q[2]]; } else if (!M.point || at > 0.05) point = [point[0] * (1 - fade), point[1], point[2]]; heat = act.heat?.(at) ?? 1; firm = act.firm?.(at) ?? 0; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b); if (act.reach) reach = act.reach(at).map((x) => x * fade) as P3;
     } else this.legs += Math.max(-dt * 9, Math.min(dt * 9, go - this.legs)); // 온몸 동작이 끝나자마자 보폭 손질이 한꺼번에 돌아오면 다리가 껑충 뛴다
     // 3) 동작이 바뀌면 바로 앞 자세에서 넘어온다
-    if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); Object.assign(this.swayFrom, this.swayNow); } this.key = key; }
-    const mx = (t - this.mixAt) / this.mixSec; if (mx < 1) { this.tmp.q.set(this.from.q); this.tmp.p.copy(this.from.p); blend(this.tmp, st, S(0, 1, mx)); st.q.set(this.tmp.q); st.p.copy(this.tmp.p); }
+    if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); Object.assign(this.swayFrom, this.swayNow); this.bendFrom = this.bendNow; } this.key = key; }
+    const mx = (t - this.mixAt) / this.mixSec; if (mx < 1) glide(this.from, st, S(0, 1, mx), this.way, this.mixAt === t);
     this.shown.q.set(st.q); this.shown.p.copy(st.p);
     // 몸 전체 움직임도 앞의 것에서 이어 넘긴다 (한 바퀴 돈 것은 제자리로 친다)
     const W = this.swayNow, w0 = this.swayFrom, f = S(0, 1, mx); for (const n of ['fwd', 'up', 'yaw', 'pitch'] as const) { const to = sway[n] ?? 0; let a = w0[n]; if (n === 'yaw') a -= Math.round((a - to) / (Math.PI * 2)) * Math.PI * 2; const next = to + (a - to) * (1 - f); if (n === 'up' && Math.abs(next - W.up) > 0.3) this.steady.reset(); W[n] = next; } // 땅속에 숨은 사이에 자세를 통째로 바꾸는 동작(오드라)은 그대로 둔다
@@ -135,25 +149,30 @@ export class Actor {
     this.habit?.(doll.bones, go, dead >= 0 ? Math.max(0, 1 - dead * 2) : 1);
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
     const SD = this.suit.stand, lat = SD && this.alive ? this.life(SD, t, dt, go, !!act, calm !== M.idle || !M.calm, dead, !!M.hover) : 0;
-    const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + W.yaw, fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
+    const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + W.yaw, fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2), hip = dead >= 0 ? 0 : Y.turn * Math.min(1, this.legs), hx = Math.sin(p.yaw + Math.PI / 2 + hip), hz = Math.cos(p.yaw + Math.PI / 2 + hip);
     // 몸의 기울기. 쓰러지는 순간 한꺼번에 곧추서지 않고 잠깐에 걸쳐 풀린다
-    const tilt = this.tilt; if (dead < 0) { tilt[0] = p.pitch - 0.22 * give * jolt + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0); tilt[1] = -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0); } const ease = dead >= 0 ? 1 - S(0, 0.16, dead) : 1;
+    const tilt = this.tilt; if (dead < 0) { tilt[0] = p.pitch - 0.22 * give * jolt + (M.lean ?? 0) * (fly ? H.a : go * (legged ? 0.35 + 0.65 * Y.way : 1)) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0); tilt[1] = -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0); } const ease = dead >= 0 ? 1 - S(0, 0.16, dead) : 1;
     root.position.set(p.x + fx * (W.fwd - 0.16 * give * jolt) * k, p.y + (W.up + hov) * k, p.z + fz * (W.fwd - 0.16 * give * jolt) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), tilt[0] * ease + (dead >= 0 ? this.swayFrom.pitch * ease : W.pitch))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), tilt[1] * ease));
     const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both', 'mutate', 'panL', 'panR'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n] ?? 0) - Q[n]) * me;
     if (M.post && Q.post > 0.005) root.position.y += M.post.up * Q.post * k;
     const gt = M.gait && go > 0.01 && dead < 0 ? M.gait(this.phase) : null; if (gt?.up) root.position.y += gt.up * go * k;
-    root.updateMatrixWorld(true); if (gt?.bend) this.bendBy(gt.bend, go);
+    root.updateMatrixWorld(true); if (Math.abs(hip) > 1e-3) this.bendBy({ pelvis: [0, hip, 0], spine_01: [0, -0.4 * hip, 0], spine_02: [0, -0.35 * hip, 0], spine_03: [0, -0.25 * hip, 0] }, 1); // 윗몸은 보던 쪽을 그대로 본다
+    if (gt?.bend) this.bendBy(gt.bend, go);
     // 서 있는 자세 고치기와 체중 옮기기 (발은 제자리에)
     if (SD) { if (SD.pose && this.sd.calm > 0.005) this.bendBy(SD.pose, this.sd.calm); if (SD.ready && this.sd.ready > 0.005) this.bendBy(SD.ready, this.sd.ready);
       if (Math.abs(lat) > 1e-4) { const sink = Math.abs(lat) * 0.3; doll.bones[1].position.add(_a.set(lat, -sink, 0).applyQuaternion(this.hipQ)); root.updateMatrixWorld(true); this.tread(fx, fz, 1, new THREE.Vector3(-lat, sink, 0).applyQuaternion(root.quaternion).multiplyScalar(k)); } }
     if (M.post && Q.post > 0.005) this.bendBy(M.post.bend, Q.post);
-    if (act?.bend) this.bendBy(act.bend(at), act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at));
+    // 덧얹은 굽힘도 앞의 것에서 이어 넘긴다. 평타는 휘두름 한가운데서 시작하므로, 그대로 얹으면 첫 장면에 팔이 껑충 뛴다
+    const mine = act?.bend ? act.bend(at) : null, much = !act || act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at), B0 = this.bendFrom, sum: Record<string, P3> = {};
+    for (const n in mine) { const q = mine[n]; sum[n] = [q[0] * much * f, q[1] * much * f, q[2] * much * f]; } if (f < 1) for (const n in B0) { const q = B0[n], o = sum[n] ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] += q[i] * (1 - f); }
+    this.bendNow = sum; this.bendBy(sum, 1);
     // 움찔: 가벼운 몸은 허리가 젖혀지며 튕기고, 무거운 몸은 고개만 까딱한다
     if (jolt > 0.01 && dead < 0) this.bendBy({ spine_02: [-0.2 * give * give, 0, 0.06 * give], Head: [0.1 + 0.12 * give, 0, -0.05 * give] }, jolt);
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
-    const keep = M.heft && dead < 0 && !hov && this.legs > 0.01 ? this.heavy(M.heft * this.legs, dt) : null;
-    if (dead < 0 && !hov && (near !== 1 || keep) && this.legs > 0.01) this.tread(fx, fz, 1 - (1 - near) * this.legs, keep, keep ? 0.055 * M.heft! * this.legs * k : 0);
+    const flat = !hov || !M.hover; // 살짝 떠서 걷는 몸(rise)도 발은 땅의 빠르기에 맞춘다
+    const keep = M.heft && dead < 0 && flat && this.legs > 0.01 ? this.heavy(M.heft * this.legs, dt) : null;
+    if (dead < 0 && flat && (near !== 1 || keep) && this.legs > 0.01) this.tread(hx, hz, 1 - (1 - near) * this.legs, keep, keep ? 0.055 * M.heft! * this.legs * k : 0);
     // 두 자세를 섞다 보면 발끝이 땅 밑으로 꺼진다: 그만큼 몸을 들어 올린다
     if (dead < 0) { let low = 9; for (const b of this.toes) low = Math.min(low, (b.matrixWorld.elements[13] - root.position.y) / k); if (!hov && low < 0.012) { root.position.y += (0.012 - low) * k; root.updateMatrixWorld(true); } }
     if (dt > 0) { const e = 1 - Math.exp(-dt * 22); this.pt = this.pt.map((x, i) => x + (point[i] - x) * e) as P3; this.gk += (two - this.gk) * e; this.rc = this.rc.map((x, i) => x + (reach[i] - x) * e) as P3; } two = this.gk;
@@ -232,7 +251,7 @@ export class Actor {
     for (const s of ['l', 'r']) {
       const up = B[fig.id(`thigh_${s}`)], lo = B[fig.id(`calf_${s}`)], ft = B[fig.id(`foot_${s}`)], hip = P(up), kn = P(lo), an = P(ft), sole = ft.getWorldQuaternion(new THREE.Quaternion()), l1 = hip.distanceTo(kn), l2 = kn.distanceTo(an);
       const ahead = ((an.x - at.x) * fx + (an.z - at.z) * fz) * (near - 1), goal = an.clone(); goal.x += fx * ahead; goal.z += fz * ahead; if (keep) { goal.add(keep); const e = s === 'l' ? wide : -wide; goal.x += fz * e; goal.z -= fx * e; }
-      const D = goal.clone().sub(hip), dist = Math.min(D.length(), (l1 + l2) * 0.998); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
+      const D = goal.clone().sub(hip), full = l1 + l2, soft = 0.955 * full, dist = near === 1 && !wide ? Math.min(D.length(), full * 0.998) : D.length() < soft ? D.length() : soft + 0.043 * full * (1 - Math.exp((soft - D.length()) / (0.043 * full))); /* 다리가 다 펴질 때 무릎이 뚝 잠기지 않게 끝에서 천천히 편다 */ D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
       // 무릎은 원래 굽던 쪽으로, 다 펴져 있었으면 앞으로
       const line = an.clone().sub(hip).normalize(), bend = kn.clone().sub(hip); bend.addScaledVector(line, -bend.dot(line)); bend.x += fx * l1 * 0.12; bend.z += fz * l1 * 0.12; bend.addScaledVector(D, -bend.dot(D)).normalize(); const k2 = hip.clone().addScaledVector(D, l1 * c).addScaledVector(bend, l1 * Math.sqrt(1 - c * c)), a2 = hip.clone().addScaledVector(D, dist);
       aim(up, kn.clone().sub(hip), k2.clone().sub(hip)); up.updateMatrixWorld(true); aim(lo, P(ft).sub(k2), a2.sub(k2)); lo.updateMatrixWorld(true);

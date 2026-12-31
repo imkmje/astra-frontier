@@ -122,7 +122,7 @@ export const noxHome: Act = orb({ whole: true, keys: [[0, 'idle', 0], [7, 'idle'
 /** 평타의 몸짓: 숨을 들였다 내밀며 살짝 떠밀린다 */
 const shove = (a: number, t: number) => ({ fwd: -0.03 * hump(0, a * 0.6, a * 0.8, a, t) + 0.06 * hump(a * 0.7, a + 0.03, a + 0.2, a + 0.5, t), pitch: -0.05 * hump(0, a * 0.6, a * 0.8, a, t) + 0.07 * hump(a * 0.7, a + 0.03, a + 0.2, a + 0.5, t) });
 export const noxMoves: Moves = {
-  idle: 'spellIdle', calm: 'idle', run: 'walk', stride: 2.5, lean: 0.1, rise: 0.05, poise: 0.3, gear: sunGear,
+  idle: 'spellIdle', calm: 'idle', run: 'walk', stride: 2.5, heft: 0.1, lean: 0.1, rise: 0.05, poise: 0.3, gear: sunGear,
   // 걸음: 그늘이 미끄러지듯. 걷는 동작 자료의 젖혀진 허리를 앞으로 세우고, 디딜 때마다 아주 조금 가라앉는다
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.012 * d, bend: { spine_01: [0.06, 0, 0], spine_02: [0.05 + 0.02 * d, -0.05 * s, 0.02 * s], Head: [-0.02 * d, 0.04 * s, 0] } }; },
   attacks: [

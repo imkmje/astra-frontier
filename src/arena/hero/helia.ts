@@ -255,7 +255,7 @@ const strip = (a: number, b: number, n: number): P3[] => { const [p, q] = Math.a
 const ROBE: ClothSpec = { bone: 'pelvis', look: 0, len: 0.93, rows: 9, flare: 1.75, stiff: 0.13, wind: 0.75, drop: [0, -1, -0.07], top: strip(TAU - 1.6, 1.6, 8), pleat: [7, 0.02], hem: (u) => 1 - 0.05 * Math.sin(u * PI) };
 
 export const heliaMoves: Moves = {
-  idle: 'shieldIdle', calm: 'idle', run: 'walk', stride: 2.35, lean: 0.045, poise: 0.85, gear: mirrorGear,
+  idle: 'shieldIdle', calm: 'idle', run: 'walk', stride: 2.35, heft: 0.1, lean: 0.045, poise: 0.85, gear: mirrorGear,
   // 걸음: 서두르지 않고 미끄러지듯. 걷는 동작 자료가 뒤로 젖힌 허리를 세우고, 높이 드는 무릎을 낮추고 골반만 가볍게 돌린다
   gait: (ph) => { const pk = (c: number) => 0.27 * Math.exp(5 * (Math.cos((ph - c) * TAU) - 1)), a = pk(0.84), b = pk(0.35), s = Math.sin(ph * TAU), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: 0.006 - 0.01 * d, bend: { thigh_l: [a, 0, 0], calf_l: [-a, 0, 0], thigh_r: [b, 0, 0], calf_r: [-b, 0, 0], spine_01: [0.03, 0.03 * s, 0], spine_02: [0.02, -0.03 * s, 0.012 * s], Head: [0, 0.015 * s, 0] } }; },
   // 서 있을 때 벌어진 두 발을 옷자락 밑으로 거둔다. 세기는 mirrorGear 가 정한다 (걸으면 0)

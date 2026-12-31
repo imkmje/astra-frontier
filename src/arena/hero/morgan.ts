@@ -191,7 +191,7 @@ const fort: Act = play({ whole: true, keys: [[0, 'idle', 0], [1.6, 'idle', 1.5]]
   { shots: [FLARE_AT], hand: (t, A) => { const a = hump(0, 0.3, 0.62, 0.84, t), u = hump(0.46, 0.68, 0.72, 0.84, t), c = hump(0.7, FORT_AT, 1.12, 1.54, t), k = kick(t, FLARE_AT, 7); A.put(1, [0.24, 1.08, 0.1], [-0.6, -0.6, 0.4], [-0.5, 0, -0.86], a); A.put(0, [-0.23, 1.93 - 0.09 * k, 0.1], [0.04, 1, 0.16 - 0.3 * k], [1, 0, 0], a); A.put(1, [0.24, 1.88, 0.02], [0.05, 1, -0.1], [-0.7, 0, 0.7], u); A.put(1, [0.13, 1.36, 0.56], [-0.03, -0.12, 1], [-0.75, -0.65, 0], c); A.put(0, [-0.3, 1.1, 0.12], [0.1, -0.2, 1], [1, 0, 0], c); } });
 
 export const morganMoves: Moves = {
-  idle: 'idle', calm: 'idle', run: 'jog', stride: 2.35, heft: 0.2, lean: 0.03, poise: 0.35, gear: toolGear,
+  idle: 'idle', calm: 'idle', run: 'walk', stride: 2.2, heft: 0.35, lean: 0.03, poise: 0.45, gear: toolGear,
   gait: (ph) => { const s = Math.sin(ph * PI * 2); return { up: 0, bend: { spine_02: [-0.06, 0, 0], spine_03: [-0.05, -0.05 * s, 0], Head: [-0.1, 0.04 * s, 0], upperarm_l: [-0.1, 0, 0.1], lowerarm_l: [-0.45, 0, 0] } }; },
   attacks: [snap, brace],
   casts: { mrg_minefield: sow, mrg_dropTurrets: lob, mrg_overclock: over, ult: fort },
