@@ -84,6 +84,9 @@ const WOOD = new Set(['ru_ancient', 'ru_sprout', 'ru_bush', 'ru_tree', 'ru_polle
 
 const creature = (def: UnitDef): boolean => materialOf(def) === 'flesh' && (def.tags.includes('bio') || !def.tags.includes('infantry')) && !HUMAN.has(def.id);
 
+/** 공격력을 올려 큰 대포·저격 소리의 선(46·40)을 넘었지만 무기는 그대로인 병력. 소리도 그대로 둔다. */
+const SAME_SHOT = new Set(['icl_siegeWalker', 'ign_giant', 'lgn_ironHowitzer', 'lgn_rockCitadel']);
+
 /** 쏘는 소리: 탄 모양만으로 정하던 것을 누가 얼마나 센 것을 쏘는지까지 본다 (5.60) */
 export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base: SoundKind): SoundKind {
   if (FLIGHT[def.id]?.way) return FLIGHT[def.id].way === 'jet' ? 'shotJet' : 'shotHurl';
@@ -100,6 +103,7 @@ export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base
   if (fly?.body && HURLED.has(fly.body) && (style === 'shell' || style === 'grenade')) return 'shotHurl';
   const m = materialOf(def), dmg = def.stats.attackDamage, small = isSmall(style);
   if (m === 'flesh' && !GUN.has(def.id) && creature(def) && (small || style === 'grenade')) return 'shotSpit';
+  if (SAME_SHOT.has(def.id)) return base;
   if (small) return m === 'crystal' || m === 'ghost' || m === 'stone' ? 'shotShard' : dmg >= 40 ? 'shotSniper' : base;
   return dmg >= 46 ? 'shotCannon' : base;
 }

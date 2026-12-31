@@ -134,6 +134,7 @@ describe('쏘는 소리·쓰러지는 소리 (5.60)', () => {
     expect(shot('v07_shockRifleman')).toBe('shotLight'); expect(shot('v07_orbitalSniper')).toBe('shotSniper'); expect(shot('vlo_archer')).toBe('shotBow');
     expect(shot('en_spitter')).toBe('shotSpit'); expect(shot('jn_archer')).toBe('shotShard'); expect(shot('icl_siegeWalker')).toBe('shotHeavy');
     expect(shot('ev_rifle')).toBe('shotLight');
+    expect(shot('ign_giant')).toBe('shotLight'); expect(shot('lgn_ironHowitzer')).toBe('shotHeavy'); expect(shot('lgn_rockCitadel')).toBe('shotHeavy'); // 공격력을 올려도 소리는 그대로
   });
   it('5.152 던지고 뿜는 것은 총성·대포·포탄 소리를 내지 않고, 재질대로 터진다', () => {
     const base = { shell: 'shotHeavy', grenade: 'shotHeavy' } as Record<string, 'shotHeavy'>;
