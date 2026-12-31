@@ -34,7 +34,7 @@
 .ar-roster { grid-area: roster; align-self: end; min-width: 0; }
 .ar-sift { display: flex; justify-content: space-between; } .ar-sift > div { display: flex; gap: 26px; } .ar-sift .one { font-size: 15px; } .ar-sift .ar-btn.ar-btn { min-height: 44px; padding: 0 2px; }
 .ar-cards { height: calc(var(--row) * 6); margin-right: -8px; padding-right: 8px; margin-top: 4px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; } .ar-cards::-webkit-scrollbar { display: none; }
-.ar-pick { --row: calc(88px - var(--cut)); }
+.ar-pick { --row: calc(85px - var(--cut)); }
 .ar-kind { display: grid; grid-template-columns: 58px minmax(0, 1fr); } .ar-kind h3 { margin: 0; padding-bottom: 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--bone-2); }
 .ar-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(44px, calc((100% - (var(--n) - 1) * 3px) / var(--n) - 0.02px)), 1fr)); gap: 0 3px; }
 .ar-pick .ar-card { min-width: 0; height: var(--row); padding-bottom: 8px; }
@@ -77,6 +77,8 @@
   .ar-chips button { width: 52px; height: 58px; padding-bottom: 6px; } .ar-chips img { width: 52px !important; height: 52px !important; } .ar-say h3 { font-size: 18px; } .ar-say p { font-size: 15px; line-height: 1.5; margin-top: 2px; }
   .ar-fields { grid-template-rows: var(--big) 54px; } .ar-cards { margin-top: 2px; } .ar-go { margin-top: 8px; }
 }
+/* 갤럭시 탭 (1180x738): 얼굴 여섯 줄이 자리를 다 차지해 스킬 설명의 둘째 줄이 반만 보이던 것. 줄을 낮춰 설명 네 줄까지 자리를 낸다 */
+@media (max-height: 780px) { .ar-pick { --row: calc(55px - var(--cut)); } .ar-info { max-width: 700px; } }
 @media (max-width: 1100px) { .ar-pick { --pad: 20px; --set: 300px; --row: calc(61px - var(--cut)); --big: 104px; column-gap: 22px; } .ar-info { max-width: 600px; } .ar-intro, .ar-say p { font-size: 14px; } .ar-kind { grid-template-columns: 42px minmax(0, 1fr); } .ar-kind h3 { font-size: 13px; } .ar-lv button { font-size: 15px; } .ar-tiles { gap: 0 2px; } }
 @media (max-height: 860px) { .ar-pick:has(.bk section + section) { --big: 76px; } } /* 하던 것이 둘이면 풍경이 자리를 내준다 */
 @media (prefers-reduced-motion: no-preference) { .ar-fields .big { animation: pk-near 0.2s ease-out; } .ar-fields button:not(.big) { animation: mo-in 0.2s ease-out; } }

@@ -845,6 +845,8 @@ export class ArenaView {
   /** 포탑·본진 체력 칸의 높이와, 딸린 글자까지 싼 네모 */
   /** 앞 포탑에 가려 아직 못 부수는 적 건물인가. 우리 건물에는 알릴 것이 없으므로 글도 잿빛도 쓰지 않는다 */
   private shut(u: UnitState): boolean { return u.side === 'enemy' && guarded(this.a, u); }
+  /** 포탑의 글 한 줄이 단추나 화면 칸 밑에 깔리는가 */
+  private lidded(x: number, y: number): boolean { return this.corner.some((o) => x + 60 > o.x0 && x - 60 < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); }
   /** 본진의 띠는 꼭대기가 아니라 몸 가운데에 둔다: 뒤쪽 쉼터에 선 영웅을 가리지 않게 */
   private workBox(u: UnitState, foot: Vec2, topY: number): { y: number; box: Box } {
     const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = this.shut(u);
@@ -961,7 +963,8 @@ export class ArenaView {
         g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,17,32,0.85)'; g.lineWidth = 4;
         g.strokeText(BASE_NAME[u.side], foot.x, y - 16); g.fillText(BASE_NAME[u.side], foot.x, y - 16);
       }
-      if (lock) { if (core) { g.fillStyle = 'rgba(10,17,32,0.72)'; g.beginPath(); g.rect(foot.x - 66, y + 13, 132, 19); g.fill(); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, core ? y + 22 : y - 12); }
+      if (lock) { if (core) { g.fillStyle = 'rgba(10,17,32,0.72)'; g.beginPath(); g.rect(foot.x - 66, y + 13, 132, 19); g.fill(); } const low = core ? y + 22 : this.lidded(foot.x, y - 12) ? y + 20 : y - 12; // 위에 단추나 내 정보 칸이 있으면 띠 밑에 적는다. 거기도 가리면 반만 보이게 두지 않고 적지 않는다
+        if (core || low < y || !this.lidded(foot.x, low)) { if (!core && low > y) { g.fillStyle = 'rgba(10,17,32,0.72)'; g.fillRect(foot.x - 62, y + 11, 124, 18); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, low); } }
       return;
     }
     const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;

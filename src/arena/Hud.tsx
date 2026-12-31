@@ -1,4 +1,5 @@
 /** 싸우는 동안 화면에 늘 떠 있는 것: 조이스틱, 스킬과 공격 단추, 점수, 작은 지도, 동료, 신호, 내 정보, 알림, 쓰러짐 창 */
+import { coin, glue } from './glue';
 import { josa } from '../engine/josa';
 import { Pop } from './motion';
 import { BoardHint, BoardTap } from './ScoreBoard';
@@ -90,7 +91,7 @@ function Tip({ a, h, slot, touch }: { a: ArenaState; h: HeroSt; slot: number; to
   return (
     <div className="ar-tip" role="tooltip" style={vars({ '--hero': h.def.color })}>
       <h3>{s.name}{slot === 3 && <small>궁극기</small>}{!skillOpen(h, slot) && <small>레벨 {UNLOCK[slot]}에 열림</small>}</h3>
-      <p>{s.desc}</p>
+      <p>{glue(s.desc)}</p>
       <GrowTable a={a} h={h} i={slot} />
       <dl>
         <div><dt>쓰는 법</dt><dd>{AIM_WORD[s.aim]}</dd></div>
@@ -350,10 +351,10 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
         <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
         <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
-        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <ItemPic key={h.items[k]} id={h.items[k]} honed={h.honed} size={ICON} />}{waitOf(a, h, h.items[k]) > 0 && <i>{waitOf(a, h, h.items[k])}</i>}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{Math.floor(h.gold).toLocaleString('en-US')} 골드</Pop></b>}</button>
+        <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <ItemPic key={h.items[k]} id={h.items[k]} honed={h.honed} size={ICON} />}{waitOf(a, h, h.items[k]) > 0 && <i>{waitOf(a, h, h.items[k])}</i>}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{coin(h.gold)} 골드</Pop></b>}</button>
       </div>
       {pc && <div className="ar-act">
-        <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{Math.floor(h.gold)} 골드</Pop></small></button>
+        <button className={rich ? (open ? 'can' : 'want') : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small><Pop v={h.gold} up={24}>{coin(h.gold)} 골드</Pop></small></button>
         <button className={coachOn() && homeWise(a, h) ? 'need' : undefined} disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? `돌아가서 ${honeReady(a, h) ? '벼리기' : '사기'}` : '5초'}</small></button>
       </div>}
     </div>
@@ -367,9 +368,9 @@ function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof t
     <div className={`ar-tip ar-lore${up ? ' up' : ''}`} role="tooltip" style={vars({ '--hero': h.def.color, '--k': c.color })}>
       {what === 'own' ? <>
         <h3><Mark k={h.def.cls} size={20} />{c.trait}<small>{c.name}의 고유한 힘</small><em className={on ? 'on' : ''}>{on ? '지금 켜짐' : '지금 꺼짐'}</em></h3>
-        <p>{c.desc} 힘이 켜지면 이름이 병과 색으로 밝아집니다.</p>
+        <p>{glue(c.desc)} 힘이 켜지면 이름이 병과 색으로 밝아집니다.</p>
         <h3>{own.name}<small>{own.named ? `${h.def.name}의 고유한 힘` : '영웅 소개'}</small></h3>
-        <p>{own.text}</p>
+        <p>{glue(own.text)}</p>
       </> : <>
         <h3>{BUFF[what].word}<small>{left}초 남음</small></h3>
         <p>{josa(BEASTS[what].name, '을/를')} 쓰러뜨려 얻은 힘입니다. {BEASTS[what].buff}.</p>
@@ -411,5 +412,5 @@ export function Dead({ h, a, pc, onFoe }: { h: HeroSt; a: ArenaState; pc: boolea
   return <div className="ar-dead">{blow && <h3>{blow}</h3>}<p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진 쉼터에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
     {list.length > 0 && <small>쓰러지기 전 10초 동안 받은 피해</small>}{list.length > 0 && <ul>{list.map((x) => <li key={x.name}>{x.who === null ? <FoePic name={x.name} /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}
     {tip && <p className="dead-tip">{tip}</p>}
-    {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{FOE_TIPS[foe.def.key].watch}</span><u>상대하는 법</u></button>}</div>;
+    {foe && <button className="hc-ask" onClick={() => onFoe(foe)}><span>{glue(FOE_TIPS[foe.def.key].watch)}</span><u>상대하는 법</u></button>}</div>;
 }

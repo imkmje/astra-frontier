@@ -1,4 +1,5 @@
 /** 상점이 보여 주는 말: 무엇에 좋은 물건인지, 사면 무엇이 달라지는지, 왜 못 사는지 */
+import { coin } from './glue';
 import { HONE, ITEMS, SLOTS, allMade, gearOf, honedStats, itemById, priceOf, statText, type Gear, type Item } from './items';
 import { heroArmor, heroAtk, heroHp, type HeroSt } from './rules';
 
@@ -64,7 +65,7 @@ export function whyNotHone(h: HeroSt, it: Item, open: boolean): string {
   if (h.honed?.includes(it.id)) return '이미 벼린 물건입니다';
   if (!allMade(h.items)) return '이미 가진 완성품입니다. 여섯 칸을 채우면 벼릴 수 있습니다';
   if (!open) return '쉼터로 돌아가면 벼릴 수 있습니다';
-  return h.gold < HONE.cost ? `${Math.ceil(HONE.cost - h.gold)} 골드가 모자랍니다` : '';
+  return h.gold < HONE.cost ? `${coin(Math.ceil(HONE.cost - h.gold))} 골드가 모자랍니다` : '';
 }
 /** 살 수 없는 까닭. 살 수 있으면 빈 글 */
 export function whyNot(h: HeroSt, it: Item, open: boolean): string {
@@ -72,5 +73,5 @@ export function whyNot(h: HeroSt, it: Item, open: boolean): string {
   if (!open) return '쉼터로 돌아가면 살 수 있습니다';
   if (it.from && h.items.includes(it.id)) return '이미 가진 완성품입니다';
   if (h.items.length - uses.length >= SLOTS) return '가방이 찼습니다. 가방에서 하나를 골라 팔면 자리가 납니다';
-  return h.gold < cost ? `${Math.ceil(cost - h.gold)} 골드가 모자랍니다` : '';
+  return h.gold < cost ? `${coin(Math.ceil(cost - h.gold))} 골드가 모자랍니다` : '';
 }

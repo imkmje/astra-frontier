@@ -1,4 +1,5 @@
 /** 전장의 문턱: 불러오는 동안 이번 전장의 풍경 앞에 여섯 영웅이 마주 선다. 이기는 법, 적마다 조심할 점, 조작 요령 하나 */
+import { glue } from './glue';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import type { HeroKey } from './heroes';
@@ -40,7 +41,7 @@ export function Cover({ onEnter, gate, map, rule, team, practice, pc }: { /** �
         <p className="ar-goal">{practice ? '허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : plan ? <>{gate.n}관문. {GATES[plan.kind].goal}<small>{GATES[plan.kind].note}</small></> : <>{goalOf(map, rule)}{rule !== 'std' && !RULES[rule].kills && <small>{RULES[rule].name}. {RULES[rule].note}.</small>}</>}</p>
       </header>
       {/* 내 영웅이 적과 가장 가까운 안쪽에 선다 */}
-      {team.length > 0 && <div className="cv-face"><Ranks list={of(false).reverse()} me={me} /><Ranks foe list={of(true)} chief={plan?.kind === 'chief' ? plan.foes[plan.pick % 3] : null} under={(k) => FOE_TIPS[k].watch} /><i className="cv-sill" /><p className="cv-tip">{tip}</p></div>}
+      {team.length > 0 && <div className="cv-face"><Ranks list={of(false).reverse()} me={me} /><Ranks foe list={of(true)} chief={plan?.kind === 'chief' ? plan.foes[plan.pick % 3] : null} under={(k) => glue(FOE_TIPS[k].watch)} /><i className="cv-sill" /><p className="cv-tip">{tip}</p></div>}
       <footer>{onEnter ? <Enter onGo={onEnter} /> : <p>불러오는 중</p>}</footer>
     </div>
   );

@@ -1,6 +1,6 @@
 /** 화면에 보이는 글의 낱말: 뜻에 맞지 않는 말과, 같은 규칙을 다르게 부르는 말이 다시 들어오지 않게 한다 */
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { BOONS } from '../src/arena/boons';
 import { CLASSES } from '../src/arena/classes';
 import { FOE_TIPS } from '../src/arena/foetips';
@@ -33,6 +33,11 @@ describe('아레나 화면 글의 낱말', () => {
   it('병과, 축복, 전리품, 아이템', () => {
     for (const c of Object.values(CLASSES)) { clean(c.name, c.note); clean(c.name, c.desc); } for (const b of Object.values(BOONS)) clean(b.name, b.desc);
     clean('전리품', JSON.stringify(TROPHY)); clean('아이템', JSON.stringify([ITEMS, TRAIT_TEXT]));
+  });
+  it('같은 것은 어느 화면에서나 같은 이름으로 부른다', () => {
+    const all = readdirSync('src/arena').filter((f) => /\.tsx?$/.test(f) && f !== 'version.ts').map((f) => [f, readFileSync(`src/arena/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')] as const);
+    const NAMES: Array<[RegExp, string]> = [[/이기는 길/, '이기는 조건'], [/가장 멀리'/, '최고 기록'], [/「마우스로 겨누기」/, '「스킬을 마우스로 겨누기」'], [/(?<!「)거수 잡자 신호/, '「거수 잡자」 신호'], [/\{Math\.floor\(h\.gold\)\} 골드</, 'coin(h.gold)'], [/'(?:줄[을이에] ?)[^'\n]*[^니]다'/, '~습니다']];
+    for (const [f, text] of all) for (const [bad, good] of NAMES) { const m = text.match(bad); if (m) odd.push(`${f}: 「${m[0]}」 대신 「${good}」`); }
   });
   it('위키의 글', () => { const text = readFileSync('scripts/wiki/arena.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\$\{[\w.]+\}|\$\{pc\([\w.]+\)\}/g, '10'); for (const line of text.split('\n')) clean('위키', line); });
 });

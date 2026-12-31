@@ -1,4 +1,5 @@
 /** 관문 돌파의 화면: 관문 사이(축복 고르기, 다음 관문 알림, 지닌 축복), 도전의 끝, 싸우는 동안의 위쪽 띠, 판 고르기 창의 소개 */
+import { glue } from './glue';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { josa } from '../engine/josa';
 import { sfx } from '../audio/sfx';
@@ -57,19 +58,19 @@ function Next({ r, p, n, lead }: { r: GateRun; p: GatePlan; n: number; /** 앞�
     <section className="gt-next" aria-label={`${n}관문`}>
       <h2>{G.goal}</h2>
       <p>{chief ? `이번 적장은 「${HEROES[chief].name}」입니다. ` : ''}{G.note} {n}관문은 {MAPS[p.map].mission.name}에서 {long(G.limit)} 동안 싸웁니다.</p>
-      <div className="gt-face"><Ranks list={[...r.mates].reverse().concat(r.hero)} me={r.hero} />{lead && <p className="gt-lead">{lead}</p>}<Ranks foe list={p.foes} chief={chief} under={(k) => <>{FOE_TIPS[k].watch}<em>{FOE_TIPS[k].counter}</em></>} /></div>
+      <div className="gt-face"><Ranks list={[...r.mates].reverse().concat(r.hero)} me={r.hero} />{lead && <p className="gt-lead">{lead}</p>}<Ranks foe list={p.foes} chief={chief} under={(k) => <>{glue(FOE_TIPS[k].watch)}<em>{glue(FOE_TIPS[k].counter)}</em></>} /></div>
     </section>
   );
 }
 /** 축복을 고르는 동안 보는 다음 관문: 이길 조건 한 줄과 적 셋 */
 const Peek = ({ p }: { p: GatePlan }) => (
   <section className="gt-peek" aria-label="다음 관문"><h3>다음은 {GATES[p.kind].goal}</h3>
-    <ul aria-label="적군">{p.foes.map((k, i) => <li key={k}><img src={face(k)} alt="" draggable={false} /><p><b>{HEROES[k].name}{p.kind === 'chief' && i === p.pick % 3 ? ', 적장' : ''}</b>{FOE_TIPS[k].watch}</p></li>)}</ul>
+    <ul aria-label="적군">{p.foes.map((k, i) => <li key={k}><img src={face(k)} alt="" draggable={false} /><p><b>{HEROES[k].name}{p.kind === 'chief' && i === p.pick % 3 ? ', 적장' : ''}</b>{glue(FOE_TIPS[k].watch)}</p></li>)}</ul>
   </section>
 );
 /** 지닌 축복 */
 export function Boons({ list, empty }: { list: BoonId[]; empty?: string }) {
-  return <ul className="gt-boons">{list.map((b) => <li key={b}><SkillIcon id={BOONS[b].icon} size={48} /><span><b>{BOONS[b].name}</b><small>{BOONS[b].desc}</small></span></li>)}{!list.length && empty && <li className="none">{empty}</li>}</ul>;
+  return <ul className="gt-boons">{list.map((b) => <li key={b}><SkillIcon id={BOONS[b].icon} size={48} /><span><b>{BOONS[b].name}</b><small>{glue(BOONS[b].desc)}</small></span></li>)}{!list.length && empty && <li className="none">{empty}</li>}</ul>;
 }
 
 const PICK_KEY = 'astra-arena.gate.pick', r0 = loadRun;
@@ -93,7 +94,7 @@ export function GateRoom({ gone, hot = false, onFight, onAgain, onLeave }: { /**
       {over ? <End r={r} /> : r.stage === 'pick' ? (
         <div className={r.boons.length ? 'gt-pick held' : 'gt-pick'}>
           <h2>{r.n}관문을 깼습니다</h2><p className="gt-lead">축복을 하나 고르세요. 남은 관문 내내 갑니다.</p>
-          <div className="gt-cards" role="radiogroup" aria-label="축복 고르기">{r.offer.map((b) => <button key={b} className="one" role="radio" aria-checked={pick === b} onClick={() => { sfx.ui('select'); setPick(b); }}><SkillIcon id={BOONS[b].icon} size={128} /><span><b>{BOONS[b].name}</b>{BOONS[b].desc}</span></button>)}</div>
+          <div className="gt-cards" role="radiogroup" aria-label="축복 고르기">{r.offer.map((b) => <button key={b} className="one" role="radio" aria-checked={pick === b} onClick={() => { sfx.ui('select'); setPick(b); }}><SkillIcon id={BOONS[b].icon} size={128} /><span><b>{BOONS[b].name}</b>{glue(BOONS[b].desc)}</span></button>)}</div>
           {r.boons.length > 0 && <aside><h3>지닌 축복</h3><Boons list={r.boons} /></aside>}
           <Peek p={r.plans[r.n]} />
         </div>
@@ -163,7 +164,7 @@ export function GateLogs({ logs }: { logs: ArenaLog[] }) {
       <h3>다 깬 영웅</h3>
       {b.heroes.length ? <ul className="gt-heroes">{b.heroes.map((k) => <li key={k}><img src={face(k)} alt="" /><span>{HEROES[k].name}</span></li>)}</ul> : <p>아직 없습니다.</p>}
       <h3>지난 도전</h3>
-      <p className="gt-told">{told ? <><b>{BOONS[told].name}</b> {BOONS[told].desc}</> : '축복 그림을 누르면 무엇인지 나옵니다.'}</p>
+      <p className="gt-told">{told ? <><b>{BOONS[told].name}</b> {glue(BOONS[told].desc)}</> : '축복 그림을 누르면 무엇인지 나옵니다.'}</p>
       <table><thead><tr><th>영웅</th><th>난이도</th><th>깬 관문</th><th>시간</th><th>축복</th><th>날짜</th></tr></thead><tbody>{l.slice(0, n).map((x) => <tr key={x.at + x.c}><td><div className="ar-who"><img src={face(x.c)} alt="" /><span>{HEROES[x.c as HeroKey]?.name ?? x.c}</span></div></td><td>{LEVELS[x.g ?? 'normal'].name}{x.q!.day && <small>오늘의 관문</small>}</td><td className={x.w ? 'win' : ''}>{x.w ? '다 깸' : `${x.q!.n} / 5`}</td><td>{clock(x.t)}</td><td className="gt-icons">{(x.q!.b ?? []).filter((b) => b in BOONS).map((b) => <button key={b} title={BOONS[b as BoonId].name} aria-label={BOONS[b as BoonId].name} aria-pressed={told === b} onClick={() => { sfx.ui('select'); tell(told === b ? null : b as BoonId); }}><SkillIcon id={BOONS[b as BoonId].icon} size={26} /></button>)}</td><td>{new Date(x.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody></table>
       {l.length > n && <button className="rc-more" onClick={() => { sfx.ui('select'); more(n + PAGE); }}>지난 도전 더 보기 ({l.length - n}번 남음)</button>}
     </div>

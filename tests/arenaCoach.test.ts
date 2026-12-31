@@ -40,5 +40,9 @@ describe('몰릴 때 알리기', () => {
     expect(said()).toBe(1); expect(a.popups.length).toBe(n); expect(a.b.nextId).toBe(id); advise(a, '다른 조언'); expect(new Set(a.feed.map((f) => f.key)).size).toBe(a.feed.length);
     for (let i = 0; i < 9; i++) advise(a, `조언 ${i}`); expect(a.feed.length).toBe(6);
   });
+  it('쓰러지면 물러나라는 알림만 거두고 다른 알림은 둔다', () => {
+    const w = new GangWatch(); put(0, 1700); put(3, 2000); put(4, 2010); look(a); w.step(a); advise(a, '다른 조언'); expect(said()).toBe(1);
+    a.heroes[0].uid = null; w.step(a); expect(said()).toBe(0); expect(a.feed.some((f) => f.text === '다른 조언')).toBe(true);
+  });
   it('곁에 우리 편이 있어 수가 맞으면 알리지 않는다', () => { const w = new GangWatch(); put(0, 1700); put(1, 1600); put(3, 2000); put(4, 2010); look(a); w.step(a); expect(said()).toBe(0); });
 });
