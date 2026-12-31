@@ -7,7 +7,7 @@ import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
 import { BLIGHT, CALL, CHAIN, COVER_AT, COVER_FIRE, JUNK, MARCHING, NADE, RAISE, REBUILD, SCRAP, SOUL, SPINNING, SPORES, TITAN, WAIL, blightOf, covering, dropScrap, infect, raisedOf, rummage, scrapsOf } from '../src/arena/relic';
 import { relicWord } from '../src/arena/relicfx';
-import { addUnit, bodyOf, cast, dist, give, heroArmor, hurt, kindOf, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, bodyOf, cast, dist, give, heroArmor, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -108,8 +108,20 @@ describe('그리트', () => {
   it('고철 포격: 다섯 번 떨어지고 자리마다 고철이 남는다', () => {
     const { a, h, s } = duo('grit'), t = troop(a, s.x + 220, s.y), out = troop(a, s.x + 220, s.y + 200); cast(a, h, 0, t.pos); run(a, JUNK.late + JUNK.fly - 0.05); expect(t.hp).toBe(90000); run(a, JUNK.every * 4 + 0.15); expect(t.hp).toBeLessThan(90000); expect(out.hp).toBe(90000); expect(scrapsOf(a, h).length).toBe(5);
   });
-  it('고철 폭풍: 두 번 치고, 둘째에 밀쳐 내며 느려진다', () => {
-    const { a, h, s } = duo('grit'), t = troop(a, s.x + 60, s.y), x = t.pos.x; cast(a, h, 1, s); const l = hits(a, t, 1.4); expect(l.length).toBe(2); expect(l[1] - l[0]).toBeCloseTo(SPINNING.at[1] - SPINNING.at[0], 1); expect(t.pos.x - x).toBeGreaterThan(40); expect(t.slowFactor).toBeCloseTo(1 - SPINNING.slow, 5);
+  it('고철 폭풍: 두 번 치고, 첫 바퀴에 맞은 적은 둘째 바퀴까지 곁으로 끌려오며 느려진다', () => {
+    const { a, h, s } = duo('grit'), t = troop(a, s.x + 160, s.y), out = troop(a, s.x + 160, s.y + 160), x = t.pos.x, y = out.pos.y; cast(a, h, 1, s); const l = hits(a, t, SPINNING.at[0] + 0.1); expect(l.length).toBe(1);
+    const mid = x - t.pos.x; expect(mid).toBeGreaterThan(3); expect(mid).toBeLessThan(SPINNING.pull * 0.6); // 한꺼번에 튀지 않고 스르르 끌려온다
+    l.push(...hits(a, t, 0.9)); expect(l.length).toBe(2); expect(l[1] - l[0]).toBeCloseTo(SPINNING.at[1] - SPINNING.at[0], 1); expect(Math.abs(x - t.pos.x - SPINNING.pull)).toBeLessThan(6); expect(t.slowFactor).toBeCloseTo(1 - SPINNING.slow, 5); expect(out.hp).toBe(90000); expect(out.pos.y).toBe(y);
+    expect(HEROES.grit.skills[1].desc).toContain(`${SPINNING.pull}만큼`); expect(HEROES.grit.skills[1].desc).toContain(`${SPINNING.slowFor}초 동안 ${Math.round(SPINNING.slow * 100)}%`);
+  });
+  it('고철 폭풍: 곁의 적은 몸에 겹치지 않고, 괴수와 건물은 끌려오지 않으며, 쓰러지면 멎는다', () => {
+    const { a, h, u, s, v, foe } = duo('grit'), w = a.b.units.find((x) => kindOf(a, x) === 'tower' && x.side === 'enemy')!, big = troop(a, s.x - 120, s.y); a.info.get(big.uid)!.kind = 'beast'; stun(a, big, 5); v.pos = { x: s.x + 80, y: s.y }; w.pos = { x: s.x, y: s.y - 150 }; const b0 = { ...big.pos }, w0 = { ...w.pos };
+    cast(a, h, 1, s); run(a, 1.1); expect(dist(v.pos, u.pos)).toBeGreaterThan(SPINNING.rest - 8); expect(dist(v.pos, u.pos)).toBeLessThan(SPINNING.rest + 12); expect(big.hp).toBeLessThan(90000); expect(dist(big.pos, b0)).toBeLessThan(3); expect(dist(w.pos, w0)).toBeLessThan(1);
+    const o = duo('grit'), t = troop(o.a, o.s.x + 160, o.s.y); cast(o.a, o.h, 1, o.s); run(o.a, SPINNING.at[0] + 0.05); kill(o.a, o.foe, o.u); const x = t.pos.x, hp = t.hp; run(o.a, 0.8); expect(Math.abs(t.pos.x - x)).toBeLessThan(3); expect(t.hp).toBe(hp); void foe;
+  });
+  it('컴퓨터: 고철 폭풍은 끌려올 거리의 적에게 쓰고, 달아날 때 떨어져 있는 적을 불러들이지 않는다', () => {
+    const go = (gap: number, hp: number) => { const { a, h, u, s, v, mates } = duo('grit'); void mates; h.cds = [99, 0, 99, 99]; v.pos = { x: s.x + gap, y: s.y }; v.stats.maxHp = v.hp = 9000; u.stats.maxHp = 9000; u.hp = 9000 * hp; h.ai = true; let used = false; for (let i = 0; i < 30 && !used; i++) { v.pos = { x: u.pos.x + gap, y: u.pos.y }; stepArena(a); used = h.cds[1] > 1; } return used; };
+    expect(go(130, 1)).toBe(true); expect(go(130, 0.08)).toBe(false);
   });
   it('재조립: 고철을 모두 끌어모아 하나마다 15% 두꺼운 보호막, 끝나거나 깨지면 터진다', () => {
     const { a, h, u, s, v, foe } = duo('grit'), t = troop(a, s.x + 100, s.y + 20); v.pos.x = s.x + 900; for (let i = 0; i < 4; i++) dropScrap(a, h, { x: s.x + 200, y: s.y + i * 5 }, s); dropScrap(a, h, { x: s.x + 330, y: s.y }, s); cast(a, h, 2, s); run(a, REBUILD.late + 0.05); const c = cocoonOf(a, u)!; expect(h.relic.plates).toBe(4);

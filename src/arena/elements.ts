@@ -26,9 +26,9 @@ export const BURN = { max: 5, keep: 3, atk: 0.08, every: 0.5, burst: { r: 90, at
 /** 천칭: 곁 · 가득 차는 무게(1레벨, 레벨마다) · 영웅이 아닌 적에게 준 피해가 실리는 몫 */
 export const PAN = { r: 450, full: 300, up: 70, small: 0.1 };
 export const LEVELER = { late: 0.45, sec: 4, taken: 0.12 };
-export const SHIFT = { late: 0.5, heal: 0.07, floor: 0.25 };
+export const SHIFT = { late: 0.5, heal: 0.06, floor: 0.25 };
 /** 정산: 쏟는 때 · 보호막의 바탕(1레벨, 레벨마다)과 담긴 무게에서 나눠 주는 몫, 시간 · 빛에 더해지는 몫 · 비운 접시가 비어 보이는 끝 */
-export const SETTLE = { late: 0.4, flat: 50, up: 9, share: 0.8, sec: 5, light: 0.35, calm: 1.2, least: 0.03 };
+export const SETTLE = { late: 0.4, flat: 50, up: 9, share: 0.7, sec: 5, light: 0.35, calm: 1.2, least: 0.03 };
 /** 최후의 저울: 담는 시간(모형 hero/aurea.ts SCALE_HOLD 와 같다) · 돌려주는 배수 · 돌려주는 피해의 상한(1레벨, 레벨마다) */
 export const LASTSCALE = { sec: 4, back: 1.2, cap: 300, up: 90 };
 export const ICEFALL = { late: 0.5, slow: 0.4, sec: 1.5, chill: 2 };

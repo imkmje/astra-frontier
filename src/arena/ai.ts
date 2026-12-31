@@ -810,6 +810,8 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     // 마그나: 자기장을 먼저 깔고 그 위에 고철을 떨어뜨린다. 자석은 떨어져 있는 적을 끌어올 때
     else if (s.id === 'magnetfield') { if (t.d > s.range + s.size * 0.4) continue; at = fleeing ? toward(0.5) : lead(a, t.u, 0.55, K.miss); }
     else if (s.id === 'scrapdrop') { const f = a.tides.find((p) => p.kind === 'field' && p.hero === h.id && !p.gone && p.until - b.time > 0.9 && dist(p.pos, u.pos) < s.range + 30 && near.some((q) => dist(q.u.pos, p.pos) < p.r)); if (f) at = { ...f.pos }; else if (t.d > s.range + s.size * 0.3) continue; }
+    // 고철 폭풍: 안쪽으로 끌어오므로, 달아날 때는 이미 붙은 적을 느리게 할 때만
+    else if (s.id === 'scrapspin') { if (t.d > s.size * 0.88 || fleeing && t.d > u.stats.attackRange + 20) continue; }
     else if (s.id === 'greatmagnet') { if (fleeing || t.d > s.range * 0.92 || u.hp / u.stats.maxHp < 0.3 || t.d < 60 && near.length < 2) continue; at = lead(a, t.u, 0.35, K.miss); }
     else if (s.id === 'polarity') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size + 20).length; if (t.d > s.range + 60 || n < (thin < 0.65 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; if (fleeing) at = toward(0.8); }
     // 아스테르: 포탄은 닿는 적에게, 드론은 맞붙은 우리 편에게, 함선은 여럿이 모인 자리나 끝낼 적에게

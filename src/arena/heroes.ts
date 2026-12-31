@@ -451,12 +451,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   aurea: {
     key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
     blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 반경 450 안의 우리 영웅이 받은 피해는 왼쪽 접시에, 적 영웅에게 준 피해는 오른쪽 접시에 쌓입니다. 병사와 괴수에게 준 피해는 10%만 쌓입니다. 쌓인 무게는 정산 스킬로 돌려줍니다.',
-    melee: false, hp: 1300, hpUp: 131, atk: 73, atkUp: 6.6, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1180, hpUp: 122, atk: 73, atkUp: 6.6, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 모두 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
-      { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 회복시킵니다. 체력이 많은 영웅이 적은 영웅에게 나눠 주지만, 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
-      { id: 'settle', use: 'buff', icon: 'au_settle', name: '정산', desc: '더 무거운 접시를 비웁니다. 왼쪽이면 둘레의 우리 영웅에게 5초 동안 보호막을 주고 쌓인 무게의 80%를 나눠 더합니다. 오른쪽이면 둘레에서 체력이 가장 많은 적 영웅에게 빛을 내리고 쌓인 무게의 35%를 피해에 더합니다. 빛을 맞을 적 영웅이 없으면 왼쪽을 비웁니다.', aim: 'self', range: 320, size: 320, cd: 12, dmg: 120 },
-      { id: 'lastscale', use: 'mass', icon: 'ult_aurea', name: '최후의 저울', desc: '4초 동안 하늘에 큰 천칭이 펼쳐져 둘레의 우리 영웅이 받는 피해를 담습니다. 끝나는 순간 둘레의 적에게 빛을 내리고, 담은 피해의 1.2배를 적 영웅들에게 나눠 더합니다. 더하는 피해는 레벨에 따라 300에서 1110까지입니다. 그동안 걸을 수 있습니다.', aim: 'self', range: 340, size: 340, cd: 86, dmg: 180 },
+      { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 6%를 더 회복시킵니다. 체력이 많은 영웅이 적은 영웅에게 나눠 주지만, 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 17, dmg: 0 },
+      { id: 'settle', use: 'buff', icon: 'au_settle', name: '정산', desc: '더 무거운 접시를 비웁니다. 왼쪽이면 둘레의 우리 영웅에게 5초 동안 보호막을 주고 쌓인 무게의 70%를 나눠 더합니다. 오른쪽이면 둘레에서 체력이 가장 많은 적 영웅에게 빛을 내리고 쌓인 무게의 35%를 피해에 더합니다. 빛을 맞을 적 영웅이 없으면 왼쪽을 비웁니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 120 },
+      { id: 'lastscale', use: 'mass', icon: 'ult_aurea', name: '최후의 저울', desc: '4초 동안 하늘에 큰 천칭이 펼쳐져 둘레의 우리 영웅이 받는 피해를 담습니다. 끝나는 순간 둘레의 적에게 빛을 내리고, 담은 피해의 1.2배를 적 영웅들에게 나눠 더합니다. 더하는 피해는 레벨에 따라 300에서 1110까지입니다. 그동안 걸을 수 있습니다.', aim: 'self', range: 340, size: 340, cd: 92, dmg: 180 },
     ],
   },
   borea: {
@@ -572,10 +572,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   grit: {
     key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
     blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 1.5%를 회복하고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
-    melee: true, hp: 1880, hpUp: 199, atk: 103, atkUp: 9, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1820, hpUp: 190, atk: 97, atkUp: 8.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
     skills: [
-      { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 53, hits: 5 },
-      { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 95, hits: 2 },
+      { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 48, hits: 5 },
+      { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 고철 회오리를 일으키고 둘레의 적을 두 번 칩니다. 첫 바퀴에 맞은 적은 그리트 쪽으로 80만큼 끌려옵니다. 맞을 때마다 1.5초 동안 30% 느려집니다. 괴수와 건물은 끌려오지 않습니다.', aim: 'self', range: 160, size: 160, cd: 12, dmg: 82, hits: 2 },
       { id: 'reassemble', use: 'buff', icon: 'mech_grit', name: '재조립', desc: '반경 260 안의 고철을 모두 끌어모아 줍고 몸에 덧댑니다. 5초 동안 보호막이 생기고, 모은 고철 하나마다 보호막이 15% 두꺼워집니다. 보호막이 끝나거나 깨지면 덧댄 판이 터져 둘레의 적이 피해를 입습니다.', aim: 'self', range: 260, size: 130, cd: 15, dmg: 92 },
       { id: 'scraptitan', use: 'mass', icon: 'ult_grit', name: '고철 거인', desc: '고른 자리에 굴착기를 이어 붙인 고철 거인을 세웁니다. 거인은 일어서며 둘레의 적에게 피해를 주고 1초 동안 묶습니다. 그 뒤 12초 동안 가까운 적을 내리찍어 둘레의 적에게까지 피해를 줍니다.', aim: 'point', range: 300, size: 130, cd: 92, dmg: 145 },
     ],
