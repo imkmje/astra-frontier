@@ -10,7 +10,7 @@ import { createArena, stepArena } from '../src/arena/sim';
 const scene = (me: HeroKey, gap: number, mobs = true) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'orr', 'bran'] } } as never); while (a.b.time < 35) stepArena(a);
   const fixed = ['hero', 'tower', 'core'], keep = mobs ? a.b.units.filter((u) => u.side === 'enemy' && ![...fixed, 'beast'].includes(kindOf(a, u))).slice(0, 3) : [];
-  a.b.units = a.b.units.filter((u) => fixed.includes(kindOf(a, u)) || keep.includes(u)); for (const o of a.heroes) { o.ai = false; give(a, o, 9999, 0); }
+  a.b.units = a.b.units.filter((u) => fixed.includes(kindOf(a, u)) || keep.includes(u)); for (const o of a.heroes) { o.ai = false; give(a, o, 9999, 0); const w = bodyOf(a, o); if (w) w.vel = { x: 0, y: 0 }; } // 옮겨 세운 영웅은 서 있다 (35초까지 걷던 속도가 남으면 달아나는 적으로 읽힌다)
   const h = a.heroes[0], u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos), v = bodyOf(a, a.heroes[3])!; u.pos = { ...s }; u.targetUid = null;
   for (const o of a.heroes.slice(1)) { const w = bodyOf(a, o)!; w.pos = { x: s.x - 900, y: s.y }; w.hp = w.stats.maxHp; } v.pos = { x: s.x + u.stats.attackRange + u.radius + v.radius + gap, y: s.y };
   keep.forEach((m, i) => { m.pos = { x: s.x + 60, y: s.y - 30 + i * 30 }; m.hp = m.stats.maxHp = 5000; }); h.attack = true; h.move = { x: 0, y: 0 }; h.focus = null;
