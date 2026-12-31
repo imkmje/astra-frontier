@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.31.3', date: '2026-12-31', title: '누르면 바로 바뀐다',
+    changes: [
+      { category: '수정', text: '영웅 고르기: 영웅을 빠르게 번갈아 누르면 초상이 먼저 영웅에 멈춰 있던 것을 고쳤습니다.' },
+      { category: '변경', text: '영웅 고르기: 인터넷이 느려 큰 그림이 늦게 오면, 그동안 고른 영웅의 흐린 얼굴을 먼저 보여 줍니다.' },
+    ],
+  },
+  {
     version: '1.31.2', date: '2026-12-31', title: '막혔던 오리지널 넷',
     changes: [
       { category: '수정', text: '도하, 메이든 아레, 베스페르, 타래로 시작하면 「화면에 문제가 생겼습니다」가 뜨고 판이 열리지 않던 것을 고쳤습니다.' },
