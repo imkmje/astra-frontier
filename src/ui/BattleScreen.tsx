@@ -396,6 +396,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     });
     return () => { clearTimeout(t); cancelAnimationFrame(raf); };
   }, [s.outcome, result]);
+  // 결과 화면이 전장을 덮으면 뒤에서 더 그리지 않는다 (뜨는 움직임이 끝난 뒤부터)
+  useEffect(() => {
+    if (!result) return;
+    const t = setTimeout(() => { loop.covered = true; }, 700);
+    return () => { clearTimeout(t); loop.covered = false; };
+  }, [loop, !!result]);
   const sel = loop.overlay.selected as Set<number>;
   // 죽은 유닛은 선택에서 제외
   for (const uid of sel) if (!s.units.some((u) => u.uid === uid)) sel.delete(uid);

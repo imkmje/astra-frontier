@@ -20,7 +20,15 @@ export interface View3D {
   readonly maxZoom?: number;
   /** 같은 zoom 에서 2D 보다 몇 배 당겨 보이는가 */
   readonly viewMag?: number;
+  /** 일부러 한 장 걸렀다고 알린다 */
+  skipped?(): void;
   dispose(): void;
+}
+
+/** 이번 장을 그릴까. 결과 화면이 전장을 덮은 동안은 그리지 않고, 멈춘 채 화면도 그대로면 두 번에 한 번만 그린다 (배터리·발열) */
+export function drawNow(o: { covered: boolean; paused: boolean; stirred: boolean; tick: number }): boolean {
+  if (o.covered) return false;
+  return !o.paused || o.stirred || o.tick % 2 === 0;
 }
 
 const MAX_STEPS_PER_FRAME = 8; // 느린 기기에서 따라잡기 폭주 방지
@@ -48,6 +56,10 @@ export class GameLoop {
   hold = false;
   /** 5.3.1 3D 예열 중에는 불러오기 화면 뒤의 전장을 그리지 않는다 (예열이 더 빨리 끝나게) */
   renderPaused = false;
+  /** 결과 화면이 전장을 덮었다: 마지막 장을 남겨 두고 더 그리지 않는다 */
+  covered = false;
+  private ticks = 0;
+  private camSeen: Camera | null = null;
   /** 3D 가 오류로 꺼졌을 때 (화면이 3D 캔버스를 치운다) */
   onView3DLost: (() => void) | null = null;
 
@@ -239,7 +251,10 @@ export class GameLoop {
 
     if (this.g) {
       try {
-        if (this.view3d && !this.renderPaused) {
+        const o = this.overlay, stirred = this.camera !== this.camSeen || !!o.aim || !!o.dragBox || o.markers.length > 0;
+        if (this.view3d && !this.renderPaused && !drawNow({ covered: this.covered, paused: this.speed === 0, stirred, tick: ++this.ticks })) this.view3d.skipped?.();
+        else if (this.view3d && !this.renderPaused) {
+          this.camSeen = this.camera;
           this.view3d.render(this.state, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime, this.g);
         }
         // 3D 가 준비되기 전에는 아무것도 그리지 않는다 (화면이 '불러오는 중'을 띄운다)
