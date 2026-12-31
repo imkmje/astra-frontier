@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.31.1', date: '2026-12-31', title: '비켜 선 지도',
+    changes: [
+      { category: '수정', text: '아이폰에서 왼쪽 위 지도 뒤로 검은 판이 삐져나와 보이던 것을 고쳤습니다.' },
+      { category: '수정', text: '동료의 레벨 숫자가 얼굴을 가리지 않게 초상 아래쪽 구석으로 옮겼습니다.' },
+    ],
+  },
+  {
     version: '1.31.0', date: '2026-12-31', title: '끌까, 말까',
     changes: [
       { category: '신규', text: '새 영웅 「타래」가 나왔습니다. 유랑단의 견인꾼으로, 줄을 걸고 걸어서 우리 편은 위험한 자리에서 끌어내고 적은 우리 쪽으로 끌고 오는 방벽 영웅입니다.' },

@@ -114,7 +114,7 @@
 .ar-sign > div button { height: 46px; padding: 0 10px 0 4px; display: grid; grid-template-columns: 1fr auto; align-content: center; text-align: left; color: var(--bone); line-height: 18px; white-space: nowrap; } .ar-sign > div b { font-size: 15px; font-weight: 700; } .ar-sign > div small { grid-column: 1 / -1; font-size: 13px; font-weight: 500; line-height: 17px; color: var(--bone-2); } .ar-sign > div button:active small { color: inherit; } /* 이름 아래에 동료가 하는 일. 한 줄로 세워 싸움터를 좁게 가린다 */ .ar-sign > div button:active { background: var(--bone) !important; color: var(--night); }
 .ar-allies li { position: relative; width: 52px; }
 .ar-allies img { width: 52px; height: 52px; object-fit: cover; object-position: 50% 15%; display: block; }
-.ar-allies b { position: absolute; left: 0; top: 0; min-width: 18px; padding: 0 4px; background: rgba(var(--night-rgb), 0.85); font-size: 14px; font-weight: 700; line-height: 18px; text-align: center; }
+.ar-allies b { position: absolute; left: 0; bottom: 8px; box-sizing: border-box; min-width: 18px; padding: 0 2px; background: rgba(var(--night-rgb), 0.85); font-size: 14px; font-weight: 700; line-height: 18px; text-align: center; }
 .ar-allies i { display: block; height: 5px; margin-top: 3px; background: rgba(var(--night-rgb), 0.85); }
 .ar-allies u { display: block; height: 100%; background: var(--day); transform-origin: 0 50%; }
 .ar-allies .down img { filter: grayscale(1) brightness(0.45); }

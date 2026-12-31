@@ -5,10 +5,10 @@
   .ar-match { --mini-w: 200px; --sl: calc(8px + env(safe-area-inset-left)); --sr: env(safe-area-inset-right); --sb: env(safe-area-inset-bottom); --me-w: 322px; --me-x: 44%; --field: calc(100% - var(--sl) - var(--sr) - 190px); }
 
   /* ── 위쪽 한 줄 ── */
-  .ar-mini { top: 6px; left: var(--sl); }
+  .ar-mini { top: 6px; left: var(--sl); box-shadow: 0 0 0 2px #59627a; clip-path: none; } /* 카메라 자리를 비켜 선 지도 뒤로 돌판이 삐져나오지 않게 테두리만 남긴다 */
   .ar-allies { top: calc(14px + var(--mini-h)); left: var(--sl); gap: 6px; }
   .ar-allies li { width: 40px; } .ar-allies img { width: 40px; height: 36px; } .ar-allies em { height: 36px; font-size: 18px; }
-  .ar-allies b { min-width: 16px; padding: 0 3px; font-size: 13px; line-height: 16px; } .ar-allies i { height: 4px; margin-top: 2px; }
+  .ar-allies b { bottom: 6px; min-width: 14px; font-size: 12px; line-height: 14px; } .ar-allies i { height: 4px; margin-top: 2px; }
   .ar-score { top: 0; padding: 4px 14px 5px; gap: 12px; } .ar-score small { font-size: 13px; }
   .ar-score > :is(.us, .them) > small { display: none; } /* 남은 포탑은 작은 지도와 점수판에 있다 */
   .ar-score::before, .ar-match .gt-bar::before { inset: 0 -16px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%); }
