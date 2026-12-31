@@ -86,6 +86,8 @@ export class Keeper {
       const at = KEY + this.slot; if (write(at, s)) return true; erase(at); return write(at, s);
     } catch (e) { console.warn('[아레나] 판을 적어 두지 못함', e); this.off = true; return false; }
   }
+  /** 셈하다 어긋난 판: 더 적지 않고, 멀쩡할 때 적어 둔 것을 남긴다 */
+  hold(): void { this.off = true; }
   /** 스스로 그만둔 판: 남기지 않는다 */
   drop(): void { if (!this.off && !this.a.winner) keepDiary(this.a); this.off = true; if (read(OWNER + this.slot) === this.mine) dropRun(this.slot); }
   /** 승패가 갈렸다: 전적을 적고 저장을 지운다. 여러 번 불러도 한 번만 적는다 */

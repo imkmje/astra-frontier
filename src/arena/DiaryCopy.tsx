@@ -6,21 +6,21 @@ import { sfx } from '../audio/sfx';
 import { lastDiary } from './diarytext';
 import { Panel } from './Panel';
 
-export function DiaryCopy({ text, say, note, className = 'ar-btn' }: { text: () => string; say: (msg: string) => void; /** 주면 단추 곁에 안내 글을 함께 둔 한 줄이 된다 (빈 글이면 처음 안내) */ note?: string; className?: string }) {
+export function DiaryCopy({ text, say, note, className = 'ar-btn', name = '판 기록' }: { /** 무엇을 복사하나: 단추와 창의 이름 */ name?: string; text: () => string; say: (msg: string) => void; /** 주면 단추 곁에 안내 글을 함께 둔 한 줄이 된다 (빈 글이면 처음 안내) */ note?: string; className?: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const copy = async () => {
     const t = text(); sfx.ui('confirm');
     try { await navigator.clipboard.writeText(t); say('복사했습니다. 대화창에 붙여 넣어 보내 주세요.'); }
     catch { setOpen(t); }
   };
-  const button = <button className={note === undefined ? className : 'ar-btn low'} onClick={() => { void copy(); }}>판 기록 복사</button>;
+  const button = <button className={note === undefined ? className : 'ar-btn low'} onClick={() => { void copy(); }}>{name} 복사</button>;
   return (
     <>
       {note === undefined ? button : <div className="ar-last">{button}<small role="status">{note}</small></div>}
       {open !== null && createPortal(
-        <Panel title="판 기록" width={860} className="ar-diary" onClose={() => setOpen(null)}>
+        <Panel title={name} width={860} className="ar-diary" onClose={() => setOpen(null)}>
           <p>복사가 막혔습니다. 아래 글을 모두 골라 복사한 뒤 대화창에 붙여 넣어 보내 주세요.</p>
-          <textarea readOnly value={open} aria-label="판 기록 글" ref={(t) => { t?.focus({ preventScroll: true }); t?.setSelectionRange(0, open.length); }} />
+          <textarea readOnly value={open} aria-label={`${name} 글`} ref={(t) => { t?.focus({ preventScroll: true }); t?.setSelectionRange(0, open.length); }} />
         </Panel>, document.body)}
     </>
   );

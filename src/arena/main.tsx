@@ -23,6 +23,7 @@ import './phoneplay.css';
 import { sfx } from '../audio/sfx';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ArenaApp } from './ArenaApp';
+import { crashText } from './crash';
 
 // 아이패드 사파리: 두 손가락 확대와 두 번 눌러 확대를 막는다 (원작 main.tsx 와 같은 까닭)
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
@@ -35,4 +36,4 @@ portrait.className = 'portrait-warning';
 portrait.textContent = '태블릿을 가로로 돌려 주세요';
 document.body.appendChild(portrait);
 
-createRoot(document.getElementById('root')!).render(<ErrorBoundary><ArenaApp /></ErrorBoundary>);
+createRoot(document.getElementById('root')!).render(<ErrorBoundary report={crashText} back="이어하기"><ArenaApp /></ErrorBoundary>);

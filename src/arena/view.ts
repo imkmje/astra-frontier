@@ -151,7 +151,7 @@ export class ArenaView {
   mouse: Vec2 | null = null; walkTo: Vec2 | null = null; prey: number | null = null; /** 스킬이 다시 준비된 때 (단추 번쩍임) */ readyAt = [-9, -9, -9, -9]; private cdWas = [0, 0, 0, 0]; get clock(): number { return this.real; } private ping = { x: 0, y: 0, at: -9 };
   /** 짧게 눌러도 한 번은 치게 */
   private attackUntil = 0;
-  onLost: (() => void) | null = null;
+  onLost: ((why?: unknown, /** 한 걸음을 셈하다 멈춰 판의 상태가 어긋났을 수 있다. 적어 두면 안 된다 */ torn?: boolean) => void) | null = null;
   private b3d: Battle3D | null = null;
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0; /** 그림 장치를 잃은 뒤 지난 시간 (-1 = 멀쩡하다) */ private dark = -1;
   private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; this.wake(); const b = this.b3d; if (this.dark < 0 && b) void relight(b, () => this.b3d === b && this.dark < 0).then((ok) => { if (ok) this.wake(); }); };
@@ -294,7 +294,7 @@ export class ArenaView {
       }
       const dt = Math.min(0.1, gone / 1000);
       this.last = now;
-      this.spend(dt, this.took); const t0 = performance.now(); this.tick(dt); this.took = performance.now() - t0; // 선명도를 바꾸면 그림판이 지워지므로, 꼭 그리기 전에 바꾼다
+      this.spend(dt, this.took); const t0 = performance.now(); this.turn(dt); this.took = performance.now() - t0; // 선명도를 바꾸면 그림판이 지워지므로, 꼭 그리기 전에 바꾼다
       this.rest.drew(this.idle);
     };
     this.raf = requestAnimationFrame(frame);
@@ -490,6 +490,14 @@ export class ArenaView {
     return () => { for (const r of back) r(); };
   }
 
+  /** 규칙을 셈하다 난 오류도 붙잡는다. 놓치면 화면이 아무 말 없이 굳은 채로 남는다 */
+  private turn(dt: number): void {
+    try { this.tick(dt); } catch (e) {
+      if (++this.fails === 1) console.error('[아레나] 판 셈 실패', e);
+      if (this.fails > 30) { cancelAnimationFrame(this.raf); this.onLost?.(e, true); }
+    }
+  }
+
   private tick(dt: number): void {
     const a = this.a, b = a.b, me = a.heroes[0];
     this.real += dt;
@@ -557,7 +565,7 @@ export class ArenaView {
       this.fails = 0;
     } catch (e) {
       if (++this.fails === 1) console.error('[아레나] 그리기 실패', e);
-      if (this.fails > 30) { cancelAnimationFrame(this.raf); this.onLost?.(); }
+      if (this.fails > 30) { cancelAnimationFrame(this.raf); this.onLost?.(e); }
     }
     back(); b.shake = this.shook;
     this.hud += dt;

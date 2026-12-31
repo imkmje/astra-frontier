@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SKILL_SOUND } from '../src/arena/audio';
+import { castBlock } from '../src/arena/castwhy';
 import { dangers } from '../src/arena/danger';
 import { HEROES, type HeroKey } from '../src/arena/heroes';
 import { clearPath, cocoonOf, openSpot } from '../src/arena/links';
@@ -111,6 +112,7 @@ describe('타래: 모두 끌어내기', () => {
     const { a, h, u, v, w, m, s } = duo(); v.pos = { x: s.x + 300, y: s.y - 60 }; w.pos = { x: s.x + 320, y: s.y + 80 }; m.pos = { x: s.x + 260, y: s.y }; run(a, 0.05); cast(a, h, 3, { x: s.x + 300, y: s.y }); run(a, HAUL.late - 0.1); expect(ropesOn(a, v.uid).length).toBe(0); run(a, 0.2); expect([v, w, m].map((x) => ropesOn(a, x.uid).length)).toEqual([1, 1, 1]); expect(towNo(a, h, HEROES.tarae.skills[0])).not.toBe(''); h.cds.fill(0); expect(cast(a, h, 0, v.pos)).toBe(false);
     run(a, HAUL.sec - 0.4); expect(m.pos.x).toBeLessThan(u.pos.x - 30); for (const x of [v, w]) { expect(x.pos.x).toBeGreaterThan(u.pos.x + 30); expect(dist(x.pos, u.pos)).toBeLessThan(240); } const b = v.hp; run(a, 0.4); expect(v.hp).toBeLessThan(b); expect(stunned(a, v)).toBe(true); expect(cocoonOf(a, m)!.hp).toBeGreaterThan(m.stats.maxHp * HAUL.shield * 0.99); expect(cocoonOf(a, v)).toBeNull();
   });
+  it('모두 끌어내는 동안에는 줄 걸기와 말뚝 박기가 쓸 수 있는 단추로 보이지 않고, 누르면 까닭을 알린다', () => { const { a, h, v } = duo(); expect([0, 1, 2].map((i) => castBlock(a, h, i))).toEqual(['', '', '']); cast(a, h, 3, v.pos); run(a, 1); expect([0, 1, 2].map((i) => castBlock(a, h, i))).toEqual(['모두 끌어내는 중', '', '모두 끌어내는 중']); run(a, HAUL.late + HAUL.sec); expect(castBlock(a, h, 0)).toBe(''); });
   it('끄는 거리는 앞의 줄과 합쳐 220 을 넘지 않는다', () => { const { a, h, v } = hooked(), x = v.pos.x; h.move = { x: -1, y: 0 }; run(a, 1.6); h.move = { x: 0, y: 0 }; cast(a, h, 3, v.pos); h.move = { x: -1, y: 0 }; run(a, HAUL.late + HAUL.sec + 0.1); expect(x - v.pos.x).toBeLessThanOrEqual(PULL.cap + 3); });
   it('타래를 묶거나 밀쳐 내면 모두 풀리고 피해도 없다', () => { for (const how of ['stun', 'push']) { const { a, h, u, v } = duo(); cast(a, h, 3, v.pos); run(a, 1); expect(ropesOn(a, v.uid).length).toBe(1); const b = v.hp; if (how === 'stun') stun(a, u, 0.5); else u.leapAt = a.b.time; run(a, 0.1); expect(ropesOn(a, v.uid).length, how).toBe(0); run(a, 3); expect(v.hp).toBe(b); } });
 });
