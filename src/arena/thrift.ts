@@ -14,7 +14,7 @@ export const STEPS = [{ spare: 0, puff: 1, dpr: 2, cloth: 5, blur: 1 }, { spare:
 const TOP = STEPS.length - 1;
 
 export class Thrift {
-  level = 0; /** 이 판에서 가장 높았던 단계 */ most = 0;
+  level = 0; /** 이 판에서 가장 높았던 단계 */ most = 0; /** 끝까지 줄여도 보람이 없었다 */ futile = false;
   private slow = 0; private fast = 0; private rest = 0; private calm = THRIFT.calm; private from = 0; private back = 1e9; /** 줄인 보람이 있었다: 싸움이 더 거세져 다시 느려져도 되돌리지 않는다 */ private worth = false;
   /** 장면마다 한 번. stuck: 선명도로는 더 할 것이 없다. 단계가 바뀌면 true */
   step(dt: number, fps: number, stuck: boolean): boolean {
@@ -22,7 +22,7 @@ export class Thrift {
     if (fps < THRIFT.low) { this.fast = 0; this.slow = stuck ? this.slow + t : 0; } else { this.slow = 0; this.fast = fps > THRIFT.easy ? this.fast + t : 0; }
     if (this.slow > THRIFT.wait && this.rest <= 0) {
       this.slow = 0;
-      if (this.level === TOP) { if (this.worth ||= fps >= this.from * THRIFT.gain) return false; this.level = 0; this.rest = THRIFT.rest; return true; }
+      if (this.level === TOP) { if (this.worth ||= fps >= this.from * THRIFT.gain) return false; this.level = 0; this.rest = THRIFT.rest; this.futile = true; return true; }
       if (this.level === 0) { this.from = fps; this.worth = false; } if (this.back < 30) this.calm = Math.min(THRIFT.longest, this.calm * 2); this.most = Math.max(this.most, ++this.level); return true;
     }
     if (this.level && this.fast > this.calm) { this.fast = 0; this.back = 0; this.level--; return true; }

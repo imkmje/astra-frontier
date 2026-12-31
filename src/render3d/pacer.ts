@@ -20,6 +20,8 @@ export class Pacer {
   /** 잇달아 낮추기 시작한 때의 배율과 빠르기 */
   private from: { scale: number; fps: number; cuts: number } | null = null;
   private raised = false;
+  /** 외전 아레나: 화면이 1초 30번에 묶인 것을 알아냈다. 해상도를 다시 낮춰 보지 않는다 (본편은 늘 false) */
+  hold = false;
 
   constructor(start = 1) { this.scale = Math.max(PACE.floor, Math.min(1, start || 1)); }
 
@@ -39,7 +41,7 @@ export class Pacer {
       this.slowFor = 0; this.from = null;
       this.fastFor = fps > PACE.easy ? this.fastFor + dt : 0;
     }
-    if (this.slowFor > PACE.slowWait && this.rest <= 0) return this.lower(fps);
+    if (this.slowFor > PACE.slowWait && this.rest <= 0 && !this.hold) return this.lower(fps);
     if (this.fastFor > PACE.fastWait && this.scale < this.cap - 1e-6) {
       this.fastFor = 0; this.raised = true;
       return this.set(Math.min(this.cap, this.scale + 0.08));

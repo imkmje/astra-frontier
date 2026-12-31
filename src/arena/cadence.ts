@@ -31,6 +31,22 @@ export class Cadence {
   }
 }
 
+/** 저전력 모드는 화면을 1초 30번에 묶는다. 겉으로는 느린 기기와 같아서, 선명도 조절기는 쉬는 때가 끝날 때마다 화면을 흐리게 낮춰 보고 되돌리기를 되풀이한다.
+ *  한 번 낮춰 보아 나아지지 않았고 장면 간격이 자로 잰 듯 30번에 맞으면 묶인 것으로 보고, 더 빠른 간격이 다시 보일 때까지 낮춰 보지 않는다.
+ *  keep: 지켜보는 최근 장면 수 · lo~hi: 30번에 맞는 간격 (1000분의 1초) · even: 이만큼은 맞아야 한다 · quick: 이보다 짧은 간격이 · few: 이만큼 보이면 풀렸다 */
+export const LOCK = { keep: 90, lo: 30, hi: 37, even: 0.9, quick: 25, few: 6 };
+export class Lock {
+  /** 묶여 있다 */ on = false; private g: number[] = []; private n = 0;
+  /** 그릴 때마다 한 번. ms: 지난번에 그린 뒤 흐른 시간 · futile: 선명도를 낮춰 보아도 나아지지 않았다 */
+  step(ms: number, futile: boolean): boolean {
+    if (ms > 200) return this.on; const { g } = this; g[this.n++ % LOCK.keep] = ms; if (g.length < LOCK.keep || this.n % 15) return this.on;
+    let even = 0, quick = 0; for (const x of g) { if (x < LOCK.quick) quick++; else if (x >= LOCK.lo && x <= LOCK.hi) even++; }
+    if (this.on) this.on = quick < LOCK.few && even > LOCK.keep / 2; else this.on = futile && !quick && even >= LOCK.keep * LOCK.even; return this.on;
+  }
+}
+/** 다음 판에서도 처음부터 다시 낮춰 보지 않게 판과 판 사이에 이어 쓴다 */
+export const lock = new Lock();
+
 /** 그림이 멎은 뒤에도 몇 장은 더 그린다: 그림자와 바닥 표시는 몇 장에 한 번씩만 새로 그리므로, 모두 제자리에 온 장을 남긴다 · most: 덜 끝난 준비가 있어도 이보다 오래 기다리지는 않는다 */
 export const SETTLE = { frames: 6, most: 900 };
 export class Rest {

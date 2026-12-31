@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import type { Battle3D } from '../render3d/battle3d';
 import { M, ring, soft, spike, turn } from './hero/bits';
 import { newLive, paint, type Live } from './hero/paint';
+import { meshNormals } from './hero/cloth';
 import { share } from './hero/lean';
+import { heap } from './shapes';
 import type { Prop } from './rules';
 
 const S = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,7 +22,7 @@ class Tentacle {
     this.geo.setAttribute('position', this.pos); this.geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); this.geo.setIndex(idx); this.geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     const mesh = new THREE.Mesh(this.geo, skin); mesh.castShadow = true; mesh.frustumCulled = false; this.dots = new THREE.InstancedMesh(shade(new THREE.SphereGeometry(1, 8, 6)), glow, DOTS * 2); this.dots.frustumCulled = false;
     const mound = new THREE.Group(); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = 1.5 + (i % 3) * 0.3, o = new THREE.Mesh(shade(new THREE.DodecahedronGeometry(0.55 + (i % 4) * 0.16)), dirt); o.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r); o.rotation.set(i, i * 2, 0); mound.add(o); }
-    this.root.add(mesh, this.dots, mound);
+    this.root.add(mesh, this.dots, heap(mound));
   }
   set(p: Prop, t: number): void {
     const up = S(0, 0.32, t - p.at) * S(0, 0.45, p.until - t), H = 11 * p.size * up, a0 = p.seed * 6.28, slam = Math.sin((t - p.at) * 3.2 + p.seed * 9), w = 0.95 * p.size; this.root.visible = up > 0.01;
@@ -33,7 +35,7 @@ class Tentacle {
       for (let j = 0; j <= SIDES; j++) { const a = j / SIDES * Math.PI * 2, c = Math.cos(a) * r, s = Math.sin(a) * r; this.pos.setXYZ(q++, this.c[i].x + this.n.x * c + this.b.x * s, this.c[i].y + this.n.y * c + this.b.y * s, this.c[i].z + this.n.z * c + this.b.z * s); }
       const d = i / 2 - 2; if (i % 2 === 0 && d >= 0 && d < DOTS) for (const s of [0, 1]) { const e = (s ? 0.6 : -0.6) + Math.PI / 2, k = r * 0.2 + 0.03; this.m.makeScale(k, k, k).setPosition(this.c[i].x + (this.n.x * Math.cos(e) + this.b.x * Math.sin(e)) * r, this.c[i].y + (this.n.y * Math.cos(e) + this.b.y * Math.sin(e)) * r, this.c[i].z + (this.n.z * Math.cos(e) + this.b.z * Math.sin(e)) * r); this.dots.setMatrixAt(d * 2 + s, this.m); }
     }
-    this.pos.needsUpdate = true; this.dots.instanceMatrix.needsUpdate = true; this.geo.computeVertexNormals(); this.root.children[2].scale.setScalar(Math.max(0.01, up) * p.size);
+    this.pos.needsUpdate = true; this.dots.instanceMatrix.needsUpdate = true; meshNormals(this.pos.array, this.geo.attributes.normal.array as Float32Array, this.geo.index!.array); this.geo.attributes.normal.needsUpdate = true; this.root.children[2].scale.setScalar(Math.max(0.01, up) * p.size);
   }
 }
 
@@ -53,7 +55,7 @@ export class Props {
     const g = new THREE.Group(), add = (geo: THREE.BufferGeometry, m: THREE.Material, at: THREE.Matrix4 = new THREE.Matrix4()) => { const o = new THREE.Mesh(shade(geo), m); o.applyMatrix4(at); o.castShadow = m !== K.fire; g.add(o); return o; };
     if (kind === 'mound') { // 갈라진 땅: 흙덩이가 둥글게 솟고 등줄기가 그 사이로 비친다
       for (let i = 0; i < 15; i++) { const a = i * 2.399, r = 0.35 + 1.15 * Math.sqrt(i / 15), h = 0.75 - r * 0.32, o = add(new THREE.DodecahedronGeometry(0.5 + (i % 4) * 0.12, 0), i % 3 ? K.soil : K.dirt); o.position.set(Math.cos(a) * r, h * 0.55, Math.sin(a) * r * 0.85); o.rotation.set(i, i * 2.1, i * 0.7); o.scale.y = 0.62; }
-      for (let i = 0; i < 4; i++) add(spike([[-0.9 + i * 0.5, 0.4, 0], [-1 + i * 0.5, 1.05, 0], [-1.35 + i * 0.5, 1.5 - Math.abs(i - 1.4) * 0.16, 0]], 0.15, 0.4, 7), K.fang); return g;
+      for (let i = 0; i < 4; i++) add(spike([[-0.9 + i * 0.5, 0.4, 0], [-1 + i * 0.5, 1.05, 0], [-1.35 + i * 0.5, 1.5 - Math.abs(i - 1.4) * 0.16, 0]], 0.15, 0.4, 7), K.fang); return heap(g);
     }
     if (kind === 'clock') { // 반지름 1: 눈금 열둘의 바깥 고리, 거꾸로 도는 안쪽 고리와 두 바늘
       const lay = (o: THREE.Object3D, name: string) => { o.userData.spin = name; return o; }, flat = new THREE.Matrix4().makeRotationX(Math.PI / 2), out = lay(new THREE.Group(), 'out'), inn = lay(new THREE.Group(), 'in'), big = lay(new THREE.Group(), 'big'), sml = lay(new THREE.Group(), 'small');

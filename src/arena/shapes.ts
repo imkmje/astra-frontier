@@ -65,6 +65,17 @@ export function fuse(g: THREE.Object3D, tile = 0.16, grime = 0.4): THREE.Object3
   return out;
 }
 
+/** 함께만 움직이는 조각들을 재질마다 한 덩이로 합친다. 점의 값은 그대로 두므로 모습이 같고, 그리는 횟수만 준다. 받은 조각의 형상은 치운다 */
+export function heap(g: THREE.Object3D): THREE.Group {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map<string, { m: THREE.Material; cast: boolean; take: boolean; list: THREE.BufferGeometry[] }>(), out = new THREE.Group();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return; const q = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)), mat = m.material as THREE.Material, k = `${mat.uuid}${m.castShadow}${m.receiveShadow}${Object.keys(q.attributes).sort().join()}`;
+    m.geometry.dispose(); const l = by.get(k); if (l) l.list.push(q); else by.set(k, { m: mat, cast: m.castShadow, take: m.receiveShadow, list: [q] });
+  });
+  for (const { m, cast, take, list } of by.values()) { const o = new THREE.Mesh(list.length > 1 ? mergeGeometries(list)! : list[0], m); if (list.length > 1) for (const x of list) x.dispose(); o.castShadow = cast; o.receiveShadow = take; out.add(o); }
+  out.position.copy(g.position); out.quaternion.copy(g.quaternion); out.scale.copy(g.scale); return out;
+}
+
 const cache = new Map<string, THREE.Texture>();
 /** 아레나 재질 사진 (한 번만 읽는다). 도착하기 전에는 빈 색으로 보인다 */
 export function photo(name: string, color: boolean): THREE.Texture {

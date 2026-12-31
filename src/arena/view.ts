@@ -102,7 +102,9 @@ import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
 import { relight } from './relight';
-import { Beyond, COVERED, Cadence, FAR, Rest, slit } from './cadence';
+import { Beyond, COVERED, Cadence, FAR, lock, Rest, slit } from './cadence';
+import { PACE } from '../render3d/pacer';
+import { byProgram, dimFar, joinGrass } from './trim';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, ourRounds, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
@@ -216,7 +218,7 @@ export class ArenaView {
     const cast = this.gather(gfx, alive).catch((e): null => { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); return null; });
     armMotions();
     const { FIELD_LEAN } = await import('../render3d/field/shared'); Object.assign(FIELD_LEAN, { split: true, rock: true });
-    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.flatDecal = true; b3.calmSun = true; b3.shelve(); softenGenesis(b3); softenArrow(b3); Object.assign(FIELD_LEAN, { split: false, rock: false });
+    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false; b3.flatDecal = true; b3.leanDecal(); joinGrass(b3); byProgram(b3); dimFar(b3); b3.calmSun = true; b3.shelve(); softenGenesis(b3); softenArrow(b3); Object.assign(FIELD_LEAN, { split: false, rock: false });
     const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
     if (!alive()) { b3.dispose(); drop(); return; }
     // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다
@@ -315,7 +317,8 @@ export class ArenaView {
   private took = 0;
   private spend(dt: number, ms: number): void {
     const s = this.b3d?.status; if (!s || !ms || this.paused || this.a.winner) return;
-    if (this.thrift.step(dt, s.fps, s.stuck)) { applyThrift(this.thrift.level, this.b3d); this.resize(); }
+    const held = lock.step(dt * 1000, s.stuck && s.scale > PACE.floor + 1e-6); this.b3d!.capped = held;
+    if (this.thrift.step(dt, s.fps, s.stuck && !(held && this.thrift.futile))) { applyThrift(this.thrift.level, this.b3d); this.resize(); }
     noteFrame(ms, s.scale, this.thrift.level);
   }
   resize(): void {
