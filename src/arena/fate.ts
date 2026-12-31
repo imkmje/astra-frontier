@@ -5,7 +5,7 @@
  * 운은 판의 난수로만 정한다. 주사위의 눈은 1부터 6까지 하나씩이라 순서만 운이고 모두 더한 피해는 늘 같다. 패의 수는 이름표와 발밑에 보인다.
  * 땅에 남거나 곧 일어날 것은 a.fates 에, 손에 든 패는 영웅(h.fate)에, 걸린 판돈은 몸(UnitInfo)에 적는다.
  */
-import { WAY, art, by, enter } from './diary';
+import { WAY, art, by, enter, acts } from './diary';
 import { rand } from '../engine/rng';
 import { sound } from '../engine/fx';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -210,7 +210,7 @@ export function tickFate(a: ArenaState): void {
       case 'ray': case 'slip': case 'win': break;
     }
   }
-  for (const h of a.heroes) if (h.def.key === 'rael' && bodyOf(a, h)) shine(a, h);
+  for (const h of acts(a.heroes)) if (h.def.key === 'rael' && bodyOf(a, h)) shine(a, h);
   a.fates = a.fates.filter((p) => now < (p.gone || p.until) + FADE);
 }
 /** 이름표에 붙는 글 */

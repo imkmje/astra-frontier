@@ -4,7 +4,7 @@
  * 땅에 남거나 곧 떨어질 것은 a.posts 에, 체력이 있는 자동 포탑은 병력(kind 'plant', info.sentry)으로 둔다. 그림은 outpostfx.ts.
  * 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
-import { art, by } from './diary';
+import { art, by, acts } from './diary';
 import { flat, fxOf, vigor } from './grade';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
@@ -190,7 +190,7 @@ export function riftGap(p: Post, at: Vec2): number { const cx = Math.cos(p.dir),
 /** 물리 한 번마다 */
 export function tickOutpost(a: ArenaState): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const S = h.post, u = bodyOf(a, h); if (a.winner || !u) continue;
     if (h.def.key === 'morgan') repairs(a, h, u);
     if (S.jump && due(a, S.jump.at)) hop(a, h, u);

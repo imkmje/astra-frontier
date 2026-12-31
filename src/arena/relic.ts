@@ -4,7 +4,8 @@
  * 땅에 남거나 곧 일어날 것은 a.relics 에, 주울 고철은 a.scraps 에, 망령과 거인은 병력(kind 'larva', info.raised)으로 둔다. 그림은 relicfx.ts.
  * 일으켜 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없고, 소환된 것에게서는 넋도 고철도 나오지 않는다.
  */
-import { art, by } from './diary';
+import { art, by, acts } from './diary';
+import { giftMul } from './gear';
 import { flat } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
@@ -203,7 +204,7 @@ export function unblight(a: ArenaState, u: UnitState): void { const h = a.info.g
 /** 물리 한 번마다 */
 export function tickRelic(a: ArenaState): void {
   const b = a.b, now = b.time;
-  for (const h of a.heroes) {
+  for (const h of acts(a.heroes)) {
     const u = bodyOf(a, h), R = h.relic; if (a.winner || !u) continue;
     if (R.flying.length) for (const s of R.flying.filter((x) => due(a, x.at + SOUL.fly))) { R.flying.splice(R.flying.indexOf(s), 1); R.souls = Math.min(SOUL.max, R.souls + 1); R.soulAt = now; emit(b, 'ember', u.pos, TEAL, { count: 3, speed: 50, life: 0.5, size: 2 }); }
     if (h.def.key !== 'grit') continue;
@@ -264,7 +265,7 @@ export function tickRelic(a: ArenaState): void {
         const i = u && a.info.get(u.uid); if (!u || !i || p.tally) break; // tally 는 '이미 터졌다'는 표시
         if (p.spots.length === 0) {
           let n = 0; for (const s of scrapsOf(a, h)) if (d2(s.pos, u.pos) <= h.def.skills[2].range ** 2) { p.spots.push({ ...s.pos }); pickUp(a, h, u, s); n++; } if (!n) p.spots.push({ ...u.pos });
-          const hp = p.n * (1 + REBUILD.each * n), c = cocoonOf(a, u); p.n = n; if (!c || c.hp < hp) i.cocoon = { hp, max: hp, at: now, until: now + REBUILD.sec, plate: true }; b.shake = Math.max(b.shake, h.me ? 0.2 : 0.08);
+          const hp = p.n * (1 + REBUILD.each * n) * giftMul(a, u), c = cocoonOf(a, u); p.n = n; if (!c || c.hp < hp) i.cocoon = { hp, max: hp, at: now, until: now + REBUILD.sec, plate: true }; b.shake = Math.max(b.shake, h.me ? 0.2 : 0.08);
         }
         const c = cocoonOf(a, u); if (now < p.until - 1e-6 && c) break;
         p.until = Math.min(p.until, now); p.tally = new Map(); if (i.cocoon?.plate) i.cocoon = undefined; blast(a, p.side, u.pos, p.r, p.dmg, from); p.hits.push({ at: now, x: u.pos.x, y: u.pos.y }); b.shake = Math.max(b.shake, 0.35); sound(b, 'boomSmall', u.pos);

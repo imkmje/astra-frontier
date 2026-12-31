@@ -1,18 +1,20 @@
 /** 아레나 아이템. 그림은 원작 연구 아이콘을 빌려 쓰고, 이름과 수치는 아레나 것이다 */
-import type { HeroKey } from './heroes';
+import { HEROES, type HeroKey } from './heroes';
 
 export interface Gear {
   atk: number; hp: number; armor: number; speed: number;
   /** 아래는 비율: 스킬 피해 · 대기 시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
   power: number; haste: number; aspd: number; steal: number; pen: number; regen: number;
 }
-export type Trait = 'exec' | 'volley' | 'thorns' | 'ward' | 'wound' | 'siege' | 'spark' | 'chill' | 'mend' | 'veil' | 'steady' | 'lead';
+export type Trait = 'exec' | 'volley' | 'thorns' | 'ward' | 'wound' | 'siege' | 'spark' | 'chill' | 'mend' | 'veil' | 'steady' | 'lead' | 'chase' | 'far' | 'gift' | 'chain' | 'steam' | 'heart';
 export interface Item { id: string; name: string; icon: string; cost: number; from?: [string, string]; stats: Partial<Gear>; trait?: Trait }
 
 export const SLOTS = 6;
 export const SELL = 0.6;
 /** 새 고유 효과의 수치 (규칙과 설명이 함께 쓴다) */
-export const GIFT = { wound: { cut: 0.4, sec: 3 }, siege: 0.25, spark: { dmg: 40, up: 6, wait: 3, sec: 5 }, chill: { by: 0.2, sec: 1 }, mend: { r: 320, heal: 0.005 }, veil: 0.15, steady: 0.4, lead: { r: 340, atk: 0.06 } };
+export const GIFT = { wound: { cut: 0.4, sec: 3 }, siege: 0.25, spark: { dmg: 40, up: 6, wait: 3, sec: 5 }, chill: { by: 0.2, sec: 1 }, mend: { r: 320, heal: 0.005 }, veil: 0.15, steady: 0.4, lead: { r: 340, atk: 0.06 },
+  /** 1.32.0 의 여섯 (gear.ts): 쫓는 칼날 · 긴 조준경(사거리의 from 보다 멀 때, 사거리가 least 는 되어야) · 마르지 않는 샘 · 사슬 추 · 끓는 보일러(초마다 최대 체력의 hp) · 두 번째 심장 */
+  chase: { sec: 4, speed: 0.2, cut: 0.3 }, far: { from: 0.75, more: 0.14, least: 120 }, gift: 0.2, chain: { sec: 3, more: 0.08 }, steam: { r: 170, hp: 0.007, calm: 3 }, heart: { sec: 3, shield: 0.2, wait: 120 } };
 const pc = (v: number): number => +(v * 100).toFixed(1);
 export const TRAIT_TEXT: Record<Trait, string> = {
   exec: '체력이 40% 아래인 영웅을 평타로 때리면 피해가 25% 늘어납니다.',
@@ -27,6 +29,12 @@ export const TRAIT_TEXT: Record<Trait, string> = {
   veil: `적 영웅의 스킬에 받는 피해가 ${pc(GIFT.veil)}% 줄어듭니다.`,
   steady: `느려지는 정도가 ${pc(GIFT.steady)}% 줄어듭니다.`,
   lead: `나와 곁의 우리 영웅이 공격력 ${pc(GIFT.lead.atk)}%를 더 얻습니다. 여럿이 가져도 겹치지 않습니다.`,
+  chase: `적 영웅을 쓰러뜨리거나 도우면 ${GIFT.chase.sec}초 동안 이동 속도가 ${pc(GIFT.chase.speed)}% 빨라지고, 궁극기를 뺀 스킬의 남은 대기 시간이 ${pc(GIFT.chase.cut)}% 줄어듭니다.`,
+  far: `평타 사거리의 4분의 3보다 멀리 있는 적을 평타로 때리면 피해가 ${pc(GIFT.far.more)}% 늘어납니다. 건물에는 적용되지 않습니다. 평타 사거리가 ${GIFT.far.least}보다 짧은 근접 영웅은 이 효과를 얻지 못합니다.`,
+  gift: `내가 나와 우리 영웅에게 주는 회복과 보호막이 ${pc(GIFT.gift)}% 늘어납니다. 흡혈과 쉼터의 회복은 늘지 않습니다.`,
+  chain: `나 때문에 느려지거나 묶이거나 공포에 질린 적 영웅은 ${GIFT.chain.sec}초 동안 우리 편 모두에게서 피해를 ${pc(GIFT.chain.more)}% 더 입습니다. 여럿이 가져도 겹치지 않습니다.`,
+  steam: `싸우는 동안 초마다 반경 ${GIFT.steam.r} 안의 적에게 내 최대 체력의 ${pc(GIFT.steam.hp)}%만큼 피해를 줍니다. 싸움이 멎고 ${GIFT.steam.calm}초가 지나면 그칩니다. 건물에는 적용되지 않습니다.`,
+  heart: `쓰러질 피해를 입으면 체력 1로 버티고 ${GIFT.heart.sec}초 동안 최대 체력의 ${pc(GIFT.heart.shield)}%만큼 보호막을 두릅니다. ${GIFT.heart.wait}초마다 한 번 일어납니다.`,
 };
 
 export const ITEMS: Item[] = [
@@ -54,6 +62,12 @@ export const ITEMS: Item[] = [
   { id: 'lifecross', name: '생명 수정', icon: 'ar_vital', cost: 1150, from: ['cell', 'plate'], stats: { armor: 18, hp: 120, haste: 0.12 }, trait: 'mend' },
   { id: 'etherveil', name: '에테르 장막', icon: 'ar_veil', cost: 1250, from: ['plate', 'heart'], stats: { armor: 16, hp: 280 }, trait: 'veil' },
   { id: 'insignia', name: '지휘 휘장', icon: 'rs3_fieldReports', cost: 1150, from: ['heart', 'coil'], stats: { hp: 220, haste: 0.1 }, trait: 'lead' },
+  { id: 'chaser', name: '쫓는 칼날', icon: 'bu_ionEdge', cost: 1250, from: ['edge', 'cell'], stats: { atk: 26, haste: 0.15 }, trait: 'chase' },
+  { id: 'longscope', name: '긴 조준경', icon: 'ar_scope', cost: 1250, from: ['coil', 'coil'], stats: { atk: 12, aspd: 0.24, pen: 0.1 }, trait: 'far' },
+  { id: 'wellspring', name: '마르지 않는 샘', icon: 'ar_spring', cost: 1200, from: ['cell', 'plate'], stats: { power: 0.1, armor: 14 }, trait: 'gift' },
+  { id: 'chainweight', name: '사슬 추', icon: 'bu_ndLead', cost: 1200, from: ['cell', 'cell'], stats: { power: 0.16, haste: 0.12 }, trait: 'chain' },
+  { id: 'boiler', name: '끓는 보일러', icon: 'bu_lcBoiler', cost: 1200, from: ['coil', 'plate'], stats: { hp: 160, armor: 17, aspd: 0.12 }, trait: 'steam' },
+  { id: 'secondheart', name: '두 번째 심장', icon: 'rs3_heroFrame', cost: 1250, from: ['edge', 'heart'], stats: { atk: 20, power: 0.1, hp: 220 }, trait: 'heart' },
 ];
 export const itemById = new Map(ITEMS.map((i) => [i.id, i]));
 
@@ -99,77 +113,77 @@ export function priceOf(own: string[], item: Item): { cost: number; uses: string
 
 /** 추천 순서 (컴퓨터도 이대로 산다) */
 export const BUILD: Record<HeroKey, string[]> = {
-  velo: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'redoath', 'bulwark'],
-  lennox: ['amplifier', 'gale', 'capacitor', 'hourglass', 'piercer', 'bulwark'],
-  charon: ['titanheart', 'marchgear', 'frostcore', 'hourglass', 'amplifier', 'etherveil'],
-  halvar: ['bloodsaw', 'gale', 'titanheart', 'hourglass', 'redoath', 'bulwark'],
-  ion: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
-  zarkan: ['bloodsaw', 'repeater', 'titanheart', 'gale', 'bulwark', 'hourglass'],
-  exmachina: ['titanheart', 'marchgear', 'lifecross', 'hourglass', 'bulwark', 'amplifier'],
-  bran: ['titanheart', 'marchgear', 'thornmail', 'insignia', 'bulwark', 'hourglass'],
-  teres: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'bulwark'],
-  skadi: ['starblade', 'gale', 'repeater', 'piercer', 'siegeshell', 'bloodsaw'],
-  cecilia: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'hourglass', 'bulwark'],
+  velo: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'secondheart', 'bulwark'],
+  lennox: ['amplifier', 'gale', 'capacitor', 'hourglass', 'piercer', 'secondheart'],
+  charon: ['titanheart', 'marchgear', 'frostcore', 'hourglass', 'amplifier', 'chainweight'],
+  halvar: ['bloodsaw', 'gale', 'titanheart', 'chaser', 'redoath', 'bulwark'],
+  ion: ['bloodsaw', 'gale', 'starblade', 'piercer', 'chaser', 'bulwark'],
+  zarkan: ['bloodsaw', 'repeater', 'titanheart', 'gale', 'bulwark', 'secondheart'],
+  exmachina: ['titanheart', 'marchgear', 'lifecross', 'hourglass', 'wellspring', 'amplifier'],
+  bran: ['titanheart', 'marchgear', 'thornmail', 'boiler', 'bulwark', 'hourglass'],
+  teres: ['starblade', 'gale', 'repeater', 'piercer', 'longscope', 'bulwark'],
+  skadi: ['starblade', 'gale', 'repeater', 'piercer', 'longscope', 'bloodsaw'],
+  cecilia: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'boiler', 'bulwark'],
   tonica: ['hourglass', 'gale', 'insignia', 'lifecross', 'amplifier', 'titanheart'],
-  ursha: ['titanheart', 'marchgear', 'hourglass', 'frostcore', 'bulwark', 'thornmail'],
-  valkyrie07: ['starblade', 'gale', 'piercer', 'repeater', 'siegeshell', 'bulwark'],
-  fornax: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'bulwark', 'thornmail'],
-  grida: ['titanheart', 'marchgear', 'thornmail', 'frostcore', 'bulwark', 'hourglass'],
-  kshir: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
-  canon: ['amplifier', 'gale', 'frostcore', 'hourglass', 'capacitor', 'piercer'],
-  orr: ['hourglass', 'gale', 'lifecross', 'amplifier', 'insignia', 'titanheart'],
-  loco: ['titanheart', 'marchgear', 'thornmail', 'insignia', 'bulwark', 'hourglass'],
-  nox: ['starblade', 'gale', 'repeater', 'capacitor', 'piercer', 'amplifier'],
-  ruen: ['hourglass', 'gale', 'lifecross', 'amplifier', 'frostcore', 'titanheart'],
+  ursha: ['titanheart', 'marchgear', 'hourglass', 'frostcore', 'bulwark', 'chainweight'],
+  valkyrie07: ['starblade', 'gale', 'piercer', 'repeater', 'longscope', 'bulwark'],
+  fornax: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'bulwark', 'secondheart'],
+  grida: ['titanheart', 'marchgear', 'thornmail', 'frostcore', 'bulwark', 'boiler'],
+  kshir: ['bloodsaw', 'gale', 'starblade', 'piercer', 'chaser', 'bulwark'],
+  canon: ['amplifier', 'gale', 'frostcore', 'hourglass', 'chainweight', 'piercer'],
+  orr: ['hourglass', 'gale', 'lifecross', 'amplifier', 'wellspring', 'titanheart'],
+  loco: ['titanheart', 'marchgear', 'thornmail', 'boiler', 'bulwark', 'hourglass'],
+  nox: ['starblade', 'gale', 'repeater', 'longscope', 'piercer', 'amplifier'],
+  ruen: ['hourglass', 'gale', 'lifecross', 'amplifier', 'wellspring', 'titanheart'],
   vespa: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
-  kecht: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'bulwark', 'hourglass'],
-  janu: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'repeater', 'bulwark'],
+  kecht: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'bulwark', 'boiler'],
+  janu: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'secondheart', 'bulwark'],
   ironclad: ['starblade', 'gale', 'siegeshell', 'piercer', 'repeater', 'bulwark'],
   miro: ['hourglass', 'gale', 'amplifier', 'frostcore', 'capacitor', 'titanheart'],
-  silla: ['hourglass', 'gale', 'lifecross', 'titanheart', 'etherveil', 'amplifier'],
-  seraph: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'capacitor'],
-  odra: ['titanheart', 'marchgear', 'thornmail', 'bulwark', 'etherveil', 'hourglass'],
-  oyeon: ['hourglass', 'etherveil', 'amplifier', 'lifecross', 'titanheart', 'gale'],
-  helia: ['amplifier', 'capacitor', 'hourglass', 'starblade', 'etherveil', 'piercer'],
-  selin: ['bloodsaw', 'titanheart', 'gale', 'starblade', 'thornmail', 'marchgear'],
-  aurea: ['lifecross', 'hourglass', 'etherveil', 'titanheart', 'gale', 'amplifier'],
-  borea: ['hourglass', 'amplifier', 'etherveil', 'titanheart', 'capacitor', 'gale'],
+  silla: ['hourglass', 'gale', 'lifecross', 'titanheart', 'wellspring', 'amplifier'],
+  seraph: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'longscope'],
+  odra: ['titanheart', 'marchgear', 'thornmail', 'bulwark', 'boiler', 'hourglass'],
+  oyeon: ['hourglass', 'etherveil', 'amplifier', 'chainweight', 'titanheart', 'gale'],
+  helia: ['amplifier', 'capacitor', 'hourglass', 'starblade', 'etherveil', 'secondheart'],
+  selin: ['bloodsaw', 'titanheart', 'gale', 'starblade', 'thornmail', 'secondheart'],
+  aurea: ['lifecross', 'hourglass', 'wellspring', 'titanheart', 'gale', 'amplifier'],
+  borea: ['hourglass', 'amplifier', 'etherveil', 'titanheart', 'chainweight', 'gale'],
   igna: ['titanheart', 'bloodsaw', 'thornmail', 'starblade', 'gale', 'marchgear'],
   logan: ['titanheart', 'marchgear', 'redoath', 'hourglass', 'bulwark', 'thornmail'],
-  morgan: ['hourglass', 'gale', 'amplifier', 'insignia', 'titanheart', 'lifecross'],
-  veil: ['starblade', 'gale', 'amplifier', 'piercer', 'hourglass', 'bloodsaw'],
-  marta: ['titanheart', 'marchgear', 'lifecross', 'insignia', 'bulwark', 'hourglass'],
-  volkova: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'capacitor'],
-  arche: ['titanheart', 'bloodsaw', 'gale', 'thornmail', 'marchgear', 'bulwark'],
-  echo: ['hourglass', 'amplifier', 'gale', 'starblade', 'etherveil', 'titanheart'],
-  evan: ['starblade', 'gale', 'repeater', 'hourglass', 'piercer', 'bloodsaw'],
+  morgan: ['hourglass', 'gale', 'amplifier', 'insignia', 'titanheart', 'chainweight'],
+  veil: ['starblade', 'gale', 'amplifier', 'piercer', 'chaser', 'bloodsaw'],
+  marta: ['titanheart', 'marchgear', 'lifecross', 'wellspring', 'bulwark', 'hourglass'],
+  volkova: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'longscope'],
+  arche: ['titanheart', 'bloodsaw', 'gale', 'thornmail', 'boiler', 'bulwark'],
+  echo: ['hourglass', 'amplifier', 'gale', 'starblade', 'chainweight', 'titanheart'],
+  evan: ['starblade', 'gale', 'repeater', 'chaser', 'piercer', 'bloodsaw'],
   grit: ['titanheart', 'marchgear', 'bulwark', 'thornmail', 'hourglass', 'insignia'],
-  linnea: ['lifecross', 'hourglass', 'insignia', 'titanheart', 'frostcore', 'marchgear'],
-  maren: ['starblade', 'gale', 'hourglass', 'repeater', 'piercer', 'bloodsaw'],
-  magna: ['titanheart', 'hourglass', 'frostcore', 'amplifier', 'bulwark', 'marchgear'],
+  linnea: ['lifecross', 'hourglass', 'insignia', 'titanheart', 'wellspring', 'marchgear'],
+  maren: ['starblade', 'gale', 'chaser', 'repeater', 'piercer', 'bloodsaw'],
+  magna: ['titanheart', 'hourglass', 'frostcore', 'chainweight', 'bulwark', 'marchgear'],
   aster: ['starblade', 'hourglass', 'amplifier', 'gale', 'siegeshell', 'piercer'],
-  rien: ['starblade', 'gale', 'hourglass', 'repeater', 'etherveil', 'bloodsaw'],
-  kaya: ['starblade', 'gale', 'piercer', 'repeater', 'hourglass', 'bloodsaw'],
-  muyoung: ['titanheart', 'marchgear', 'lifecross', 'hourglass', 'insignia', 'bulwark'],
+  rien: ['starblade', 'gale', 'chaser', 'repeater', 'etherveil', 'bloodsaw'],
+  kaya: ['starblade', 'gale', 'piercer', 'repeater', 'longscope', 'bloodsaw'],
+  muyoung: ['titanheart', 'marchgear', 'lifecross', 'hourglass', 'wellspring', 'bulwark'],
   sigur: ['titanheart', 'marchgear', 'bulwark', 'hourglass', 'thornmail', 'redoath'],
-  viator: ['bloodsaw', 'marchgear', 'titanheart', 'hourglass', 'redoath', 'bulwark'],
-  nadir: ['hourglass', 'amplifier', 'frostcore', 'capacitor', 'etherveil', 'gale'],
-  velken: ['hourglass', 'amplifier', 'frostcore', 'titanheart', 'capacitor', 'etherveil'],
-  lethe: ['hourglass', 'lifecross', 'amplifier', 'insignia', 'frostcore', 'etherveil'],
-  hagen: ['titanheart', 'marchgear', 'insignia', 'redoath', 'bulwark', 'hourglass'],
-  ivar: ['amplifier', 'gale', 'piercer', 'hourglass', 'capacitor', 'bulwark'],
+  viator: ['bloodsaw', 'marchgear', 'titanheart', 'chaser', 'redoath', 'bulwark'],
+  nadir: ['hourglass', 'amplifier', 'frostcore', 'chainweight', 'etherveil', 'gale'],
+  velken: ['hourglass', 'amplifier', 'frostcore', 'titanheart', 'chainweight', 'etherveil'],
+  lethe: ['hourglass', 'lifecross', 'amplifier', 'insignia', 'wellspring', 'etherveil'],
+  hagen: ['titanheart', 'marchgear', 'insignia', 'redoath', 'bulwark', 'secondheart'],
+  ivar: ['amplifier', 'gale', 'piercer', 'hourglass', 'capacitor', 'secondheart'],
   meridia: ['gale', 'amplifier', 'piercer', 'hourglass', 'redoath', 'capacitor'],
-  arae: ['hourglass', 'amplifier', 'titanheart', 'capacitor', 'etherveil', 'frostcore'],
-  vesper: ['bulwark', 'titanheart', 'gale', 'starblade', 'redoath', 'thornmail'],
-  tarae: ['titanheart', 'marchgear', 'bulwark', 'redoath', 'hourglass', 'thornmail'],
-  tamar: ['insignia', 'gale', 'lifecross', 'capacitor', 'titanheart', 'starblade'],
-  calix: ['titanheart', 'marchgear', 'bulwark', 'thornmail', 'hourglass', 'insignia'],
-  doha: ['starblade', 'gale', 'piercer', 'titanheart', 'redoath', 'capacitor'],
-  nubi: ['hourglass', 'insignia', 'lifecross', 'amplifier', 'frostcore', 'etherveil'],
-  rael: ['amplifier', 'gale', 'hourglass', 'piercer', 'capacitor', 'bulwark'],
+  arae: ['hourglass', 'amplifier', 'titanheart', 'chainweight', 'etherveil', 'frostcore'],
+  vesper: ['bulwark', 'titanheart', 'gale', 'starblade', 'redoath', 'secondheart'],
+  tarae: ['titanheart', 'marchgear', 'bulwark', 'redoath', 'boiler', 'thornmail'],
+  tamar: ['insignia', 'gale', 'lifecross', 'capacitor', 'wellspring', 'starblade'],
+  calix: ['titanheart', 'marchgear', 'bulwark', 'thornmail', 'hourglass', 'boiler'],
+  doha: ['starblade', 'gale', 'piercer', 'titanheart', 'redoath', 'chaser'],
+  nubi: ['hourglass', 'insignia', 'lifecross', 'amplifier', 'frostcore', 'wellspring'],
+  rael: ['amplifier', 'gale', 'hourglass', 'piercer', 'capacitor', 'secondheart'],
   riko: ['amplifier', 'marchgear', 'hourglass', 'capacitor', 'piercer', 'bulwark'],
 };
-/** 상대에 맞춘 추천: 상대에 스스로 회복하는 영웅이 많으면 상처를, 스킬 위주가 많으면 장막을 앞당겨 넣는다. 판이 시작할 때의 영웅 구성만 보고 정하므로 도중에 바뀌지 않는다 */
+/** 상대에 맞춘 추천: 상대에 스스로 회복하는 영웅이 많으면 상처를, 스킬 위주가 많으면 장막을 앞당겨 넣는다. 몸이 약한 영웅은 파고드는 상대가 많으면 두 번째 심장을, 제어 영웅은 단단한 상대가 많으면 사슬 추를 먼저 갖춘다. 판이 시작할 때의 영웅 구성만 보고 정하므로 도중에 바뀌지 않는다 */
 export function planFor(key: HeroKey, foes: Array<{ key: HeroKey; lifesteal: number; cls: string }>): { list: string[]; why: string | null } {
   const base = BUILD[key], has = (k: HeroKey, id: string): boolean => BUILD[k].slice(0, 3).includes(id);
   const leech = foes.filter((f) => f.lifesteal > 0 || f.cls === 'support' || has(f.key, 'bloodsaw')).length, mage = foes.filter((f) => has(f.key, 'amplifier') || has(f.key, 'hourglass') || has(f.key, 'frostcore')).length;
@@ -177,6 +191,9 @@ export function planFor(key: HeroKey, foes: Array<{ key: HeroKey; lifesteal: num
   const put = (id: string, why: string) => ({ list: base.includes(id) ? [...base.slice(0, 2), id, ...base.slice(2).filter((x) => x !== id)] : [...base.slice(0, 3), id, ...base.slice(3, 5)], why });
   if (strikes && leech >= 2) return put('redoath', '상대가 체력을 많이 회복합니다');
   if (tough && mage >= 2) return put('etherveil', '상대가 스킬을 많이 씁니다');
+  const cls = HEROES[key].cls, of = (...l: string[]): number => foes.filter((f) => l.includes(f.cls)).length;
+  if ((cls === 'marksman' || cls === 'support' || cls === 'controller') && !tough && of('hunter') >= 2) return put('secondheart', '상대에 파고드는 영웅이 많습니다');
+  if (cls === 'controller' && of('bulwark', 'vanguard') >= 2) return put('chainweight', '상대가 단단합니다');
   return { list: base, why: null };
 }
 /** 다음에 살 것: 추천 완성품을 바로 살 수 있으면 그것, 아니면 모자란 재료. 다 갖췄으면 null */

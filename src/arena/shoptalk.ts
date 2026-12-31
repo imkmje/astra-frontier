@@ -15,14 +15,17 @@ export const makes = (it: Item): Item[] => ITEMS.filter((x) => x.from?.includes(
 export const FOR: Record<string, string> = {
   starblade: '약해진 적 마무리', bloodsaw: '때리며 회복', repeater: '빠른 연타', piercer: '단단한 적 뚫기', amplifier: '센 스킬', hourglass: '스킬 자주 쓰기', thornmail: '평타 되돌려주기', titanheart: '큰 체력', bulwark: '위급할 때 버티기',
   gale: '빠른 발', marchgear: '느려짐에 강한 발', redoath: '적의 회복 막기', siegeshell: '포탑 부수기', capacitor: '스킬 뒤 센 평타', frostcore: '적을 느리게', lifecross: '우리 편 회복', etherveil: '스킬 피해 막기', insignia: '우리 편 공격 돕기',
+  chaser: '쓰러뜨리고 이어 가기', longscope: '멀리서 쏘기', wellspring: '더 많이 회복', chainweight: '묶은 적 약하게', boiler: '둘레의 적에게 피해', secondheart: '한 번 버티기',
 };
 export const SORTS = { hit: '평타', cast: '스킬', tough: '버티기', aid: '발과 도움' } as const;
 export type SortKey = keyof typeof SORTS;
 export const SORT_KEYS = Object.keys(SORTS) as SortKey[];
-const HAS: Record<SortKey, Array<keyof Gear>> = { hit: ['atk', 'aspd', 'steal', 'pen'], cast: ['power', 'haste'], tough: ['hp', 'armor', 'regen'], aid: ['speed'] };
-const AID = ['mend', 'lead', 'chill', 'wound'];
-/** 물건이 드는 갈래. 여러 갈래에 들 수 있다 */
-export const sortsOf = (it: Item): SortKey[] => SORT_KEYS.filter((k) => HAS[k].some((s) => it.stats[s]) || (k === 'aid' && !!it.trait && AID.includes(it.trait)));
+const HAS: Record<SortKey, Array<keyof Gear>> = { hit: ['atk', 'aspd', 'steal', 'pen'], cast: ['power', 'haste'], tough: [], aid: ['speed'] };
+const AID = ['mend', 'lead', 'chill', 'wound', 'gift', 'chain'];
+/** 물건 값에서 방어 능력치가 차지하는 몫 (재료 값으로 셈한다: 체력 160에 350, 방어력 14에 300) */
+const guard = (it: Item): number => ((it.stats.hp ?? 0) / 160 * 350 + (it.stats.armor ?? 0) / 14 * 300) / it.cost;
+/** 물건이 드는 갈래. 여러 갈래에 들 수 있다. 체력이나 방어력이 덤으로 조금 붙은 것은 「버티기」에 넣지 않는다 */
+export const sortsOf = (it: Item): SortKey[] => SORT_KEYS.filter((k) => (k === 'tough' ? !!it.stats.regen || guard(it) > 0.42 || it.trait === 'heart' : HAS[k].some((s) => it.stats[s]) || (k === 'aid' && !!it.trait && AID.includes(it.trait))));
 
 /** 쓰임새가 비슷한 완성품: 갈래를 많이 나눌수록 앞에 온다. 값도 가까운 것이 먼저다 */
 export function alikes(it: Item, n = 5): Item[] {

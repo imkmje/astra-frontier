@@ -3,6 +3,7 @@
  * 선로·어둠·꽃가루는 자리(Field)로, 식물은 체력이 있는 설치물(병력 kind 'plant')로 둔다.
  * 그림: 선로는 원작 선로 그림(b.rails), 식물은 원작 병력(ru_sprout·ru_bush·ru_tree), 어둠과 꽃가루는 view.ts 가 덧그린다.
  */
+import { by } from './diary';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
@@ -79,7 +80,7 @@ export function tickGround(a: ArenaState, dt: number): void {
   a.fields = a.fields.filter((f) => live(a, f));
   if (a.fields.length !== n) syncRails(a);
   let dark = false;
-  for (const f of a.fields) {
+  for (const f of by(a.fields)) {
     if (f.kind === 'dark') { dark = true; continue; }
     const mates = a.heroes.filter((h) => h.side === f.side).map((h) => bodyOf(a, h)).filter((u): u is UnitState => !!u);
     if (f.kind === 'rail') { for (const u of mates) if (inField(f, u.pos, RAIL.near - f.r)) heal(a, u, u.stats.maxHp * RAIL.heal * dt); continue; }

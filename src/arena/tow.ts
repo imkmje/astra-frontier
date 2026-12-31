@@ -10,6 +10,7 @@ import { sound } from '../engine/fx';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import { art, by, enter } from './diary';
+import { giftMul } from './gear';
 import { feared } from './dread';
 import { vigor } from './grade';
 import type { ArenaSkill } from './heroes';
@@ -231,7 +232,7 @@ export function tickTow(a: ArenaState, dt: number): void {
         for (const q of a.tows.filter((x) => x.kind === 'rope' && x.haul === p.id && !x.gone)) {
           const t = unitOf(a, q.uid); q.hitAt = now; finish(a, q, 'reel'); if (!t) continue;
           if (!q.mate) { if (!guarded(a, t)) { hurt(a, t, p.dmg, from); if (t.hp > 0) stun(a, t, HAUL.stun); } continue; }
-          const i = a.info.get(t.uid)!, own = cocoonOf(a, t)?.hp ?? 0, hp = t.stats.maxHp * HAUL.shield; if (own < hp) i.cocoon = { hp: hp + own, max: hp + own, at: now, until: now + HAUL.wrap * vigor(), tow: true };
+          const i = a.info.get(t.uid)!, own = cocoonOf(a, t)?.hp ?? 0, hp = t.stats.maxHp * HAUL.shield * giftMul(a, t); if (own < hp) i.cocoon = { hp: hp + own, max: hp + own, at: now, until: now + HAUL.wrap * vigor(), tow: true };
         }
         p.hitAt = now; finish(a, p, 'reel'); jolt(a, h, 0.7, 0.35); sound(a.b, 'boomBig', u.pos); break;
       }

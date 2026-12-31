@@ -2,7 +2,7 @@
  * 0.3.0 부터 들어온 영웅의 스킬과, 여러 걸음에 걸쳐 이어지는 궁극기.
  * 그림은 원작 연출(state.ultRuns 를 읽는 층)을 그대로 쓰고, 피해와 규칙은 여기서 정한다.
  */
-import { art, enter } from './diary';
+import { art, enter, act } from './diary';
 import { helpless } from './dread';
 import { ease, power, vigor } from './grade';
 import { BEYOND, LAYER, MARCH, REWOUND, SIEGE, foldTo, layTrap, marching, refuge, repair, sendAway, sendBack, setSiege, sieged, swapLayer } from './phase';
@@ -498,7 +498,7 @@ export function updateRuns(a: ArenaState): void {
   if (!a.runs.length) return;
   const b = a.b, now = b.time;
   a.runs = a.runs.filter((r) => {
-    enter(r.art);
+    enter(r.art); act(r.hero);
     const h = a.heroes[r.hero], u = unitOf(a, r.uid), from: HitFrom = { hero: r.hero, uid: r.uid };
     const end = (): boolean => { if (r.kind === 'ball') b.snowballs = b.snowballs?.filter((v) => v !== r.ball); if (r.kind === 'verdict') { b.verdicts = b.verdicts?.filter((v) => v !== r.mark); const i = a.info.get(r.mark.uid); if (i) i.proof = undefined; } if (r.vis) b.ultRuns = b.ultRuns?.filter((v) => v !== r.vis); return false; };
     if (!u) return end();
@@ -665,5 +665,5 @@ export function updateRuns(a: ArenaState): void {
     line(a, u.side, u.pos, q, r.width / 2, r.dmg, from); u.muzzleFlash = 0.1; sound(b, 'shotRail', u.pos); b.shake = Math.max(b.shake, 0.45);
     return end();
   });
-  enter();
+  enter(); act();
 }
