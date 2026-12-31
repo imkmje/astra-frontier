@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.33.0', date: '2026-12-31', title: '가벼운 난전',
+    changes: [
+      { category: '변경', text: '난전에서 화면을 그리는 일을 덜었습니다. 영웅과 병사가 한데 엉킬 때 전보다 매끄럽게 움직입니다. 효과와 그림자는 그대로입니다.' },
+      { category: '변경', text: '병사와 영웅의 발밑 고리 테두리가 매끈해졌습니다.' },
+      { category: '수정', text: '기기의 저전력 모드에서 화면이 이따금 흐려졌다 돌아오기를 되풀이하던 것을 고쳤습니다.' },
+      { category: '변경', text: '받은 피해 목록의 괴수 그림을 더 밝고 크게 바꿨습니다.' },
+    ],
+  },
+  {
     version: '1.32.0', date: '2026-12-31', title: '상점의 새 물건',
     changes: [
       { category: '신규', text: '상점에 새 완성품 여섯이 들어왔습니다. 쫓는 칼날, 긴 조준경, 마르지 않는 샘, 사슬 추, 끓는 보일러, 두 번째 심장입니다. 효과는 모두 저절로 일어납니다.' },
