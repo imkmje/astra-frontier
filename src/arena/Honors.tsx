@@ -31,16 +31,20 @@ export function HeroTasks({ logs, hero, className = 'ar-tasks', children }: { lo
   );
 }
 
+/** 아직 한 판도 치르지 않은 사람에게 보이는, 첫 판에도 이룰 수 있는 것 */
+export const FIRST_DEEDS = ['first', 'giant', 'double', 'full'];
 const TABS = { logs: '지난 판', gates: '관문', mastery: '숙련도', deeds: '도전 과제' } as const;
 export function Honors({ logs, top, table, tail, foot, face, onClose }: { logs: ArenaLog[]; /** 「지난 판」 갈래의 맨 위 */ top: ReactNode; table: ReactNode; /** 표가 비어도 그 아래에 둘 것 */ tail: ReactNode; /** 닫기 단추의 왼쪽 */ foot: ReactNode; face: (k: string) => string; onClose: () => void }) {
   const [tab, setTab] = useState<keyof typeof TABS>('logs'), done = doneIds(logs);
   const heroes = HERO_KEYS.map((k) => ({ k, m: masteryOf(logs, k), n: logs.filter((l) => l.c === k).length })).sort((a, b) => b.m.points - a.m.points);
+  const deeds = (list: readonly (typeof CHALLENGES)[number][]) => <ul className="ar-deeds">{list.map((c) => { const ok = done.has(c.id), have = Math.min(c.goal, c.have(logs)); return <li key={c.id} className={ok ? 'ok' : ''}><div><strong>{c.name}</strong><small>{c.note}</small></div>{!ok && c.goal > 1 && <b>{have} / {c.goal}</b>}</li>; })}</ul>;
   return (
     <Panel title="전적" width={860} className="ar-result ar-honors" side={foot} onClose={onClose} top={
       <div className="ar-tabs" role="tablist">{(Object.keys(TABS) as Array<keyof typeof TABS>).map((k) => <button key={k} role="tab" aria-selected={tab === k} className="one" onClick={() => { sfx.ui('select'); setTab(k); }}>{TABS[k]}{k === 'deeds' ? ` ${done.size}/${CHALLENGES.length}` : ''}</button>)}</div>}>
       <div className="ar-scroll" key={tab}>{/* 갈래를 바꾸면 맨 위부터 보인다 */}
         {tab === 'logs' && top}
         {tab === 'logs' && (logs.some((l) => !isGateLog(l)) ? table : <p className="rc-none">{logs.some(isGateLog) ? '끝까지 치른 한 판이 아직 없습니다. 한 판을 마치면 여기에 적힙니다. 관문 돌파의 기록은 위의 「관문」 갈래에 있습니다.' : '아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.'}</p>)}
+        {tab === 'logs' && !logs.length && <section className="rc-try"><h3>첫 판에 노려 볼 도전 과제</h3>{deeds(CHALLENGES.filter((c) => FIRST_DEEDS.includes(c.id)))}</section>}
         {tab === 'logs' && tail}
         {tab === 'gates' && <GateLogs logs={logs} />}
         {tab === 'mastery' && <>
@@ -48,7 +52,7 @@ export function Honors({ logs, top, table, tail, foot, face, onClose }: { logs: 
           {heroes.some((h) => h.n) && <ul className="ar-ranks">{heroes.filter((h) => h.n).map(({ k, m }) => <li key={k}><img src={face(k)} alt="" /><div><strong>{HEROES[k].name}<HeroTasks logs={logs} hero={k} /></strong><MasteryBar m={m} /></div></li>)}</ul>}
           {heroes.some((h) => !h.n) && <><h3>아직 쓰지 않은 영웅 <small>누르면 그 영웅의 과제가 나옵니다</small></h3><div className="ar-idle">{heroes.filter((h) => !h.n).map(({ k }) => <HeroTasks key={k} logs={logs} hero={k} className=""><img src={face(k)} alt="" loading="lazy" /><small>{HEROES[k].name}</small></HeroTasks>)}</div></>}
         </>}
-        {tab === 'deeds' && ([['이룬 것', CHALLENGES.filter((c) => done.has(c.id))], ['아직 이루지 못한 것', CHALLENGES.filter((c) => !done.has(c.id))]] as const).map(([name, list]) => list.length > 0 && <section key={name}><h3>{name}</h3><ul className="ar-deeds">{list.map((c) => { const ok = done.has(c.id), have = Math.min(c.goal, c.have(logs)); return <li key={c.id} className={ok ? 'ok' : ''}><div><strong>{c.name}</strong><small>{c.note}</small></div>{!ok && c.goal > 1 && <b>{have} / {c.goal}</b>}</li>; })}</ul></section>)}
+        {tab === 'deeds' && ([['이룬 것', CHALLENGES.filter((c) => done.has(c.id))], ['아직 이루지 못한 것', CHALLENGES.filter((c) => !done.has(c.id))]] as const).map(([name, list]) => list.length > 0 && <section key={name}><h3>{name}</h3>{deeds(list)}</section>)}
       </div>
     </Panel>
   );

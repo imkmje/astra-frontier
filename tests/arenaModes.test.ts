@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAPS, MAP_W, enterMap, laneY, roadOf, towerName } from '../src/arena/map';
 import { CHALLENGES, pointsOf } from '../src/arena/mastery';
+import { FIRST_DEEDS } from '../src/arena/Honors';
 import { RULES, RULE_KEYS, type RuleKey } from '../src/arena/modes';
 import { logOf } from '../src/arena/record';
 import { respawnSec, bodyOf, cast, cdOf, give, guarded, heroOf, hurt, killsOf, kindOf, siegeTime, type ArenaState } from '../src/arena/rules';
@@ -34,6 +35,8 @@ describe('특별 규칙 판', () => {
   it('전적에 규칙이 남고, 숙련 점수는 7할이며, 과제는 정규전만 센다', () => {
     const a = make('blitz'); a.winner = 'player'; const l = logOf(a); expect(l.r).toBe('blitz'); expect(logOf(make()).r).toBe(undefined); expect(sanitizeArenaLog([l])[0].r).toBe('blitz'); expect(sanitizeArenaLog([{ ...l, r: 5 }])).toEqual([]);
     const base: ArenaLog = { ...l, r: undefined, w: true, k: 12 }; expect(pointsOf({ ...base, r: 'duel' })).toBe(Math.round(pointsOf(base) * 0.7));
+    for (const id of ['step5', 'step10']) expect(CHALLENGES.find((c) => c.id === id)!.have([]), '한 판도 안 했으면 0').toBe(0);
+    for (const id of FIRST_DEEDS) expect(CHALLENGES.some((c) => c.id === id), id).toBe(true);
     const C = (id: string) => CHALLENGES.find((c) => c.id === id)!; expect(C('kill10').have([{ ...base, r: 'storm' }])).toBe(0); expect(C('kill10').have([base])).toBe(12); expect(C('rules').have(['blitz', 'storm', 'duel', 'duel'].map((r, i) => ({ ...base, r, at: String(i) })))).toBe(3); expect(C('step5').have([{ ...base, r: 'storm' }])).toBeGreaterThan(0);
   });
   it('규칙마다 컴퓨터끼리 끝까지 둔다', () => {
