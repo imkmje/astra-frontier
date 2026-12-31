@@ -268,8 +268,11 @@ function soundLoadout(lo: Loadout): Loadout {
   const onImport = async (file: File) => {
     const r = importSaveJson(await file.text(), { maxLevel: progression.maxCommanderLevel });
     if (!r.ok) return setNotice(r.error);
+    // 6.0.3: 묻지도 않고 덮어써서, 파일을 잘못 고르면 키운 것을 모두 잃을 수 있었다
+    if (!confirm('지금 진행을 이 파일의 진행으로 바꿀까요? 지금 진행은 되돌리기 지점에 남겨 둡니다.')) return;
+    pushRestorePoint(save, '파일에서 불러오기 직전');
     commit(reconcileSave(r.data, ctx));
-    setNotice('세이브를 불러왔습니다.');
+    setNotice('파일의 진행으로 바꿨습니다. 되돌리려면 설정의 「되돌리기 지점」을 쓰세요.');
   };
 
   const errors = issues.filter((i) => i.level === 'error');
@@ -465,8 +468,15 @@ function soundLoadout(lo: Loadout): Loadout {
       abyss: abyssRes,
       frontier: frontierRes,
       reward: { ...reward, frontierData: reward.frontierData + expBonus + abyssEnd + frontierEnd + dg.completed.reduce((a, g) => a + g.reward, 0) + (rec.awards ?? []).reduce((a, x) => a + x.data, 0) },
-      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...(rec.awards ?? []).map((x) => `${commanders.find((c) => c.id === x.commanderId)?.name ?? ''} ${x.name} +${x.data}`), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
-      levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
+      // 6.0.4: 일일 목표·칭호·원정 소식까지 모두 「도전 과제 … 달성」으로 적히던 것을 갈래마다 제 이름으로
+      news: [
+        ...rec.unlocked.map((a) => ({ tag: '도전 과제', text: a.name })),
+        ...(rec.title ? [{ tag: '새 칭호', text: `「${rec.title}」` }] : []),
+        ...(rec.awards ?? []).map((x) => ({ tag: commanders.find((c) => c.id === x.commanderId)?.name ?? '', text: x.name, data: x.data })),
+        ...dg.completed.map((g) => ({ tag: '일일 목표', text: g.text, data: g.reward })),
+        ...expNotes.map((text) => ({ tag: '', text })),
+      ],
+      levelUps: out.levelUps.map((l) => ({ id: l.commanderId, name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };
 
@@ -907,22 +917,23 @@ function soundLoadout(lo: Loadout): Loadout {
           <h3 className="set-h">조작</h3>
           <KeyBindPanel />
           <SyncPanel sync={sync} />
-          <BackupCode save={save} onRestore={(text) => {
-            const r = importSaveJson(text, { maxLevel: progression.maxCommanderLevel });
-            if (!r.ok) return r.error;
-            commit(reconcileSave(r.data, ctx));
-            setNotice('세이브 코드로 진행을 되살렸습니다.');
-            return null;
-          }} />
-          <ScreenInfo />
 
-          <h3 className="set-h">세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>
+          <h3 className="set-h">진행 백업</h3>
+          <span style={S.dim}>진행을 파일이나 글자 코드로 따로 보관합니다. 연동 없이 다른 기기로 옮길 때도 씁니다.</span>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button style={S.btn} onClick={() => downloadSaveFile(save)}>JSON 내보내기</button>
-            <button style={S.btn} onClick={() => fileRef.current?.click()}>JSON 불러오기</button>
+            <button style={S.btn} onClick={() => downloadSaveFile(save)}>파일로 저장</button>
+            <button style={S.btn} onClick={() => fileRef.current?.click()}>파일에서 불러오기</button>
             <input ref={fileRef} type="file" accept="application/json,.json" hidden
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImport(f); e.target.value = ''; }} />
           </div>
+          <BackupCode save={save} onRestore={(text) => {
+            const r = importSaveJson(text, { maxLevel: progression.maxCommanderLevel });
+            if (!r.ok) return r.error;
+            pushRestorePoint(save, '백업 코드로 되살리기 직전');
+            commit(reconcileSave(r.data, ctx));
+            setNotice('백업 코드의 진행으로 바꿨습니다. 되돌리려면 설정의 「되돌리기 지점」을 쓰세요.');
+            return null;
+          }} />
           <RestorePoints onRestore={(i) => {
             const r = readRestorePoint(i, { maxLevel: progression.maxCommanderLevel });
             if (!r.ok) { setNotice(r.error); return; }
@@ -940,6 +951,7 @@ function soundLoadout(lo: Loadout): Loadout {
               </span>
             </span>
           </label>
+          <ScreenInfo />
             </div>
           </div>
         </div>
@@ -957,7 +969,8 @@ function RestorePoints({ onRestore }: { onRestore: (i: number) => void }) {
   if (list.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <span style={S.dim}>되돌리기 지점. 출격할 때마다 직전 상태를 5개까지 남깁니다.</span>
+      <b style={{ fontSize: 16 }}>되돌리기 지점</b>
+      <span style={S.dim}>출격하거나 진행을 바꾸기 직전의 상태를 최근 5개까지 남깁니다.</span>
       {list.map((p, i) => (
         <div key={p.at + i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 14 }}>{p.label}<br /><span style={S.dim}>{new Date(p.at).toLocaleString('ko-KR')}</span></span>

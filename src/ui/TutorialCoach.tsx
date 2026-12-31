@@ -77,11 +77,15 @@ export function TutorialCoach({ loop, onClose }: { loop: GameLoop; onClose: () =
     if (step && step.done(loop, start.current)) { remember(); setI((x) => x + 1); }
   });
   const last = i >= STEPS.length - 1;
+  // 전투 화면이 초당 10번 다시 그려지며 onClose 도 새로 온다. 그것에 매달면 시계가 늘 처음부터 다시 돌아 닫히지 않는다
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!last) return;
-    const t = setTimeout(() => { setTutorialDone(true); onClose(); }, 9000);
+    setTutorialDone(true);
+    const t = setTimeout(() => closeRef.current(), 9000);
     return () => clearTimeout(t);
-  }, [last, onClose]);
+  }, [last]);
   if (!step) return null;
 
   return (

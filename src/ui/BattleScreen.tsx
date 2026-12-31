@@ -81,7 +81,7 @@ import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
 import { missionKicker } from './MissionDetail';
-import { type AbyssResult, type BattleSummary, type DifficultySuggest, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
+import { type AbyssResult, type BattleSummary, type DifficultySuggest, type FrontierResult, type LevelUp, type ResultNews, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
 import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION, PHASE4_ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
@@ -94,9 +94,9 @@ const ENEMY_COLOR = '#ff5c5c';
 
 export interface FinishResult {
   reward: BattleSummary['reward'];
-  levelUps: Array<{ name: string; from: number; to: number }>;
+  levelUps: LevelUp[];
   /** (1.5) 이번에 새로 이룬 도전 과제 이름 */
-  achievements?: string[];
+  news?: ResultNews[];
   /** 4.46 숙련: 만렙 사령관이 이번에 얻은 숙련 점수와 지금 점수, 다음 점수까지 남은 경험치 */
   mastery?: MasteryGain[];
   /** 심연 등반 층 결과 */
@@ -242,7 +242,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
-  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[]; abyss?: FinishResult['abyss']; frontier?: FinishResult['frontier']; suggest?: DifficultySuggest } | null>(null);
+  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: LevelUp[]; mastery?: MasteryGain[]; abyss?: FinishResult['abyss']; frontier?: FinishResult['frontier']; suggest?: DifficultySuggest } | null>(null);
   const [ending, setEnding] = useState(false);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
@@ -373,7 +373,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     loop.setSpeed(0);
     const summary = won.current ?? makeSummary(outcome);
     const r = onFinish(summary);
-    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier, suggest: r.suggest });
+    setResult({ summary: { ...summary, reward: r.reward, news: r.news }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier, suggest: r.suggest });
   };
   // 기지 함락 등 엔진이 판정한 종료
   // (HUD 가 초당 10번 다시 그려지므로, 결과가 바뀔 때만 타이머를 건다. 매번 걸면 타이머가 계속 초기화돼 결과창이 안 뜬다)
