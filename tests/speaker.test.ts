@@ -6,7 +6,7 @@ import { NPC_PORTRAIT, PHOTO } from '../src/ui/Portrait';
 import { speakerOf } from '../src/ui/speaker';
 
 /** 아직 얼굴 그림이 없는 말하는 이. 그림이 생기면 여기서 뺀다 */
-const FACELESS = ['아귀', '선주', '선주의 기록', '카르 오르덴', '본대 교관', '파수대', '천인 관측자', '세른'];
+const FACELESS = ['본대 교관', '파수대', '천인 관측자', '세른'];
 
 it('이야기에서 말하는 사람은 얼굴이 있거나 명단에 있다', () => {
   const names = new Set<string>();

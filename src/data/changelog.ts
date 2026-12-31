@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '6.0.7',
+    date: '2026-12-31',
+    kind: 'patch',
+    title: '문 너머의 얼굴들',
+    changes: [
+      { category: '신규', text: '이야기 뒤편에 나오는 카르 오르덴, 선주, 아귀의 초상을 새로 그렸습니다. 대화와 무전, 기록 보관소에 나옵니다. 예전에는 대화에서 모두 투구 그림으로 나왔습니다.' },
+    ],
+  },
+  {
     version: '6.0.6',
     date: '2026-12-31',
     kind: 'patch',

@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
-export const PHOTO = new Set(['otel', 'severin', 'mos', 'calix', 'dor', 'rahun', 'irma', 'tamar', 'ire', 'sigur', 'muyoung', 'kaya', 'nubi', 'ivar', 'viator', 'hagen', 'nadir', 'meridia', 'lethe', 'velken', 'rael', 'riko', 'marta', 'ironclad', 'lennox', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
+export const PHOTO = new Set(['orden', 'firsts', 'agwi', 'otel', 'severin', 'mos', 'calix', 'dor', 'rahun', 'irma', 'tamar', 'ire', 'sigur', 'muyoung', 'kaya', 'nubi', 'ivar', 'viator', 'hagen', 'nadir', 'meridia', 'lethe', 'velken', 'rael', 'riko', 'marta', 'ironclad', 'lennox', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
   'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex', 'borea', 'skadi', 'vespa', 'linnea', 'ctrl', 'cradle', 'bran', 'velo', 'ion', 'charon', 'halvar', 'zarkan', 'aster', 'maren', 'igna', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'volkova', 'loco', 'canon', 'tonica', 'fornax', 'janu', 'grida', 'kecht', 'cecilia', 'ruen', 'igna', 'grit', 'veil']);
 
 /** 4.57: 가로로 넓힌 초상(public/portraits/wide/<id>.webp, 16:9). 전투 불러오기 화면과 궁극기 띠에 쓴다 */
@@ -25,6 +25,11 @@ export const NPC_PORTRAIT: Record<string, { id: string; color: string }> = {
   /** 6.0.6: 개척 연합 총독 (8~12장) */
   세베린: { id: 'severin', color: '#e0705f' },
   오텔: { id: 'otel', color: '#d99a86' },
+  /** 6.0.7: 뒷이야기의 인물 (7장, 16~20장) */
+  '카르 오르덴': { id: 'orden', color: '#d8b061' },
+  선주: { id: 'firsts', color: '#b4c2d2' },
+  '선주의 기록': { id: 'firsts', color: '#b4c2d2' },
+  아귀: { id: 'agwi', color: '#9aa7bd' },
 };
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 

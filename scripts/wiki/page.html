@@ -310,7 +310,7 @@ function peopleDoc(){
 }
 function personDoc(p){
   const d=Doc(), k=p.talks.reduce((n,t)=>n+t[1],0);
-  const pic=p.cmd||{cradle:'cradle',ire:'ire',hana:'dp_hana',rook:'dp_rook',bex:'dp_vex',control:'ctrl',severin:'severin',otel:'otel'}[p.id]||'';
+  const pic=p.cmd||{cradle:'cradle',ire:'ire',hana:'dp_hana',rook:'dp_rook',bex:'dp_vex',control:'ctrl',severin:'severin',otel:'otel',orden:'orden',firsts:'firsts',agwi:'agwi'}[p.id]||'';
   const info=pic?`<aside class="info"><div class="hd"><b>${esc(p.name)}</b>${esc(p.role)}</div><img src="${portrait(pic)}" alt="${esc(p.name)} 초상화"></aside>`:'';
   d.h2('소개',`<p>${esc(p.intro)}</p>${says(p.line)}<p class="src">${chLink(p.line.ch)} 「${esc(p.line.mission)}」</p>`);
   d.h2('장마다 한 일',`<ul>${p.arc.map(a=>`<li>${link('ch-'+a[0],chName(a[0]))}: ${esc(a[1])}</li>`).join('')}</ul>`);
