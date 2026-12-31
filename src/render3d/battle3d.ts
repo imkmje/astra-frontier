@@ -14,7 +14,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FramePipe } from './framePipe';
 import { LampPool } from './lampPool';
-import { Pacer } from './pacer';
+import { PACE, Pacer } from './pacer';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
@@ -82,6 +82,7 @@ import { motionUrlOff } from './motion';
 import { letGoFused } from './fuse';
 import { leanSetup, upload } from './lean';
 import { DecalBake } from './decalBake';
+import { frameLock } from './frameLock';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/roster';
 import { DroneFlock } from './droneFlock';
@@ -1303,6 +1304,7 @@ export class Battle3D {
 
   /** 장면 간격을 보고 해상도를 자동으로 낮추거나 되돌린다 */
   private adapt(realTime: number): void {
+    if (this.watchLock && this.lastFrameAt >= 0 && realTime > this.lastFrameAt) this.pacer.hold = frameLock.step((realTime - this.lastFrameAt) * 1000, this.pacer.stuck && this.pacer.scale > PACE.floor + 1e-6);
     if (this.lastFrameAt >= 0 && realTime > this.lastFrameAt && this.pacer.tick(realTime - this.lastFrameAt)) {
       lastScale.set(this.quality, this.pacer.scale);
       this.applyResolution();
@@ -1314,11 +1316,13 @@ export class Battle3D {
   get status(): { fps: number; scale: number; stuck: boolean; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, stuck: this.pacer.stuck, shaderErrors: this.shaderErrors }; }
   /** 외전 아레나가 느린 기기에서 그림자와 바닥 표시를 몇 장면 더 묵히는 수 (본편은 늘 0) */
   spare = 0;
+  /** 6.0.8 본편: 화면이 1초 30번에 묶였는지 스스로 살핀다 (frameLock.ts). 외전 아레나는 제 박자기로 살펴 capped 로 알린다 */
+  watchLock = false;
   /** 외전 아레나: 화면이 1초 30번에 묶였으니 해상도를 낮춰 보지 않는다 (pacer.ts) */
   set capped(on: boolean) { this.pacer.hold = on; }
   /** 외전 아레나: 바닥 표시 그림을 뒤집지 않고 올린다. 뒤집는 일은 장면마다 백만 점을 다시 쓰는 셈이라, 대신 읽는 쪽의 자리를 거꾸로 잡는다 */
   set flatDecal(on: boolean) { this.decalTex.flipY = !on; }
-  /** 외전 아레나: 바닥 고리를 그림 장치가 직접 찍고, 그림판은 붓이 닿은 자리만 올린다 (decalBake.ts). flatDecal 을 켠 뒤에 부른다 */
+  /** 외전 아레나와 본편(6.0.8): 바닥 고리를 그림 장치가 직접 찍고, 그림판은 붓이 닿은 자리만 올린다 (decalBake.ts). */
   leanDecal(): void { this.decalTex.flipY = false; this.bake ??= new DecalBake(this.decalCv, this.decalG); this.decalU.decalTex.value = this.bake.texture; }
   private bake: DecalBake | null = null;
   private readonly stamp = (im: HTMLCanvasElement, x: number, y: number, R: number, facing: number, alpha: number): boolean => { const r = this.decalRect; return this.bake!.ring(im, (x - r.x) / r.w, (y - r.y) / r.h, R / r.w, R / r.h, facing, alpha); };
