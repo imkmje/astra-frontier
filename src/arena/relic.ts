@@ -11,9 +11,10 @@ import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';
+import { STEP } from '../engine/simulation';
 import type { ArenaSkill } from './heroes';
-import { cocoonOf, openSpot } from './links';
-import { push } from './moves';
+import { clearPath, cocoonOf, openSpot } from './links';
+import { light } from './trek';
 import { addUnit, blast, bodyOf, d2, dist, guarded, heal, hurt, inSky, kindOf, preyOf, refreshHero, seen, slow, stun, towersOf, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 넋 거두기: 거두는 거리 · 모으는 한도 · 하나마다 늘어나는 스킬 피해 · 날아오는 시간 · 병사와 괴수, 영웅이 남기는 수 */
@@ -38,7 +39,8 @@ export const SPORES = { late: 0.6, sec: 6, hop: 140 };
 export const SCRAP = { heal: 0.015, armor: 3, sec: 8, max: 5, pick: 46, keep: 14, lay: 12, troop: 320, tower: 500, pile: 3, every: 2.5, land: 0.45 };
 /** 고철 포격: 던지기 시작하는 때 · 떨어지기까지 · 다음 덩이까지 · 덩이 하나의 반지름 */
 export const JUNK = { late: 0.45, fly: 0.45, every: 0.16, r: 64 };
-export const SPINNING = { at: [0.42, 0.86], slow: 0.3, slowFor: 1, push: 80 };
+/** 고철 폭풍: 두 바퀴가 닿는 때 · 느려짐 · 첫 바퀴에 맞은 적이 둘째 바퀴까지 끌려오는 거리와 멈추는 자리 */
+export const SPINNING = { at: [0.42, 0.86], slow: 0.3, slowFor: 1.5, pull: 80, rest: 40 };
 export const REBUILD = { late: 0.5, sec: 5, hp: 195, each: 0.15 };
 /** 고철 거인: 부르는 때 · 다 일어서는 데 걸리는 시간 · 서 있는 시간 · 내리찍기가 닿는 때와 자리 · 한 번의 피해 몫 */
 export const TITAN = { late: 1, rise: 0.6, sec: 12, stun: 1, hp: 1200, hpUp: 150, armor: 36, cd: 1.6, range: 52, speed: 104, body: 24, late2: 0.45, reach: 58, r: 88, atk: 0.6 };
@@ -262,7 +264,14 @@ export function tickRelic(a: ArenaState): void {
       } break;
       case 'storm': { const N = h.def.skills[3].hits!; if (!p.n) b.shake = Math.max(b.shake, 0.4); while (p.n < N && due(a, p.at + p.n * SPORES.sec / N)) { p.n++; blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => { infect(a, h, t, 1); mark(p, now, t.pos); }); } break; }
       case 'junk': while (p.n < p.spots.length && due(a, p.at + p.n * JUNK.every)) { const q = p.spots[p.n++]; blast(a, p.side, q, JUNK.r, p.dmg, from); mark(p, now, q); dropScrap(a, h, q, q); b.shake = Math.max(b.shake, h.me ? 0.2 : 0.08); sound(b, 'slam', q); } break;
-      case 'spin': while (p.n < 2 && due(a, p.born + SPINNING.at[p.n])) { const last = ++p.n === 2; let hit = 0; blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => { hit++; mark(p, now, t.pos); slow(a, t, SPINNING.slow, SPINNING.slowFor); if (last && kindOf(a, t) !== 'beast') push(a, t, p.pos, SPINNING.push); }); if (hit) { b.shake = Math.max(b.shake, 0.22); sound(b, 'slam', p.pos); } } break;
+      case 'spin':
+        while (p.n < 2 && due(a, p.born + SPINNING.at[p.n])) { const first = ++p.n === 1; let hit = 0; blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => { hit++; mark(p, now, t.pos); slow(a, t, SPINNING.slow, SPINNING.slowFor); if (first) (p.tally ??= new Map()).set(t.uid, { n: 0, at: now }); }); if (hit) { b.shake = Math.max(b.shake, 0.22); sound(b, 'slam', p.pos); } }
+        // 첫 바퀴에 휩쓸린 적은 둘째 바퀴까지 안으로 끌려온다
+        if (p.n === 1 && p.tally && u) for (const [uid, c] of p.tally) {
+          const t = unitOf(a, uid); if (!t || t.hp <= 0 || !light(a, t)) continue; const l = dist(t.pos, u.pos), k = Math.min(SPINNING.pull / (SPINNING.at[1] - SPINNING.at[0]) * STEP, SPINNING.pull - c.n, l - SPINNING.rest); if (k <= 0) continue;
+          const q = { x: t.pos.x + (u.pos.x - t.pos.x) / l * k, y: t.pos.y + (u.pos.y - t.pos.y) / l * k }; if (clearPath(q)) { t.pos = q; c.n += k; }
+        }
+        break;
       case 'plate': {
         const i = u && a.info.get(u.uid); if (!u || !i || p.tally) break; // tally 는 '이미 터졌다'는 표시
         if (p.spots.length === 0) {

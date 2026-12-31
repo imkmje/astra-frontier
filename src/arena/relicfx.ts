@@ -304,13 +304,22 @@ export class RelicFx {
       });
     }, dispose: () => { aim.dispose(); for (const q of pits) q.d.dispose(); } };
   }
-  /** 고철 폭풍: 휘두른 집게를 따라 쇳조각과 흙먼지가 두 바퀴 돈다 */
+  /** 고철 폭풍: 휘두른 렌치를 따라 쇳조각과 흙먼지가 돌며 안으로 조여들고, 휩쓸린 적이 함께 끌려온다 */
   private spin(p: Relic): Show {
-    const G = this.G, U = this.st.unit, R = p.r * U, c = this.hue(p.side, RUST), d = this.decal(p.pos, p.r, 0.22, [[G.murk, veil(SOOT)], [G.hoop, light(c, 0, 2.6)], [G.hoop, light(0xffe0b0, 0, 2.6)]]);
-    return { live: true, draw: (now) => {
-      d.move(p.pos); const T = now - p.born, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), k = p.gone ? 0 : S(0.22, 0.4, T) * (1 - S(0.92, 1.25, T)), head = p.dir + (T < 0.2 ? 0 : (T - 0.42) / 0.44 * TAU); d.on(0, 0.5 * k, 1); SPINNING.at.forEach((s, i) => { const q = C01((T - s) / 0.4); d.on(i + 1, T < s || p.gone ? 0 : 0.75 * (1 - q) ** 1.3, 0.3 + 0.75 * (1 - (1 - q) ** 2)); }); if (k > 0.02) {
-        for (let j = 0; j < 20; j++) { const w = head - j * 0.13, o = R * 0.84, f = 1 - j / 20, h = y + 5.4, w2 = w - 0.42, X = x + Math.cos(w) * o, Z = z + Math.sin(w) * o, X2 = x + Math.cos(w2) * o, Z2 = z + Math.sin(w2) * o; this.seg(X2, h, Z2, X, h, Z, 5 * f * k, 0x2a1a12, G.ink); this.seg(X2, h, Z2, X, h, Z, 2.4 * f * k, 0xd06a20, G.ink); this.seg(X2, h + 0.1, Z2, X, h + 0.1, Z, 0.8 * f * k, 0xffc070); if (j % 2 === 0) { const s = M * (0.55 + 0.5 * rnd(j)) * f * k; this.junkAt(x + Math.cos(w - 0.1) * o * 0.92, h - 2.6 + 4.6 * rnd(j + 3), z + Math.sin(w - 0.1) * o * 0.92, s, s, s, T * 13 + j, j, T * 9); } }
-        for (let j = 0; j < 22; j++) { const w = head - j * 0.28, o = R * (0.72 + 0.4 * rnd(j)), s = 3 + 3.4 * rnd(j + 1); this.puff(x + Math.cos(w) * o, y + 1.6 + 1.6 * rnd(j + 2), z + Math.sin(w) * o, s, 0.72 * k * (1 - j / 24), j % 3 ? 0x8f7a68 : 0x3a2c24, w, G.low); } }
+    const G = this.G, U = this.st.unit, R = p.r * U, [t0, t1] = SPINNING.at, c = this.hue(p.side, RUST), d = this.decal(p.pos, p.r, 0.22, [[G.murk, veil(SOOT)], [G.rim, light(c, 0, 2.2)], [G.hoop, light(c, 0, 2.6)], [G.hoop, light(0xffe0b0, 0, 2.6)]]), n = this.lite ? 14 : 28;
+    /** 그때 회오리의 너비: 첫 바퀴에 가장 넓고 둘째 바퀴까지 조여든다 */
+    const wide = (T: number): number => R * mix(0.94, 0.36, S(t0 - 0.05, t1 + 0.06, T));
+    return { live: true, draw: (now, real) => {
+      d.move(p.pos); const T = now - p.born, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y), k = p.gone ? 0 : S(0.18, 0.36, T) * (1 - S(0.92, 1.25, T)), head = p.dir + (T < 0.2 ? 0 : (T - 0.42) / 0.44 * TAU), in_ = p.gone ? 0 : S(t0 - 0.04, t0 + 0.06, T) * (1 - S(t1, t1 + 0.16, T));
+      d.on(0, 0.5 * k, 1); d.on(1, p.gone ? 0 : 0.8 * S(0.02, 0.2, T) * (1 - S(t1, t1 + 0.25, T)), 1); // 닿는 둘레
+      for (const i of [0, 1]) { const q = C01((T - t0 - i * 0.2) / 0.42); d.on(i + 2, q <= 0 || q >= 1 || p.gone ? 0 : 0.85 * Math.sin(PI * Math.min(1, q * 1.15 + 0.12)), mix(1, 0.24, q ** 0.8)); } // 안으로 오므라드는 고리 둘
+      if (k > 0.02) {
+        for (let j = 0; j < 24; j++) { const w = head - j * 0.13, f = 1 - j / 24, h = y + 5.4, o = wide(T - j * 0.012), w2 = w - 0.42, o2 = wide(T - j * 0.012 - 0.04), X = x + Math.cos(w) * o, Z = z + Math.sin(w) * o, X2 = x + Math.cos(w2) * o2, Z2 = z + Math.sin(w2) * o2; this.seg(X2, h, Z2, X, h, Z, 5 * f * k, 0x2a1a12, G.ink); this.seg(X2, h, Z2, X, h, Z, 2.4 * f * k, 0xd06a20, G.ink); this.seg(X2, h + 0.1, Z2, X, h + 0.1, Z, 0.8 * f * k, 0xffc070); if (j % 2 === 0) { const s = M * (0.55 + 0.5 * rnd(j)) * f * k; this.junkAt(x + Math.cos(w - 0.1) * o * 0.92, h - 2.6 + 4.6 * rnd(j + 3), z + Math.sin(w - 0.1) * o * 0.92, s, s, s, T * 13 + j, j, T * 9); } }
+        for (let j = 0; j < 22; j++) { const w = head - j * 0.28, o = wide(T - j * 0.01) * (0.8 + 0.4 * rnd(j)), s = 3 + 3.4 * rnd(j + 1); this.puff(x + Math.cos(w) * o, y + 1.6 + 1.6 * rnd(j + 2), z + Math.sin(w) * o, s, 0.72 * k * (1 - j / 24), j % 3 ? 0x8f7a68 : 0x3a2c24, w, G.low); } }
+      // 가장자리에서 가운데로 휘어 드는 바람 줄기와 쇳조각
+      if (in_ > 0.02) for (let i = 0; i < n; i++) { const f = fr(real * 2.2 + rnd(i + p.id)), w = i * 2.4 + p.id + f * 0.9, r0 = R * (1.02 - 0.78 * f), r1 = r0 - R * 0.16, h = y + 1.2 + 4.5 * rnd(i + 2), a = in_ * Math.sin(PI * f); this.seg(x + Math.cos(w) * r0, h, z + Math.sin(w) * r0, x + Math.cos(w + 0.2) * r1, h + 0.3, z + Math.sin(w + 0.2) * r1, 2.2 * a, 0x2a1a12, G.ink); this.seg(x + Math.cos(w) * r0, h + 0.1, z + Math.sin(w) * r0, x + Math.cos(w + 0.2) * r1, h + 0.4, z + Math.sin(w + 0.2) * r1, 1 * a, i % 3 ? 0xffb868 : 0xfff0c8); if (i % 4 === 0) { const s = M * 0.55 * a; this.junkAt(x + Math.cos(w + 0.2) * r1, h, z + Math.sin(w + 0.2) * r1, s, s, s, real * 11 + i, i, real * 8); } }
+      // 끌려오는 적의 발밑에 끌린 자국과 흙먼지가 남는다
+      if (p.tally && !p.gone && T < t1 + 0.5) { const f = 1 - S(t1, t1 + 0.5, T); let i = 0; for (const uid of p.tally.keys()) { const q = this.a.b.units.find((v) => v.uid === uid), s = p.hits[i++]; if (!q || !s) continue; const ax = s.x * U, az = s.y * U, bx = q.pos.x * U, bz = q.pos.y * U; if (Math.hypot(ax - bx, az - bz) < 1.5) continue; const ay = this.y(s.x, s.y), by = this.y(q.pos.x, q.pos.y); for (const o of [-1.1, 1.1]) this.seg(ax, ay + 0.35, az + o, bx, by + 0.35, bz + o, 1.1 * f, 0x2a1d16, G.ink); for (let j = 0; j < 5; j++) { const v = (j + 0.5) / 5; this.puff(mix(ax, bx, v), mix(ay, by, v) + 1.2 + 1.5 * (1 - f), mix(az, bz, v), 1.6 + 1.6 * v, 0.6 * f * (0.4 + 0.6 * v), j % 2 ? 0x8f7a68 : 0x6b5a4e, j, G.low); } } }
       for (const s of p.hits) this.clang(s.x * U, this.y(s.x, s.y) + 5.5, s.y * U, now - s.at, 0.85, s.x + s.at, 3);
     }, dispose: () => d.dispose() };
   }
