@@ -341,11 +341,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%를 회복합니다.',
-    melee: true, hp: 1610, hpUp: 169, atk: 88, atkUp: 7.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1610, hpUp: 169, atk: 94, atkUp: 8.1, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
+      { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 9.5, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 이동 속도가 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 회복합니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
-      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루가 겹쳐도 피해는 한 번만 줍니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 37, hits: 8 },
+      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루가 겹쳐도 피해는 한 번만 줍니다.', aim: 'self', range: 110, size: 110, cd: 8.5, dmg: 43, hits: 8 },
       { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 회복하고 4초 동안 이동 속도가 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루의 피해가 2배가 됩니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
     ],
   },
@@ -374,9 +374,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   miro: {
     key: 'miro', unitId: 'mr_hero', born: { style: 'tracer', speed: 900, trail: 10 }, name: '미로', role: '틈 장난꾼', cls: 'controller', color: '#4fd8f0',
     blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
-    melee: false, hp: 850, hpUp: 89, atk: 55, atkUp: 5.3, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 795, hpUp: 82, atk: 52, atkUp: 5, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 입고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 묶입니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 100 },
+      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 입고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 묶입니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 10, dmg: 90 },
       { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 묶습니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
       { id: 'foldway', use: 'dash', icon: 'mr_fold', name: '접힌 길', desc: '고른 곳으로 곧바로 건너가며 내린 자리의 적에게 피해를 줍니다. 3초 안에 다시 누르면 떠난 자리로 돌아옵니다.', aim: 'point', range: 270, size: 80, cd: 15, dmg: 70 },
       { id: 'beyond', use: 'mass', icon: 'ult_miro', name: '접힌 저편', desc: '고른 자리의 적을 2.2초 동안 다른 차원으로 보냅니다. 그동안 아무도 건드리지 못하고, 돌아온 적은 스킬 피해를 입고 0.8초 동안 묶입니다. 영웅은 최대 체력의 18%를 더 잃습니다.', aim: 'point', range: 380, size: 180, cd: 78, dmg: 150 },
