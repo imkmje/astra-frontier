@@ -1,12 +1,14 @@
 /** 컴퓨터가 타래를 다루는 법과 타래에게서 벗어나는 법. ai.ts 가 부른다 */
+import { clearLine, findPath, navOf } from '../engine/nav';
 import type { UnitState, Vec2 } from '../engine/types';
 import type { Sight } from './duskai';
 import type { ArenaSkill } from './heroes';
+import { ARENA_MISSION } from './map';
 import { PULL, ROPE, STAKE, bitBy, live, ropeOf, ropesOn, wants, type Tow } from './tow';
-import { bodyOf, canCast, cast, dist, inReach, seen, towersOf, unitOf, type ArenaState, type HeroSt } from './rules';
+import { bodyOf, canCast, cast, dist, heroOf, inReach, seen, towersOf, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 두뇌의 손잡이 (모의전으로 맞춘다): 적을 데려오려고 뒷걸음치는가 · 뒷걸음을 멈출 거리 */
-export const TUG = { back: 1, save: 1, wait: 1 };
+export const TUG = { back: 1, near: 185 };
 /** 서툰 정도: 손발이 맞는 만큼(team)만 줄을 써서 끌고, 못 겨눈 만큼(miss) 빗나간다 */
 interface Knack { team: number; miss: number; dodge: number }
 const bodies = (a: ArenaState, h: HeroSt, mine: boolean): Array<{ o: HeroSt; v: UnitState }> => a.heroes.flatMap((o) => { const v = o !== h && (o.side === h.side) === mine ? bodyOf(a, o) : null; return v && (mine || seen(a, h.side, v)) ? [{ o, v }] : []; });
@@ -28,7 +30,7 @@ export function towAim(a: ArenaState, h: HeroSt, u: UnitState, s: ArenaSkill, v:
       const f = hit.filter((x) => x.d < s.range * 0.97 && (x.d > 90 || thin < 0.5) && !bitBy(a, h, x.u.uid)).sort((p, q) => p.u.hp - q.u.hp)[0]; return f && (alone || thin < 0.4) ? v.lead(f.u, 0.1 + f.d / 900) : null;
     }
     // 쇠뭉치: 반경 안에 있으면. 끌고 오는 중인 적은 다가올 때까지 조금 기다린다
-    case 'ironswing': { const n = near.filter((f) => f.d < s.size * 0.92); if (!n.length) return null; return TUG.wait && held && !held.mate && h.cds[1] <= 0 && !n.some((f) => f.u.uid === held.uid) && n.length < 2 && !fleeing ? null : { ...u.pos }; }
+    case 'ironswing': { const n = near.filter((f) => f.d < s.size * 0.92); if (!n.length) return null; return held && !held.mate && h.cds[1] <= 0 && !n.some((f) => f.u.uid === held.uid) && n.length < 2 && !fleeing ? null : { ...u.pos }; }
     // 말뚝: 줄에 걸린 적이 우리 쪽에 왔거나 줄이 곧 끝날 때 그 곁에. 줄이 없으면 붙은 적에게, 쫓길 때는 쫓는 적의 발밑에
     case 'groundstake': {
       if (hauling) return null; const f = held && !held.mate ? near.find((x) => x.u.uid === held.uid) : null;
@@ -51,7 +53,9 @@ export function steerTow(a: ArenaState, h: HeroSt, K: Knack): void {
   if (h.def.key === 'tarae') {
     const held = ropeOf(a, h), haul = a.tows.find((p) => p.kind === 'haul' && p.hero === h.id && live(a, p));
     if (!held && !haul && now >= h.brain.castAt && canCast(a, h, 0)) { const m = inPeril(a, h, u); if (m && (h.id * 7 + Math.floor(now)) % 10 < 3 + K.team * 7 && cast(a, h, 0, m.pos)) { h.brain.castAt = now + 0.5; return; } }
-    if (haul && now >= haul.at) { reach(a, h, u, haul.id); walk(h, u, homeOf(a, h, u)); return; }
+    if (haul && now >= haul.at) { // 빼낼 사람이 있거나 물러나던 중이면 우리 쪽으로, 아니면 끌려온 적과 싸운다
+      reach(a, h, u, haul.id); if (h.brain.mode === 'retreat' || a.tows.some((p) => p.kind === 'rope' && p.haul === haul.id && p.mate && !p.gone)) walk(h, u, homeOf(a, h, u)); return;
+    }
     if (held && worth(a, h, u, held, K)) { reach(a, h, u, null); walk(h, u, homeOf(a, h, u)); return; }
   }
   // 말뚝에 매였다: 물러나려는데 이동 스킬이 없으면 말뚝을 친다
@@ -60,13 +64,17 @@ export function steerTow(a: ArenaState, h: HeroSt, K: Knack): void {
 }
 /** 끌면서도 닿는 적은 친다 */
 function reach(a: ArenaState, h: HeroSt, u: UnitState, haul: number | null): void { for (const p of a.tows) { if (p.kind !== 'rope' || p.hero !== h.id || p.mate || p.troop || p.haul !== haul || !live(a, p)) continue; const t = unitOf(a, p.uid); if (t && inReach(u, t)) { h.attack = true; h.focus = t.uid; return; } } }
-function walk(h: HeroSt, u: UnitState, to: Vec2): void { const l = dist(u.pos, to); if (l > 40) h.move = { x: (to.x - u.pos.x) / l, y: (to.y - u.pos.y) / l }; }
+function walk(h: HeroSt, u: UnitState, to: Vec2): void {
+  const nav = navOf(ARENA_MISSION), p = nav && !clearLine(nav, u.pos, to) ? findPath(nav, u.pos, to)?.find((v) => dist(v, u.pos) > 24) ?? to : to, l = dist(u.pos, p); // 바위가 가로막으면 돌아간다
+  if (dist(u.pos, to) > 40 && l > 1) h.move = { x: (p.x - u.pos.x) / l, y: (p.y - u.pos.y) / l };
+}
 /** 지금 뒤로 걸어 끌 만한가. 적은 데려와서 칠 수 있을 때, 우리 편은 적에게서 멀어질 때까지 */
 function worth(a: ArenaState, h: HeroSt, u: UnitState, p: Tow, K: Knack): boolean {
   const t = unitOf(a, p.uid); if (!t || !TUG.back) return false; const foes = bodies(a, h, false);
   if (p.mate) return foes.some((f) => dist(f.v.pos, t.pos) < 420) || t.hp < t.stats.maxHp * 0.3;
   if ((h.id * 5 + p.id) % 10 >= 3 + K.team * 7 || p.drag > PULL.cap - 8 || a.info.get(t.uid)?.towed && a.info.get(t.uid)!.towed!.n > PULL.cap - 8) return false;
-  const pals = bodies(a, h, true).filter((m) => dist(m.v.pos, u.pos) < 520).length, ours = towersOf(a, h.side).some((q) => q.hp > 0 && dist(q.pos, t.pos) < q.stats.attackRange + 260); return (pals > 0 || ours || u.hp > t.hp) && dist(t.pos, u.pos) < ROPE.snap - 25;
+  // 스스로 다가오는 적은 그냥 맞는다. 멀찍이 선 적과 달아나는 적, 우리 포탑 앞으로 데려올 수 있는 적만 끈다. 가까워지면 멈춰 싸운다
+  const d = dist(t.pos, u.pos), o = heroOf(a, t)!, off = (t.vel.x * (t.pos.x - u.pos.x) + t.vel.y * (t.pos.y - u.pos.y)) / Math.max(1, d), ours = towersOf(a, h.side).some((q) => q.hp > 0 && dist(q.pos, t.pos) < q.stats.attackRange + 200); return d > TUG.near && d < ROPE.snap - 25 && (!o.def.melee || off > 20 || ours);
 }
 /** 적 타래의 것을 피할 쪽(라디안). 피할 것이 없으면 null */
 export function dodgeTow(a: ArenaState, h: HeroSt, u: UnitState, p: Tow): number | null {
