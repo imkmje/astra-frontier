@@ -43,7 +43,7 @@ export function reshape(R: Rig, frame: Frame, shape: Shape, a: Figure, geo: THRE
   // 동작에 적힌 자리(왼손 잡을 곳·칼날·망토 끈)도 같은 뼈를 따라 옮긴다
   // 손에 든 것의 자리는 손대지 않은 뼈대 기준으로 적혀 있다: 팔 길이·몸집이 달라 손이 옮겨 간 만큼 먼저 옮긴다 (안 그러면 왼손이 자루를 놓친다)
   const go = (v: P3, bone: string): P3 => { const p = new THREE.Vector3(...v); if (/^hand_/.test(bone)) p.add(a.at(bone)).sub(restAt(R, bone)); return p.applyMatrix4(step[a.id(bone)]).toArray(); }, leg = b.at('pelvis').y / a.at('pelvis').y;
-  const moves: Moves = { ...M, stride: M.stride * leg, grip: M.grip && { ...M.grip, at: go(M.grip.at, 'hand_r') }, blade: M.blade?.map((d) => ({ ...d, a: go(d.a, d.bone), b: go(d.b, d.bone) })), cloth: M.cloth?.map((c) => ({ ...c, top: c.top.map((v) => go(v, c.bone)), len: c.len * leg })) };
+  const moves: Moves = { ...M, stride: M.stride * leg, grip: M.grip && { ...M.grip, at: go(M.grip.at, 'hand_r') }, tip: M.tip && go(M.tip, 'hand_r'), blade: M.blade?.map((d) => ({ ...d, a: go(d.a, d.bone), b: go(d.b, d.bone) })), cloth: M.cloth?.map((c) => ({ ...c, top: c.top.map((v) => go(v, c.bone)), len: c.len * leg })) };
   return { fig: b, geo: g, moves, top: topOf(b, pick(bones, 'Head')[1]), wide: (bone) => pick(shape, bone)[1] };
 }
 

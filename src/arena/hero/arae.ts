@@ -76,7 +76,7 @@ export function arae(f: Forge, m: Mats): void {
 const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t), bell = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 type Bend = Record<string, P3>;
 /** 팔을 앞으로 든 자세 (up 1 은 어깨 높이) */
-const R = (up: number, out: number, el: number): Bend => ({ upperarm_r: [-1.45 * up, 0, -out], lowerarm_r: [-el, 0, 0] }), L = (up: number, out: number, el: number): Bend => ({ upperarm_l: [-1.45 * up, 0, out], lowerarm_l: [-el, 0, 0] });
+const R = (up: number, out: number, el: number): Bend => ({ aim_r: [up, out, el] }), L = (up: number, out: number, el: number): Bend => ({ upperarm_l: [-1.45 * up, 0, out], lowerarm_l: [-el, 0, 0] });
 /** 쓰러짐: 빛이 꺼지고, 선 채로 굳은 돌상이 앞으로 통째로 넘어가 한 번 튄다 */
 const fall: Act = { keys: [[0, 'idle', 0.1], [2.2, 'idle', 0.5]], heat: (t) => (1 + 2 * bell(0.1, 0.12, t)) * ramp(0.75, 0.2, t) + 0.04,
   sway: (t) => { const q = 1.47 * ramp(0.35, 1.5, t) ** 2.2 - 0.05 * bell(1.62, 0.07, t); return { fwd: 0.95 * Math.sin(q) - 0.03 * hump(0, 0.15, 0.3, 0.6, t), up: -0.95 * (1 - Math.cos(q)) + 0.17 * Math.sin(q) }; },
@@ -90,12 +90,12 @@ export const araeMoves: Moves = {
   gait: (ph) => { const s = Math.sin(ph * TAU); return { up: 0.007 * Math.cos(ph * TAU * 2), bend: { spine_03: [-0.02, 0.03 * s, 0], Head: [0.05, -0.03 * s, 0], neck_01: [-0.2, 0, 0] } }; },
   attacks: [
     // 오른손으로 앞을 가리켜 빛을 보낸다 / 왼손을 가로로 그어 보낸다
-    press({ keys: [[0, 'idle', 0.2], [1, 'idle', 1.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.27, t), b = hump(0.15, 0.27, 0.46, 0.96, t); return { ...R(0.6 * a + 0.98 * b, 0.15 * a, 1.5 * a + 0.08 * b), spine_03: [0, 0.2 * a - 0.2 * b, 0], Head: [0, -0.16 * a + 0.18 * b, 0] }; } }, 0.6),
+    press({ keys: [[0, 'idle', 0.2], [1, 'idle', 1.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.27, t), b = hump(0.15, 0.27, 0.46, 0.96, t); return { ...R(0.6 * a + 0.98 * b, 0.15 * a, 1.5 * a + 0.08 * b), spine_02: [0, -0.08 * a + 0.12 * b, 0], spine_03: [0, -0.16 * a + 0.24 * b, 0], Head: [0, 0.2 * a - 0.32 * b, 0] }; } }, 0.6),
     press({ keys: [[0, 'idle', 1.2], [1, 'idle', 2.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.04 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.28, t), b = hump(0.15, 0.3, 0.46, 0.98, t); return { ...L(0.85 * a + 0.92 * b, -0.55 * a + 0.55 * b, 0.9 * a + 0.1 * b), spine_03: [0, -0.24 * a + 0.24 * b, 0], Head: [0, 0.18 * a - 0.2 * b, 0] }; } }, 0.6, undefined, -1),
   ],
   casts: {
     // 선 긋기: 뻗은 손끝을 왼쪽에서 오른쪽으로 곧게 가로지른다. 0.3초에 다 긋는다
-    mech_arae: { keys: [[0, 'idle', 0.2], [1.1, 'idle', 1.2]], heat: (t) => 1 + 1.8 * hump(0.04, 0.26, 0.5, 1, t), bend: (t) => { const a = hump(0, 0.1, 0.62, 1.08, t), s = -1 + 2 * ramp(0.07, 0.32, t); return { ...R(1.02 * a, 0.62 * a * s, 0.06 * a), spine_02: [0, -0.1 * a * s, 0], spine_03: [-0.02 * a, -0.2 * a * s, 0], Head: [0, 0.14 * a * s, 0] }; } },
+    mech_arae: { keys: [[0, 'idle', 0.2], [1.1, 'idle', 1.2]], heat: (t) => 1 + 1.8 * hump(0.04, 0.26, 0.5, 1, t), sway: (t) => ({ fwd: 0.07 * hump(0.04, 0.3, 0.6, 1.05, t), yaw: 0.14 * hump(0, 0.07, 0.1, 0.24, t) - 0.16 * hump(0.14, 0.32, 0.6, 1.05, t) }), bend: (t) => { const a = hump(0, 0.08, 0.62, 1.08, t), s = -1 + 2 * ramp(0.08, 0.32, t); return { ...R(1.0 * a, (-0.1 + 0.62 * s) * a, 0.03 * a), hand_r: [0.1 * a, 0, 0], spine_02: [0, -0.16 * a * s, 0], spine_03: [-0.03 * a, -0.26 * a * s, 0], Head: [0.03 * a, 0.18 * a * s, 0] }; } },
     // 가름돌: 손바닥을 위로 들어 돌을 부르고, 0.55초에 아래로 눌러 판결한다
     ar_stone: { keys: [[0, 'idle', 0.2], [1.3, 'idle', 1.4]], heat: (t) => 1 + 1.7 * hump(0.1, 0.45, 0.7, 1.2, t), sway: (t) => ({ up: 0.025 * hump(0, 0.34, 0.42, 0.55, t) - 0.03 * hump(0.46, 0.57, 0.7, 1.2, t) }), bend: (t) => { const u = hump(0, 0.34, 0.42, 0.56, t), d = hump(0.42, 0.56, 0.82, 1.26, t); return { ...L(1.75 * u + 0.62 * d, 0.2 * u + 0.08 * d, 0.2 * u + 0.12 * d), Head: [-0.16 * u + 0.12 * d, 0, 0], spine_03: [-0.09 * u + 0.08 * d, -0.1 * u, 0] }; } },
     // 물러서라: 두 손바닥을 가슴에서 앞으로 묵직하게 밀고, 벽이 나아가는 동안 그대로 버틴다

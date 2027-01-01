@@ -58,7 +58,7 @@ const rampage: Act = { whole: true, keys: [[0, 'roar', 0.1], [0.34, 'roar', 0.5]
   bend: (t) => { const coil = hump(0, 0.3, 0.42, 0.7, t), rear = hump(0.45, 0.78, 0.94, 1.08, t), slam = hump(0.98, 1.1, 1.4, 1.9, t); return { spine_01: [0.16 * coil - 0.12 * rear + 0.1 * slam, 0, 0], spine_03: [0.14 * coil - 0.2 * rear + 0.14 * slam, 0, 0], neck_01: [0.2 * coil - 0.3 * rear, 0, 0], upperarm_l: [-1.1 * rear, 0, 0.3 * rear] }; },
   sway: (t) => ({ up: 0.12 * hump(0.7, 0.95, 0.98, 1.1, t) - 0.05 * hump(1.06, 1.14, 1.2, 1.6, t) + shake(t) * 0.007 * ramp(0, 0.6, t) * ramp(1.05, 0.95, t), pitch: -0.1 * hump(0.5, 0.85, 0.95, 1.08, t) + 0.08 * hump(1.02, 1.12, 1.3, 1.8, t), fwd: -0.05 * hump(0.5, 0.85, 0.95, 1.08, t) }), heat: (t) => 1.6 + 2.2 * ramp(0, 0.9, t) * ramp(2, 1.3, t) };
 export const branMoves: Moves = {
-  idle: 'idle', run: 'walk', stride: 1.5, heft: 1, lean: 0.04,
+  idle: 'idle', run: 'walk', stride: 1.5, tip: [-1.07, 1.425, -0.065], heft: 1, lean: 0.04,
   // 걸음: 디디는 순간 굴뚝 달린 윗몸이 앞으로 꾸벅 실렸다가 한 박자 늦게 돌아오고, 무거운 팔은 거의 흔들리지 않는다
   gait: (ph) => { const s = Math.sin(ph * PI * 4 + 0.9), k = Math.max(0, s) ** 2, sw = Math.sin(ph * PI * 2); return { up: -0.012 * k, bend: { spine_03: [0.05 * k, -0.05 * sw, 0], neck_01: [-0.04 * k, 0, 0], upperarm_r: [0.16 * sw, 0, 0], upperarm_l: [-0.16 * sw, 0, 0] } }; },
   attacks: [{ keys: [[0, 'cross', 0.1], [0.2, 'cross', 0.32], [0.3, 'cross', 0.42], [0.46, 'cross', 0.34], [1, 'cross', 1]], hit: 0.24, sway: (t) => ({ fwd: -0.16 * Math.exp(-(((t - 0.32) / 0.09) ** 2)) }), heat: (t) => 1 + 2 * Math.exp(-(((t - 0.24) / 0.1) ** 2)) }],

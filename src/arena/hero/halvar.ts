@@ -41,7 +41,9 @@ export const halvarMoves: Moves = {
   // 쓰러짐: 창을 짚고 무릎을 꿇어 버티다 옆으로 무너진다
   death: { keys: [[0, 'hit', 0.05], [0.22, 'kneel', 0.3], [0.75, 'kneel', 0.95], [2.1, 'kneel', 1.2]], sway: (t) => ({ up: -0.2 * ramp(1, 1.5, t) }), bend: (t) => ({ pelvis: [0, 0, 1.3 * ramp(0.95, 1.5, t)], neck_01: [0.3 * ramp(0.8, 1.3, t), 0, 0] }) },
   casts: {
-    hlv_throw: { two: 0, keys: [[0, 'throw', 0.1], [0.18, 'throw', 0.36], [0.3, 'throw', 0.6], [0.5, 'throw', 0.75], [0.95, 'throw', 1.3]], point: (t) => [t < 0.32 ? 1 : 0.5, 0.08, 0], trail: [[0.18, 0.4]], sway: (t) => ({ fwd: 0.3 * Math.sin(PI * Math.min(1, t / 0.9)) }), heat: () => 1.7 },
+    hlv_throw: { two: 0, keys: [[0, 'throw', 0.1], [0.18, 'throw', 0.36], [0.3, 'throw', 0.6], [0.5, 'throw', 0.75], [0.95, 'throw', 1.3]], point: (t) => [t < 0.32 ? 1 : 0.5, 0.08, 0], trail: [[0.18, 0.4]], sway: (t) => ({ fwd: 0.3 * Math.sin(PI * Math.min(1, t / 0.9)) }), heat: () => 1.7,
+      // 던진 뒤 허리가 접혀 투구가 어깨 밑으로 파묻히지 않게, 가슴을 세우고 날아간 창을 본다
+      bend: (t) => { const o = ramp(0.14, 0.27, t) * ramp(0.95, 0.68, t); return { spine_01: [-0.24 * o, 0, 0], spine_02: [-0.26 * o, 0, 0], spine_03: [-0.2 * o, 0, 0], neck_01: [-0.12 * o, 0, 0], Head: [-0.16 * o, 0, 0] }; } },
     hlv_sweep: { whole: true, two: 0, keys: [[0, 'slashB', 0], [0.12, 'slashB', 0.2], [0.55, 'slashB', 0.24], [0.68, 'slashB', 0.45], [1.05, 'slashBr', 0.95]], trail: [[0.08, 0.66]], sway: (t) => ({ yaw: (() => { const p = Math.min(1, Math.max(0, (t - 0.06) / 0.54)); return p * p * (3 - 2 * p) * PI * 2; })() }), heat: () => 2 },
     mech_halvar: { whole: true, two: 0.9, keys: [[0, 'sprint', 0], [0.4, 'sprint', 0.55], [0.52, 'cross', 0.34], [0.72, 'cross', 0.44], [1.1, 'cross', 1]], point: () => [1, 0, 0], trail: [[0.05, 0.62]], sway: (t) => ({ pitch: 0.3 * (t < 0.45 ? 1 : Math.max(0, 1 - (t - 0.45) * 4)) }), heat: () => 1.8 },
     ult: { whole: true, two: 0.8, keys: [[0, 'jumpUp', 0.5], [0.3, 'jumpAir', 0], [0.95, 'jumpAir', 1], [1.12, 'jumpLand', 0.1], [1.5, 'jumpLand', 0.3], [2, 'jumpLand', 1.1]], point: (t) => [t < 1.4 ? 1 : 0, t < 0.35 ? 0.9 : -1.2, 0], trail: [[0.1, 1.2]], heat: () => 2.4 },

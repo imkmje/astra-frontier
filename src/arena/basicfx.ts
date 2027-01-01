@@ -60,7 +60,7 @@ export const BLOW = { life: 0.27, size: 2.5, from: 1.08, full: 1.4, marks: 96, f
 /** 제 공격력의 몇 배로 치는가 → 0(보통)~1(센 평타) */
 export const mightOf = (dmg: number, atk: number): number => (atk > 0 ? Math.min(1, Math.max(0, (dmg / atk - BLOW.from) / (BLOW.full - BLOW.from))) : 0);
 
-interface Shot { p: ProjectileState; key: string; from: THREE.Vector3; might: number; seed: number; live: boolean; foe: number }
+interface Shot { p: ProjectileState; key: string; from: THREE.Vector3; /** 나간 때 (화면 시각) */ born: number; might: number; seed: number; live: boolean; foe: number }
 interface Hit { key: string; at: number; pos: THREE.Vector3; dir: THREE.Vector3; might: number; k: number; seed: number; hue: number; /** 막히거나 빗나감 */ dud: boolean }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), T = new THREE.Vector3(), D = new THREE.Object3D(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
 const C01 = (x: number) => Math.min(1, Math.max(0, x)), rnd = (i: number) => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5453; return v - Math.floor(v); };
@@ -89,7 +89,7 @@ export class BasicFx {
   /** 무기 끝의 지금 자리. 맨손으로 쏘는 영웅은 몸에서 더 멀리 내민 손이 쏘는 손이다 */
   tipOf(uid: number, out: THREE.Vector3): THREE.Vector3 | null {
     const g = this.guns.get(uid), root = this.bodies.get(uid); if (!g || !root) return this.troopTip(uid, out); let far = -1; root.getWorldPosition(W);
-    for (const o of g) { o.updateWorldMatrix(true, false); T.setFromMatrixPosition(o.matrixWorld); const d = Math.hypot(T.x - W.x, T.z - W.z); if (d > far) { far = d; out.copy(T); } } return out;
+    const from = root.userData.from as THREE.Object3D | undefined; for (const o of from ? [from] : g) { o.updateWorldMatrix(true, false); T.setFromMatrixPosition(o.matrixWorld); const d = Math.hypot(T.x - W.x, T.z - W.z); if (d > far) { far = d; out.copy(T); } } return out;
   }
   /** 총구의 번쩍임을 여기서 그리는 몸 (원작의 주황 불꽃을 끈다) */
   armed(u: UnitState): boolean { return this.guns.has(u.uid) || u.defId in TROOP_BASICS; }
@@ -120,10 +120,10 @@ export class BasicFx {
     for (const s of this.shots.values()) s.live = false;
     for (const p of a.b.projectiles) {
       let s = this.shots.get(p.id); if (s) { s.live = !p.impacted; continue; } if (p.impacted) continue; const u = unitOf(a, p.ownerUid), h = u && heroOf(a, u), B = u && !h ? TROOP_BASICS[u.defId] : undefined;
-      if (u && B) { if (!seen(a, 'player', u)) continue; const from = (B.near ? null : this.tipOf(u.uid, new THREE.Vector3())) ?? this.chest(a, u, u.pos, new THREE.Vector3()); this.shots.set(p.id, { p, key: u.defId, from, might: 0, seed: this.n++, live: true, foe: p.targetUid ?? -1 }); if (!B.near && kindOf(a, u) !== 'beast') this.flashes.push({ uid: u.uid, at: real, hue: B.hue, size: B.touch === 'blast' ? 2.1 : 1 }); continue; }
+      if (u && B) { if (!seen(a, 'player', u)) continue; const from = (B.near ? null : this.tipOf(u.uid, new THREE.Vector3())) ?? this.chest(a, u, u.pos, new THREE.Vector3()); this.shots.set(p.id, { p, key: u.defId, from, born: real, might: 0, seed: this.n++, live: true, foe: p.targetUid ?? -1 }); if (!B.near && kindOf(a, u) !== 'beast') this.flashes.push({ uid: u.uid, at: real, hue: B.hue, size: B.touch === 'blast' ? 2.1 : 1 }); continue; }
       if (!u || !h || !this.guns.has(u.uid)) continue;
       const from = this.tipOf(u.uid, new THREE.Vector3())!, extra = !!(p as ProjectileState & { extra?: boolean }).extra; // 딸린 탄(드론)은 세지 않는다
-      this.shots.set(p.id, s = { p, key: h.def.key, from, might: extra ? 0 : mightOf(p.damage, u.stats.attackDamage), seed: this.n++, live: true, foe: p.targetUid ?? -1 }); const own = !!this.bodies.get(u.uid)?.userData.muzzle; if (!own && !extra) this.flashes.push({ uid: u.uid, at: real, hue: BASICS[h.def.key].hue, size: 1.7 });
+      this.shots.set(p.id, s = { p, key: h.def.key, from, born: real, might: extra ? 0 : mightOf(p.damage, u.stats.attackDamage), seed: this.n++, live: true, foe: p.targetUid ?? -1 }); const own = !!this.bodies.get(u.uid)?.userData.muzzle; if (!own && !extra) this.flashes.push({ uid: u.uid, at: real, hue: BASICS[h.def.key].hue, size: 1.7 });
     }
     for (const [id, s] of this.shots) if (!s.live) { this.shots.delete(id); const t = s.foe < 0 ? undefined : unitOf(a, s.foe) ?? undefined, ok = s.p.impacted && (!t || t.hitFlash > 0); this.strike(a, s.key, s.p.side, real, t, s.p.impacted ? s.p.target : s.p.pos, s.p.from, s.might, TROOP_BASICS[s.key]?.k ?? ((s.p as ProjectileState & { extra?: boolean }).extra ? 0.62 : 1), !ok); }
     const live = new Set(a.swings); // 휘두른 것
@@ -143,6 +143,8 @@ export class BasicFx {
   /** 날아가는 중 */
   private fly(a: ArenaState, s: Shot, real: number): void {
     const B = basicOf(s.key), p = s.p, foe = s.foe < 0 ? undefined : unitOf(a, s.foe) ?? undefined, done = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y), left = Math.hypot(p.target.x - p.pos.x, p.target.y - p.pos.y), k = C01(done / Math.max(1, done + left)); if (!B.form && !B.wisp && !B.line && !(B.tail && s.key in TROOP_BASICS)) return; if (s.key in TROOP_BASICS && this.nm > this.cap * 0.7) return;
+    // 쉬다가 처음 쏘는 탄은 무기를 미처 들기 전에 나간다. 드는 동안은 뿌리가 무기 끝을 따라가, 허리춤에서 나간 것처럼 보이지 않는다
+    if (real - s.born < 0.12 && !(s.key in TROOP_BASICS)) { const tip = this.tipOf(p.ownerUid, D.position); if (tip && tip.distanceTo(s.from) < 9) s.from.lerp(tip, 0.6); }
     this.chest(a, foe, foe?.pos ?? p.target, T); const far = T.distanceTo(s.from), bow = (B.arc ?? 0) * far; V.lerpVectors(s.from, T, k); V.y += Math.sin(k * Math.PI) * bow; W.subVectors(T, s.from).normalize(); W.y += Math.cos(k * Math.PI) * bow * 3 / Math.max(1, far); W.normalize();
     const gone = V.distanceTo(s.from), g = s.might, big = (B.size ?? 1) * (1 + 0.3 * g), age = (real * 1.7 + s.seed * 0.37) % 1;
     if (B.tail && gone > 0.3) { const L = Math.min(gone, 6.5 + 3 * g); D.position.copy(V).addScaledVector(W, -L); this.mark('comet', V.addScaledVector(W, 0.7), D.position, B.tail * (1 + 0.55 * g), 0.95, B.hue, age, s.seed * 3.1); V.addScaledVector(W, -0.7);

@@ -311,10 +311,10 @@ export const kechtMoves: Moves = {
       sway: (t) => ({ up: drop(0.95) * hump(0.02, 0.55, 0.88, 1.02, t) + 0.16 * bell(1.12, 0.1, t) - 0.045 * hump(1.0, 1.2, 1.75, 2.4, t), pitch: 0.1 * hump(0.05, 0.55, 0.88, 1.0, t) - 0.1 * hump(0.94, 1.08, 1.6, 2.2, t) }) },
       { fist: 0.15, lift: (t) => 0.5 * ramp(0.5, 0.98, t) + 0.1 * Math.sin(t * 50) * ramp(0.5, 0.9, t), part: (t) => 0.6 * ramp(0.6, 0.98, t), burst: [1.0, 1.25], grow: (t, r) => (t < 1.0 ? 1 : ramp(1.72 + r * 0.05, 2.0 + r * 0.05, t)), chips: [[0.62, 4, 'back'], [1.0, 26, 'all']], dust: [1.02, 'all'], glow: (t) => 0.7 * ramp(0.5, 0.95, t) * ramp(1.05, 1.0, t) + 1.9 * hump(0.98, 1.03, 1.08, 1.6, t) }),
   },
-  // 쓰러짐: 움찔 물러나 가슴을 움켜쥐고 한 무릎이 꺾여 주저앉는다. 고개가 떨어지고 껍질이 들뜨며 그대로 땅에 무너져 눕는다
-  death: { keys: [[0, 'hit', 0.08], [0.2, 'hit', 0.3], [0.8, 'kneel', 0.6], [1.15, 'kneel', 0.75], [1.75, 'death', 2.0], [2.1, 'death', 2.38]], heat: (t) => 0.05 + 1.5 * ramp(1.4, 0.3, t),
-    bend: (t) => { const cl = hump(0.06, 0.3, 0.55, 0.95, t), sag = hump(0.5, 1.05, 1.2, 1.7, t); return { spine_02: [0.16 * sag, 0, 0], spine_03: [0.14 * sag, 0, 0], neck_01: [0.16 * sag, 0, 0], Head: [0.26 * sag, 0, 0], upperarm_l: [-0.35 * cl, -0.3 * cl, 0.12 * cl], lowerarm_l: [-0.9 * cl, -0.5 * cl, 0] }; },
-    sway: (t) => ({ fwd: -0.09 * ramp(0.02, 0.3, t) }) },
+  // 쓰러짐: 움찔 물러나 가슴을 움켜쥐고 한 무릎이 꺾여 주저앉는다. 고개가 떨어지고 껍질이 들뜨며 한쪽으로 기울어, 꿇은 채 옆으로 무너져 눕는다
+  death: { keys: [[0, 'hit', 0.08], [0.2, 'hit', 0.3], [0.8, 'kneel', 0.6], [1.15, 'kneel', 0.75], [2.1, 'kneel', 1.1]], heat: (t) => 0.05 + 1.5 * ramp(1.4, 0.3, t),
+    bend: (t) => { const cl = hump(0.06, 0.3, 0.55, 0.95, t), sag = hump(0.5, 1.05, 1.2, 1.7, t); const lie = ramp(1.05, 1.62, t); return { pelvis: [0, 0, 1.3 * lie * lie + 0.05 * bell(1.66, 0.05, t)], spine_02: [0.16 * sag, 0, 0.08 * lie], spine_03: [0.14 * sag, 0, 0.1 * lie], neck_01: [0.16 * sag, 0, 0], Head: [0.26 * sag, 0, 0], upperarm_l: [-0.35 * cl, -0.3 * cl, 0.12 * cl], lowerarm_l: [-0.9 * cl, -0.5 * cl, 0] }; },
+    sway: (t) => ({ fwd: -0.09 * ramp(0.02, 0.3, t), up: -0.2 * ramp(1.15, 1.62, t) ** 2 }) },
   clothLooks: [{ color: 0x3a281a, kind: 'hide', rough: 0.8, freq: 60, bump: 1.8 }],
   cloth: [
     // 망토의 바탕: 힘줄을 엮은 얇은 막. 판은 이 위에 걸린다
