@@ -6,7 +6,7 @@ import { recentHeroes } from './roster';
 
 export const FIRSTS: Record<ClassKey, { hero: HeroKey; /** 고른 까닭 한 줄 */ why: string }> = {
   vanguard: { hero: 'fornax', why: '체력이 넉넉하고, 스킬 넷 가운데 셋은 겨누지 않고 누르기만 하면 됩니다.' },
-  bulwark: { hero: 'bran', why: '가장 단단합니다. 조금 떨어져서 때리고, 스킬 셋은 누르기만 하면 됩니다.' },
+  bulwark: { hero: 'logan', why: '공격할수록 나와 곁의 우리 편이 단단해집니다. 방벽과 궁극기는 누르기만 하면 펼쳐집니다.' },
   hunter: { hero: 'skadi', why: '사거리가 길고, 스킬에 맞은 적이 느려져 거리를 두고 싸우기 쉽습니다.' },
   marksman: { hero: 'lennox', why: '멀리서 싸우고, 위험하면 「추진 강하」로 곧바로 빠져나옵니다.' },
   controller: { hero: 'charon', why: '몸이 단단한 편입니다. 고른 자리의 적을 묶고, 궁극기는 누르기만 하면 됩니다.' },

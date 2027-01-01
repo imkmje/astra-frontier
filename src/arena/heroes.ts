@@ -174,7 +174,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   bran: {
-    key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
+    key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'vanguard', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 앞에 서서 길을 엽니다. 「고철 포탄」: 평타 포탄이 터져 둘레의 적도 함께 피해를 입습니다.',
     melee: false, hp: 1890, hpUp: 197, atk: 125, atkUp: 9.8, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
@@ -724,7 +724,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   ivar: {
-    key: 'ivar', unitId: 'aiva_hero', born: { style: 'tracer', speed: 900, trail: 20 }, name: '이바르', role: '극야의 등대수', cls: 'hunter', color: '#7ff0c4',
+    key: 'ivar', unitId: 'aiva_hero', born: { style: 'tracer', speed: 900, trail: 20 }, name: '이바르', role: '극야의 등대수', cls: 'controller', color: '#7ff0c4',
     blurb: '석 달 동안 해가 뜨지 않는 해안에서 마흔 해 등대를 지킨 이. 땅에 오로라를 드리워 지나는 적을 물들이고, 물든 적을 등대 불빛으로 쫓습니다. 「극야의 눈」: 반경 300 안에 내 오로라 장막이 있으면 평타 사거리가 12% 늘어납니다. 장막 너머로 쏜 평타는 피해가 15% 늘고 적을 물들입니다.',
     melee: false, hp: 890, hpUp: 93, atk: 70, atkUp: 6.3, armor: 25, armorUp: 3.2, speed: 122, range: 215, atkCd: 1.15, lifesteal: 0, splash: 0, body: 10,
     skills: [
@@ -757,7 +757,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   rael: {
-    key: 'rael', unitId: 'arae_hero', born: { style: 'tracer', speed: 121, trail: 18 }, name: '라엘', role: '성소의 별지기', cls: 'marksman', color: '#c9d4ff',
+    key: 'rael', unitId: 'arae_hero', born: { style: 'tracer', speed: 121, trail: 18 }, name: '라엘', role: '성소의 별지기', cls: 'controller', color: '#c9d4ff',
     blurb: '모두가 땅을 볼 때 하늘을 본 별지기. 땅 위에 별을 띄우고, 셋을 이어 별자리를 짭니다. 「지는 별」: 16초가 지났거나 넷째 별에 밀려난 별은 0.5초 뒤 떨어져 반경 95 안의 적에게 공격력의 70%만큼 피해를 주고 1초 동안 25% 느리게 합니다. 별자리 안의 적을 평타로 치면 가까운 별이 빛을 보태 피해를 25% 더 줍니다. 평타로 적 영웅을 맞힐 때마다 「별자리 잇기」의 대기 시간이 0.5초 줄어듭니다.',
     melee: false, hp: 1040, hpUp: 98, atk: 77, atkUp: 6.8, armor: 27, armorUp: 3.3, speed: 118, range: 230, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
