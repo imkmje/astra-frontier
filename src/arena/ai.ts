@@ -43,6 +43,7 @@ import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pend
 import { ANNALS } from './annal';
 import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
+import { DEFEND, defend, standAt, wayBack } from './defend';
 import { dodgeDusk, duskAim } from './duskai';
 import { FRONT, WIND, blowing, charged, frontAt, windAt, type Gust } from './gust';
 import { HUNT, THRUST, coming as aimed, has, type Hunt } from './hunt';
@@ -212,9 +213,9 @@ export function think(a: ArenaState, h: HeroSt): void {
 }
 /**
  * 다쳐서 물러나던 길에 체력이 이만큼(hp) 돌아왔으면 귀환을 그만두고 싸움터로 돌아선다.
- * 쉼터가 이보다(far) 가깝거나, 귀환이 이보다(left초) 적게 남았거나, 살 돈이 이만큼(gold) 모였으면 마저 돌아가 채우고 사는 편이 낫다. calm: 마지막으로 맞고 지난 시간(초)
+ * 쉼터가 이보다(far) 가깝거나, 귀환이 이보다(left초) 적게 남았거나, 살 돈이 이만큼(gold) 모였으면 마저 돌아가 채우고 사는 편이 낫다. calm: 마지막으로 맞고 지난 시간(초) · post: 본진이 위태로우면 이만큼만 차도 나선다
  */
-export const WELL = { hp: 0.7, far: 700, left: 2, gold: 900, calm: 1 };
+export const WELL = { hp: 0.7, post: 0.6, far: 700, left: 2, gold: 900, calm: 1 };
 /** 체력이 이 아래이고 이 시간(초) 안에 맞았으면 곧 쓰러질 수 있다: 궁극기를 더 좋은 때까지 아껴 둘 까닭이 없다 */
 export const SINK = { hp: 0.5, hurt: 1.5 };
 const sinking = (a: ArenaState, h: HeroSt, u: UnitState): boolean => u.hp < u.stats.maxHp * SINK.hp && a.b.time - h.lastHurt < SINK.hurt;
@@ -270,6 +271,8 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (br.shop && br.mode === 'retreat' && hp > 0.6 && h.gold < MATES.rich && !atFountain(a, h) && rescue(a, h, u, K.team)) { br.shop = false; br.mode = 'lane'; h.recallAt = 0; }
   // 다쳐서 물러나던 길에 체력이 넉넉히 돌아왔고 둘레가 이길 만하면 돌아선다
   if (br.mode === 'retreat' && !br.shop && hp > WELL.hp && h.gold < WELL.gold && dist(u.pos, rest) > WELL.far && !(h.recallAt && h.recallAt - b.time < WELL.left) && b.time - h.lastHurt > WELL.calm && danger < power * 0.9 && !tower) { br.mode = 'lane'; h.recallAt = 0; }
+  // 본진이 위태로우면 하던 일을 두고 지키러 간다 (defend.ts). 내가 보낸 신호를 따르는 중이면 그쪽이 먼저다
+  const post = orderFor(a, h) ? null : defend(a, h, u, K.team); if (post) { br.post = b.time; br.hunt = null; if (br.mode === 'retreat' && hp > WELL.post && (br.shop || atFountain(a, h) || post.end < DEFEND.last)) { br.mode = 'lane'; br.shop = false; } }
   // 귀환하는 중: 적이 다가오지 않으면 기다린다
   if (h.recallAt) { if (!near.length) return; h.recallAt = 0; }
 
@@ -483,11 +486,18 @@ function decide(a: ArenaState, h: HeroSt): void {
   const pushing = orderFor(a, h)?.kind === 'push';
   if (a.gate && gateLead(a, h, u, near, go)) { useSkills(a, h, u, near, false); return; }
 
+  /* 3-1-1. 본진을 지키러 간다: 걷기보다 귀환이 빠르면 귀환하고, 다 와서는 건물 앞에 서서 다가온 적을 친다 */
+  const gap = post ? dist(post.at.pos, u.pos) : 0;
+  if (post && gap > DEFEND.here && !near.some((f) => f.d < 260)) {
+    const w = wayBack(a, h, u, post.at.pos); if (!near.length && !tower && w.port + DEFEND.port < w.walk && recall(a, h)) return;
+    useSkills(a, h, u, near, false); go(standAt(h, post)); return;
+  }
+
   /* 3-2. 홀로 있는데 적 여럿이 몰려온다: 다치기 전에 우리 포탑 앞으로 뛴다 */
-  const told = orderFor(a, h), free = !told && hp > 0.45 && !near.some((f) => f.d < 330); // 신호를 따르는 중이면 그쪽이 먼저다
+  const told = orderFor(a, h), free = !told && !post && hp > 0.45 && !near.some((f) => f.d < 330); // 신호를 따르는 중이면 그쪽이 먼저다
   // 도우러 나섰거나 몸을 사리기로 했으면 잠깐은 그 마음을 지킨다 (보였다 안 보였다 하는 적 하나에 갈팡질팡하지 않는다)
   let aid = free ? rescue(a, h, u, K.team) : null; if (aid) br.aid = { ...aid, at: b.time }; else if (free && br.aid && b.time - br.aid.at < MATES.keep && dist(br.aid, u.pos) > 120) aid = br.aid;
-  let hold = told || aid ? null : holdLine(a, h, u, road, K.team); if (hold !== null) br.held = { x: hold, road, at: b.time }; else if (!told && !aid && !press && br.held && br.held.road === road && b.time - br.held.at < MATES.keep) hold = br.held.x;
+  let hold = told || aid || post ? null : holdLine(a, h, u, road, K.team); if (hold !== null) br.held = { x: hold, road, at: b.time }; else if (!told && !aid && !post && !press && br.held && br.held.road === road && b.time - br.held.at < MATES.keep) hold = br.held.x;
   if (hold !== null && !finish && u.pos.x * dir > hold + 60 && foes.reduce((s, f) => s + (f.d < MATES.gang ? might(f.h, f.u) : 0), 0) > power * (b.time - (br.ran ?? -9) < 1 ? 1 : 1.3)) {
     br.ran = b.time;
     useSkills(a, h, u, near, !!near[0] && near[0].d < 260); go({ x: hold * dir, y: laneY(road, hold * dir) + (h.id % 3 - 1) * 40 }); return;
@@ -500,7 +510,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   // 손발이 맞을수록 우리 편이 이미 노리는 적을 함께 노린다
   const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0) + (okAt(f.u.pos) ? 0 : 200);
   const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6) || K.team >= MATES.team && !!edge(f.u))).sort((p, q) => want(p) - want(q))[0];
-  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) * (b.time - (br.bold ?? -9) < 1 ? 0.95 : 1.05) || !!finish || !!a.gate && dauntless(a, h);
+  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : post ? (post.end < DEFEND.last ? DEFEND.bold : DEFEND.back) : 1) * (b.time - (br.bold ?? -9) < 1 ? 0.95 : 1.05) || !!finish || !!a.gate && dauntless(a, h);
   if (prey) useSkills(a, h, u, near, false);
   if (prey && brave) {
     h.attack = true; h.focus = prey.u.uid; br.bold = b.time;
@@ -518,6 +528,13 @@ function decide(a: ArenaState, h: HeroSt): void {
     return;
   }
   if (prey && !brave && prey.d < 330) { away(prey.u.pos, 0.9); if (inReach(u, prey.u)) { h.attack = true; h.focus = prey.u.uid; } return; }
+
+  /* 4-0. 지키는 중: 건물을 치는 병사부터 걷어 내고, 없으면 건물 앞을 지킨다 */
+  if (post) {
+    const mob = post.mob.filter((m) => okAt(m.pos)).sort((p, q) => dist(p.pos, u.pos) + p.hp * 0.4 - dist(q.pos, u.pos) - q.hp * 0.4)[0];
+    if (mob) { h.attack = true; h.focus = mob.uid; if (!inReach(u, mob)) go(mob.pos); else if (!vanguard(h) && dist(mob.pos, u.pos) < 90) away(mob.pos, 0.6); sweep(a, h, u); return; }
+    go(standAt(h, post), 40); return;
+  }
 
   /* 4-1. 관문에서 맡은 자리 */
   if (a.gate && gateRest(a, h, u, go)) return;
