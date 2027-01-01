@@ -92,6 +92,7 @@ import { LINE, RING, boundWord } from './bound';
 import { BoundFx } from './boundfx';
 import { HuntFx } from './huntfx';
 import { gustWord } from './gust';
+import { PICK, bodyDist } from './pick';
 import { writWord } from './writ';
 import { WritFx } from './writfx';
 import { GustFx } from './gustfx';
@@ -402,8 +403,9 @@ export class ArenaView {
     let best: UnitState | null = null, near = 1;
     for (const u of preyOf(this.a, 'player')) {
       if (guarded(this.a, u) || !seen(this.a, 'player', u)) continue;
-      const s = this.at(u.pos, kindOf(this.a, u) === 'hero' ? 0.9 : 0.6); if (!s) continue;
-      const d = Math.hypot(s.x - this.mouse.x, (s.y - this.mouse.y) * 0.7) / (heroOf(this.a, u) ? 46 : 26 + u.radius * 0.5); if (d < near) { near = d; best = u; }
+      const f = this.at(u.pos), m = this.b3d!.anchorOf(u), e = this.at({ x: u.pos.x + u.radius, y: u.pos.y }); if (!f || !e) continue;
+      const n = this.a.info.get(u.uid)?.nest, [w, up] = n ? (n.giant ? PICK.giant : PICK.nest) : [heroOf(this.a, u) ? PICK.hero : PICK.rest, 0], head = { x: m.x * 2 - f.x, y: m.y * 2 - f.y - up };
+      const d = bodyDist(this.mouse, f, head, Math.max(w, Math.abs(e.x - f.x) * PICK.wide)); if (d < near) { near = d; best = u; }
     }
     return best;
   }
