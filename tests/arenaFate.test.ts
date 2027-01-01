@@ -72,7 +72,7 @@ describe('리코', () => {
     expect(playMul(['blade'])).toBe(1); expect(playMul(['blade', 'bomb'])).toBe(PLAY.mul[2]); expect(playMul([...CARDS])).toBe(PLAY.mul[4]); expect(broken(['blade', 'blade'])).toBe(true); expect(playMul(['blade', 'blade', 'bomb'])).toBeCloseTo(PLAY.mul[2] * PLAY.broken, 6); expect([...PLAY.mul].sort((x, y) => x - y)).toEqual([...PLAY.mul]);
   });
   it('싸우지 않을 때는 겹치지 않는 두 장까지, 싸우는 동안은 넷까지 들어온다. 평타가 다음 패를 앞당긴다', () => {
-    const { a, h, u, v } = duo('riko'); v.stats.maxHp = v.hp = FULL; run(a, 12); expect(h.fate.hand.length).toBe(HAND.rest); expect(broken(h.fate.hand)).toBe(false); for (let i = 0; i < 9; i++) { hurt(a, v, 1, { hero: h.id, uid: u.uid }); run(a, 1); } expect(h.fate.hand.length).toBe(HAND.max);
+    const { a, h, u, v } = duo('riko'); h.lastHit = -9; /* 싸우지 않는 중 */ v.stats.maxHp = v.hp = FULL; run(a, 12); expect(h.fate.hand.length).toBe(HAND.rest); expect(broken(h.fate.hand)).toBe(false); for (let i = 0; i < 9; i++) { hurt(a, v, 1, { hero: h.id, uid: u.uid }); run(a, 1); } expect(h.fate.hand.length).toBe(HAND.max);
     h.fate.hand = []; h.fate.next = a.b.time + 3; const n = h.fate.next; u.cooldown = 0; h.attack = true; run(a, 0.6); expect(n - h.fate.next).toBeCloseTo(HAND.swing, 5);
   });
   it('패 펴기: 패가 없으면 못 쓰고, 칼은 더 아프고 폭탄은 0.5초 뒤 터진다. 겹친 패는 절반만 기다린다', () => {
