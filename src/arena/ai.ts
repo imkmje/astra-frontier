@@ -494,9 +494,10 @@ function decide(a: ArenaState, h: HeroSt): void {
   }
 
   /* 3-2. 홀로 있는데 적 여럿이 몰려온다: 다치기 전에 우리 포탑 앞으로 뛴다 */
-  const told = orderFor(a, h), free = !told && !post && hp > 0.45 && !near.some((f) => f.d < 330); // 신호를 따르는 중이면 그쪽이 먼저다
+  const told = orderFor(a, h), free = !told && gap <= DEFEND.here && hp > 0.45 && !near.some((f) => f.d < 330); // 신호를 따르는 중이면 그쪽이 먼저다
   // 도우러 나섰거나 몸을 사리기로 했으면 잠깐은 그 마음을 지킨다 (보였다 안 보였다 하는 적 하나에 갈팡질팡하지 않는다)
   let aid = free ? rescue(a, h, u, K.team) : null; if (aid) br.aid = { ...aid, at: b.time }; else if (free && br.aid && b.time - br.aid.at < MATES.keep && dist(br.aid, u.pos) > 120) aid = br.aid;
+  if (aid && post && dist(aid, post.at.pos) > DEFEND.here) aid = null; // 지키는 중에는 건물 둘레의 싸움만 거든다
   let hold = told || aid || post ? null : holdLine(a, h, u, road, K.team); if (hold !== null) br.held = { x: hold, road, at: b.time }; else if (!told && !aid && !post && !press && br.held && br.held.road === road && b.time - br.held.at < MATES.keep) hold = br.held.x;
   if (hold !== null && !finish && u.pos.x * dir > hold + 60 && foes.reduce((s, f) => s + (f.d < MATES.gang ? might(f.h, f.u) : 0), 0) > power * (b.time - (br.ran ?? -9) < 1 ? 1 : 1.3)) {
     br.ran = b.time;
@@ -530,7 +531,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (prey && !brave && prey.d < 330) { away(prey.u.pos, 0.9); if (inReach(u, prey.u)) { h.attack = true; h.focus = prey.u.uid; } return; }
 
   /* 4-0. 지키는 중: 건물을 치는 병사부터 걷어 내고, 없으면 건물 앞을 지킨다 */
-  if (post) {
+  if (post && !aid) {
     const mob = post.mob.filter((m) => okAt(m.pos)).sort((p, q) => dist(p.pos, u.pos) + p.hp * 0.4 - dist(q.pos, u.pos) - q.hp * 0.4)[0];
     if (mob) { h.attack = true; h.focus = mob.uid; if (!inReach(u, mob)) go(mob.pos); else if (!vanguard(h) && dist(mob.pos, u.pos) < 90) away(mob.pos, 0.6); sweep(a, h, u); return; }
     go(standAt(h, post), 40); return;

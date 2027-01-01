@@ -54,6 +54,10 @@ describe('본진 지키기', () => {
   it('와서는 건물을 치는 병사를 걷어 낸다', () => {
     const a = set([P(1100), null, null, null, null, null], { left: 0, mob: wave(3) }); a.heroes[0].brain.think = 0; const was = a.heroes[0].cs; for (let n = 0; n < 30 * 14 && !a.winner; n++) { all(a); stepArena(a); } expect(a.heroes[0].cs).toBeGreaterThan(was); expect(a.b.units.filter((u) => u.side === 'enemy' && kindOf(a, u) === 'melee').length).toBeLessThan(3); expect(a.cores.player.hp).toBeGreaterThan(0);
   });
+  it('지키러 와서 병사를 걷어 내다가도, 곁의 우리 영웅이 맞붙으면 함께 싸운다. 건물에서 먼 싸움까지 따라나서지는 않는다', () => {
+    const go = (x: number) => { const a = set([P(560, 300), P(x, 700), null, P(x + 80, 740), P(3600), null], { left: 1, mob: wave(5, 760) }); a.heroes[1].lastHurt = a.b.time; const h = a.heroes[0]; expect(defend(a, h, at(a, 0), PAL.team)).not.toBeNull(); h.brain.think = 0; think(a, h); const l = Math.hypot(x + 80 - 560, 440) || 1; return h.attack ? 'mob' : (h.move.x * (x + 80 - 560) + h.move.y * 440) / l > 0.9 ? 'aid' : 'else'; };
+    expect(go(700)).toBe('aid'); expect(go(1280)).toBe('mob');
+  });
   it('사람이 이미 와서 막고 있으면 그만큼 덜 간다. 멀리 있는 사람은 세지 않는다', () => {
     const go = (me: Vec2) => { const a = set([me, P(1500), P(1900), null, null, null], { left: 0, mob: wave(5), auto: false }); return [1, 2].filter((i) => defend(a, a.heroes[i], at(a, i), PAL.team)); }; expect(go(P(500))).toEqual([]); expect(go(P(1300))).toEqual([1]);
   });
