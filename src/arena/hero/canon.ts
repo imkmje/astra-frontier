@@ -40,7 +40,7 @@ const G: P3 = [-0.826, 1.418, -0.058];
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const canonMoves: Moves = {
-  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.32, hover: 0.2, /* 촉은 앞 아래로, 깃은 뒤 위로 */ point: { idle: [0.9, -0.55, 0.3], run: [0.85, -0.45, 0.4] },
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.14, hover: 0.2, /* 촉은 앞 아래로, 깃은 뒤 위로 */ point: { idle: [0.9, -0.55, 0.3], run: [0.85, -0.45, 0.4] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.04], b: [G[0], G[1], G[2] + 0.23], color: 0xffe2a0 }],
   // 평타: 깃펜을 가슴께로 당겼다 곧게 내질러 글줄을 쏜다 / 펜을 세워 든 채 왼손바닥으로 빛을 민다. 허리를 숙이지 않는다
   attacks: [

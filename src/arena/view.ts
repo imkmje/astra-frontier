@@ -653,7 +653,7 @@ export class ArenaView {
     this.notes.length = 0; for (const u of list) this.bar(u, W, H, u === mark && mark.side !== mine?.side); this.drawPlight();
     this.captions(W, H);
     this.digits.take(a.popups, a.b.time, (id) => unitOf(a, id)?.stats.maxHp ?? 0); if (!bodyOf(a, a.heroes[0])) this.digits.hush(); // 내가 쓰러지면 떠 있던 알림을 걷는다: 곧 그 자리에 부활 창이 뜬다
-    this.digits.draw(g, this.letters, dpr, a.b.time, this.real, this.boxes, { W, H, reach: 130 }, (id) => { const u = unitOf(a, id); return u && seen(a, 'player', u) ? u.pos : null; }, (p) => this.at(p, 4));
+    this.digits.draw(g, this.letters, dpr, a.b.time, this.real, this.boxes, { W, H, reach: 64 }, (id) => { const u = unitOf(a, id); return u && seen(a, 'player', u) ? u.pos : null; }, (p) => this.at(p, 4));
     // 귀환: 발밑에 차오르는 고리
     if (mine && me.recallAt) { const s = this.at(mine.pos), k = 1 - (me.recallAt - a.b.time) / RECALL; if (s) { g.beginPath(); g.ellipse(s.x, s.y, 46, 26, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokeStyle = '#9adfff'; g.lineWidth = 5; g.stroke(); } }
   }
