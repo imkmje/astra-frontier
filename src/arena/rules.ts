@@ -38,6 +38,7 @@ import { ERRANDS, clearErrand, dialAim, flockAim, newErrand, noted, NOTE, sunlit
 import { FATES, clearFate, fateNo, fateReady, newFate, staked, stakeMul, starred, tickFate, useFate, wonStake, type Fate, type HeroFate, type Stake } from './fate';
 import { BOUNDS, LINE, clearBound, crossMul, tickBound, useBound, wallHit, wallMul, type Bound, type Crossed } from './bound';
 import { DUSKS, clearDusk, kindled, newDusk, tickDusk, useDusk, type Dusk, type HeroDusk } from './dusk';
+import { aimed, borne, cared, charged, newTrait, reaped, snared, snareTick, traitNow, type HeroTrait, type Snare } from './trait';
 import { TOWS, clearTow, hookAim, newTow, pegHit, slipTow, tickTow, towCut, towNo, useTow, type HeroTow, type Tow } from './tow';
 import { ANNALS, bookSees, clearAnnal, knownMul, newAnnal, tickAnnal, traded, useAnnal, witness, type Annal, type HeroAnnal } from './annal';
 import { GUSTS, clearGust, newGust, sparked, tickGust, useGust, type Gust, type HeroGust } from './gust';
@@ -78,6 +79,7 @@ export interface UnitInfo {
   /** 이 몸이 타래의 말뚝이면 그 번호 · 타래의 줄에 끌려온 거리와 마지막으로 끌린 때 (tow.ts) */ peg?: number; towed?: { n: number; at: number };
   /** 리엔이 쌓은 메아리 (orbit.ts) */
   echo?: EchoMark;
+  /** 제압 영웅이 남긴 표식 · 다시 남길 수 있는 때 (trait.ts) */ snare?: Snare; snareRest?: number;
   /** 병사: 나온 때에 따라 단단해진 배수 (영웅의 피해가 이만큼 따라간다) */
   grown?: number;
   /** 핏빛 맹세: 이때까지 덜 회복한다 · 생명 수정이 다음에 고칠 때 */ woundUntil?: number; crossAt?: number;
@@ -114,7 +116,7 @@ export interface UnitInfo {
   /** 다른 차원에 가 있는 끝 때 · 미로가 보냈다면 돌아올 때 받을 피해 (phase.ts) */
   awayUntil?: number; sent?: { hero: number; dmg: number; art?: number };
   /** 실라: 두른 고치가 더 받아 낼 피해 · 거미줄에 묶인 끝 때 (links.ts) */
-  cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true; /** 아우레아가 나눠 준 보호막 */ gilt?: true; /** 마르타가 씌운 보호막 */ rally?: true; /** 타마르의 돛이 두른 보호막 */ sail?: true; /** 그리트가 덧댄 고철 판 */ plate?: true; /** 베스페르가 나눠 준 저녁빛 */ dusk?: true; /** 타래가 끌어낸 이에게 두른 보호막 */ tow?: true; /** 두 번째 심장 */ brace?: true }; rootUntil?: number;
+  cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true; /** 선봉의 「기세」 */ brunt?: true; /** 아우레아가 나눠 준 보호막 */ gilt?: true; /** 마르타가 씌운 보호막 */ rally?: true; /** 타마르의 돛이 두른 보호막 */ sail?: true; /** 그리트가 덧댄 고철 판 */ plate?: true; /** 베스페르가 나눠 준 저녁빛 */ dusk?: true; /** 타래가 끌어낸 이에게 두른 보호막 */ tow?: true; /** 두 번째 심장 */ brace?: true }; rootUntil?: number;
   /** 공포에 질려 달아나는 중 · 겁먹은 끝 때 · 더 아프게 다치는 끝 때 · 쓰러지지 않는 때 (dread.ts) */
   fear?: Fear; cowUntil?: number; doomUntil?: number; vow?: { at: number; until: number; art?: number; /** 건 영웅 */ by?: number };
   /** 사슬 추에 걸려 피해를 더 입는 끝 때 (gear.ts) */ chainUntil?: number;
@@ -224,6 +226,8 @@ export interface HeroSt {
   gust: HeroGust;
   /** 칼릭스가 적마다 적은 기록 (annal.ts) */
   annal: HeroAnnal;
+  /** 병과의 힘 (trait.ts) */
+  trait: HeroTrait;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
   /** 관문 돌파의 적: 더 단단하고 센 정도 (gate.ts) */
@@ -475,21 +479,10 @@ function nearby(a: ArenaState, h: HeroSt, u: UnitState, r: number): Array<[HeroS
 }
 /** 다른 방벽 영웅이 곁에서 막아 주나 */
 export const guardOf = (a: ArenaState, h: HeroSt, u: UnitState): boolean => nearby(a, h, u, CLASS_RULE.bulwark.r).some(([q]) => q !== h && q.def.cls === 'bulwark');
-/** 한동안 적 영웅에게 맞지 않았나 */
-export const focused = (a: ArenaState, h: HeroSt): boolean => { for (const at of h.hurtBy.values()) if (a.b.time - at < CLASS_RULE.marksman.sec) return false; return true; };
 /** 묶이거나 느려지거나 공포에 질렸나 */
-const held = (a: ArenaState, u: UnitState): boolean => a.b.time < u.slowUntil && u.slowFactor < 1 || feared(a, u);
+export const held = (a: ArenaState, u: UnitState): boolean => a.b.time < u.slowUntil && u.slowFactor < 1 || feared(a, u);
 /** 지금 병과의 힘이 켜져 있나 (화면에 알린다) */
-export function classOn(a: ArenaState, h: HeroSt): boolean {
-  const u = bodyOf(a, h); if (!u) return false;
-  switch (h.def.cls) {
-    case 'vanguard': return h.boosts.some((x) => x.id === 'vanguard');
-    case 'bulwark': return nearby(a, h, u, CLASS_RULE.bulwark.r).length > 1;
-    case 'support': return nearby(a, h, u, CLASS_RULE.support.r).some(([, v]) => v.hp < v.stats.maxHp);
-    case 'marksman': return focused(a, h);
-    default: { for (const q of a.heroes) { if (q.side === h.side) continue; const v = bodyOf(a, q); if (v && d2(v.pos, u.pos) < 420 ** 2 && (h.def.cls === 'hunter' ? v.hp < v.stats.maxHp * CLASS_RULE.hunter.below : held(a, v))) return true; } return false; }
-  }
-}
+export const classOn = (a: ArenaState, h: HeroSt): boolean => traitNow(a, h).on;
 
 /* ───────────── 능력치 ───────────── */
 
@@ -500,7 +493,7 @@ const plus = (h: HeroSt, k: 'taken' | 'atk' | 'aspd' | 'speed' | 'steal' | 'thor
 export function heal(a: ArenaState, u: UnitState, by: number): void { fill(a, u, by * power()); }
 /** 정한 만큼만 채운다. 상처를 입은 동안에는 덜 찬다 */
 export function fill(a: ArenaState, u: UnitState, by: number): void {
-  const i = a.info.get(u.uid); u.hp = Math.min(u.stats.maxHp, u.hp + by * giftMul(a, u) * (i && a.b.time < (i.woundUntil ?? 0) ? 1 - GIFT.wound.cut : 1));
+  cared(a, u); const i = a.info.get(u.uid); u.hp = Math.min(u.stats.maxHp, u.hp + by * giftMul(a, u) * (i && a.b.time < (i.woundUntil ?? 0) ? 1 - GIFT.wound.cut : 1));
 }
 /** 이 영웅에게 추천하는 순서: 판이 시작할 때의 상대를 보고 정한다 */
 export const planOf = (a: ArenaState, h: HeroSt): { list: string[]; why: string | null } => (h.plan ??= planFor(h.def.key, a.heroes.filter((f) => f.side !== h.side).map((f) => ({ key: f.def.key, lifesteal: f.def.lifesteal, cls: f.def.cls }))));
@@ -513,6 +506,7 @@ export const honeReady = (a: ArenaState, h: HeroSt): boolean => canHone(a) && al
 export const nextUp = (a: ArenaState, h: HeroSt): Item | null => (honeReady(a, h) ? nextHone(h.items, h.honed ?? [], planOf(a, h).list) : buyNext(a, h));
 /** 같은 이름의 힘은 겹치지 않고 다시 잡힌다. 스킬에서 나온 힘은 그 스킬의 단계만큼 오래간다 */
 export function boost(a: ArenaState, h: HeroSt, id: string, sec: number, v: Omit<Boost, 'id' | 'until'>): void {
+  if (id !== 'care' && h.uid !== null) { const u = unitOf(a, h.uid); if (u) cared(a, u); }
   h.boosts = h.boosts.filter((x) => x.id !== id); h.boosts.push({ id, until: a.b.time + sec * vigor(), ...v }); refreshHero(a, h);
 }
 /** 포르낙스의 벼림: 병사 1, 괴수 2, 영웅 6 조각. FORGE.need 조각마다 한 단계 */
@@ -666,6 +660,7 @@ function mindOf(a: ArenaState, h: HeroSt): void {
   if (off) refreshHero(a, h);
   const u = bodyOf(a, h);
   if (u && !(h.past.length && now - h.past[h.past.length - 1].at < 0.25)) { h.past.push({ at: now, x: u.pos.x, y: u.pos.y, hp: u.hp }); while (now - h.past[0].at > 4) h.past.shift(); }
+  if (u) snareTick(a, h);
   if (u && h.def.cls === 'support') for (const [, v] of nearby(a, h, u, CLASS_RULE.support.r)) heal(a, v, v.stats.maxHp * CLASS_RULE.support.heal * STEP);
   if (u && h.items.includes('lifecross')) for (const [, v] of nearby(a, h, u, GIFT.mend.r)) { const i = a.info.get(v.uid)!; if (now >= (i.crossAt ?? 0)) { i.crossAt = now + 0.48; heal(a, v, v.stats.maxHp * GIFT.mend.heal * 0.5); } }
   if (u && h.items.includes('insignia') && now >= h.leadAt) { h.leadAt = now + 0.5; for (const [o] of nearby(a, h, u, GIFT.lead.r)) boost(a, o, 'insignia', 0.8, { atk: GIFT.lead.atk }); }
@@ -716,7 +711,6 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!from.burn && behind(a, who, t)) dmg *= 1 - BEHIND.taken; // 내 뒤로
     if (who.def.key === 'exmachina') dmg *= 1 - OWN.walk.taken * a.heroes.filter((o) => { const v = o !== who && o.side === who.side ? bodyOf(a, o) : null; return v && d2(v.pos, t.pos) < OWN.walk.near ** 2; }).length; // 함께 걷는 빛
     dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + towCut(a, t) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0) + (who.def.cls === 'bulwark' ? CLASS_RULE.bulwark.self : 0));
-    if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
   if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
   if (src && who && !from.burn && !from.pure && !from.echo) dmg *= duelMul(src);
@@ -731,10 +725,9 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && a.bounds.length) dmg *= wallMul(a, t, from); // 결투장의 벽 너머
   if (!from.burn && weighed(a, t)) dmg *= 1 + WEIGHT.taken; // 남은 무게
   if (!from.burn && ripe(a, t)) dmg *= 1 + BLIGHT.taken; // 가득 찬 잠식
-  if (src?.def.cls === 'marksman' && from.basic && focused(a, src)) dmg *= 1 + CLASS_RULE.marksman.dmg;
+  if (src) dmg *= aimed(a, src, t, from); // 집중
   if (src?.def.key === 'grida' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1.08; // 얼음 깨기
   if (src?.def.key === 'kshir' && t.blood && b.time < t.blood.until) dmg *= 1.25;
-  if (src?.def.cls === 'controller' && held(a, t)) dmg *= 1 + CLASS_RULE.controller.dmg;
   if (src?.def.key === 'oyeon' && (feared(a, t) || cowed(a, t))) dmg *= 1 + GRIEF; // 종지기의 곡
   if (!from.burn && !from.held && chained(a, i)) dmg *= 1 + GIFT.chain.more; // 사슬 추: 다른 「더 입는다」와는 곱한다
   if (!from.burn && doomed(a, t)) dmg *= 1 + PEAL.doom; // 백 번의 종소리
@@ -754,6 +747,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다
   if (i.still && b.time < i.still.until && !from.burn) { bank(a, i, i.still.bank, dmg, from); t.hitFlash = 0.12; return 0; }
   if (who) dmg = soak(a, t, dmg); // 고치가 먼저 받는다
+  if (who && !from.burn && !doom) dmg = borne(a, who, t, dmg, src); // 방패 그늘
   dmg = Math.min(t.hp, dmg);
   if (vowed(a, t) || who && a.hatch.length && upheld(a, t)) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 마지막 배웅, 열하루째
   if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
@@ -788,9 +782,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (src) {
     src.dealt += who ? dmg : 0; if (dmg > 0) { merited(src, i, from); tracked(a, src, i); }
     if (who) {
+      if (!from.sear && !from.echo) charged(a, src); // 기세: 타는 동안의 피해로는 켜지지 않는다
       src.lastHit = b.time; if (a.gate) boonHit(a, src, t, from);
-      const v = CLASS_RULE.vanguard, on = src.def.cls === 'vanguard' ? src.boosts.find((x) => x.id === 'vanguard') : null;
-      if (from.sear) { /* 타는 동안의 피해로는 병과의 힘이 켜지지 않는다 */ } else if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
     }
     const sb = bodyOf(a, src);
     // 건물·식물·허물에서는 빨아들이지 못하고, 유충과 자동 포탑이 준 피해도 치지 않는다
@@ -807,7 +800,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }
   if (i.kind === 'core' || i.kind === 'tower') baseBreak(a, t, stage, i.kind === 'core');
   if (i.sleep) stirred(a, t, dmg, from); // 레테의 잠
-  if (t.hp <= 0) fell(a, t, i, src, from);
+  const burst = !!(src && who && i.snare && t.hp > 0) && snared(a, src, t, i, from); // 옥죄기: 터진 표식에 쓰러졌으면 그쪽에서 이미 셈했다
+  if (t.hp <= 0 && !burst) fell(a, t, i, src, from);
   enter(was); act(hold);
   return dmg;
 }
@@ -874,6 +868,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   heroFell(a, killer, recent.map(([id]) => id)); // 도하의 쇳조각
   for (const q of a.heroes) if (q.def.key === 'ion' && q.side !== v.side && (q === killer || recent.some(([id]) => id === q.id)) && q.cds[1] > 0) { q.cds[1] = 0; const s = bodyOf(a, q); if (s) emit(b, 'ring', s.pos, q.def.color, { life: 0.5, size: 60 }); } // 틈새 회수: 돌진이 돌아온다
   if (killer) chaseOn(a, v, [killer.id, ...recent.map(([id]) => id)]); // 쫓는 칼날
+  if (killer) reaped(a, v.side, [killer.id, ...recent.map(([id]) => id)]); // 마무리
   if (killer) payBounty(a, v, killer.id, recent.map(([id]) => id), t.pos); // 현상금
   const worth = Math.max(100, 190 + 22 * (v.level - (killer?.level ?? v.level)));
   if (v.me) cue(a, 'myDeath', undefined, true);
@@ -1458,6 +1453,6 @@ export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: b
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, undo: [], gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
-  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(),
+  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(), trait: newTrait(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

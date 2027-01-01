@@ -1,6 +1,7 @@
 /** 아레나 한 판: 만들기와 한 걸음(1/30초) */
 import { josa } from '../engine/josa';
 import { loadoutKey } from './originals';
+import { chasePace } from './trait';
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { AIR, airborne, rooted } from './links';
@@ -154,7 +155,7 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
 
 /** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
 export const RUSH = { sec: 9, k: 1.4 };
-const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? 1 : callMul(a, a.info.get(u.uid))) * (h && a.tows.length ? towPace(a, h) : 1) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
+const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? chasePace(a, h, u) : callMul(a, a.info.get(u.uid))) * (h && a.tows.length ? towPace(a, h) : 1) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */

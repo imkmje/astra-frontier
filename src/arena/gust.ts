@@ -4,8 +4,8 @@
  * 바람길에는 방향이 있다: 등지고 걷는 우리 편만 빨라지고, 바람길 위에 꽂힌 작살에서 인 회오리는 바람을 타고 간다.
  * 땅에 남거나 곧 일어날 것은 a.gusts 에, 정전기는 영웅(h.gust)에 적는다. 주사위는 쓰지 않는다. 그림은 gustfx.ts.
  */
+import { shielded } from './trait';
 import { art, by, enter } from './diary';
-import { giftMul } from './gear';
 import { ease, flat, vigor } from './grade';
 import { sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -121,7 +121,7 @@ export function useGust(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       make(a, h, 'sail', u.pos, u.pos, sk.size, 0, dir, 0, 0.6); const shield = flat(h, SAIL.flat + SAIL.up * h.level) * gearMul(h);
       for (const o of a.heroes) {
         const v = o.side === h.side ? bodyOf(a, o) : null, i = v && a.info.get(v.uid); if (!v || !i || d2(v.pos, u.pos) > sk.size ** 2) continue;
-        boost(a, o, 'sail', SAIL.sec, { aspd: SAIL.aspd }); fillUp(a, o, 1); const c = cocoonOf(a, v), got = shield * giftMul(a, v); if (!c || c.hp < got) i.cocoon = { hp: got, max: got, at: now, until: now + SAIL.sec * vigor(), sail: true };
+        boost(a, o, 'sail', SAIL.sec, { aspd: SAIL.aspd }); fillUp(a, o, 1); const c = cocoonOf(a, v), got = shield * shielded(a, v); if (!c || c.hp < got) i.cocoon = { hp: got, max: got, at: now, until: now + SAIL.sec * vigor(), sail: true };
       } return;
     }
     case 'stormfront': { h.holdUntil = Math.max(h.holdUntil, now + 0.5); make(a, h, 'front', ahead(u.pos, dir, -60), ahead(u.pos, dir, sk.range - 60), sk.size / 2, D, dir, FRONT.late, sk.range / FRONT.speed); return; }

@@ -3,9 +3,9 @@
  * 냉기(chill)·얼어붙음(ice)·화상(burn)·드러난 약점(bareUntil)·서리 갑주(rime)는 몸(UnitInfo)에, 접시의 무게와 이어지는 불길·저울은 영웅(HeroSt.elem)에,
  * 땅에 남거나 곧 떨어질 것(눈보라·기름·용광로·불기둥 따위)은 판(a.elems)에 적는다. 그림은 elementsfx.ts.
  */
+import { shielded } from './trait';
 import { brace } from './outpost';
 import { art, by, enter, acts, doing, hand } from './diary';
-import { giftMul } from './gear';
 import { ease, power, powerOf, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -176,7 +176,7 @@ function pour(a: ArenaState, h: HeroSt, u: UnitState, s: NonNullable<HeroElem['s
   const b = a.b, now = b.time, full = fullOf(h); s.done = true;
   if (s.left) {
     h.elem.panL = 0; const l = mates(a, h, u, s.r), hp = ((SETTLE.flat + SETTLE.up * (h.level - 1)) * ease(h) + s.L * full * SETTLE.share / Math.max(1, l.length)) * power();
-    for (const v of l) { const i = a.info.get(v.uid)!, c = i.cocoon, own = c && c.hp > 0 && now < c.until ? c.hp : 0; const got = hp * giftMul(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + SETTLE.sec, gilt: true }; emit(b, 'ember', v.pos, '#ffe6a8', { count: 8, speed: 50, life: 0.8, size: 2.6 }); }
+    for (const v of l) { const i = a.info.get(v.uid)!, c = i.cocoon, own = c && c.hp > 0 && now < c.until ? c.hp : 0; const got = hp * shielded(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + SETTLE.sec, gilt: true }; emit(b, 'ember', v.pos, '#ffe6a8', { count: 8, speed: 50, life: 0.8, size: 2.6 }); }
     return;
   }
   h.elem.panR = 0; const had = unitOf(a, s.foe), t = had && !guarded(a, had) && d2(had.pos, u.pos) < (s.r + 120) ** 2 ? had : heaviest(a, h, u, s.r); if (!t) return;

@@ -4,8 +4,8 @@
  * 「일몰」을 부르면 노을이 곧바로 가득 찬다. 그래서 해가 지는 동안 거친 스킬 하나를 바로 쓸 수 있다.
  * 땅에 남거나 곧 일어날 것은 a.dusks 에, 노을은 영웅(h.dusk)에 적는다. 나눠 두른 빛은 원래 있던 보호막 칸(UnitInfo.cocoon)을 쓴다. 주사위는 쓰지 않는다.
  */
+import { shielded } from './trait';
 import { art, by, doing } from './diary';
-import { giftMul } from './gear';
 import { vigor } from './grade';
 import { sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -91,7 +91,7 @@ export function useDusk(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       const hp = D * (up ? 1 + WRAP.thick : 1), sec = WRAP.sec * vigor();
       for (const o of a.heroes) {
         const v = o.side === h.side ? bodyOf(a, o) : null, i = v && a.info.get(v.uid); if (!v || !i || d2(v.pos, u.pos) > sk.size ** 2) continue;
-        const own = cocoonOf(a, v)?.hp ?? 0; const got = hp * giftMul(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + sec, dusk: true };
+        const own = cocoonOf(a, v)?.hp ?? 0; const got = hp * shielded(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + sec, dusk: true };
         make(a, h, 'wrap', v.pos, up ? WRAP.big : WRAP.r, D * WRAP.burst, dir, 0, sec, up).uid = v.uid; if (up) boost(a, o, 'lastlight', WRAP.run, { speed: WRAP.speed });
       }
       return;

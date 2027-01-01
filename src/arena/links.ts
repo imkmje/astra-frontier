@@ -4,8 +4,9 @@
  * 굴 입구(a.mouths)·하늘을 지나는 비행기(a.flights)·땅의 거미줄(a.webs)은 판에 적는다.
  * 그림은 linksfx.ts.
  */
+import { shielded } from './trait';
 import { art, by, enter, acts } from './diary';
-import { chain, giftMul } from './gear';
+import { chain } from './gear';
 import { flat, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -128,7 +129,7 @@ export function wrap(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: num
   const mate = linked(a, h.side).filter((o) => o.h !== h && d2(o.u.pos, u.pos) <= r * r).sort((p, q) => p.u.hp / p.u.stats.maxHp - q.u.hp / q.u.stats.maxHp || d2(p.u.pos, u.pos) - d2(q.u.pos, u.pos))[0];
   const out = mate ? [u, mate.u] : [u], hp = flat(h, COCOON.flat + COCOON.up * h.level) * mul;
   for (const v of out) {
-    const own = hp * giftMul(a, v); a.info.get(v.uid)!.cocoon = { hp: own, max: own, at: a.b.time, until: a.b.time + COCOON.sec };
+    const own = hp * shielded(a, v); a.info.get(v.uid)!.cocoon = { hp: own, max: own, at: a.b.time, until: a.b.time + COCOON.sec };
     emit(a.b, 'ring', v.pos, h.def.color, { life: 0.5, size: 70 }); emit(a.b, 'ember', v.pos, '#fff4d8', { count: 8, speed: 50, life: 0.7, size: 2.4 });
   }
   return out;

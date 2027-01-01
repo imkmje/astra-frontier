@@ -4,8 +4,8 @@
  * 땅에 남거나 곧 일어날 것은 a.hatch 에, 둥지는 병력(kind 'plant', info.nest)으로, 새끼와 모체는 병력(kind 'larva', info.pup)으로 둔다. 그림은 hatchfx.ts.
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
+import { shielded } from './trait';
 import { art, by, acts } from './diary';
-import { giftMul } from './gear';
 import { flat, vigor } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
@@ -210,7 +210,7 @@ export function tickHatch(a: ArenaState): void {
     switch (p.kind) {
       case 'bash': if (!p.n++) { const half = h.def.skills[0].size * Math.PI / 180; let hit = 0; for (const t of [...preyOf(a, p.side)]) { const l = dist(t.pos, p.pos); if (l > p.r + t.radius) continue; const w = Math.atan2(t.pos.y - p.pos.y, t.pos.x - p.pos.x) - p.dir; if (l > t.radius + 14 && Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) > half + Math.asin(Math.min(1, t.radius / l))) continue; hurt(a, t, p.dmg, from); hit++; p.hits.push({ at: now, x: t.pos.x, y: t.pos.y }); if (t.hp > 0 && !rock(a, t)) { if (kindOf(a, t) !== 'beast') push(a, t, p.pos, BASH.push); stun(a, t, BASH.stun); } } b.shake = Math.max(b.shake, hit ? 0.35 : 0.12); if (hit) sound(b, 'shotShard', p.pos); } break;
       case 'close': if (!p.n++ && u) {
-        for (const o of a.heroes) { const v = o.side === h.side ? bodyOf(a, o) : null, i = v && a.info.get(v.uid); if (!v || !i || d2(v.pos, u.pos) > p.r ** 2) continue; const c = cocoonOf(a, v), got = p.dmg * giftMul(a, v); if (c && c.hp >= got) continue; i.cocoon = { hp: got, max: got, at: now, until: now + CLOSE.sec, rally: true }; }
+        for (const o of a.heroes) { const v = o.side === h.side ? bodyOf(a, o) : null, i = v && a.info.get(v.uid); if (!v || !i || d2(v.pos, u.pos) > p.r ** 2) continue; const c = cocoonOf(a, v), got = p.dmg * shielded(a, v); if (c && c.hp >= got) continue; i.cocoon = { hp: got, max: got, at: now, until: now + CLOSE.sec, rally: true }; }
         for (const t of preyOf(a, p.side)) if (d2(t.pos, u.pos) <= (CLOSE.near + t.radius) ** 2) taunt(a, u, t);
       } break;
       case 'wall': {

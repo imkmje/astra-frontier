@@ -6,6 +6,9 @@ import { inView, GFX, GroundFx, fadeOf, grainsOf, layOf, swirlAt, tiesOf } from 
 import { UFX, UltFx, auraOf, bitsOf, burstOf, holdOf, quakeOf, stopOf } from '../src/arena/ultfx';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
+import { doing, enter } from '../src/arena/diary';
+import { chasePace, snareOn } from '../src/arena/trait';
+import { cocoonOf } from '../src/arena/links';
 import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, planFor, priceOf } from '../src/arena/items';
 import { CORE, Guide, STEPS } from '../src/arena/guide';
@@ -692,13 +695,15 @@ describe('아레나', () => {
   it('병과의 힘: 여섯 가지가 제때 켜지고 꺼진다', () => {
     const near = (me: HeroKey, foe: HeroKey, mates: HeroKey[] = ['velo', 'velo']) => { const a = createArena({ hero: me, seed: 3, auto: true, teams: { player: [me, ...mates], enemy: [foe, 'lennox', 'lennox'] } }), h = a.heroes[0], e = a.heroes[3], u = bodyOf(a, h)!, t = bodyOf(a, e)!; for (const q of a.heroes) bodyOf(a, q)!.pos = { x: q.side === 'player' ? 300 : 3300, y: 200 }; u.pos = { x: 1800, y: 500 }; t.pos = { x: 1850, y: 500 }; return { a, h, e, u, t }; };
     const hit = (s: ReturnType<typeof near>, basic = false) => { s.t.hp = Math.max(s.t.hp, 1); return hurt(s.a, s.t, 50, { hero: s.h.id, uid: s.u.uid, basic }); };
-    const v = near('velo', 'halvar'); expect(classOn(v.a, v.h)).toBe(false); const sp = v.u.stats.moveSpeed; hit(v); expect(classOn(v.a, v.h)).toBe(true); expect(v.u.stats.moveSpeed).toBeGreaterThan(sp); v.a.b.time += 3.1; tend(v.a, v.h); expect(classOn(v.a, v.h)).toBe(false); expect(v.u.stats.moveSpeed).toBeCloseTo(sp);
-    const g = near('ion', 'bran', ['velo', 'lennox']); const b = g.a.heroes[4], bu = bodyOf(g.a, b)!; const far = hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }); bu.pos = { ...g.t.pos }; expect(hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }) / far).toBeCloseTo(1 - CLASS_RULE.bulwark.taken);
-    const w = near('ion', 'bran'), x = near('ion', 'velo'), ar = (q: typeof w) => 100 / (100 + q.a.info.get(q.t.uid)!.armor); expect((hit(w) / ar(w)) / (hit(x) / ar(x))).toBeCloseTo(1 - CLASS_RULE.bulwark.self); // 방벽은 자신도 늘 조금 덜 맞는다
-    const n = near('ion', 'velo'); const full = hit(n); n.t.hp = n.t.stats.maxHp * 0.3; expect(hit(n) / full).toBeCloseTo(1 + CLASS_RULE.hunter.dmg);
-    const m = near('lennox', 'ion'); const calm = hit(m, true); hurt(m.a, m.u, 10, { hero: m.e.id, uid: m.t.uid }); expect(calm / hit(m, true)).toBeCloseTo(1 + CLASS_RULE.marksman.dmg);
-    const c = near('charon', 'velo'); const free = hit(c); stun(c.a, c.t, 1); expect(hit(c) / free).toBeCloseTo(1 + CLASS_RULE.controller.dmg);
+    const v = near('velo', 'halvar'); expect(classOn(v.a, v.h)).toBe(true); const sp = v.u.stats.moveSpeed; hit(v); expect(cocoonOf(v.a, v.u)?.hp).toBeCloseTo(v.u.stats.maxHp * CLASS_RULE.vanguard.shield); expect(v.u.stats.moveSpeed).toBeGreaterThan(sp); v.a.b.time += 4.1; tend(v.a, v.h); expect(classOn(v.a, v.h)).toBe(false); expect(v.u.stats.moveSpeed).toBeCloseTo(sp); hit(v); expect(cocoonOf(v.a, v.u)).toBe(null); v.a.b.time += 5.1; hit(v); expect(cocoonOf(v.a, v.u)).not.toBe(null); // 선봉
+    const g = near('ion', 'bran', ['velo', 'lennox']); const b = g.a.heroes[4], bu = bodyOf(g.a, b)!; g.e.def = { ...g.e.def, cls: 'bulwark' }; const far = hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }); bu.pos = { ...g.t.pos }; const close = hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }); expect(close / far).toBeCloseTo(1 - CLASS_RULE.bulwark.taken); // 방벽
+    bu.hp = bu.stats.maxHp * 0.4; const was = g.t.hp; expect(hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }) / close).toBeCloseTo(1 - CLASS_RULE.bulwark.bear); expect(was - g.t.hp).toBeCloseTo(close * CLASS_RULE.bulwark.bear); g.t.hp = g.t.stats.maxHp * 0.2; expect(hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid })).toBeCloseTo(close); // 제 체력이 적으면 대신 받지 않는다
+    const n = near('ion', 'velo'); look(n.a); n.h.move = { x: 1, y: 0 }; expect(chasePace(n.a, n.h, n.u)).toBe(1); n.t.hp = n.t.stats.maxHp * 0.3; expect(chasePace(n.a, n.h, n.u)).toBeCloseTo(1 + CLASS_RULE.hunter.speed); n.h.move = { x: -1, y: 0 }; expect(chasePace(n.a, n.h, n.u)).toBe(1); n.h.cds = [8, 0, 6, 50]; n.t.hp = 1; hit(n); expect(n.h.cds[0]).toBeCloseTo(4); expect(n.h.cds[2]).toBeCloseTo(3); expect(n.h.cds[3]).toBe(50); // 추격
+    const m = near('lennox', 'ion'); const calm = hit(m, true); for (let i = 0; i < 3; i++) expect(hit(m, true)).toBeCloseTo(calm); expect(classOn(m.a, m.h)).toBe(true); expect(hit(m, true) / calm).toBeCloseTo(1 + CLASS_RULE.marksman.basic); expect(m.h.trait.pips).toBe(0); // 사격: 평타 넷 다음
+    for (let i = 0; i < 4; i++) { m.a.b.time += 0.6; hit(m); } expect(m.h.trait.pips).toBe(4); m.a.b.time += 0.6; m.t.hp = m.t.stats.maxHp; expect(hit(m) / calm).toBeCloseTo(1 + CLASS_RULE.marksman.art); m.a.b.time += 0.1; expect(m.h.trait.pips).toBe(0);
+    const c = near('charon', 'velo'), snare = () => snareOn(c.a, c.a.info.get(c.t.uid)); hit(c); tend(c.a, c.h); expect(snare()).toBe(null); stun(c.a, c.t, 1); hit(c); tend(c.a, c.h); expect(snare()?.hero).toBe(0); hit(c); expect(snare()).not.toBe(null); const hp = c.t.hp, own = hit(c, true); expect(snare()).toBe(null); expect(hp - c.t.hp).toBeGreaterThan(own + 20); stun(c.a, c.t, 1); hit(c); tend(c.a, c.h); expect(snare()).toBe(null); // 제압: 터진 뒤 한동안은 다시 남지 않는다
     const s = near('exmachina', 'velo'); const mate = bodyOf(s.a, s.a.heroes[1])!; mate.pos = { ...s.u.pos }; mate.hp = 100; for (let i = 0; i < 30; i++) tend(s.a, s.h); expect(mate.hp - 100).toBeCloseTo(mate.stats.maxHp * CLASS_RULE.support.heal, 1);
+    enter(1); doing(0, () => heal(s.a, mate, 10)); enter(); const w = s.a.heroes[1].boosts.find((x) => x.id === 'care'); expect(w?.speed).toBe(CLASS_RULE.support.speed); // 지원: 스킬로 도운 우리 영웅만 빨라진다
   });
   it('병과: 모든 영웅에게 있고, 무작위 편은 되도록 병과가 겹치지 않는다', () => {
     for (const k of HERO_KEYS) expect(CLASSES[HEROES[k].cls], k).toBeTruthy(); for (const c of CLASS_KEYS) expect(HERO_KEYS.some((k) => HEROES[k].cls === c), c).toBe(true);
