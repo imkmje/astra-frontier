@@ -4,6 +4,9 @@
 .ar-trait > span { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; font-size: 13px; font-weight: 600; color: var(--bone-3); transition: color 0.2s; }
 .ar-trait > span .ar-mark { opacity: 0.6; } .ar-trait.on > span .ar-mark { opacity: 1; }
 .ar-trait.on > span { color: var(--k); }
+/* 사격의 눈금: 찬 만큼 병과 색으로 켜지고, 다 차면 조금 길어진다. 글 밑줄이 눈금까지 번지지 않게 따로 세운다 */
+.ar-notch { display: inline-flex; align-items: center; gap: 2px; height: 12px; margin-left: 3px; } .ar-notch s { width: 3px; height: 8px; background: rgba(185, 199, 226, 0.3); transform: skewX(-12deg); transition: background 0.12s, height 0.12s; }
+.ar-notch s.on { background: var(--k); } .ar-trait.on .ar-notch s { height: 12px; }
 .ar-trait:active > span { text-decoration: underline; text-underline-offset: 4px; }
 /* 불러오기: 전장의 문턱. 뒤에 이번 전장의 풍경이 깔리고, 여섯 영웅이 두 벽으로 마주 선다. 둘 사이가 들어갈 관문이다. 발밑의 문턱 줄을 따라 해가 지나간다 */
 .ar-top { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

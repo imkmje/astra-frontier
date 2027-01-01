@@ -7,8 +7,8 @@ import { BoardHint, BoardTap } from './ScoreBoard';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { sfx } from '../audio/sfx';
 import { SkillIcon as Painted } from '../ui/SkillIcon';
-import { CLASSES } from './classes';
-import { MAX_LEVEL, UNLOCK } from './heroes';
+import { CLASSES, CLASS_RULE } from './classes';
+import { MAX_LEVEL, UNLOCK, type ClassKey } from './heroes';
 import { useHint } from './hint';
 import { FoePic } from './FoePic';
 import { LOW, buyable, deadTip, lastBlow, lastFoe, lowGlow } from './mystate';
@@ -327,6 +327,7 @@ function Feed({ a }: { a: ArenaState }) {
 
 export const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, acid: { icon: 'urs_acidBog', word: '공격 강화' }, giant: { icon: 'ksh_rend', word: '거수의 힘' } } as const;
 
+/** 사격의 눈금 수 */ const NOTCHES = CLASS_RULE.marksman.hits;
 /** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템. 상점과 귀환 단추는 자판·마우스로 할 때만 둔다. 손으로 할 때는 엄지 곁의 단추(Errand)가 맡고, 가방 줄을 누르면 상점을 구경한다 */
 export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () => void; onHome: () => void }) {
   const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
@@ -334,7 +335,7 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || heroHp(h));
   const rich = !!buyable(a, h), open = canShop(a, h);
   const buffs = (Object.keys(BUFF) as Array<keyof typeof BUFF>).filter((k) => h.buffs[k] > now);
-  const [hint, hintOn, hintOff] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
+  const [hint, hintOn, hintOff] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), pips = h.def.cls === 'marksman' ? h.trait.pips : undefined, trait = CLASSES[h.def.cls].trait;
   const down = !u; useEffect(() => { if (down) hintOff(); }, [down, hintOff]); // 쓰러지면 설명을 거둔다. 쓰러짐 창과 겹치지 않고, 되살아났을 때 다시 뜨지도 않게
   const shown = u && hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
   return (
@@ -348,7 +349,7 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">
-        <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. 지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
+        <p><b><Pop v={h.level} up={0}>레벨 {h.level}</Pop><button className={on ? 'ar-trait on' : 'ar-trait'} aria-label={`${trait} 설명 보기. ${pips === undefined ? '' : `눈금 ${NOTCHES}개 가운데 ${pips}개. `}지금 ${on ? '켜짐' : '꺼짐'}`} style={vars({ '--k': CLASSES[h.def.cls].color })} {...hintOn('own')}><span><Mark k={h.def.cls} size={15} />{trait}{pips !== undefined && <i className="ar-notch" aria-hidden="true">{Array.from({ length: NOTCHES }, (_, k) => <s key={k} className={k < pips ? 'on' : undefined} />)}</i>}</span></button></b><span className="ar-kda" aria-label={`처치 ${h.kills}, 쓰러짐 ${h.deaths}, 도움 ${h.assists}`}><small>처치</small><Pop v={h.kills} up={0}>{h.kills}</Pop><small>쓰러짐</small>{h.deaths}<small>도움</small><Pop v={h.assists} up={0}>{h.assists}</Pop></span></p>
         <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'} data-low={u && hp < full * LOW ? '' : undefined}><s style={{ transform: `scaleX(${hp / full})` }} /><i style={{ transform: `scaleX(${hp / full})` }} /><span><Pop v={hp} down={full * 0.05}>{hp} / {Math.round(full)}</Pop></span></div>
         <div className="xp"><i style={{ transform: `scaleX(${max ? 1 : h.xp / xpNeed(h.level)})` }} /></div>
         <button className="ar-packs" aria-label={`가방, ${Math.floor(h.gold)} 골드. 누르면 상점을 ${open ? '엽니다' : '구경합니다'}`} onClick={onShop}><span className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <ItemPic key={h.items[k]} id={h.items[k]} honed={h.honed} size={ICON} />}{waitOf(a, h, h.items[k]) > 0 && <i>{waitOf(a, h, h.items[k])}</i>}</span>)}</span>{!pc && <b className={rich ? 'rich' : undefined}><Pop v={h.gold} up={24}>{coin(h.gold)} 골드</Pop></b>}</button>
@@ -361,6 +362,11 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
   );
 }
 
+/** 병과의 힘 이름이 밝아지는 때 (trait.ts 의 traitNow 와 짝이 맞아야 한다) */
+const LIT: Record<ClassKey, string> = {
+  vanguard: '보호막을 두를 준비가 되었거나 두르고 있으면', bulwark: `반경 ${CLASS_RULE.bulwark.r} 안에 우리 영웅이 있으면`, hunter: '쫓을 적이 있으면',
+  marksman: `눈금 ${NOTCHES}개가 다 차면`, controller: '표식이 남은 적이 있으면', support: '나나 가까운 우리 영웅의 체력이 줄어 있으면',
+};
 /** 내 영웅이 늘 지닌 힘(병과의 힘과 영웅의 힘), 또는 괴수를 쓰러뜨려 얻은 힘의 설명. 글은 영웅 고르기 화면과 같다 */
 function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof typeof BUFF; on: boolean; left: number; up: boolean; end: string }) {
   const c = CLASSES[h.def.cls], own = passiveOf(h.def);
@@ -368,7 +374,7 @@ function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof t
     <div className={`ar-tip ar-lore${up ? ' up' : ''}`} role="tooltip" style={vars({ '--hero': h.def.color, '--k': c.color })}>
       {what === 'own' ? <>
         <h3><Mark k={h.def.cls} size={20} />{c.trait}<small>{c.name}의 고유한 힘</small><em className={on ? 'on' : ''}>{on ? '지금 켜짐' : '지금 꺼짐'}</em></h3>
-        <p>{glue(c.desc)} 힘이 켜지면 이름이 병과 색으로 밝아집니다.</p>
+        <p>{glue(c.desc)} {LIT[h.def.cls]} 이름이 병과 색으로 밝아집니다.</p>
         <h3>{own.name}<small>{own.named ? `${h.def.name}의 고유한 힘` : '영웅 소개'}</small></h3>
         <p>{glue(own.text)}</p>
       </> : <>
