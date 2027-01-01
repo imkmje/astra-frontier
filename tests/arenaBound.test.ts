@@ -8,7 +8,8 @@ import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { originalOf } from '../src/arena/originals';
 import { addUnit, autoAim, bodyOf, cast, dist, give, hurt, kindOf, recall, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 import { commanders } from '../src/data/roster';
 
@@ -44,7 +45,7 @@ describe('아레: 경계선', () => {
     const d = drawn(); for (const q of [[200, LINE.half + 60], [40, LINE.half + 60], [40, 0]]) { d.v.pos = { x: d.s.x + q[0], y: d.s.y + q[1] }; run(d.a, 0.05); } expect(over(d)).toBe(false);
   });
   it('넘은 자는 아레에게만 더 다치고, 넘은 우리 영웅은 빨라진다', () => {
-    const lost = (d: Duo, n: number) => { const w = d.v.hp; hurt(d.a, d.v, 100, { hero: n, uid: null } as never); return w - d.v.hp; }, d = drawn(); /* 제압은 느려진 적을 본래 더 아프게 친다. 처음부터 느려 놓고 견준다 */ d.v.slowUntil = 1e9; d.v.slowFactor = 0.8; const a0 = lost(d, 0), b0 = lost(d, 1); d.v.pos.x = d.s.x + 60; run(d.a, 0.05); expect(lost(d, 0) / a0).toBeCloseTo(1 + LINE.more); expect(lost(d, 1)).toBeCloseTo(b0);
+    const lost = (d: Duo, n: number) => { const w = d.v.hp; hurt(d.a, d.v, 100, { hero: n, uid: null } as never); return w - d.v.hp; }, d = drawn(); /* 제압의 표식은 빼고 견준다 */ d.a.info.get(d.v.uid)!.snareRest = 1e9; const a0 = lost(d, 0), b0 = lost(d, 1); d.v.pos.x = d.s.x + 60; run(d.a, 0.05); expect(lost(d, 0) / a0).toBeCloseTo(1 + LINE.more); expect(lost(d, 1)).toBeCloseTo(b0);
     d.w.pos = { x: d.s.x + 40, y: d.s.y + 40 }; run(d.a, 0.05); d.w.pos.x = d.s.x + 160; run(d.a, 0.05); const q = d.a.heroes[1].boosts.find((b) => b.id === 'bound')!; expect(q.speed).toBeCloseTo(LINE.haste); expect(crossedBy(d.a, d.a.info.get(d.w.uid))).toBe(false);
   });
   it('가름돌은 넘은 자만 묶는다', () => { for (const go of [false, true]) { const d = drawn(); if (go) { d.v.pos.x = d.s.x + 60; run(d.a, 0.05); } const w = d.v.hp; cast(d.a, d.h, 1, d.v.pos); run(d.a, STONE.late + 0.05); expect(d.v.hp).toBeLessThan(w); expect(stunned(d.a, d.v)).toBe(go); run(d.a, STONE.stun); expect(stunned(d.a, d.v)).toBe(false); } });
@@ -81,7 +82,7 @@ describe('아레: 결투장', () => {
   });
   it('빗나가면 닫히지 않고 대기의 절반을 돌려받는다', () => { const d = duo(); d.v.pos = { x: d.s.x + 700, y: d.s.y }; cast(d.a, d.h, 3, { x: d.s.x + 200, y: d.s.y }); const cd = d.h.cds[3]; run(d.a, RING.late + 0.1); expect(posts(d.a).length).toBe(0); expect(ringOf(d.a, d.h)).toBeNull(); expect(d.h.cds[3]).toBeLessThan(cd * 0.52); });
   it('벽 너머로 오가는 피해는 절반이고, 탑은 절반으로 깎이지 않는다', () => {
-    const d = shut(), lost = (t: typeof d.v, from: object) => { const w = t.hp; hurt(d.a, t, 100, from as never); return w - t.hp; }, out = lost(d.v, { hero: 1, uid: d.w.uid }), f = duo(), b = f.v.hp; hurt(f.a, f.v, 100, { hero: 1, uid: f.w.uid } as never); expect(out / (b - f.v.hp)).toBeCloseTo(RING.cut); const t = d.a.b.units.find((x) => kindOf(d.a, x) === 'tower' && x.side === 'enemy')!, k = lost(d.u, { hero: null, uid: t.uid }); const e = duo(), t2 = e.a.b.units.find((x) => kindOf(e.a, x) === 'tower' && x.side === 'enemy')!, w = e.u.hp; hurt(e.a, e.u, 100, { hero: null, uid: t2.uid } as never); expect(k).toBeCloseTo(w - e.u.hp);
+    const d = shut(); d.a.info.get(d.v.uid)!.snare = undefined; d.a.info.get(d.v.uid)!.snareRest = 1e9; const lost = (t: typeof d.v, from: object) => { const w = t.hp; hurt(d.a, t, 100, from as never); return w - t.hp; }, out = lost(d.v, { hero: 1, uid: d.w.uid }), f = duo(), b = f.v.hp; hurt(f.a, f.v, 100, { hero: 1, uid: f.w.uid } as never); expect(out / (b - f.v.hp)).toBeCloseTo(RING.cut); const t = d.a.b.units.find((x) => kindOf(d.a, x) === 'tower' && x.side === 'enemy')!, k = lost(d.u, { hero: null, uid: t.uid }); const e = duo(), t2 = e.a.b.units.find((x) => kindOf(e.a, x) === 'tower' && x.side === 'enemy')!, w = e.u.hp; hurt(e.a, e.u, 100, { hero: null, uid: t2.uid } as never); expect(k).toBeCloseTo(w - e.u.hp);
   });
   it('병사와 다른 영웅은 벽 밖으로 비켜나고, 막힌 땅으로 밀려 들어가지 않는다', () => { const d = duo(); d.v.pos = { x: d.s.x + 120, y: d.s.y }; const m = addUnit(d.a, 'ug_shield', 'enemy', 'enemyAI', { x: d.s.x + 60, y: d.s.y + 20 }, { kind: 'melee', hero: null, armor: 0, xp: 0, gold: 0, splash: 0, lane: 0, road: 0 } as never, { hp: BIG, atk: 0, cd: 9, range: 10, speed: 0, body: 8 }); cast(d.a, d.h, 3, d.v.pos); run(d.a, RING.late + 1.2); expect(dist(m.pos, ringOf(d.a, d.h)!.pos)).toBeGreaterThan(RING.r); });
 });

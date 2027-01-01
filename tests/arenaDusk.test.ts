@@ -9,7 +9,8 @@ import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { ORIGINALS, loadoutKey } from '../src/arena/originals';
 import { addUnit, bodyOf, cast, dist, give, hurt, kindOf, stun, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { fromText, pack, toText, unpack } from '../src/arena/snapshot';
 import { commanders } from '../src/data/roster';
 

@@ -16,7 +16,8 @@ import { EVADE } from '../src/arena/outpost';
 import { passiveOf } from '../src/arena/passive';
 import { BLIGHT } from '../src/arena/relic';
 import { PROOF, bodyOf, cast, give, hurt, kindOf, stun } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { STEPS } from '../src/arena/trek';
 
 /** 「상대할 때」 글 (1.14). 새 영웅을 넣고 글을 빠뜨리면 첫 시험이 이름을 알려 준다 */

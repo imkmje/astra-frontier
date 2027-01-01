@@ -8,7 +8,8 @@ import { BIGFOLD, CITADEL, DOME, EVADE, FIRM, FOLDS, FORT, GATE, MEND, MINE, OVE
 import { OutpostFx, outpostWord } from '../src/arena/outpostfx';
 import { toDummies } from '../src/arena/practice';
 import { addUnit, bodyOf, canCast, cast, cdOf, dist, give, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 
 /** 로건·모르간·베일 (0.31.0) */
 const NEW = ['logan', 'morgan', 'veil'] as const;

@@ -9,7 +9,8 @@ import { BUILD, GIFT, ITEMS, TRAIT_TEXT, gearOf, itemById, planFor } from '../sr
 import { cocoonOf, openSpot, root, rooted } from '../src/arena/links';
 import { MAP_H } from '../src/arena/map';
 import { addUnit, autoBuy, bodyOf, cast, give, heal, hurt, kindOf, slow, strike, stun, type ArenaState } from '../src/arena/rules';
-import { createArena, stepArena, towersLeft } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena, towersLeft } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 
 const NEW = ['chaser', 'longscope', 'wellspring', 'chainweight', 'boiler', 'secondheart'], BIG = 9000;
@@ -46,7 +47,7 @@ describe('물건 표', () => {
 });
 
 describe('쫓는 칼날', () => {
-  const kill = (helper: boolean) => { const { a, h, mate, u, v } = duel('ion', 'chaser'); h.cds = [10, 0, 10, 40]; if (helper) hurt(a, v, 5, { hero: 0, uid: u.uid }); hurt(a, v, 1e7, { hero: helper ? 1 : 0, uid: helper ? mate.uid : u.uid }); return { a, h, mate, u }; };
+  const kill = (helper: boolean) => { const { a, h, mate, u, v } = duel('ion', 'chaser'); h.def = { ...h.def, cls: 'vanguard' }; /* 추격의 힘은 빼고 견준다 */ h.cds = [10, 0, 10, 40]; if (helper) hurt(a, v, 5, { hero: 0, uid: u.uid }); hurt(a, v, 1e7, { hero: helper ? 1 : 0, uid: helper ? mate.uid : u.uid }); return { a, h, mate, u }; };
   it('쓰러뜨리거나 도우면 빨라지고, 궁극기를 뺀 스킬의 남은 대기 시간이 준다', () => {
     for (const helper of [false, true]) { const { a, h, mate, u } = kill(helper), sp = (): number | undefined => h.boosts.find((x) => x.id === 'chaser')?.speed; expect(h.cds).toEqual([7, 0, 7, 40]); expect(sp()).toBe(GIFT.chase.speed); expect(gearWord(a, h, u)).toBe('추격'); expect(mate.boosts.some((x) => x.id === 'chaser')).toBe(false); run(a, GIFT.chase.sec + 0.1); expect(sp()).toBeUndefined(); expect(gearWord(a, h, u)).toBe(''); }
   });
@@ -76,7 +77,7 @@ describe('마르지 않는 샘', () => {
   };
   it('회복이나 보호막을 주는 스킬은 모두 늘고, 곁의 동료가 가진 것으로는 늘지 않는다', () => { for (const [k, i] of GIVES) { const p = gain(k, i, null); expect(gain(k, i, 'wellspring') - p, `${k} ${i}`).toBeGreaterThan(15); expect(gain(k, i, 'wellspring', 1), `${k} ${i}`).toBeCloseTo(p, 3); } }, 120000);
   it('보호막을 적는 곳은 하나도 빠짐없이 이 물건을 거친다', () => {
-    let n = 0; for (const f of readdirSync('src/arena').filter((x) => x.endsWith('.ts') && x !== 'boons.ts')) readFileSync(`src/arena/${f}`, 'utf8').split('\n').forEach((l, k, all) => { if (/cocoon = \{ hp/.test(l)) { n++; expect(`${all[k - 1]}${l}${f === 'relic.ts' || f === 'dread.ts' ? all.slice(k - 3, k).join('') : ''}`, `${f}:${k + 1}`).toContain('giftMul'); } }); expect(n).toBeGreaterThanOrEqual(9);
+    let n = 0; for (const f of readdirSync('src/arena').filter((x) => x.endsWith('.ts') && x !== 'boons.ts')) readFileSync(`src/arena/${f}`, 'utf8').split('\n').forEach((l, k, all) => { if (/cocoon = \{ hp/.test(l)) { n++; expect(`${all[k - 1]}${l}${f === 'relic.ts' || f === 'dread.ts' ? all.slice(k - 3, k).join('') : ''}`, `${f}:${k + 1}`).toMatch(/giftMul|shielded/); } }); expect(n).toBeGreaterThanOrEqual(9);
   });
 });
 

@@ -12,7 +12,8 @@ import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
 import { AXE, BOUNTY, CHOP, EYE, FACES, FIST, LASSO, MASK, NOON, REVEL, RINGS, SMOKE, TIMBER, TOSS, TREE, TURN, VERVE, WHIRLING, barehand, canRecall, planted, roveWord, verveOf, wanted } from '../src/arena/rove';
 import { addUnit, bodyOf, canCast, cast, dist, give, hurt, inReach, kindOf, slow, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { pack, unpack } from '../src/arena/snapshot';
 
 /** 카야·무영·시구르 (1.5.0) */

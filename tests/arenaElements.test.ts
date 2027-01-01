@@ -8,9 +8,10 @@ import { HEROES, HERO_KEYS } from '../src/arena/heroes';
 import { cocoonOf, openSpot } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, heroAtk, hurt, kindOf, preyOf, strike, troopCut, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, heroAtk, hurt, kindOf, preyOf, strike, tend, troopCut, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { dmgOf, ease, fxOf } from '../src/arena/grade';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 
 /** 아우레아·보레아·이그나 (0.30.0) */
 const NEW = ['aurea', 'borea', 'igna'] as const;
@@ -32,7 +33,7 @@ const hits = (a: ArenaState, t: { hp: number }, sec: number) => { const l: numbe
 
 describe('냉기', () => {
   it('한 겹마다 6% 느려지고 3초 뒤 함께 사라진다', () => {
-    const { a, h, v } = duo('borea'); for (let n = 1; n <= 4; n++) { chillBy(a, v, 1); run(a, 0.15); expect(chillOf(a, v)).toBe(n); expect(v.slowFactor).toBeCloseTo(1 - CHILL.slow * n, 5); } expect(classOn(a, h)).toBe(true); run(a, CHILL.keep - 0.3); expect(chillOf(a, v)).toBe(4); run(a, 0.3); expect(chillOf(a, v)).toBe(0); expect(a.b.time).toBeGreaterThanOrEqual(v.slowUntil);
+    const { a, h, v } = duo('borea'); for (let n = 1; n <= 4; n++) { chillBy(a, v, 1); run(a, 0.15); expect(chillOf(a, v)).toBe(n); expect(v.slowFactor).toBeCloseTo(1 - CHILL.slow * n, 5); } a.heroes[3].hurtBy.set(0, a.b.time); tend(a, h); expect(classOn(a, h)).toBe(true); /* 냉기에도 옥죄기가 남는다 */ run(a, CHILL.keep - 0.3); expect(chillOf(a, v)).toBe(4); run(a, 0.3); expect(chillOf(a, v)).toBe(0); expect(a.b.time).toBeGreaterThanOrEqual(v.slowUntil);
   });
   it('다섯 겹이면 0.8초 얼고, 녹은 뒤 4초 동안은 냉기로 다시 얼지 않는다', () => {
     const { a, v, foe } = duo('borea'); chillBy(a, v, 5); expect(frozen(a, v)).toBe(true); expect(chillOf(a, v)).toBe(0); expect(canCast(a, foe, 0)).toBe(false); expect(elementsWord(a, v)).toBe('얼어붙음'); foe.move = { x: 1, y: 0 }; const x = v.pos.x; run(a, CHILL.freeze - 0.1); expect(v.pos.x).toBeCloseTo(x, 1); run(a, 0.2); expect(frozen(a, v)).toBe(false);

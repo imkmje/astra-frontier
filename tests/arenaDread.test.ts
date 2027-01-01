@@ -10,9 +10,10 @@ import { BURST } from '../src/arena/hero/selin';
 import { clearPath, cocoonOf, openSpot } from '../src/arena/links';
 import { ARENA_MISSION, MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, hurt, kindOf, recall, strike, stun, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, hurt, kindOf, recall, strike, tend, stun, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { fxOf } from '../src/arena/grade';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 
 /** 오연·헬리아·셀린 (0.29.0) */
 const NEW = ['oyeon', 'helia', 'selin'] as const;
@@ -32,7 +33,7 @@ const troop = (a: ArenaState, x: number, y: number, side: 'player' | 'enemy' = '
 
 describe('공포', () => {
   it('질린 영웅은 뜻대로 못 하고 소리에서 달아난다. 풀리면 4초 겁먹는다', () => {
-    const { a, h, u, v, foe, s } = duo('oyeon'); foe.move = { x: -1, y: 0 }; const x = v.pos.x; expect(fear(a, v, 1, u.pos)).toBe(true); expect(canCast(a, foe, 0)).toBe(false); expect(strike(a, v, u)).toBe(false); expect(recall(a, foe)).toBe(false); expect(classOn(a, h)).toBe(true);
+    const { a, h, u, v, foe, s } = duo('oyeon'); foe.move = { x: -1, y: 0 }; const x = v.pos.x; expect(fear(a, v, 1, u.pos)).toBe(true); expect(canCast(a, foe, 0)).toBe(false); expect(strike(a, v, u)).toBe(false); expect(recall(a, foe)).toBe(false); foe.hurtBy.set(0, a.b.time); tend(a, h); expect(classOn(a, h)).toBe(true); /* 공포에도 옥죄기가 남는다 */
     run(a, 0.95); expect(v.pos.x - x).toBeGreaterThan(v.stats.moveSpeed * 0.8); expect(feared(a, v)).toBe(true); run(a, 0.1); expect(feared(a, v)).toBe(false); expect(cowed(a, v)).toBe(true); const far = v.pos.x; run(a, 0.5); expect(v.pos.x).toBeLessThan(far); run(a, FEAR.cow); expect(cowed(a, v)).toBe(false); void s;
   });
   it('내 영웅도 조이스틱과 상관없이 달아나고, 병사도 달아난다', () => {
@@ -47,7 +48,7 @@ describe('공포', () => {
   });
   it('어느 전장에서도 벽을 뚫지 않고, 벽에 몰려도 갈팡질팡하지 않는다', () => {
     for (const map of MAP_IDS) {
-      const { a, u, v } = duo('oyeon', { map }); u.pos = { x: 300, y: MAP_H / 2 };
+      const { a, u, v } = duo('oyeon', { map }); v.stats.maxHp = 9e5; /* 포탑 곁도 지난다 */ u.pos = { x: 300, y: MAP_H / 2 };
       for (const r of ARENA_MISSION.map.terrain.blockers ?? []) for (const side of [-1, 1]) {
         const c = r.reduce((q, p) => ({ x: q.x + p.x / r.length, y: q.y + p.y / r.length }), { x: 0, y: 0 }); v.pos = openSpot({ x: c.x + 130 * side, y: c.y }, u.pos); v.hp = v.stats.maxHp; a.info.get(v.uid)!.fear = undefined; fear(a, v, 1.4, { x: v.pos.x + 150 * side, y: v.pos.y });
         let turns = 0, was = v.facing, sign = 0; while (feared(a, v)) { stepArena(a); expect(clearPath(v.pos), map).toBe(true); const d = Math.atan2(Math.sin(v.facing - was), Math.cos(v.facing - was)); if (Math.abs(d) > 0.15) { if (sign && Math.sign(d) !== sign) turns++; sign = Math.sign(d); } was = v.facing; } expect(turns, map).toBeLessThan(6);

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LEARN, MEMO, SHELF, SLAB, TOME, annalWord, bandOn, clearAnnal, jot, learned, studyAll, tomeOf } from '../src/arena/annal';
 import { rooted } from '../src/arena/links';
 import { bodyOf, cast, give, hurt, seen, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 import { SKILL_SOUND } from '../src/arena/audio';
 import { dangers } from '../src/arena/danger';
@@ -51,7 +52,7 @@ describe('칼릭스: 스킬', () => {
   it('주석: 감긴 적은 덜 아프게 때린다. 익힌 적이 스킬을 쓰면 죄어 기절한다', () => {
     const { a, h, f, u, v, run } = duel(), ally = bodyOf(a, a.heroes[1])!, blow = () => lost(() => hurt(a, ally, 1000, { hero: 3, uid: v.uid }), ally), b0 = blow(); cast(a, h, 1, { ...v.pos }); run(0.6); expect(bandOn(a, v.uid)).toBeTruthy(); near(blow() / b0, 1 - MEMO.weak, 0.001); expect(annalWord(a, v)).toContain('주석');
     f.cds.fill(0); cast(a, f, 1, { x: v.pos.x + 300, y: v.pos.y }); run(0.1); expect(bandOn(a, v.uid)).toBeTruthy(); // 아직 익히지 않은 적
-    run(1); v.pos = { x: u.pos.x + 130, y: u.pos.y }; studyAll(a, h, true); h.cds.fill(0); cast(a, h, 1, { ...v.pos }); run(0.6); const hp = v.hp; f.cds.fill(0); cast(a, f, 1, { x: v.pos.x + 300, y: v.pos.y }); run(0.1); expect(stunned(a, v)).toBe(true); expect(v.hp).toBeLessThan(hp); expect(bandOn(a, v.uid)).toBeNull();
+    run(1); v.pos = { x: u.pos.x + 130, y: u.pos.y }; studyAll(a, h, true); h.cds.fill(0); cast(a, h, 1, { ...v.pos }); run(0.6); const hp = v.hp; f.cds.fill(0); f.lastHit = 1e9; cast(a, f, 1, { x: v.pos.x + 300, y: v.pos.y }); run(0.04); expect(stunned(a, v)).toBe(true); expect(v.hp).toBeLessThan(hp); expect(bandOn(a, v.uid)).toBeNull();
   });
   it('주석은 병사를 지나친다', () => { const { a, h, v, run } = duel(); cast(a, h, 1, { ...v.pos }); expect(a.annals[0].kind).toBe('memo'); run(0.6); expect(a.annals.some((p) => p.kind === 'band' && p.uid === v.uid)).toBe(true); });
   it('옛 기록: 덜 다치고, 돌판이 깨지며 한 줄씩 는다. 익힌 적은 깨지 못한다', () => {

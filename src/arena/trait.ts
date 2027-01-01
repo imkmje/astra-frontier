@@ -56,7 +56,7 @@ export function borne(a: ArenaState, who: HeroSt, t: UnitState, dmg: number, src
 export const ready = (a: ArenaState, h: HeroSt): boolean => h.def.cls === 'vanguard' && a.b.time - h.lastHit >= R.vanguard.calm;
 export function charged(a: ArenaState, src: HeroSt): void {
   if (!ready(a, src)) return; const V = R.vanguard, now = a.b.time, u = bodyOf(a, src), i = u && a.info.get(u.uid); if (!u || !i) return;
-  const got = u.stats.maxHp * V.shield, c = cocoonOf(a, u); if (c) { c.hp += got; c.max = Math.max(c.max, c.hp); c.until = Math.max(c.until, now + V.sec); } else i.cocoon = { hp: got, max: got, at: now, until: now + V.sec, brunt: true }; // 이미 두른 보호막이 있으면 그것에 보탠다 (끝날 때 하는 일이 저마다 있다)
+  const got = u.stats.maxHp * V.shield * giftMul(a, u), c = cocoonOf(a, u); if (c) { c.hp += got; c.max = Math.max(c.max, c.hp); c.until = Math.max(c.until, now + V.sec); } else i.cocoon = { hp: got, max: got, at: now, until: now + V.sec, brunt: true }; // 이미 두른 보호막이 있으면 그것에 보탠다 (끝날 때 하는 일이 저마다 있다)
   boost(a, src, 'vanguard', V.sec, { speed: V.speed }); cue(a, 'trait', u.pos, src.me);
 }
 
@@ -72,7 +72,7 @@ export function chasePace(a: ArenaState, h: HeroSt, u: UnitState): number {
 }
 /** 추격: 처치나 도움을 올리면 스킬의 남은 대기 시간이 준다 (궁극기는 아니다) */
 export function reaped(a: ArenaState, side: 'player' | 'enemy', ids: Iterable<number>): void {
-  for (const id of new Set(ids)) { const h = a.heroes[id]; if (!h || h.side === side || h.def.cls !== 'hunter') continue; for (let k = 0; k < 3; k++) h.cds[k] *= 1 - R.hunter.refund; h.trait.refundAt = a.b.time; const u = bodyOf(a, h); if (u) { emit(a.b, 'ring', u.pos, h.def.color, { life: 0.4, size: 54 }); cue(a, 'trait', u.pos, h.me); } }
+  for (const id of new Set(ids)) { const h = a.heroes[id]; if (!h || h.side === side || h.def.cls !== 'hunter' || !bodyOf(a, h)) continue; for (let k = 0; k < 3; k++) h.cds[k] *= 1 - R.hunter.refund; h.trait.refundAt = a.b.time; const u = bodyOf(a, h); if (u) { emit(a.b, 'ring', u.pos, h.def.color, { life: 0.4, size: 54 }); cue(a, 'trait', u.pos, h.me); } }
 }
 
 /** 제압: 제 손에 막 맞은 적 영웅이 느려지거나 묶여 있으면 표식을 남긴다 */

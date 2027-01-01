@@ -9,7 +9,8 @@ import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
 import { addUnit, bodyOf, canCast, cast, dist, give, hurt, kindOf, slow, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { pack, unpack } from '../src/arena/snapshot';
 import { FLIP, LEAD, LIFT, MARCH, POST, PRESS, PULL, STAFF, STEPS, WEIGHT, aloft, canThrow, liftOf, postOf, step, trekWord, weighed } from '../src/arena/trek';
 
@@ -95,7 +96,7 @@ describe('나디르', () => {
     const one = go(1); expect(go(3) / one).toBeCloseTo((1 + LIFT.more * 3) / (1 + LIFT.more), 2); expect(go(7) / one).toBeCloseTo((1 + LIFT.top) / (1 + LIFT.more), 2);
   });
   it('남은 무게: 3초 동안 받는 피해가 6% 늘어난다', () => {
-    const { a, h, v, s, mates } = duo('nadir'); v.stats.maxHp = v.hp = FULL; v.pos = { x: s.x + 250, y: s.y }; const hit = () => { const was = v.hp; hurt(a, v, 100, { hero: 1, uid: mates[0].uid }); return was - v.hp; }, plain = hit();
+    const { a, h, v, s, mates } = duo('nadir'); v.stats.maxHp = v.hp = FULL; a.info.get(v.uid)!.snareRest = 1e9; v.pos = { x: s.x + 250, y: s.y }; const hit = () => { const was = v.hp; hurt(a, v, 100, { hero: 1, uid: mates[0].uid }); return was - v.hp; }, plain = hit();
     cast(a, h, 0, v.pos); run(a, LIFT.late + LIFT.sec + 0.2); expect(weighed(a, v)).toBe(true); expect(hit() / plain).toBeCloseTo(1 + WEIGHT.taken, 2); run(a, WEIGHT.sec); expect(weighed(a, v)).toBe(false); expect(hit() / plain).toBeCloseTo(1, 2);
   });
   it('짓누르기: 0.4초 뒤 피해와 느려짐을 주고, 뜬 적은 40% 더 다친다', () => {

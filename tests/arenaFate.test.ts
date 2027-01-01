@@ -8,7 +8,8 @@ import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
 import { addUnit, bodyOf, cast, dist, give, hurt, kindOf, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
-import { createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { stepArena } from '../src/arena/sim';
 import { fromText, pack, toText, unpack } from '../src/arena/snapshot';
 
 /** 라엘·리코 */
@@ -48,7 +49,7 @@ describe('라엘', () => {
     expect(dealt(a, v, 1.05)).toBeGreaterThan(3); expect(v.slowFactor).toBeLessThan(0.9); expect(h.boosts.find((b) => b.id === 'star-sign')!.atk).toBeCloseTo(SIGN.atk * signs(a, h)!.k, 5); expect(far[0].hp).toBe(FULL); expect(h.boosts.some((b) => b.id === 'star-sign')).toBe(true); u.pos = { x: s.x - 700, y: s.y }; run(a, 1.2); expect(h.boosts.some((b) => b.id === 'star-sign' && b.until > a.b.time)).toBe(false);
   });
   it('별자리 안의 적은 평타에 더 다치고, 평타가 별을 빨리 돌려준다', () => {
-    const go = (on: boolean) => { const { a, h, u, s, v } = duo('rael'); v.stats.maxHp = v.hp = FULL; v.pos = { x: s.x + 150, y: s.y }; if (on) hang(a, h, [[s.x + 60, s.y - 120], [s.x + 60, s.y + 120], [s.x + 270, s.y]]); h.cds[0] = 3; u.cooldown = 0; h.attack = true; h.fate.burn = 1e9; const d = dealt(a, v, 0.9); expect(3 - h.cds[0]).toBeGreaterThan(FALLING.haste + 0.8); expect(a.fates.some((p) => p.kind === 'ray') || !on).toBe(true); return d; }; const plain = go(false); expect(plain).toBeGreaterThan(0); expect(go(true) / plain).toBeCloseTo(1 + FALLING.through, 1);
+    const go = (on: boolean) => { const { a, h, u, s, v } = duo('rael'); v.stats.maxHp = v.hp = FULL; a.info.get(v.uid)!.snareRest = 1e9; v.pos = { x: s.x + 150, y: s.y }; if (on) hang(a, h, [[s.x + 60, s.y - 120], [s.x + 60, s.y + 120], [s.x + 270, s.y]]); h.cds[0] = 3; u.cooldown = 0; h.attack = true; h.fate.burn = 1e9; const d = dealt(a, v, 0.9); expect(3 - h.cds[0]).toBeGreaterThan(FALLING.haste + 0.8); expect(a.fates.some((p) => p.kind === 'ray') || !on).toBe(true); return d; }; const plain = go(false); expect(plain).toBeGreaterThan(0); expect(go(true) / plain).toBeCloseTo(1 + FALLING.through, 1);
   });
   it('별똥별은 별자리 안에서 더 아프고 묶는다', () => {
     const go = (on: boolean) => { const { a, h, s, v } = duo('rael'); v.stats.maxHp = v.hp = FULL; v.pos = { x: s.x + 200, y: s.y }; if (on) hang(a, h, [[s.x + 110, s.y - 120], [s.x + 110, s.y + 120], [s.x + 320, s.y]]); h.fate.burn = 1e9; cast(a, h, 1, v.pos); expect(dealt(a, v, COMET.late - 0.06)).toBe(0); const d = dealt(a, v, 0.12); expect(stunned(a, v)).toBe(on); return d; }; const plain = go(false); expect(go(true) / plain).toBeCloseTo(1 + COMET.more, 1);

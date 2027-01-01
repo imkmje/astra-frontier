@@ -5,7 +5,9 @@ import { cocoonOf } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS, MAP_W, dirOf, type MapId } from '../src/arena/map';
 import { TROOP_SHOT, addUnit, bodyOf, flood, give, hurt, kindOf, strike, towersOf, type ArenaState } from '../src/arena/rules';
 import { useMove } from '../src/arena/moves';
-import { TROOPS, backward, createArena, stepArena } from '../src/arena/sim';
+import { createArena } from './calmArena';
+import { CLASS_RULE } from '../src/arena/classes';
+import { TROOPS, backward, stepArena } from '../src/arena/sim';
 
 /** 양쪽 진영이 고른가, 컴퓨터가 야누와 실라를 제대로 다루나 (1.0.0) */
 const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (a.b.time < to && !a.winner) stepArena(a); };
@@ -100,7 +102,7 @@ describe('이온의 위상 돌진: 둘러싸일수록 덜 다친다', () => {
   it('때린 적 영웅이 쓰러지면 위상 돌진이 바로 돌아온다. 때린 적이 없으면 그대로다', () => {
     for (const mine of [true, false]) {
       const a = quiet(['ion', 'halvar', 'teres'], [0, 1, 3]), h = a.heroes[0], u = bodyOf(a, h)!, w = bodyOf(a, a.heroes[1])!, v = bodyOf(a, a.heroes[3])!; h.cds = [5, 9, 9, 9];
-      if (mine) hurt(a, v, 5, { hero: 0, uid: u.uid }); hurt(a, v, 1e6, { hero: 1, uid: w.uid }); expect(h.cds[1] === 0).toBe(mine); expect(h.cds[0]).toBe(5);
+      if (mine) hurt(a, v, 5, { hero: 0, uid: u.uid }); hurt(a, v, 1e6, { hero: 1, uid: w.uid }); expect(h.cds[1] === 0).toBe(mine); expect(h.cds[0]).toBeCloseTo(mine ? 5 * (1 - CLASS_RULE.hunter.refund) : 5); // 추격의 힘도 함께 일어난다
     }
   });
 });
