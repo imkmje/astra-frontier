@@ -198,9 +198,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   cecilia: {
     key: 'cecilia', unitId: 'cc_hero', born: { style: 'tracer', speed: 0 }, name: '세실리아', role: '거울 기사', cls: 'bulwark', color: '#cfe6ff',
     blurb: '오래 버티며 싸움터 한가운데를 차지합니다. 「거울 갑주」: 적 영웅에게 받은 피해의 6%를 늘 돌려줍니다.',
-    melee: true, hp: 1165, hpUp: 128, atk: 70, atkUp: 5.7, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1210, hpUp: 133, atk: 70, atkUp: 5.7, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 165 },
+      { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 173 },
       { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 10, dmg: 110 },
       { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 받은 피해의 35%를 그대로 돌려줍니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
       { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다. 그동안 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
@@ -330,9 +330,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   vespa: {
     key: 'vespa', unitId: 'ves_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '베스파', role: '기생 군락의 여왕', cls: 'hunter', color: '#ff6fb5',
     blurb: '붙어서 빨아먹으며 버팁니다. 포식 광란으로 우리 편에게도 흡혈을 나눠 주고, 적 병사를 빼앗아 제 편으로 삼습니다. 「기생 흡수」: 준 피해의 12%만큼 체력을 회복합니다. 유충이 준 피해로는 회복하지 않습니다.',
-    melee: false, hp: 940, hpUp: 92, atk: 61, atkUp: 5.4, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
+    melee: false, hp: 1010, hpUp: 99, atk: 64, atkUp: 5.7, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
-      { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적에게 계속 피해를 줍니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 50 },
+      { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적에게 계속 피해를 줍니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 54 },
       { id: 'feast', use: 'buff', icon: 'ves_feast', name: '포식 광란', desc: '5초 동안 자신과 곁의 우리 영웅이 준 피해의 12%만큼 체력을 더 회복하고, 공격 속도가 15% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
       { id: 'brood', icon: 'ves_broodRain', name: '유충 투하', desc: '고른 자리에 알주머니가 떨어져 터지고, 기생 유충 3마리가 7초 동안 싸웁니다.', aim: 'point', range: 300, size: 100, cd: 16, dmg: 70 },
       { id: 'takeover', use: 'mass', icon: 'ves_deputySpore', name: '군락 점령', desc: '고른 자리의 적 병사 가운데 단단한 것부터 3기가 12초 동안 우리 편이 됩니다. 그 자리의 적 영웅은 피해를 입고 1초 동안 묶입니다. 괴수와 건물은 빼앗지 못합니다.', aim: 'point', range: 380, size: 190, cd: 78, dmg: 190 },
@@ -407,9 +407,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   odra: {
     key: 'odra', unitId: 'odr_hero', born: { style: 'tracer', speed: 0 }, name: '오드라', role: '굴의 어미', cls: 'bulwark', color: '#d8c25a',
     blurb: '굴 입구를 파 두고 땅속으로 옮겨 다닙니다. 느리지만 굴 곁에서 끈질깁니다. 「굴의 품」: 내 굴 입구에서 반경 170 안에 있으면 1초마다 최대 체력의 1.6%를 회복합니다.',
-    melee: true, hp: 1465, hpUp: 158, atk: 76, atkUp: 6.8, armor: 41, armorUp: 4.5, speed: 116, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1545, hpUp: 166, atk: 81, atkUp: 7.2, armor: 41, armorUp: 4.5, speed: 116, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'quake', use: 'hold', icon: 'odr_quake', name: '땅울림', desc: '고른 자리의 땅을 울려 피해를 주고 0.8초 동안 묶습니다.', aim: 'point', range: 280, size: 105, cd: 10, dmg: 110 },
+      { id: 'quake', use: 'hold', icon: 'odr_quake', name: '땅울림', desc: '고른 자리의 땅을 울려 피해를 주고 0.8초 동안 묶습니다.', aim: 'point', range: 280, size: 105, cd: 10, dmg: 117 },
       { id: 'tunnel', use: 'dash', icon: 'mech_odra', name: '지하 갱도', desc: '땅속으로 파고들어 고른 자리로 솟아오르며 둘레의 적에게 피해를 주고 굴 입구를 남깁니다. 땅속에서는 공격받지 않습니다. 입구에서 반경 170 안에 있을 때 다른 입구 쪽으로 끝까지 겨누면 아무리 멀어도 그 입구까지 건너갑니다. 입구는 셋까지 둘 수 있습니다. 60초가 지나거나, 오드라가 없을 때 적 영웅이 1.5초 밟고 서 있으면 닫힙니다.', aim: 'point', range: 260, size: 90, cd: 12, dmg: 85 },
       { id: 'worms', use: 'plant', icon: 'odr_burrowMore', name: '굴 증식', desc: '내 굴 입구마다 굴벌레 두 마리가 기어 나와 9초 동안 싸웁니다. 가까운 입구부터 나오고, 입구가 없으면 제자리에서 나옵니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'self', range: 200, size: 60, cd: 15, dmg: 0 },
       { id: 'collapse', use: 'mass', icon: 'ult_odra', name: '지반 붕락', desc: '0.7초 뒤 고른 넓은 땅이 꺼지며 피해를 주고 1.3초 동안 묶습니다. 오드라는 땅속으로 건너가 그 한가운데로 솟습니다. 그 자리에 남은 큰 굴 입구는 12초 뒤에 닫히고, 셋까지인 입구 수에 넣지 않습니다.', aim: 'point', range: 420, size: 210, cd: 80, dmg: 250 },
@@ -418,12 +418,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1180, hpUp: 125, atk: 67, atkUp: 6, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1115, hpUp: 118, atk: 67, atkUp: 6, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 122 },
-      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 94 },
-      { id: 'farewell', use: 'aid', icon: 'oy_farewell', name: '마지막 배웅', desc: '남은 체력의 비율이 가장 낮은 곁의 우리 영웅(자신 포함)이 1.8초 동안 쓰러지지 않습니다. 끝나면 잃은 체력의 15%를 회복합니다.', aim: 'self', range: 360, size: 360, cd: 20, dmg: 0 },
-      { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 오연을 따라다니며 4초 동안 일곱 번 울립니다. 울릴 때마다 둘레의 적이 피해를 입고, 첫 울림에는 1.4초 동안 공포에 질립니다. 한 번이라도 맞은 적은 마지막 울림 2초 뒤까지 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 84, dmg: 52, hits: 7 },
+      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 11.5, dmg: 113 },
+      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 18, dmg: 94 },
+      { id: 'farewell', use: 'aid', icon: 'oy_farewell', name: '마지막 배웅', desc: '남은 체력의 비율이 가장 낮은 곁의 우리 영웅(자신 포함)이 1.8초 동안 쓰러지지 않습니다. 끝나면 잃은 체력의 15%를 회복합니다.', aim: 'self', range: 360, size: 360, cd: 23, dmg: 0 },
+      { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 오연을 따라다니며 4초 동안 일곱 번 울립니다. 울릴 때마다 둘레의 적이 피해를 입고, 첫 울림에는 1.4초 동안 공포에 질립니다. 한 번이라도 맞은 적은 마지막 울림 2초 뒤까지 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 92, dmg: 52, hits: 7 },
     ],
   },
   helia: {
@@ -462,12 +462,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   borea: {
     key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
     blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다. 냉기는 3초 동안 새로 쌓이지 않으면 사라집니다.',
-    melee: false, hp: 1040, hpUp: 112, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 960, hpUp: 103, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 92 },
-      { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 피해를 입으며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 17, dmg: 15, hits: 10 },
-      { id: 'rime', use: 'buff', icon: 'bor_rime', name: '서리 갑주', desc: '둘레의 우리 영웅이 5초 동안 서리 갑주를 두릅니다. 받는 피해가 18% 줄고, 갑주를 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 0 },
-      { id: 'iceage', use: 'mass', icon: 'ult_borea', name: '빙하기', desc: '고른 곳에 5초 동안 혹한이 몰아칩니다. 안의 적은 이동 속도가 절반으로 줄고 거듭 피해를 입으며 1초마다 냉기가 한 겹 쌓입니다. 끝날 때 아직 안에 있는 적은 1.8초 동안 얼어붙습니다.', aim: 'point', range: 480, size: 230, cd: 95, dmg: 29, hits: 10 },
+      { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 87 },
+      { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 피해를 입으며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 19.5, dmg: 15, hits: 10 },
+      { id: 'rime', use: 'buff', icon: 'bor_rime', name: '서리 갑주', desc: '둘레의 우리 영웅이 5초 동안 서리 갑주를 두릅니다. 받는 피해가 18% 줄고, 갑주를 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.', aim: 'self', range: 280, size: 280, cd: 20, dmg: 0 },
+      { id: 'iceage', use: 'mass', icon: 'ult_borea', name: '빙하기', desc: '고른 곳에 5초 동안 혹한이 몰아칩니다. 안의 적은 이동 속도가 절반으로 줄고 거듭 피해를 입으며 1초마다 냉기가 한 겹 쌓입니다. 끝날 때 아직 안에 있는 적은 1.8초 동안 얼어붙습니다.', aim: 'point', range: 480, size: 230, cd: 100, dmg: 26, hits: 10 },
     ],
   },
   igna: {
@@ -506,9 +506,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   veil: {
     key: 'veil', unitId: 'vel_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '베일', role: '위상 도약 사령관', cls: 'hunter', color: '#7ff0ff',
     blurb: '공간을 접어 다니는 전 항로 측량사. 「위상 회피」: 7초마다 적 영웅의 다음 평타 한 번이 몸을 지나쳐 빗나갑니다.',
-    melee: false, hp: 1040, hpUp: 114, atk: 82, atkUp: 8.1, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1015, hpUp: 111, atk: 82, atkUp: 8.1, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 170 },
+      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 162 },
       { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 피해를 입습니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 53, hits: 5 },
       { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아오고 관문은 닫힙니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
       { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 안에 있거나 들어온 적은 피해를 입고 바깥으로 200만큼 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 160, hits: 2 },
@@ -583,20 +583,20 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   linnea: {
     key: 'linnea', unitId: 'alin_hero', born: { style: 'tracer', speed: 780, trail: 14 }, name: '린네아', role: '얼음 성소의 수호자', cls: 'support', color: '#8ff0dc',
     blurb: '빙하 깊은 곳의 성소를 지켜 온 서리족 수호자. 「서리 숨결」: 린네아와 반경 260 안의 우리 영웅은 1초마다 최대 체력의 0.3%를 회복하고 받는 피해가 6% 줄어듭니다.',
-    melee: false, hp: 1160, hpUp: 125, atk: 72, atkUp: 6.5, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1075, hpUp: 116, atk: 69, atkUp: 6.2, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 9%를 회복하고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 13, dmg: 75 },
-      { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 14, dmg: 105 },
-      { id: 'icesanctum', use: 'plant', icon: 'mech_linnea', name: '얼음 성소', desc: '고른 자리에 6초 동안 얼음 성소를 세웁니다. 안의 우리 영웅은 받는 피해가 15% 줄고 1초마다 최대 체력의 1.5%를 회복합니다. 안의 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 1초 동안 얼어붙습니다.', aim: 'point', range: 280, size: 150, cd: 22, dmg: 0 },
+      { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 8%를 회복하고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 14, dmg: 75 },
+      { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 15, dmg: 98 },
+      { id: 'icesanctum', use: 'plant', icon: 'mech_linnea', name: '얼음 성소', desc: '고른 자리에 6초 동안 얼음 성소를 세웁니다. 안의 우리 영웅은 받는 피해가 15% 줄고 1초마다 최대 체력의 1.5%를 회복합니다. 안의 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 1초 동안 얼어붙습니다.', aim: 'point', range: 280, size: 150, cd: 24.5, dmg: 0 },
       { id: 'icecitadel', use: 'mass', icon: 'ult_linnea', name: '얼음 성채', desc: '고른 자리에 얼음 성벽을 둥글게 세워 6초 동안 버팁니다. 솟을 때 안에 있던 적은 피해를 입고 밖으로 밀려나며, 안의 우리 영웅은 최대 체력의 15%를 회복합니다. 성벽은 적 영웅과 병사가 밖에서 쏜 평타를 막습니다. 적 영웅과 병사는 걸어서도 이동 스킬로도 들어올 수 없고, 우리 편은 자유롭게 드나듭니다.', aim: 'point', range: 320, size: 200, cd: 108, dmg: 150 },
     ],
   },
   maren: {
     key: 'maren', unitId: 'amar_hero', born: { style: 'tracer', speed: 860, trail: 16 }, name: '마렌', role: '빙해의 물길잡이', cls: 'hunter', color: '#38c8ff',
     blurb: '얼음 밑 바다를 헤엄쳐 다니던 잠수 정찰대장. 「물장구 박자」: 스킬을 쓰면 3초 동안 이동 속도가 20% 빨라지고, 다음 평타 한 번이 물살을 일으켜 피해를 35% 더 주며 적을 40만큼 밀어냅니다.',
-    melee: false, hp: 1320, hpUp: 141, atk: 100, atkUp: 9.6, armor: 33, armorUp: 3.5, speed: 127, range: 175, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1380, hpUp: 147, atk: 100, atkUp: 9.6, armor: 33, armorUp: 3.5, speed: 127, range: 175, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'waterjet', icon: 'mar_jet', name: '물대포', desc: '제자리에 서서 고른 방향으로 1초 동안 센 물줄기를 뿜습니다. 물줄기에 닿은 적은 거듭 피해를 입고 조금씩 뒤로 밀려납니다. 묶이거나 다른 스킬을 쓰면 물줄기가 끊깁니다.', aim: 'dir', range: 300, size: 60, cd: 9, dmg: 35, hits: 5 },
+      { id: 'waterjet', icon: 'mar_jet', name: '물대포', desc: '제자리에 서서 고른 방향으로 1초 동안 센 물줄기를 뿜습니다. 물줄기에 닿은 적은 거듭 피해를 입고 조금씩 뒤로 밀려납니다. 묶이거나 다른 스킬을 쓰면 물줄기가 끊깁니다.', aim: 'dir', range: 300, size: 60, cd: 9, dmg: 41, hits: 5 },
       { id: 'bigwave', use: 'dash', icon: 'mar_wave', name: '큰 물결', desc: '물결을 타고 고른 방향으로 260만큼 나아갑니다. 물결에 닿은 적은 피해를 입고 물결이 멎을 때까지 함께 쓸려 갑니다. 바위에 닿으면 물결도 멎습니다.', aim: 'dir', range: 260, size: 80, cd: 12, dmg: 110 },
       { id: 'sprayspring', use: 'plant', icon: 'mech_maren', name: '물보라 샘', desc: '고른 자리에 6초 동안 샘이 솟습니다. 안의 우리 영웅은 이동 속도와 공격 속도가 20% 빨라집니다. 샘이 솟는 순간부터 2초마다 세 번 물기둥이 솟아 안의 적에게 피해를 주고 바깥으로 밀쳐 냅니다.', aim: 'point', range: 280, size: 130, cd: 15, dmg: 62, hits: 3 },
       { id: 'torrent', use: 'mass', icon: 'ult_maren', name: '격류', desc: '고른 자리에 4초 동안 큰 소용돌이가 돕니다. 안의 적은 40% 느려지고 가운데로 끌려가며 거듭 피해를 입습니다. 끝날 때 물기둥이 솟아 한가운데 반경 90 안의 적에게 큰 피해를 더 주고 바깥으로 튕겨 냅니다.', aim: 'point', range: 340, size: 200, cd: 88, dmg: 32, hits: 8 },
@@ -627,9 +627,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rien: {
     key: 'rien', unitId: 'arie_hero', born: { style: 'tracer', speed: 900, trail: 18 }, name: '리엔', role: '잔향 공명 사령관', cls: 'hunter', color: '#b9a6ff',
     blurb: '무너진 옛 개척지의 신호를 쫓다 몸의 절반이 메아리가 된 공명 연구자. 「메아리」: 평타가 적에게 메아리를 한 겹씩 세 겹까지 남기고, 장막과 분신도 메아리를 쌓습니다. 세 겹이 쌓인 적을 평타로 때리면 0.35초 뒤 같은 타격이 한 번 더 울려 피해를 45% 더 줍니다. 5초 동안 새로 쌓이지 않으면 메아리가 사라집니다.',
-    melee: false, hp: 1190, hpUp: 126, atk: 75, atkUp: 7.1, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1265, hpUp: 134, atk: 80, atkUp: 7.6, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적에게 피해를 줍니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 112 },
+      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적에게 피해를 줍니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 119 },
       { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '0.5초 뒤 고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 19, hits: 8 },
       { id: 'echodouble', use: 'call', icon: 'mech_rien', name: '잔향 분신', desc: '서 있는 자리에 반투명한 분신을 8초 동안 남깁니다. 리엔이 평타로 맞힌 적이 분신의 반경 280 안에 있으면 분신이 0.3초 뒤 따라 때려 그 평타 피해의 40%를 주고 메아리를 한 겹 쌓습니다. 분신이 서 있는 동안 다시 쓰면 한 번 자리를 바꿉니다. 묶여 있거나 분신이 700보다 멀면 바꿀 수 없습니다.', aim: 'self', range: 280, size: 280, cd: 15, dmg: 0 },
       { id: 'thousandechoes', use: 'mass', icon: 'ult_rien', name: '천의 잔상', desc: '0.6초 뒤 분신 다섯이 둘레에서 일어나 6초 동안 리엔을 따라다닙니다. 1초마다 분신들이 한꺼번에 울려 안의 적에게 피해를 주고 메아리를 한 겹 쌓습니다. 모두 여섯 번 울립니다.', aim: 'self', range: 260, size: 260, cd: 90, dmg: 46, hits: 6 },
@@ -751,8 +751,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: false, hp: 940, hpUp: 98, atk: 57, atkUp: 5.2, armor: 25, armorUp: 3.2, speed: 124, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sendflock', use: 'aid', icon: 'mech_nubi', name: '홀씨 배달', desc: '홀씨 떼를 고른 영웅이나 자리로 보내 5초 동안 머물게 합니다. 영웅에게 붙은 떼는 걸어서 떨칠 수 없습니다. 반경 100 안의 적은 0.5초마다 피해를 입고 15% 느려지며, 떼는 꽃가루를 모읍니다. 우리 영웅에게 닿으면 꽃가루를 모두 풀어 최대 체력의 2~10%를 회복시킵니다. 가득 찬 배달은 5초 동안 공격력도 10% 올립니다.', aim: 'point', range: 460, size: 100, cd: 5, dmg: 10, hits: 10 },
-      { id: 'seedparcel', icon: 'nb_pod', name: '씨앗 소포', desc: '0.6초 뒤 고른 자리에 소포가 떨어지고 싹이 4초 동안 돋습니다. 싹 위의 적은 30% 느려지고 0.5초마다 처음 피해의 15%를 더 입습니다. 싹을 밟은 우리 영웅은 한 번씩 약을 챙겨 최대 체력의 3%를 회복합니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 66 },
-      { id: 'sneezedust', use: 'call', icon: 'nb_sneeze', name: '재채기 가루', desc: '홀씨 떼가 있는 자리에서 가루가 퍼집니다. 0.3초 뒤부터 1.2초마다 세 번, 떼의 반경 130 안에 있는 적이 재채기를 해 피해를 입고 0.3초 동안 묶입니다. 가루는 떼를 따라다닙니다.', aim: 'self', range: 130, size: 130, cd: 14, dmg: 26, hits: 3 },
+      { id: 'seedparcel', icon: 'nb_pod', name: '씨앗 소포', desc: '0.6초 뒤 고른 자리에 소포가 떨어지고 싹이 4초 동안 돋습니다. 싹 위의 적은 30% 느려지고 0.5초마다 처음 피해의 15%를 더 입습니다. 싹을 밟은 우리 영웅은 한 번씩 약을 챙겨 최대 체력의 3%를 회복합니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 62 },
+      { id: 'sneezedust', use: 'call', icon: 'nb_sneeze', name: '재채기 가루', desc: '홀씨 떼가 있는 자리에서 가루가 퍼집니다. 0.3초 뒤부터 1.2초마다 세 번, 떼의 반경 130 안에 있는 적이 재채기를 해 피해를 입고 0.3초 동안 묶입니다. 가루는 떼를 따라다닙니다.', aim: 'self', range: 130, size: 130, cd: 15, dmg: 26, hits: 3 },
       { id: 'skyreply', use: 'mass', icon: 'ult_nubi', name: '하늘 가득한 답장', desc: '0.6초 뒤 고른 자리에 6초 동안 답장과 홀씨가 눈처럼 내립니다. 0.5초마다 안의 적은 피해를 입고 25% 느려지며, 우리 영웅은 최대 체력의 0.8%를 회복합니다. 끝나는 순간 커다란 홀씨 꽃이 피어 적에게 5배의 피해를 주고, 떼의 꽃가루가 가득 찹니다.', aim: 'point', range: 420, size: 230, cd: 100, dmg: 18, hits: 12 },
     ],
   },
@@ -770,9 +770,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   riko: {
     key: 'riko', unitId: 'arik_hero', born: { style: 'tracer', speed: 130, trail: 12 }, name: '리코', role: '유랑극단의 노름꾼', cls: 'hunter', color: '#ffcf5a',
     blurb: '운은 믿지 않지만 운 나쁜 사람 곁에 서는 이는 믿는 노름꾼. 패가 저절로 모이고, 한꺼번에 펴며 적을 쫓습니다. 「본전치기」: 싸우는 동안 3.6초마다 칼·장화·심장·폭탄 가운데 한 장이 들어와 넷까지 모입니다. 평타로 적 영웅을 맞히면 0.4초 빨리 들어옵니다. 같은 패가 겹친 채 펴면 힘은 절반이지만 「패 펴기」도 절반만 기다립니다. 싸우지 않을 때는 겹치지 않게 두 장까지만 모입니다.',
-    melee: false, hp: 1120, hpUp: 112, atk: 82, atkUp: 7.2, armor: 31, armorUp: 3.7, speed: 126, range: 150, atkCd: 0.9, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1085, hpUp: 109, atk: 82, atkUp: 7.2, armor: 31, armorUp: 3.7, speed: 126, range: 150, atkCd: 0.9, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'playhand', icon: 'mech_riko', name: '패 펴기', desc: '손에 든 패를 모두 뿌려 부채꼴 안의 적에게 피해를 줍니다. 칼은 이 피해를 1.7배로 늘리고, 장화는 2.5초 동안 이동 속도를 18% 올리고, 심장은 최대 체력의 5.5%를 회복시킵니다. 폭탄은 0.5초 뒤 고른 자리에서 터져 반경 85 안의 적을 1.5초 동안 25% 느리게 합니다. 서로 다른 패가 둘이면 모두 1.2배, 셋이면 1.45배, 넷이면 1.75배입니다.', aim: 'point', range: 300, size: 85, cd: 5, dmg: 70 },
+      { id: 'playhand', icon: 'mech_riko', name: '패 펴기', desc: '손에 든 패를 모두 뿌려 부채꼴 안의 적에게 피해를 줍니다. 칼은 이 피해를 1.7배로 늘리고, 장화는 2.5초 동안 이동 속도를 18% 올리고, 심장은 최대 체력의 5.5%를 회복시킵니다. 폭탄은 0.5초 뒤 고른 자리에서 터져 반경 85 안의 적을 1.5초 동안 25% 느리게 합니다. 서로 다른 패가 둘이면 모두 1.2배, 셋이면 1.45배, 넷이면 1.75배입니다.', aim: 'point', range: 300, size: 85, cd: 5, dmg: 67 },
       { id: 'slipcard', use: 'dash', icon: 'rk_slip', name: '밑장 빼기', desc: '고른 자리로 미끄러지며 지나간 길의 적에게 피해를 주고, 손에 없는 패를 한 장 뽑습니다. 겹친 패가 있으면 그것과 바꿉니다.', aim: 'point', range: 240, size: 60, cd: 10, dmg: 65 },
       { id: 'raisestake', icon: 'rk_wager', name: '판돈 걸기', desc: '동전을 던져 0.25초 뒤 적에게 피해를 주고 1초 동안 30% 느리게 합니다. 맞은 영웅에게는 5초 동안 판돈이 걸려 우리 편에게 받는 피해가 10% 늘어납니다. 그동안 쓰러지면 리코와 반경 700 안의 우리 영웅이 저마다 25골드를 받고, 「밑장 빼기」를 바로 다시 쓰며 패가 한 장 들어옵니다.', aim: 'point', range: 330, size: 65, cd: 12, dmg: 80 },
       { id: 'allin', use: 'mass', icon: 'ult_riko', name: '올인', desc: '서로 다른 패 넷을 모두 쥐고 「패 펴기」를 바로 다시 씁니다. 0.75초 뒤부터 0.3초마다 큰 주사위가 하나씩 여섯 떨어집니다. 첫 자리는 고른 곳, 다음부터는 그 둘레의 적 영웅입니다. 자리는 0.75초 앞서 보입니다. 눈은 1부터 6까지 하나씩 나와, 눈 하나마다 피해가 10%씩 늘어납니다. 맞은 적은 0.8초 동안 25% 느려집니다.', aim: 'point', range: 400, size: 200, cd: 95, dmg: 92, hits: 6 },
@@ -803,10 +803,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   vesper: {
     key: 'vesper', unitId: 'avsp_hero', born: { style: 'tracer', speed: 0 }, name: '베스페르', role: '거울 도시의 저녁지기', cls: 'vanguard', color: '#e0713c',
     blurb: '거울 방패로 길을 열고 곁의 우리 편에게 빛을 나눠 두르는 앞줄 기사. 「노을」: 적을 맞히거나 맞으면 갑옷의 빛이 차오르고, 싸움이 5초 멎으면 천천히 집니다. 가득 차면 다음 보통 스킬 하나가 더 크고 거친 모습으로 나가고 노을이 비워집니다.',
-    melee: true, hp: 1325, hpUp: 148, atk: 80, atkUp: 7.1, armor: 41, armorUp: 4.7, speed: 126, range: 84, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    melee: true, hp: 1260, hpUp: 141, atk: 77, atkUp: 6.8, armor: 41, armorUp: 4.7, speed: 126, range: 84, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
     skills: [
       { id: 'mirrorcharge', use: 'dash', icon: 'vp_charge', name: '거울 돌진', desc: '거울 방패를 앞세워 내달립니다. 닿은 적은 피해를 입고 1.2초 동안 35% 느려지며, 처음 부딪힌 적 영웅은 밀려나고 돌진이 멈춥니다. 노을: 60 더 멀리 가고, 멈춘 자리에서 방패가 번쩍여 앞쪽의 적이 피해를 70% 더 입고 0.7초 동안 묶입니다.', aim: 'dir', range: 230, size: 60, cd: 10, dmg: 108 },
-      { id: 'dusksweep', icon: 'vp_sweep', name: '저녁 훑기', desc: '0.22초 뒤 앞을 낮고 넓게 훑습니다. 맞은 적 영웅 하나마다 최대 체력의 4%를 회복합니다. 노을: 한 바퀴를 모두 훑고, 노을빛 물결이 반경 250까지 번져 피해의 60%를 더 주고 1.5초 동안 35% 느리게 합니다.', aim: 'dir', range: 150, size: 78, cone: true, cd: 6, dmg: 122 },
+      { id: 'dusksweep', icon: 'vp_sweep', name: '저녁 훑기', desc: '0.22초 뒤 앞을 낮고 넓게 훑습니다. 맞은 적 영웅 하나마다 최대 체력의 4%를 회복합니다. 노을: 한 바퀴를 모두 훑고, 노을빛 물결이 반경 250까지 번져 피해의 60%를 더 주고 1.5초 동안 35% 느리게 합니다.', aim: 'dir', range: 150, size: 78, cone: true, cd: 6, dmg: 115 },
       { id: 'lastlight', use: 'aid', icon: 'mech_vesper', name: '마지막 빛', desc: '3.5초 동안 자신과 곁의 우리 영웅에게 빛의 보호막을 두릅니다. 끝나거나 깨지면 두른 사람마다 반경 115 안의 적에게 피해를 주고, 남은 보호막의 40%는 체력이 됩니다. 노을: 반경 290까지 두르고 보호막이 35% 두꺼워집니다. 2.5초 동안 이동 속도가 20% 빨라지고 반경 150까지 터집니다.', aim: 'self', range: 200, size: 200, cd: 14, dmg: 156 },
       { id: 'sunset', use: 'mass', icon: 'ult_vesper', name: '일몰', desc: '0.6초 뒤 고른 자리에 저녁이 내리고 지는 해가 2.4초 동안 머뭅니다. 그동안 안의 적은 가운데로 끌리며 0.4초마다 조금씩 피해를 입습니다. 해가 지는 순간에는 큰 피해를 입고 1.2초 동안 40% 느려집니다. 가운데에서 140보다 멀면 피해가 40% 줄어듭니다. 쓰는 즉시 노을이 가득 찹니다.', aim: 'point', range: 330, size: 240, cd: 80, dmg: 260, hits: 7 },
     ],
@@ -836,10 +836,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   tarae: {
     key: 'tarae', unitId: 'atar_hero', born: { style: 'tracer', speed: 0 }, name: '타래', role: '유랑단의 견인꾼', cls: 'bulwark', color: '#b5523f',
     blurb: '줄을 걸고 걸어서 끌어내는 견인꾼. 우리 편은 위험한 자리에서 끌어내고, 적은 우리 쪽으로 끌고 옵니다. 「견인」: 줄은 한 번에 하나, 3초 동안 이어집니다. 걸린 영웅은 타래와 150보다 멀어지면 타래가 걷는 대로 끌려오고, 타래가 멈추면 끌리지 않습니다. 걸린 우리 영웅은 피해를 12% 덜 입고, 끌려가는 반대쪽으로 움직이면 줄을 풉니다. 걸린 적 영웅은 260 밖으로 걸어 나가지 못하지만 공격과 스킬은 쓸 수 있고, 이동 스킬을 쓰면 줄이 끊깁니다. 적 하나를 끄는 거리는 합쳐 220까지이고, 우리 포탑의 사거리 안에서는 끄는 힘이 절반입니다. 적을 끄는 동안 타래는 이동 속도가 15% 줄어듭니다.',
-    melee: true, hp: 1810, hpUp: 192, atk: 97, atkUp: 8.8, armor: 42, armorUp: 4.5, speed: 118, range: 78, atkCd: 1.12, lifesteal: 0, splash: 0, body: 14,
+    melee: true, hp: 1870, hpUp: 198, atk: 97, atkUp: 8.8, armor: 42, armorUp: 4.5, speed: 118, range: 78, atkCd: 1.12, lifesteal: 0, splash: 0, body: 14,
     skills: [
       { id: 'hookline', icon: 'tar_hook', name: '줄 걸기', desc: '고른 자리로 갈고리를 던져 처음 닿은 적 영웅에게 피해를 주고 3초 동안 줄을 겁니다. 고른 자리에 우리 영웅이 더 가까우면 피해 없이 그 영웅에게 겁니다. 영웅이 없으면 병사 하나를 타래 앞까지 끌어옵니다. 짧게 누르면 싸우다 체력이 절반 아래로 떨어진 우리 영웅에게, 없으면 가장 가까운 적 영웅에게 던집니다.', aim: 'point', range: 330, size: 60, cd: 11, dmg: 130 },
-      { id: 'ironswing', use: 'close', icon: 'tar_swing', name: '쇠뭉치 돌리기', desc: '0.3초 뒤 줄 끝의 쇠뭉치를 크게 돌려 반경 135 안의 적에게 피해를 주고 60만큼 밀쳐 냅니다. 줄에 걸린 적은 밀려나지 않고 피해를 30% 더 입습니다.', aim: 'self', range: 135, size: 135, cd: 8, dmg: 184 },
+      { id: 'ironswing', use: 'close', icon: 'tar_swing', name: '쇠뭉치 돌리기', desc: '0.3초 뒤 줄 끝의 쇠뭉치를 크게 돌려 반경 135 안의 적에게 피해를 주고 60만큼 밀쳐 냅니다. 줄에 걸린 적은 밀려나지 않고 피해를 30% 더 입습니다.', aim: 'self', range: 135, size: 135, cd: 8, dmg: 195 },
       { id: 'groundstake', icon: 'tar_stake', name: '말뚝 박기', desc: '0.25초 뒤 고른 자리에 5초 동안 말뚝을 박아 반경 90 안의 적에게 피해를 주고 1.2초 동안 30% 느리게 합니다. 줄이 이어져 있으면 말뚝에 옮겨 매고, 줄 걸기를 곧바로 다시 쓸 수 있습니다. 말뚝에 매인 적은 말뚝에서 170 밖으로 걸어 나가지 못하고, 매인 우리 영웅은 말뚝에서 170 안에 있으면 피해를 12% 덜 입습니다. 적 영웅이 말뚝을 네 번 치면 뽑힙니다.', aim: 'point', range: 200, size: 90, cd: 12, dmg: 160 },
       { id: 'haulall', use: 'mass', icon: 'ult_tarae', name: '모두 끌어내기', desc: '0.6초 뒤 고른 자리의 반경 200 안에 있는 모든 영웅에게 줄을 겁니다. 3초 동안 적 영웅은 타래의 앞으로, 우리 영웅은 등 뒤로 끌려옵니다. 끝나는 순간 줄을 감아, 끌려온 적은 피해를 입고 0.8초 동안 묶이며 끌려온 우리 영웅은 4초 동안 최대 체력의 10%만큼 보호막을 얻습니다. 타래가 묶이거나 밀려나면 줄이 모두 풀립니다.', aim: 'point', range: 420, size: 200, cd: 86, dmg: 340 },
     ],
