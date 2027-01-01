@@ -726,7 +726,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ivar: {
     key: 'ivar', unitId: 'aiva_hero', born: { style: 'tracer', speed: 900, trail: 20 }, name: '이바르', role: '극야의 등대수', cls: 'controller', color: '#7ff0c4',
     blurb: '석 달 동안 해가 뜨지 않는 해안에서 마흔 해 등대를 지킨 이. 땅에 오로라를 드리워 지나는 적을 물들이고, 물든 적을 등대 불빛으로 쫓습니다. 「극야의 눈」: 반경 300 안에 내 오로라 장막이 있으면 평타 사거리가 12% 늘어납니다. 장막 너머로 쏜 평타는 피해가 15% 늘고 적을 물들입니다.',
-    melee: false, hp: 890, hpUp: 93, atk: 70, atkUp: 6.3, armor: 25, armorUp: 3.2, speed: 122, range: 215, atkCd: 1.15, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 860, hpUp: 90, atk: 68, atkUp: 6.1, armor: 25, armorUp: 3.2, speed: 122, range: 215, atkCd: 1.15, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'auroraveil', use: 'plant', icon: 'mech_ivar', name: '오로라 드리우기', desc: '고른 자리에, 겨눈 쪽을 가로질러 길이 290의 오로라 장막을 7초 동안 드리웁니다. 장막에 닿은 적은 피해를 입고 1.5초 동안 30% 느려지며, 0.5초마다 세 번 더 타면서 처음 피해의 25%씩을 입습니다. 닿은 적은 5초 동안 오로라에 물들어 숨거나 멀어져도 우리 편에게 보입니다. 같은 적은 2초가 지나야 장막에 다시 피해를 입습니다.', aim: 'point', range: 320, size: 145, cd: 10, dmg: 40 },
       { id: 'lampsweep', icon: 'iv_lamp', name: '등대 불빛', desc: '0.3초 뒤 등대 불빛을 켜 고른 쪽을 부채꼴로 0.9초 동안 쓸어 냅니다. 불빛은 이바르를 따라다니며 지나간 적에게 한 번씩 피해를 주고 잠깐 드러냅니다. 오로라에 물든 적은 피해를 50% 더 입고 0.4초 동안 묶이며, 물든 시간이 5초로 다시 늘어납니다.', aim: 'dir', range: 370, size: 40, cone: true, cd: 10, dmg: 75 },
@@ -759,7 +759,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rael: {
     key: 'rael', unitId: 'arae_hero', born: { style: 'tracer', speed: 121, trail: 18 }, name: '라엘', role: '성소의 별지기', cls: 'controller', color: '#c9d4ff',
     blurb: '모두가 땅을 볼 때 하늘을 본 별지기. 땅 위에 별을 띄우고, 셋을 이어 별자리를 짭니다. 「지는 별」: 16초가 지났거나 넷째 별에 밀려난 별은 0.5초 뒤 떨어져 반경 95 안의 적에게 공격력의 70%만큼 피해를 주고 1초 동안 25% 느리게 합니다. 별자리 안의 적을 평타로 치면 가까운 별이 빛을 보태 피해를 25% 더 줍니다. 평타로 적 영웅을 맞힐 때마다 「별자리 잇기」의 대기 시간이 0.5초 줄어듭니다.',
-    melee: false, hp: 1040, hpUp: 98, atk: 77, atkUp: 6.8, armor: 27, armorUp: 3.3, speed: 118, range: 230, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1000, hpUp: 94, atk: 75, atkUp: 6.6, armor: 27, armorUp: 3.3, speed: 118, range: 230, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'starhang', use: 'plant', icon: 'mech_rael', name: '별자리 잇기', desc: '별을 하나 띄워 반경 80 안의 적에게 피해를 줍니다. 셋까지 16초 동안 떠 있고, 넷째를 띄우면 첫 별이 떨어집니다. 서로 거리 420 안에 있는 셋은 별자리로 이어집니다. 안의 우리 영웅은 공격력이 8% 오르고 받는 피해가 6% 줄며, 적은 0.5초마다 공격력의 12%만큼 피해를 입고 16% 느려집니다. 이 힘은 좁게 이으면 1.5배까지 세지고, 넓으면 0.6배까지 약해집니다.', aim: 'point', range: 340, size: 80, cd: 4.5, dmg: 44 },
       { id: 'comet', icon: 'rl_fall', name: '별똥별', desc: '0.6초 뒤 고른 자리에 별똥별이 떨어져 적에게 피해를 주고 1.2초 동안 30% 느리게 합니다. 그 자리가 내 별자리 안이면 피해가 40% 늘고 0.5초 동안 묶습니다.', aim: 'point', range: 400, size: 90, cd: 9, dmg: 106 },
