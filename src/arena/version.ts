@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.41.0', date: '2027-01-01', title: '제자리를 찾은 병과',
+    changes: [
+      { category: '밸런스', text: '「보통」 난이도가 조금 어려워졌습니다. 적이 더 빨리 판단하고, 스킬을 더 자주 쓰고, 덜 빗맞힙니다. 적이 버는 골드와 내 영웅이 입는 피해도 조금 늘었습니다. 관문 돌파의 「보통」은 그대로입니다.' },
+      { category: '변경', text: '이바르와 라엘의 병과가 제압으로 바뀌었습니다. 느려지거나 묶인 적에게 피해를 더 줍니다.' },
+      { category: '변경', text: '브란의 병과가 선봉으로 바뀌었습니다. 적 영웅을 때리면 피해를 덜 입고 빨라집니다.' },
+      { category: '변경', text: '병과가 바뀐 세 영웅은 영웅 도전 과제 넷 가운데 둘이 새 병과의 과제로 바뀝니다.' },
+      { category: '변경', text: '처음 하는 분께 권하는 방벽 영웅이 로건으로 바뀌었습니다.' },
+    ],
+  },
+  {
     version: '1.40.1', date: '2027-01-01', title: '손가락을 따르는 목표 원',
     changes: [
       { category: '수정', text: '스킬을 끌어 겨눌 때 목표 원이 가까운 괴수나 둥지로 튀지 않고, 손을 뗄 때까지 손가락만 따라갑니다. 내 영웅 가까이도 겨눌 수 있습니다.' },
