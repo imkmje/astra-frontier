@@ -242,9 +242,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   fornax: {
     key: 'fornax', unitId: 'fnx_hero', born: { style: 'tracer', speed: 0 }, name: '포르낙스', role: '별의 대장장이', cls: 'vanguard', color: '#ff9a3c',
     blurb: '큰 망치로 앞줄을 두드립니다. 「벼림」: 적을 쓰러뜨려 별 조각을 모으면 여섯 단계까지 몸이 커지고, 한 단계마다 공격력 4.5%와 최대 체력 3%를 얻습니다. 쓰러지면 한 단계 식습니다.',
-    melee: true, hp: 1305, hpUp: 152, atk: 82, atkUp: 7.5, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    melee: true, hp: 1375, hpUp: 158, atk: 82, atkUp: 7.5, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
     skills: [
-      { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 136 },
+      { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 146 },
       { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
       { id: 'share', use: 'buff', icon: 'fx_share', name: '불씨 나누기', desc: '6초 동안 자신과 곁의 우리 영웅의 공격력이 12% 오릅니다. 벼림 한 단계마다 1%씩 더 오릅니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'supernova', use: 'mass', icon: 'ult_fornax', name: '초신성 단조', desc: '6초 동안 몸을 여덟 단계까지 벼리고 이동 속도가 15% 빨라집니다. 끝나는 순간 둘레를 크게 터뜨려 적을 조금 밀어냅니다.', aim: 'self', range: 210, size: 220, cd: 74, dmg: 340 },
@@ -473,7 +473,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
     blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 피해를 입습니다.',
-    melee: true, hp: 1430, hpUp: 155, atk: 95, atkUp: 7.9, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1530, hpUp: 164, atk: 99, atkUp: 8.3, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 피해를 주고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 44, hits: 5 },
       { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
@@ -550,10 +550,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   echo: {
     key: 'echo', unitId: 'aech_hero', born: { style: 'tracer', speed: 760, trail: 18 }, name: '에코', role: '망령 소환사', cls: 'controller', color: '#9fe0d0',
     blurb: '전장에 남은 마지막 메아리를 듣는 소환사. 「넋 거두기」: 반경 300 안에서 적이 쓰러지면 넋이 남아 에코에게 옵니다. 병사와 괴수는 하나, 영웅은 셋이며 열 개까지 모읍니다. 넋 하나마다 스킬 피해가 3% 늘어납니다. 쓰러지면 모은 넋을 모두 잃습니다.',
-    melee: false, hp: 1150, hpUp: 122, atk: 63, atkUp: 5.7, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1200, hpUp: 127, atk: 63, atkUp: 5.7, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 22, hits: 8 },
-      { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 67, hits: 2 },
+      { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 73, hits: 2 },
       { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 23 },
       { id: 'procession', use: 'mass', icon: 'ult_echo', name: '망자의 행렬', desc: '이번 판에 쓰러진 적의 넋 열둘이 등 뒤에서 일어나 고른 방향으로 3초 동안 줄지어 나아갑니다. 스친 적은 여섯 번까지 거듭 피해를 입고 30% 느려집니다.', aim: 'dir', range: 700, size: 150, cd: 88, dmg: 56, hits: 6 },
     ],
@@ -561,11 +561,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   evan: {
     key: 'evan', unitId: 'aev_hero', born: { style: 'tracer', speed: 980, trail: 14 }, name: '에반', role: '잠식된 소대장', cls: 'hunter', color: '#e0a040',
     blurb: '포자 폭풍에서 홀로 살아 돌아온 정찰 소대장. 「잠식」: 평타와 스킬이 적에게 잠식을 한 겹씩 쌓습니다. 열 겹까지 쌓이고, 열 겹인 적은 받는 피해가 12% 늘어납니다. 에반에게 6초 동안 다시 맞지 않으면 모두 사라집니다. 건물에는 쌓이지 않습니다.',
-    melee: false, hp: 1390, hpUp: 148, atk: 91, atkUp: 8.6, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1450, hpUp: 153, atk: 91, atkUp: 8.6, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sporenade', icon: 'ev_sporeGrenade', name: '포자 수류탄', desc: '고른 자리에 포자 수류탄을 던집니다. 터지며 피해를 주고 잠식을 두 겹 쌓습니다. 포자가 4초 동안 남아 안의 적을 30% 느리게 하고 1초마다 잠식을 한 겹 쌓습니다.', aim: 'point', range: 300, size: 100, cd: 11, dmg: 95 },
       { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 40, hits: 6 },
-      { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 반경 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 22, hits: 10 },
+      { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 반경 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 25, hits: 10 },
       { id: 'sporestorm', use: 'mass', icon: 'ult_evan', name: '포자 폭풍의 기억', desc: '6초 동안 둘레에 그날의 포자 폭풍이 붑니다. 안의 적은 거듭 피해를 입고 0.5초마다 잠식이 한 겹 쌓입니다. 잠식된 적이 폭풍 안에서 쓰러지면 그 겹이 반경 140 안의 적에게 모두 옮겨 갑니다.', aim: 'self', range: 260, size: 260, cd: 86, dmg: 30, hits: 12 },
     ],
   },
@@ -649,7 +649,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   muyoung: {
     key: 'muyoung', unitId: 'mu_hero', name: '무영', role: '탈춤꾼', cls: 'support', color: '#e8574a',
     blurb: '장터를 돌던 놀이패의 우두머리였던 넋. 탈 셋을 번갈아 쓰며 능청스럽게 판을 벌입니다. 「신명」: 탈을 바꿀 때마다 신명이 한 겹 쌓여 공격 속도가 6%, 이동 속도가 3% 빨라집니다. 다섯 겹까지 쌓이고, 10초 동안 탈을 바꾸지 않으면 모두 식습니다.',
-    melee: true, hp: 1470, hpUp: 159, atk: 86, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1400, hpUp: 153, atk: 82, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'mask', use: 'aid', icon: 'mech_muyoung', name: '탈 바꾸기', desc: '붉은 탈, 검은 탈, 흰 탈 차례로 바꿔 씁니다. 쓴 탈은 반경 240 안의 우리 영웅에게 힘을 줍니다. 붉은 탈은 공격력을 12% 올리고, 검은 탈은 받는 피해를 10% 줄이고, 흰 탈은 1초마다 최대 체력의 0.8%를 회복시킵니다. 바꾸는 순간 새 탈이 한 번 울립니다. 붉은 탈은 둘레의 적에게 피해를 주고, 검은 탈은 적을 0.5초 동안 묶고, 흰 탈은 우리 영웅의 체력을 5% 회복시킵니다.', aim: 'self', range: 170, size: 170, cd: 6, dmg: 82 },
       { id: 'whirl', use: 'close', icon: 'mu_whirl', name: '맴돌기', desc: '2.5초 동안 돌며 둘레의 적을 다섯 번 칩니다. 도는 동안 걸을 수 있고 이동 속도가 15% 빨라지며 받는 피해가 20% 줄어듭니다. 평타는 치지 않습니다.', aim: 'self', range: 130, size: 130, cd: 11, dmg: 38, hits: 5 },
@@ -671,9 +671,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   viator: {
     key: 'viator', unitId: 'avia_hero', born: { style: 'tracer', speed: 0 }, name: '비아토르', role: '순례 인도자', cls: 'vanguard', color: '#d98a5c',
     blurb: '하늘을 나는 대신 땅을 걷기로 한 천인. 긴 지팡이를 짚고 맨 앞에서 길을 엽니다. 「걸음」: 120만큼 걸을 때마다 걸음이 하나씩 여덟까지 쌓입니다. 하나마다 공격력이 2% 오르고 받는 피해가 1% 줄어듭니다. 4초 동안 걷지 않으면 1.5초마다 하나씩 사라집니다.',
-    melee: true, hp: 1180, hpUp: 138, atk: 70, atkUp: 6.8, armor: 32, armorUp: 4, speed: 127, range: 88, atkCd: 1.0, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1135, hpUp: 133, atk: 70, atkUp: 6.8, armor: 32, armorUp: 4, speed: 127, range: 88, atkCd: 1.0, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'staffdown', icon: 'wa_staff', name: '지팡이 내리치기', desc: '0.4초 뒤 고른 자리에 지팡이를 내리꽂아 피해를 주고 0.7초 동안 묶습니다. 쌓인 걸음 하나마다 피해가 5% 늘어납니다.', aim: 'point', range: 210, size: 95, cd: 9, dmg: 90 },
+      { id: 'staffdown', icon: 'wa_staff', name: '지팡이 내리치기', desc: '0.4초 뒤 고른 자리에 지팡이를 내리꽂아 피해를 주고 0.7초 동안 묶습니다. 쌓인 걸음 하나마다 피해가 5% 늘어납니다.', aim: 'point', range: 210, size: 95, cd: 9, dmg: 84 },
       { id: 'waypost', use: 'dash', icon: 'mech_viator', name: '순례길', desc: '고른 자리에 이정표를 세웁니다. 5초 동안 이동 속도가 35% 빨라지고 받는 피해가 10% 줄어듭니다. 그 안에 이정표에 닿으면 걸음이 가득 차고 최대 체력의 6%를 회복하며, 이정표가 빛나 반경 140 안의 적에게 피해를 주고 1.5초 동안 30% 느리게 합니다. 닿지 못하면 이정표는 그냥 사라집니다.', aim: 'point', range: 480, size: 140, cd: 14, dmg: 80 },
       { id: 'leadlight', use: 'buff', icon: 'wa_light', name: '앞장서는 빛', desc: '등불을 들어 올립니다. 반경 250 안의 우리 영웅은 5초 동안 이동 속도가 20%, 공격 속도가 15% 빨라지고, 비아토르는 걸음을 셋 얻습니다.', aim: 'self', range: 250, size: 250, cd: 15, dmg: 0 },
       { id: 'endlessmarch', use: 'mass', icon: 'ult_viator', name: '끝없는 행렬', desc: '고른 쪽으로 길이 760, 폭 180의 길이 열리고 앞서 걸어간 순례자들의 행렬이 7초 동안 지나갑니다. 길 위의 적은 0.5초마다 피해를 입고 35% 느려집니다. 길 위의 우리 영웅은 1초마다 최대 체력의 2%를 회복하고, 비아토르는 길 위에 있는 동안 1초마다 걸음을 하나 얻습니다.', aim: 'dir', range: 760, size: 180, cd: 90, dmg: 22, hits: 14 },
