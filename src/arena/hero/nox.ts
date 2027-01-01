@@ -94,7 +94,7 @@ function sunGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, de
   const [corona, softTex] = textures(), bone = (n: string) => doll.bones[fig.id(n)], hr = bone('hand_r'), hl = bone('hand_l'), hd = bone('Head'), ch = bone('spine_03'), root = doll.root;
   const box = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color: 0x040407, roughness: 0.16, metalness: 0.7 }));
   const ringM = new THREE.SpriteMaterial({ map: corona, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }), flashM = new THREE.SpriteMaterial({ map: softTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }), fl = new THREE.Sprite(ringM), fx = new THREE.Sprite(flashM);
-  core.castShadow = true; core.frustumCulled = fl.frustumCulled = fx.frustumCulled = false; fl.renderOrder = fx.renderOrder = 5; box.add(core, fl, fx); root.add(box);
+  core.castShadow = true; core.frustumCulled = fl.frustumCulled = fx.frustumCulled = false; fl.renderOrder = fx.renderOrder = 5; box.add(core, fl, fx); root.add(box); root.userData.tip = box; // 평타는 검은 해에서 나간다
   const A: Spots = { r: new THREE.Vector3(), l: new THREE.Vector3(), head: new THREE.Vector3(), chest: new THREE.Vector3() }, o: Orb = { p: new THREE.Vector3(), k: 1, glow: 1, flash: 0, rate: 8 };
   const pos = new THREE.Vector3(), was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3(), tmp = new THREE.Vector3(), q = new THREE.Quaternion(); let k = 1, glow = 1, flash = 0, T = Math.random() * 9, first = true, fallV = 0;
   const local = (b: THREE.Bone, out: THREE.Vector3) => root.worldToLocal(out.setFromMatrixPosition(b.matrixWorld));

@@ -83,7 +83,7 @@ export function riko(f: Forge, m: Mats): void {
 }
 const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t), bell = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 type Bend = Record<string, P3>;
-const R = (up: number, out: number, el: number): Bend => ({ upperarm_r: [-1.45 * up, 0, -out], lowerarm_r: [-el, 0, 0] }), L = (up: number, out: number, el: number): Bend => ({ upperarm_l: [-1.45 * up, 0, out], lowerarm_l: [-el, 0, 0] });
+const R = (up: number, out: number, el: number): Bend => ({ aim_r: [up, out, el] }), L = (up: number, out: number, el: number): Bend => ({ upperarm_l: [-1.45 * up, 0, out], lowerarm_l: [-el, 0, 0] });
 /** 쓰러짐: 무릎을 꿇고 모자챙을 눌러 고쳐 쓴 다음 옆으로 눕는다 */
 const fall: Act = { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.9, 'kneel', 0.95], [2.1, 'kneel', 1.2]], sway: (t) => ({ up: -0.2 * ramp(1.2, 1.7, t) }), bend: (t) => { const s = hump(0.35, 0.7, 0.95, 1.3, t); return { pelvis: [0, 0, 1.3 * ramp(1.15, 1.7, t)], neck_01: [0.25 * ramp(0.4, 1, t), 0, 0], Head: [0.22 * ramp(0.6, 1.3, t), 0, 0], ...R(1.05 * s, -0.3 * s, 1.9 * s) }; } };
 export const rikoMoves: Moves = {
@@ -92,7 +92,7 @@ export const rikoMoves: Moves = {
   gait: (ph) => ({ bend: { spine_02: [-0.05, 0, 0], spine_03: [-0.1, 0.08 * Math.sin(ph * TAU), 0.03 * Math.sin(ph * TAU)], Head: [0.02, -0.07 * Math.sin(ph * TAU), 0] } }),
   attacks: [
     // 손목을 채어 패를 던진다 / 되돌려 던진다 / 두 손을 엇갈려 던진다
-    { keys: [[0, 'idle', 0.1], [0.85, 'idle', 0.9]], hit: 0.22, sway: (t) => ({ fwd: 0.1 * hump(0.1, 0.23, 0.36, 0.75, t) }), bend: (t) => { const a = hump(0, 0.12, 0.14, 0.24, t), b = hump(0.13, 0.23, 0.38, 0.8, t); return { ...R(0.8 * a + 0.95 * b, -0.55 * a + 0.35 * b, 1.7 * a + 0.05 * b), spine_03: [0.06 * b, 0.36 * a - 0.34 * b, 0], Head: [0, -0.28 * a + 0.28 * b, 0], thigh_l: [-0.22 * b, 0, 0], calf_l: [0.25 * b, 0, 0] }; } },
+    { keys: [[0, 'idle', 0.1], [0.85, 'idle', 0.9]], hit: 0.22, sway: (t) => ({ fwd: 0.1 * hump(0.1, 0.23, 0.36, 0.75, t) }), bend: (t) => { const a = hump(0, 0.12, 0.14, 0.24, t), b = hump(0.13, 0.23, 0.38, 0.8, t); return { ...R(0.72 * a + 1.0 * b, -0.95 * a - 0.05 * b, 1.35 * a + 0.04 * b), hand_r: [0, 0.5 * a - 0.5 * hump(0.16, 0.24, 0.27, 0.42, t), 0], spine_02: [0, 0.1 * a + 0.1 * b, 0], spine_03: [0.06 * b, 0.3 * a + 0.16 * b, 0], Head: [0, -0.3 * a - 0.24 * b, 0], thigh_l: [-0.22 * b, 0, 0], calf_l: [0.25 * b, 0, 0] }; } },
     { keys: [[0, 'idle', 0.5], [0.85, 'idle', 1.3]], hit: 0.22, sway: (t) => ({ fwd: 0.1 * hump(0.1, 0.23, 0.36, 0.75, t) }), bend: (t) => { const a = hump(0, 0.12, 0.14, 0.24, t), b = hump(0.13, 0.23, 0.38, 0.8, t); return { ...L(0.8 * a + 0.95 * b, -0.5 * a + 0.35 * b, 1.7 * a + 0.05 * b), spine_03: [0.06 * b, -0.36 * a + 0.34 * b, 0], Head: [0, 0.28 * a - 0.28 * b, 0], thigh_r: [-0.22 * b, 0, 0], calf_r: [0.25 * b, 0, 0] }; } },
   ],
   casts: {

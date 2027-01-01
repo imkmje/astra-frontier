@@ -144,7 +144,7 @@ export const ruenMoves: Moves = {
   blade: [{ bone: 'hand_r', a: [G[0], G[1] + 0.06, G[2] + 0.7], b: [G[0], G[1] + 0.14, G[2] + 0.86], color: 0xffd35a }],
   attacks: [
     // 씨앗 튕기기: 왼손을 허리 주머니께로 감았다가 손목을 채어 앞으로 튕겨 보낸다. 지팡이는 세운 채 그대로
-    { keys: [[0, 'idle', 0], [0.9, 'idle', 0.4]], hit: 0.3, point: () => UPR, heat: (t) => 1 + 0.8 * hump(0.16, 0.3, 0.36, 0.6, t),
+    { keys: [[0, 'idle', 0], [0.9, 'idle', 0.4]], hit: 0.3, from: 'hand_l', point: () => UPR, heat: (t) => 1 + 0.8 * hump(0.16, 0.3, 0.36, 0.6, t),
       bend: (t) => { const wind = hump(0, 0.16, 0.2, 0.3, t), flick = hump(0.2, 0.31, 0.44, 0.85, t), snap = hump(0.24, 0.31, 0.34, 0.5, t); return { spine_02: [0.04 * wind - 0.03 * flick, 0.16 * wind - 0.2 * flick, 0], spine_03: [0, 0.14 * wind - 0.18 * flick, 0], Head: [0, -0.2 * wind + 0.22 * flick, 0], upperarm_l: [0.35 * wind - 1.2 * flick, 0, 0.12 * flick], lowerarm_l: [-1.5 * wind - 0.35 * flick, 0, -0.35 * wind], hand_l: [0.5 * wind - 0.7 * snap, 0, 0] }; },
       sway: (t) => ({ fwd: -0.03 * hump(0, 0.16, 0.2, 0.28, t) + 0.06 * hump(0.2, 0.31, 0.4, 0.8, t), pitch: 0.04 * hump(0.2, 0.31, 0.4, 0.8, t) }) },
     // 가시 쏘기: 지팡이를 가슴께로 당겼다가 꽃눈 머리를 앞으로 기울여 내민다. 내민 채 잠깐 버틴다

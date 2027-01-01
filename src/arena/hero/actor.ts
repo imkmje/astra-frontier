@@ -18,13 +18,14 @@ type P3 = [number, number, number];
 /** 몸 전체 움직임: 앞으로(m) · 위로(m) · 제자리 돌기 · 앞으로 숙임 (키 1.83 기준) */
 export interface Sway { fwd?: number; up?: number; yaw?: number; pitch?: number }
 /** 동작 하나: [초, 동작 자료, 그 자료의 초] 를 이어 간다 */
-export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 옷자락을 몸에 붙여 끌고 가는 정도 0~1 */ firm?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
+export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 평타: 탄이 무기 끝이 아니라 이 뼈에서 나간다 (지팡이를 든 채 빈손으로 튕기기) */ from?: string; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 옷자락을 몸에 붙여 끌고 가는 정도 0~1 */ firm?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
 type P2 = [number, number];
 export interface Moves {
   idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number; /** 묵직한 걸음 0~1: 디딘 발 쪽으로 몸이 실리고 디딜 때마다 눌렸다 올라온다. 보폭도 동작 자료보다 넓힐 수 있다 */ heft?: number;
   attacks: Act[]; casts: Record<string, Act>;
   /** 왼손이 잡을 자리 (처음 자세 좌표, 오른손 무기 위) 와 평소 잡는 세기 */
   grip?: { at: P3; k: number; dir?: P3; /** 손가락이 뻗는 쪽 (무기 기준). 정하지 않으면 어깨에서 오는 쪽. 총열을 밑에서 받쳐 쥘 때 [-1, 0, 0] */ palm?: P3 };
+  /** 탄이 나가는 자리 (처음 자세 좌표, 오른손 무기 위). 정하지 않으면 날의 끝이나 왼손 잡는 자리에서 어림한다 */ tip?: P3;
   /** 칼 궤적: 날의 밑과 끝 (처음 자세 좌표) */
   blade?: { bone: string; a: P3; b: P3; color: number }[];
   /** 평소(서 있을 때 · 달릴 때) 무기가 향할 곳 */ point?: { idle: P3; run: P3 };
@@ -48,6 +49,8 @@ type P2S = [string, string];
 
 export interface Place { x: number; y: number; z: number; /** 화면의 방향 (앞 +x 기준) */ yaw: number; pitch: number; roll: number; tall: number }
 
+/** 걸으면서 칠 때 윗몸이 앞으로 기울 수 있는 만큼 (라디안). 엎드려 나는 몸은 0.2 더: 그만큼도 펴면 앉은 것처럼 보인다 */
+const UPRIGHT = 0.36;
 /** 동작 자료에서 잰 걸음 한 바퀴의 실제 보폭(m). 나아가는 거리가 이보다 짧으면 다리를 그만큼 덜 벌려 발이 땅에서 쓸리지 않게 한다 */
 const PACE: Record<string, number> = { walk: 1.41, stalk: 1.37, jog: 5.48, sprint: 6.06 };
 
@@ -78,7 +81,7 @@ export class Actor {
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
     // 무기의 끝: 탄이 나가는 자리. 부품이 포구를 달았으면 그것을 쓴다
-    const B = M.blade?.find((b) => b.bone === 'hand_r')?.b ?? (M.grip && ([M.grip.at[0], M.grip.at[1], M.grip.at[2] + 0.3] as P3)); if (B && !this.doll.root.userData.muzzle) { const o = new THREE.Object3D(), i = suit.fig.id('hand_r'); o.position.set(...B).applyMatrix4(suit.fig.inv[i]); this.doll.bones[i].add(o); this.doll.root.userData.tip = o; }
+    const B = M.tip ?? M.blade?.find((b) => b.bone === 'hand_r')?.b ?? (M.grip && ([M.grip.at[0], M.grip.at[1], M.grip.at[2] + 0.3] as P3)); if (B && !this.doll.root.userData.muzzle && !this.doll.root.userData.tip) { const o = new THREE.Object3D(), i = suit.fig.id('hand_r'); o.position.set(...B).applyMatrix4(suit.fig.inv[i]); this.doll.bones[i].add(o); this.doll.root.userData.tip = o; }
     if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); meld(this.doll.mesh); // 부품이 재질을 다 고친 뒤에
     this.lag = shadeLag(this.doll, this.group); this.steady = new Steady(this.doll, R.body);
   }
@@ -131,6 +134,7 @@ export class Actor {
     else if (o.home) { act = o.home.act; at = o.home.at; key = 'home'; this.fight = t; }
     else if (cast && now - cast.at >= 0 && M.casts[same = as?.[cast.id] ?? cast.id] && now - cast.at < end(M.casts[same])) { act = M.casts[same]; at = now - cast.at; key = `${same}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
     else if (u && !o.stun) { const a = this.attack(u, now, t); if (a) { act = a.act; at = a.at; key = `a${M.attacks.indexOf(a.act)}`; } }
+    doll.root.userData.from = act?.from ? doll.bones[this.suit.fig.id(act.from)] : undefined;
     let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, firm = 0, slash = false, reach: P3 = [0, 0, 0];
     if (act) {
       const E = end(act), fade = act === M.death || dead >= 0 ? 1 : 1 - S(E - 0.24, E, at); this.eval(act, at, this.tmp);
@@ -166,7 +170,8 @@ export class Actor {
     // 덧얹은 굽힘도 앞의 것에서 이어 넘긴다. 평타는 휘두름 한가운데서 시작하므로, 그대로 얹으면 첫 장면에 팔이 껑충 뛴다
     const mine = act?.bend ? act.bend(at) : null, much = !act || act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at), B0 = this.bendFrom, sum: Record<string, P3> = {};
     for (const n in mine) { const q = mine[n]; sum[n] = [q[0] * much * f, q[1] * much * f, q[2] * much * f]; } if (f < 1) for (const n in B0) { const q = B0[n], o = sum[n] ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] += q[i] * (1 - f); }
-    this.bendNow = sum; this.bendBy(sum, 1);
+    this.bendNow = sum; this.bendBy(sum, 1); const stoop = legged && act ? Math.min(go, this.legs) : go; this.proud += ((!o.home && dead < 0 && (act ? !act.whole : this.fight > 0 && t - this.fight < 1.4) ? 1 : 0) - this.proud) * (1 - Math.exp(-dt * 9)); if (dead < 0 && stoop * this.proud > 0.03) this.unfold(stoop * this.proud, fx, fz, legged ? UPRIGHT : UPRIGHT + 0.2); // 치는 사이사이에도 놓지 않는다. 그러지 않으면 칠 때마다 허리가 폈다 굽었다 한다
+   
     // 움찔: 가벼운 몸은 허리가 젖혀지며 튕기고, 무거운 몸은 고개만 까딱한다
     if (jolt > 0.01 && dead < 0) this.bendBy({ spine_02: [-0.2 * give * give, 0, 0.06 * give], Head: [0.1 + 0.12 * give, 0, -0.05 * give] }, jolt);
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
@@ -226,7 +231,20 @@ export class Actor {
   /** 동작 자료 위에 뼈마다 굽힘을 덧얹는다 (몸통 비틀기 · 고개 · 팔 들기) */
   private bendBy(B: Record<string, P3>, w: number): void {
     const R = this.doll.root.quaternion, Ri = _q2.copy(R).invert(), e = new THREE.Euler(), d = new THREE.Quaternion(), W = new THREE.Quaternion(), pq = new THREE.Quaternion();
-    for (const n in B) { const b = this.doll.bones[this.suit.fig.id(n)], r = B[n]; d.setFromEuler(e.set(r[0] * w, r[1] * w, r[2] * w, 'YXZ')).premultiply(R).multiply(Ri); b.getWorldQuaternion(W); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(W)); b.updateMatrixWorld(true); }
+    for (const n in B) { if (n === 'aim_r' || n === 'aim_l') continue; const b = this.doll.bones[this.suit.fig.id(n)], r = B[n]; d.setFromEuler(e.set(r[0] * w, r[1] * w, r[2] * w, 'YXZ')).premultiply(R).multiply(Ri); b.getWorldQuaternion(W); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(W)); b.updateMatrixWorld(true); }
+    if (B.aim_r) this.aimArm('r', B.aim_r, w); if (B.aim_l) this.aimArm('l', B.aim_l, w);
+  }
+  /** 팔을 정한 쪽으로 든다. 굽힘은 지금 자세에 더하는 것이라, 서 있는 자세에서 뒤로 빠진 오른팔은 아무리 굽혀도 앞으로 다 나오지 않는다. 여기서는 바탕 자세와 상관없이 [들기(1 어깨 높이), 바깥쪽(-는 가슴 앞을 가로질러), 팔꿈치 굽힘] 그대로 놓는다 */
+  private aimArm(s: 'r' | 'l', [up, out, el]: P3, w: number): void {
+    const k = Math.min(1, (Math.abs(up) + Math.abs(el) * 0.5) * 2.2) * w; if (k < 1e-3) return; const R = this.doll.root.quaternion, id = (n: string) => this.doll.bones[this.suit.fig.id(`${n}_${s}`)], chain = [id('upperarm'), id('lowerarm'), id('hand')], x = s === 'r' ? -1 : 1, q = new THREE.Quaternion(), W = new THREE.Quaternion(), p = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const i of [0, 1]) { const b = chain[i], a = 1.45 * up + (i ? el : 0); c.setFromMatrixPosition(chain[i + 1].matrixWorld).sub(p.setFromMatrixPosition(b.matrixWorld)).normalize(); p.set(x * Math.sin(out) * Math.sin(a), -Math.cos(a), Math.cos(out) * Math.sin(a)).applyQuaternion(R);
+      q.setFromUnitVectors(c, p); b.getWorldQuaternion(W); const f = new THREE.Quaternion().slerp(q, k).multiply(W); b.quaternion.copy(b.parent!.getWorldQuaternion(W).invert().multiply(f)); b.updateMatrixWorld(true); }
+  }
+  /** 걸으면서 칠 때: 앞으로 쏠린 골반 위에 타격의 숙임까지 얹혀 허리가 접힌다. 골반에서 목까지가 정한 만큼보다 더 숙으면 넘친 만큼 허리를 편다 */
+  private proud = 0;
+  private unfold(w: number, fx: number, fz: number, most: number): void {
+    const at = (n: string) => this.doll.bones[this.suit.fig.id(n)].matrixWorld, v = new THREE.Vector3().setFromMatrixPosition(at('neck_01')).sub(new THREE.Vector3().setFromMatrixPosition(at('pelvis'))), over = (Math.atan2(v.x * fx + v.z * fz, v.y) - most) * w;
+    if (over > 0.01) this.bendBy({ spine_01: [-0.65 * over, 0, 0], spine_02: [-0.6 * over, 0, 0], spine_03: [-0.3 * over, 0, 0] }, 1);
   }
   /** 오른손목을 돌려 무기가 정한 쪽을 보게 한다 (창 찌르기) */
   private level([w, up, side]: P3, yaw: number): void {

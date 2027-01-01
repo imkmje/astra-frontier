@@ -261,7 +261,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: nadirShape, habit: { arms: 0.05 }, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
   // 벨켄: 돌로 굳은 심층의 늙은 파수꾼. 어깨와 주먹이 크고 걸음이 무겁다
   ahag_hero: { frame: { bones: { upperarm: [1.01, 1.06], lowerarm: [1.02, 1.08], neck_01: [0.96, 1.08], thigh: [1, 1.05] } }, build: hagen, moves: hagenMoves, tall: 10.9,
-    shape: hagenShape, habit: { spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.55, shift: 0.15, ready: { spine_01: [-0.26, 0, 0], spine_02: [-0.28, 0, 0], spine_03: [-0.16, 0, 0], Head: [-0.12, 0, 0] } } },
+    shape: hagenShape, habit: { spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.55, shift: 0.15, ready: { spine_01: [-0.26, 0, 0], spine_02: [-0.28, 0, 0], spine_03: [-0.18, 0, 0], neck_01: [-0.1, 0, 0], Head: [-0.24, 0, 0] } } },
   aiva_hero: { frame: { bones: { upperarm: [1.01, 1.08], lowerarm: [1.02, 1.1], neck_01: [0.95, 1.1], thigh: [1, 1.07] } }, build: ivar, moves: ivarMoves, tall: 11.1,
     shape: ivarShape, habit: { hunch: 0.09, spread: 0.05, arms: 0.05 }, stand: { calm: 'idle', breath: 0.7, shift: 0.35 } },
   amer_hero: { frame: { bones: { upperarm: [1.06, 1.0], lowerarm: [1.08, 1.0], neck_01: [1.08, 1.0], thigh: [1.1, 0.98], calf: [1.12, 0.98] } }, build: meridia, moves: meridiaMoves, tall: 11.7,

@@ -48,8 +48,6 @@ export function skadi(f: Forge, m: Mats): void {
 type P3 = [number, number, number];
 const G: P3 = [-0.826, 1.418, -0.058], kick = (t: number, at = 0.16) => (t < at ? 0 : Math.exp(-(t - at) * 9) * Math.min(1, (t - at) / 0.03));
 const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
-/** 무릎을 굽혀 낮춘다: 허벅지는 앞으로, 정강이는 뒤로, 발바닥은 땅에 */
-const squat = (a: number): Record<string, P3> => ({ thigh_l: [-a, 0, 0], thigh_r: [-a, 0, 0], calf_l: [2 * a, 0, 0], calf_r: [2 * a, 0, 0], foot_l: [-a, 0, 0], foot_r: [-a, 0, 0] });
 
 /* ───────────── 석궁의 시위와 화살: 쏘면 시위가 앞으로 튕겨 떨고 화살이 사라지며, 다시 당기면 걸리고 새 얼음 화살이 맺힌다 ───────────── */
 const BOW: { h: P3; inv?: THREE.Matrix4 } = { h: G };
@@ -84,15 +82,15 @@ export const skadiMoves: Moves = {
   attacks: [shots({ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [1.15, 'jab', 0.03]], hit: 0.3, two: 0.98,
     reach: (t) => { const to = hump(0.4, 0.54, 0.84, 1, t), pull = ramp(0.56, 0.8, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
     point: (t) => [1, 0.02 + kick(t, 0.3) * 0.2 - 0.32 * hump(0.4, 0.56, 0.8, 1, t), 0.14 * hump(0.4, 0.56, 0.8, 1, t)],
-    bend: (t) => { const aim = hump(0.02, 0.2, 0.3, 0.34, t), k = kick(t, 0.3), re = hump(0.4, 0.56, 0.8, 1, t); return { spine_02: [0.05 * aim - 0.1 * k + 0.1 * re, -0.1 * re, 0], neck_01: [0.08 * aim - 0.12 * k + 0.22 * re, 0.12 * re, 0.1 * aim] }; },
+    bend: (t) => { const aim = hump(0.02, 0.2, 0.3, 0.34, t), k = kick(t, 0.3), re = hump(0.4, 0.56, 0.8, 1, t); return { spine_02: [0.05 * aim - 0.1 * k + 0.1 * re, -0.1 * re, 0], neck_01: [-0.06 * aim - 0.12 * k + 0.04 * re, 0.12 * re, 0.1 * aim], Head: [-0.1 * aim, 0, 0] }; },
     sway: (t) => ({ fwd: 0.03 * hump(0.02, 0.2, 0.3, 0.32, t) - 0.17 * kick(t, 0.3), up: -0.03 * hump(0.02, 0.2, 0.3, 0.5, t), pitch: 0.05 * hump(0.02, 0.2, 0.3, 0.32, t) - 0.12 * kick(t, 0.3) }) }, [0.3], [0.56, 0.8])],
   casts: {
-    // 결빙탄 일제 사격: 무릎을 낮추고 석궁을 몸에 붙여 세 발을 잇달아 쏜다. 발마다 어깨가 밀리고 총구가 옆으로 훑는다. 다 쏘면 일어나며 시위를 건다
+    // 결빙탄 일제 사격: 사냥꾼처럼 한 무릎을 떨어뜨려 앉으며 왼쪽·가운데·오른쪽으로 세 발을 잇달아 쏜다. 발마다 어깨가 밀려 몸이 튄다. 다 쏘면 일어나며 시위를 건다
     ska_frostVolley: shots({ two: 0.98, keys: [[0, 'jab', 0.02], [0.08, 'jab', 0.07], [0.5, 'jab', 0.05], [1.05, 'jab', 0.02]],
       reach: (t) => { const to = hump(0.5, 0.62, 0.86, 1, t), pull = ramp(0.62, 0.84, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
-      point: (t) => [1, 0.03 + (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) * 0.12 - 0.3 * hump(0.5, 0.62, 0.86, 1, t), -0.2 + 0.4 * ramp(0.08, 0.34, t) - 0.2 * ramp(0.4, 0.6, t)], heat: (t) => 1.4 + 1.4 * hump(0, 0.1, 0.35, 0.7, t),
-      bend: (t) => { const low = hump(0, 0.09, 0.42, 0.75, t), k = kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3); return { ...squat(0.42 * low), spine_01: [0.16 * low, 0, 0], spine_02: [0.1 * low - 0.07 * k, 0.12 - 0.24 * ramp(0.08, 0.34, t) * low, 0], neck_01: [-0.2 * low - 0.06 * k, 0, 0.1 * low] }; },
-      sway: (t) => ({ up: -0.075 * hump(0, 0.09, 0.42, 0.75, t), fwd: -0.07 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)), pitch: -0.04 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) }) }, [0.1, 0.2, 0.3], [0.62, 0.84]),
+      point: (t) => [1, 0.03 + (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) * 0.2 - 0.3 * hump(0.5, 0.62, 0.86, 1, t), 0.38 * hump(0, 0.06, 0.1, 0.2, t) - 0.38 * hump(0.2, 0.3, 0.38, 0.6, t)], heat: (t) => 1.4 + 1.4 * hump(0, 0.1, 0.35, 0.7, t),
+      bend: (t) => { const low = hump(0, 0.09, 0.42, 0.75, t), k = kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3); const w = hump(0, 0.06, 0.1, 0.2, t) - hump(0.2, 0.3, 0.38, 0.6, t); return { thigh_l: [-0.95 * low, 0, 0], calf_l: [1.05 * low, 0, 0], foot_l: [-0.1 * low, 0, 0], thigh_r: [0.08 * low, -0.1 * low, 0], calf_r: [1.1 * low, 0, 0], foot_r: [-0.3 * low, 0, 0], spine_01: [0.04 * low - 0.05 * k, 0.08 * w, 0], spine_02: [0.02 * low - 0.12 * k, 0.16 * w, 0], spine_03: [-0.1 * k, 0.16 * w - 0.08 * k, 0], neck_01: [-0.12 * low - 0.06 * k, -0.1 * w, 0.1 * low] }; },
+      sway: (t) => ({ up: -0.24 * hump(0, 0.09, 0.42, 0.75, t), fwd: -0.11 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)), pitch: -0.06 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) }) }, [0.1, 0.2, 0.3], [0.62, 0.84]),
     // 추격 명령: 몸을 낮게 접었다가 앞발을 길게 내디디며 미끄러져 나가고, 석궁은 앞을 겨눈 채 상체를 세우며 멈춘다
     ska_chase: { whole: true, two: 0.9, keys: [[0, 'swordDash', 0.12], [0.1, 'swordDash', 0.3], [0.3, 'swordDash', 0.52], [0.46, 'swordDash', 0.66], [0.72, 'idle', 0]], point: () => [1, 0.05, 0.25],
       bend: (t) => { const go = hump(0.04, 0.16, 0.36, 0.62, t); return { spine_02: [-0.2 * go, 0, 0], spine_03: [-0.2 * go, 0, 0], neck_01: [-0.45 * go, 0, 0] }; },
@@ -101,7 +99,7 @@ export const skadiMoves: Moves = {
     ska_shardStorm: shots({ two: 0.98, keys: [[0, 'jab', 0.02], [0.16, 'jab', 0.07], [0.6, 'jab', 0.05], [1.05, 'jab', 0.02]],
       reach: (t) => { const to = hump(0.56, 0.68, 0.88, 1, t), pull = ramp(0.68, 0.86, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
       point: (t) => [1, 1.05 * hump(0, 0.15, 0.42, 0.6, t) + (kick(t, 0.16) + kick(t, 0.3)) * 0.14 - 0.3 * hump(0.56, 0.68, 0.86, 1, t), 0], heat: (t) => 1.4 + 1.4 * hump(0, 0.16, 0.4, 0.8, t),
-      bend: (t) => { const up = hump(0, 0.15, 0.42, 0.62, t), k = kick(t, 0.16) + kick(t, 0.3); return { ...squat(0.2 * up + 0.14 * k), spine_01: [-0.12 * up, 0, 0], spine_02: [-0.16 * up + 0.06 * k, 0, 0], spine_03: [-0.12 * up, 0, 0], neck_01: [-0.3 * up, 0, 0] }; },
+      bend: (t) => { const up = hump(0, 0.15, 0.42, 0.62, t), k = kick(t, 0.16) + kick(t, 0.3); return { thigh_l: [-0.5 * up - 0.12 * k, 0, 0], calf_l: [0.34 * up + 0.3 * k, 0, 0], foot_l: [0.12 * up - 0.16 * k, 0, 0], thigh_r: [0.05 * up - 0.2 * k, -0.2 * up, 0], calf_r: [0.62 * up + 0.36 * k, 0, 0], foot_r: [-0.5 * up - 0.14 * k, 0, 0], spine_01: [-0.16 * up + 0.05 * k, -0.06 * up, 0], spine_02: [-0.2 * up + 0.1 * k, -0.1 * up, 0], spine_03: [-0.16 * up + 0.06 * k, -0.1 * up, 0], neck_01: [-0.22 * up, 0.16 * up, 0] }; },
       sway: (t) => ({ up: -0.02 * hump(0, 0.15, 0.42, 0.62, t) - 0.03 * (kick(t, 0.16) + kick(t, 0.3)), fwd: -0.06 * hump(0, 0.15, 0.42, 0.62, t) - 0.04 * (kick(t, 0.16) + kick(t, 0.3)) }) }, [0.16, 0.3], [0.68, 0.86]),
     // 대사냥: 한쪽 무릎을 꿇고 땅의 자취를 짚은 뒤, 일어나 가슴을 펴고 석궁을 치켜들어 사냥을 알린다
     ult: { whole: true, two: 0.2, keys: [[0, 'kneel', 0.2], [0.35, 'kneel', 0.8], [0.72, 'idle', 0.2], [1.25, 'idle', 0.7], [1.7, 'idle', 1.1]], point: (t) => [1, t < 0.5 ? -0.8 : 1.3, 0], heat: () => 3,
