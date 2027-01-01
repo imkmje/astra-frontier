@@ -242,9 +242,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   fornax: {
     key: 'fornax', unitId: 'fnx_hero', born: { style: 'tracer', speed: 0 }, name: '포르낙스', role: '별의 대장장이', cls: 'vanguard', color: '#ff9a3c',
     blurb: '큰 망치로 앞줄을 두드립니다. 「벼림」: 적을 쓰러뜨려 별 조각을 모으면 여섯 단계까지 몸이 커지고, 한 단계마다 공격력 4.5%와 최대 체력 3%를 얻습니다. 쓰러지면 한 단계 식습니다.',
-    melee: true, hp: 1375, hpUp: 158, atk: 82, atkUp: 7.5, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    melee: true, hp: 1335, hpUp: 155, atk: 82, atkUp: 7.5, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
     skills: [
-      { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 146 },
+      { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 141 },
       { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
       { id: 'share', use: 'buff', icon: 'fx_share', name: '불씨 나누기', desc: '6초 동안 자신과 곁의 우리 영웅의 공격력이 12% 오릅니다. 벼림 한 단계마다 1%씩 더 오릅니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'supernova', use: 'mass', icon: 'ult_fornax', name: '초신성 단조', desc: '6초 동안 몸을 여덟 단계까지 벼리고 이동 속도가 15% 빨라집니다. 끝나는 순간 둘레를 크게 터뜨려 적을 조금 밀어냅니다.', aim: 'self', range: 210, size: 220, cd: 74, dmg: 340 },
@@ -554,14 +554,14 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     skills: [
       { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 22, hits: 8 },
       { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 73, hits: 2 },
-      { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 23 },
+      { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 26 },
       { id: 'procession', use: 'mass', icon: 'ult_echo', name: '망자의 행렬', desc: '이번 판에 쓰러진 적의 넋 열둘이 등 뒤에서 일어나 고른 방향으로 3초 동안 줄지어 나아갑니다. 스친 적은 여섯 번까지 거듭 피해를 입고 30% 느려집니다.', aim: 'dir', range: 700, size: 150, cd: 88, dmg: 56, hits: 6 },
     ],
   },
   evan: {
     key: 'evan', unitId: 'aev_hero', born: { style: 'tracer', speed: 980, trail: 14 }, name: '에반', role: '잠식된 소대장', cls: 'hunter', color: '#e0a040',
     blurb: '포자 폭풍에서 홀로 살아 돌아온 정찰 소대장. 「잠식」: 평타와 스킬이 적에게 잠식을 한 겹씩 쌓습니다. 열 겹까지 쌓이고, 열 겹인 적은 받는 피해가 12% 늘어납니다. 에반에게 6초 동안 다시 맞지 않으면 모두 사라집니다. 건물에는 쌓이지 않습니다.',
-    melee: false, hp: 1450, hpUp: 153, atk: 91, atkUp: 8.6, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1450, hpUp: 153, atk: 96, atkUp: 8.6, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sporenade', icon: 'ev_sporeGrenade', name: '포자 수류탄', desc: '고른 자리에 포자 수류탄을 던집니다. 터지며 피해를 주고 잠식을 두 겹 쌓습니다. 포자가 4초 동안 남아 안의 적을 30% 느리게 하고 1초마다 잠식을 한 겹 쌓습니다.', aim: 'point', range: 300, size: 100, cd: 11, dmg: 95 },
       { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 40, hits: 6 },
