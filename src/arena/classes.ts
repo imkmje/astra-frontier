@@ -6,7 +6,7 @@ export interface ArenaClass { name: string; /** 한 줄 소개 */ note: string; 
 /** 숫자는 여기에만 둔다. 설명 글도 이 숫자에서 만든다 */
 export const CLASS_RULE = {
   /** 선봉: calm 초 동안 적 영웅을 치지 않았다가 치면 sec 초 동안 최대 체력의 shield 만큼 보호막을 두르고 빨라진다 */
-  vanguard: { calm: 5, sec: 4, shield: 0.13, speed: 0.1 },
+  vanguard: { calm: 4, sec: 4, shield: 0.18, speed: 0.12 },
   /** 방벽: 둘레의 우리 영웅이 덜 맞고, 체력이 below 아래인 우리 영웅의 피해는 bear 만큼 대신 받는다 (제 체력이 keep 아래면 멈춘다). 자신은 늘 self 만큼 덜 맞는다 */
   bulwark: { r: 280, taken: 0.06, self: 0.05, below: 0.5, bear: 0.2, keep: 0.3 },
   /** 추격: r 안에 체력이 below 아래인 적 영웅이 있으면 그쪽으로 speed 만큼 빠르고, 처치나 도움마다 스킬의 남은 대기 시간이 refund 만큼 준다 */
@@ -14,7 +14,7 @@ export const CLASS_RULE = {
   /** 사격: hits 번 맞히면 영웅이나 괴수에게 들어가는 다음 공격이 세진다 (평타 basic, 스킬 art). 스킬은 gap 초에 한 번만 센다 */
   marksman: { hits: 4, gap: 0.5, basic: 0.4, art: 0.2 },
   /** 제압: 묶인 적 영웅을 치면 keep 초 동안 표식. 터지면 flat + up × 레벨 + 최대 체력의 share. 같은 적에게는 rest 초마다 */
-  controller: { keep: 4, rest: 6, flat: 20, up: 6, share: 0.04 },
+  controller: { keep: 4, rest: 6, flat: 20, up: 5, share: 0.03 },
   /** 지원: 둘레의 우리 영웅과 자신이 초마다 최대 체력의 heal 만큼 낫고, 스킬로 도운 우리 영웅은 sec 초 동안 빨라진다. 도움 골드를 더 받는다 */
   support: { r: 300, heal: 0.005, gold: 0.4, sec: 2, speed: 0.1 },
 } as const;
