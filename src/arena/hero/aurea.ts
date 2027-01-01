@@ -5,6 +5,7 @@
  * doll.mood.panL · panR (0~1) 이 왼쪽 · 오른쪽 접시에 고인 빛이고, 무거운 쪽으로 대가 기운다.
  * 궁극기의 하늘 천칭은 greatScale() 로 내보낸다.
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ball, ring, sweep, turn } from './bits';
@@ -375,7 +376,7 @@ export const aureaMoves: Moves = {
     play({ keys: [[0, 'idle', 1.2], [0.95, 'idle', 2.1]], hit: HIT, heat: (t) => 1 + 0.4 * hump(0.1, HIT, 0.36, 0.7, t), sway: (t) => { const a = hump(0, 0.17, 0.2, 0.31, t), b = hump(0.2, 0.32, 0.44, 0.9, t); return { fwd: -0.015 * a + 0.03 * b, up: 0.015 * a - 0.01 * b }; },
       bend: (t) => { const a = hump(0, 0.17, 0.2, 0.31, t), b = hump(0.2, 0.31, 0.46, 0.92, t); return { spine_02: [0, -0.12 * a + 0.12 * b, 0], spine_03: [0, -0.24 * a + 0.22 * b, 0.05 * a], Head: [0.03 * a, 0.22 * a - 0.2 * b, 0] } as Bend; } },
     { hands: (t, R, L) => { const a = hump(0, 0.16, 0.19, 0.3, t), b = hump(0.18, 0.28, 0.48, 0.92, t); put(L, [-0.02, 0.1, 0.26], [-0.72, 0.55, 0.3], [0.1, 0.5, -0.85], a); put(L, [0.27, 0.13, 0.47], [0.28, 0.2, 1], [0.35, 0.85, 0.2], b); put(R, [0.17, -0.26, 0.18], [0.1, 0, 1], [0, 1, 0], b * 0.8); }, rig: (t, o) => { o.tilt -= 0.14 * bell(0.32, 0.12, t); }, flick: HIT }),
-  ],
+  ].map((a, i) => press(a, 0.5, a.hit, i ? -1 : 1)),
   casts: {
     // 공평한 판: 오른 손바닥을 머리 위로 들어 올렸다가 누르듯 곧게 내린다. 빛의 판은 0.45초에 떨어진다
     au_level: play({ keys: [[0, 'idle', 0.2], [1.2, 'idle', 1.4]], heat: (t) => 1 + 0.9 * hump(0.1, 0.4, 0.6, 1.1, t),

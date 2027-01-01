@@ -52,7 +52,7 @@ export const orrMoves: Moves = {
       sway: (t) => ({ up: 0.05 * ramp(0.05, 0.3, t) * ramp(0.86, 0.74, t), fwd: 0.1 * ramp(0.74, 0.86, t) * ramp(1.25, 1, t), pitch: 0.08 * ramp(0.74, 0.86, t) * ramp(1.25, 1, t) }),
       bend: (t) => { const a = PI * 2 * Math.sqrt(ramp(0.14, 0.72, t)), w = ramp(0.08, 0.2, t) * ramp(0.82, 0.7, t), set = ramp(0.74, 0.86, t) * ramp(1.25, 1, t); return { spine_02: [-0.06 * Math.cos(a) * w + 0.1 * set, 0.14 * Math.sin(a) * w, 0.08 * Math.sin(a) * w], Head: [-0.12 * Math.cos(a) * w + 0.1 * set, 0.14 * Math.sin(a) * w, 0] }; } },
     // 시간 가속: 지팡이를 머리 위에 곧게 세우고 시곗바늘처럼 제자리에서 돈다. 느리게 시작해 점점 빨라지다 딱 멈춘다
-    orr_haste: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.3, 'roar', 0.4], [0.95, 'roar', 0.7], [1.25, 'spellIdle', 0.2]], point: (t) => [ramp(0, 0.25, t), 1.5, 0], heat: (t) => 1 + 1.6 * ramp(0.2, 0.9, t),
+    orr_haste: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.3, 'idle', 0.4], [0.95, 'idle', 0.7], [1.25, 'spellIdle', 0.2]], point: (t) => [ramp(0, 0.25, t), 1.5, 0], heat: (t) => 1 + 1.6 * ramp(0.2, 0.9, t),
       sway: (t) => ({ up: 0.16 * ramp(0.05, 0.4, t) * ramp(1.25, 0.95, t), yaw: PI * 2 * ramp(0.1, 0.92, t) ** 2.4 + 0.12 * hump(0.97, 0.05, t), pitch: -0.08 * ramp(0.1, 0.4, t) * ramp(1.2, 0.95, t) }),
       bend: (t) => { const up = ramp(0.05, 0.35, t) * ramp(1.2, 0.95, t), spin = ramp(0.5, 0.9, t) * ramp(1, 0.93, t); return { spine_03: [-0.1 * up, 0.2 * spin, 0], Head: [-0.2 * up, 0.3 * spin, 0], upperarm_r: [-1.3 * up, 0, -0.1 * up], lowerarm_r: [-0.5 * up, 0, 0] }; } },
     // 되감기: 가슴이 뒤로 낚아채이듯 젖혀지며 온 길을 거꾸로 끌려간다. 동작이 거꾸로 흐르고 군데군데 끊겨 튄다
@@ -60,7 +60,7 @@ export const orrMoves: Moves = {
       sway: (t) => { const k = ramp(0.04, 0.7, t), st = 0.03 * (hump(0.23, 0.02, t) + hump(0.53, 0.02, t)); return { yaw: -PI * 2 * k, fwd: -0.26 * Math.sin(PI * ramp(0.02, 0.9, t)) + st, up: 0.14 * Math.sin(PI * ramp(0.05, 0.9, t)), pitch: -0.2 * ramp(0.02, 0.2, t) * ramp(0.9, 0.6, t) }; },
       bend: (t) => { const pull = ramp(0.02, 0.2, t) * ramp(0.9, 0.6, t), j = hump(0.23, 0.025, t) + hump(0.53, 0.025, t); return { spine_03: [-0.22 * pull + 0.12 * j, 0, 0], Head: [0.3 * pull - 0.2 * j, 0, 0], upperarm_r: [-0.6 * pull, 0, 0], upperarm_l: [-0.5 * pull, 0, 0], thigh_l: [-0.25 * pull, 0, 0], thigh_r: [-0.15 * pull, 0, 0] }; } },
     // 시간 정지: 떠오르며 지팡이를 머리 위로 치켜들고, 땅을 향해 곧게 내리꽂는 순간 온몸이 그대로 얼어붙는다. 한참 뒤에야 숨이 돌아온다
-    ult: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.45, 'roar', 0.4], [0.62, 'roar', 0.5], [0.76, 'shoot', 0.1], [1.7, 'shoot', 0.1], [2.2, 'spellIdle', 0.2]], point: (t) => [1, t < 0.66 ? 1.45 : -1.4, 0], trail: [[0.62, 0.8]], heat: (t) => 1.4 + 2 * ramp(0.2, 0.76, t) * ramp(2.2, 1.7, t),
+    ult: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.45, 'idle', 0.4], [0.62, 'idle', 0.5], [0.76, 'shoot', 0.1], [1.7, 'shoot', 0.1], [2.2, 'spellIdle', 0.2]], point: (t) => [1, t < 0.66 ? 1.45 : -1.4, 0], trail: [[0.62, 0.8]], heat: (t) => 1.4 + 2 * ramp(0.2, 0.76, t) * ramp(2.2, 1.7, t),
       sway: (t) => ({ up: 0.5 * ramp(0, 0.5, t) * ramp(0.8, 0.64, t) + 0.16 * ramp(0.64, 0.8, t) * ramp(2.2, 1.7, t), pitch: -0.14 * ramp(0.1, 0.5, t) * ramp(0.76, 0.64, t) + 0.14 * ramp(0.64, 0.78, t) * ramp(2.1, 1.7, t) }),
       bend: (t) => { const up = ramp(0.08, 0.5, t) * ramp(0.76, 0.64, t), dn = ramp(0.64, 0.78, t) * ramp(2.1, 1.7, t); return { spine_03: [-0.14 * up + 0.16 * dn, 0, 0], Head: [-0.25 * up + 0.25 * dn, 0, 0], upperarm_r: [-1.5 * up - 0.3 * dn, 0, 0], lowerarm_r: [-0.4 * up, 0, 0] }; } },
   },

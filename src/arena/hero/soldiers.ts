@@ -1,4 +1,5 @@
 /** 병사 설계: 영웅과 같은 틀로 짓고, scripts/models/bakeArenaTroops.mjs 가 가볍게 줄여 troops.bin 으로 굽는다 */
+import { SNAP } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, blade, M, ring, soft, spike, sweep, turn } from './bits';
@@ -83,9 +84,9 @@ function wraith(f: Forge, m: Mats): void {
 
 /** 근접병의 두 칼질 (chop 자료는 끝과 처음이 이어져, 다 든 0.97 에서 내려치는 0 으로 넘어간다). 맞선 두 몸이 서로 파고들지 않게, 자료가 내딛는 만큼 몸을 도로 물린다. 허리를 깊이 접는 자료(slashA·slashB)는 투구가 방패 뒤로 파묻혀 쓰지 않는다: 머리를 든 채 어깨 위로 들어 내려치거나, 허리를 틀어 옆으로 후려친다 */
 const near = (t: number, at: number, w: number) => Math.exp(-(((t - at) / w) ** 2)), up = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
-const hew = (z: number): Act => ({ keys: [[0, 'shieldIdle', 0.1], [0.2 * z, 'chop', 0.62], [0.33 * z, 'chop', 0.8], [0.38 * z - 0.004, 'chop', 0.97], [0.38 * z, 'chop', 0], [0.38 * z + 0.1, 'chop', 0.17], [0.38 * z + 0.26, 'chop', 0.3], [0.38 * z + 0.58, 'shieldIdle', 0.4]], hit: 0.38 * z + 0.09,
+const hew = (z: number): Act => ({ keys: [[0, 'shieldIdle', 0.1], [0.2 * z, 'chop', 0.62], [0.33 * z, 'chop', 0.8], [0.38 * z - SNAP, 'chop', 0.97], [0.38 * z, 'chop', 0], [0.38 * z + 0.1, 'chop', 0.17], [0.38 * z + 0.26, 'chop', 0.3], [0.38 * z + 0.58, 'shieldIdle', 0.4]], hit: 0.38 * z + 0.09,
   point: (t) => { const h = 0.38 * z + 0.09; return [0.85 * up(h - 0.05, h, t) * (1 - up(h + 0.14, h + 0.36, t)), 0.1 - 0.5 * up(h - 0.03, h + 0.09, t), 0]; }, sway: (t) => { const h = 0.38 * z + 0.09; return { fwd: -0.1 * near(t, h - 0.2, 0.12) - 0.14 * up(h - 0.1, h, t) * (1 - up(h + 0.12, h + 0.45, t)), pitch: -0.07 * near(t, h - 0.17, 0.1) + 0.12 * near(t, h + 0.05, 0.11) }; } });
-const reap = (z: number): Act => { const h = 0.36 * z + 0.08, w = (t: number) => up(0.02, 0.22 * z, t) * (1 - up(h + 0.14, h + 0.42, t)), turn = (t: number) => -0.62 + 1.05 * up(h - 0.1, h + 0.1, t); return { keys: [[0, 'shieldIdle', 0.1], [0.22 * z, 'chop', 0.58], [0.36 * z - 0.02, 'chop', 0.8], [0.36 * z + 0.006, 'chop', 0.97], [0.36 * z + 0.01, 'chop', 0], [h, 'chop', 0.15], [h + 0.2, 'chop', 0.27], [h + 0.5, 'shieldIdle', 0.4]], hit: h,
+const reap = (z: number): Act => { const h = 0.36 * z + 0.08, w = (t: number) => up(0.02, 0.22 * z, t) * (1 - up(h + 0.14, h + 0.42, t)), turn = (t: number) => -0.62 + 1.05 * up(h - 0.1, h + 0.1, t); return { keys: [[0, 'shieldIdle', 0.1], [0.22 * z, 'chop', 0.58], [0.36 * z - 0.02, 'chop', 0.8], [0.36 * z + 0.01 - SNAP, 'chop', 0.97], [0.36 * z + 0.01, 'chop', 0], [h, 'chop', 0.15], [h + 0.2, 'chop', 0.27], [h + 0.5, 'shieldIdle', 0.4]], hit: h,
   bend: (t) => ({ spine_02: [-0.12 * w(t), turn(t) * w(t), 0], Head: [-0.05 * w(t), -0.6 * turn(t) * w(t), 0] }), point: (t) => [0.9 * up(h - 0.12, h - 0.05, t) * (1 - up(h + 0.14, h + 0.36, t)), 0.02, -1.1 + 1.9 * up(h - 0.1, h + 0.1, t)],
   sway: (t) => ({ fwd: -0.08 * near(t, h - 0.18, 0.12) - 0.05 * up(h - 0.1, h, t) * (1 - up(h + 0.12, h + 0.42, t)) }) }; };
 const MELEE: Moves = { idle: 'shieldIdle', run: 'jog', stride: 2.5, lean: 0.08, attacks: [hew(1), reap(1)], casts: {} };

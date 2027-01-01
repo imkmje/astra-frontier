@@ -54,8 +54,8 @@ export const ceciliaMoves: Moves = {
   idle: 'shieldIdle', calm: 'shieldIdle', run: 'jog', stride: 2.7, lean: 0.06, point: { idle: [0.85, 0.75, -0.5], run: [0.8, 0.5, -0.45] }, poise: 0.7,
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.35], b: [G[0], G[1], G[2] + 0.98], color: 0xbcd8ff }],
   attacks: [
-    { keys: [[0, 'slashA', 0], [0.16, 'slashA', 0.2], [0.28, 'slashA', 0.36], [0.4, 'slashA', 0.43], [0.8, 'slashAr', 0.9]], hit: 0.16, trail: [[0.08, 0.32]] },
-    { keys: [[0, 'slashB', 0], [0.15, 'slashB', 0.18], [0.26, 'slashB', 0.32], [0.4, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], hit: 0.15, trail: [[0.07, 0.3]] },
+    { keys: [[0, 'slashA', 0], [0.16, 'slashA', 0.2], [0.28, 'slashA', 0.36], [0.4, 'slashA', 0.43], [0.8, 'slashAr', 0.9]], hit: 0.19, trail: [[0.08, 0.32]] },
+    { keys: [[0, 'slashB', 0], [0.15, 'slashB', 0.18], [0.26, 'slashB', 0.32], [0.4, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], hit: 0.2, trail: [[0.07, 0.3]] },
   ],
   casts: {
     // 빛 모으기: 방패를 가슴 앞으로 당겨 빛을 모으자마자 온몸을 실어 앞으로 내지른다(거울에서 빛줄기가 나간다). 반동으로 밀렸다가 방패를 거둔다

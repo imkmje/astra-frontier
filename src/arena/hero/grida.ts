@@ -12,6 +12,7 @@ import { bell, carve, comb, crease, hairline, headOf, lockGeo, mix, rnd, scalp, 
 import { band, four, mantle, track, type MantleCut } from './mantle';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
+import { hew, hewAt } from './hew';
 
 const TAU = PI * 2;
 /** 아래 겹: 목에서 위팔 가운데까지. 두꺼운 천이라 주름이 크고 드물다 */
@@ -77,10 +78,10 @@ export const gridaMoves: Moves = {
   gait: (ph) => { const s = Math.sin(ph * Math.PI * 2), d = 0.5 + 0.5 * Math.cos(ph * Math.PI * 4); return { up: -0.024 * d, bend: { spine_02: [0.04 * d, -0.08 * s, 0.05 * s], Head: [-0.03 * d, 0.05 * s, -0.04 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.62], b: [G[0], G[1], G[2] + 0.95], color: 0x8fd0ff }],
   attacks: [
-    { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, trail: [[0.17, 0.4]],
+    { keys: [...hew(0, 0.17, 0.3, 0.46), [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, point: hewAt(0.17, 0.3, 0.95), trail: [[0.17, 0.4]],
       // 망치를 쥔 두 팔을 가슴 높이로 내리고 고개를 들어, 올려 친 왼팔이 얼굴을 가리지 않게 한다
       bend: (t) => { const g = ramp(0, 0.1, t) * ramp(1, 0.66, t), low = g * ramp(0.24, 0.36, t); return { upperarm_r: [0.35 * g, 0, 0], upperarm_l: [0.4 * g + 0.75 * low, 0, 0], Head: [-0.16 * g, 0, 0] }; } },
-    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.36, 'slashA', 0.36], [0.47, 'slashA', 0.43], [0.66, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.3, two: 0.75, trail: [[0.14, 0.42]] },
+    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.36, 'slashA', 0.36], [0.47, 'slashA', 0.43], [0.66, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.25, two: 0.75, trail: [[0.14, 0.42]] },
   ],
   casts: {
     // 눈사태: 몸을 낮춰 창대를 뒤로 끌어당겼다가, 한 발 크게 내디디며 온몸으로 앞을 밀어붙이고 그 자세로 버틴다
@@ -92,11 +93,11 @@ export const gridaMoves: Moves = {
       sway: (t) => ({ pitch: 0.08 * hump(0.2, 0.12, t) - 0.08 * ramp(0.3, 0.56, t) * ramp(1.15, 0.85, t) }),
       bend: (t) => { const dip = hump(0.2, 0.13, t), up = ramp(0.3, 0.58, t) * ramp(1.2, 0.86, t); return { spine_03: [0.14 * dip - 0.12 * up, -0.2 * dip + 0.16 * up, 0], Head: [0.12 * dip - 0.2 * up, 0, 0], upperarm_l: [0.3 * dip - 1.0 * up, 0, 0.3 * up], lowerarm_l: [-0.4 * up, 0, 0] }; } },
     // 급속 동결: 창을 어깨 뒤로 감았다가 온몸으로 한 바퀴 크게 휘돌려 둘레를 쓸고, 창끝을 땅에 찍어 멈춘다
-    gd_flash: { whole: true, two: 0.9, keys: [[0, 'slashA', 0.02], [0.28, 'slashA', 0.14], [0.62, 'slashA', 0.36], [0.74, 'chop', 0.54], [1.0, 'chop', 0.6], [1.4, 'swordIdle', 0]], point: (t) => [t < 0.68 ? ramp(0.05, 0.25, t) : 0.8 * ramp(1.3, 1, t), t < 0.68 ? 0.05 : -1.2, 0], trail: [[0.26, 0.74]], heat: (t) => 1 + 1.8 * ramp(0.2, 0.5, t) * ramp(1.3, 0.9, t),
+    gd_flash: { whole: true, two: 0.9, keys: [[0, 'slashA', 0.02], [0.28, 'slashA', 0.14], [0.62, 'slashA', 0.36], [0.74, 'chop', 0.16], [1.0, 'chop', 0.28], [1.4, 'swordIdle', 0]], point: (t) => [t < 0.68 ? ramp(0.05, 0.25, t) : 0.8 * ramp(1.3, 1, t), t < 0.68 ? 0.05 : -1.2, 0], trail: [[0.26, 0.74]], heat: (t) => 1 + 1.8 * ramp(0.2, 0.5, t) * ramp(1.3, 0.9, t),
       sway: (t) => ({ yaw: 0.5 * ramp(0.02, 0.28, t) - (0.5 + Math.PI * 2) * (ramp(0.28, 0.66, t) ** 1.2) , pitch: 0.14 * ramp(0.62, 0.76, t) * ramp(1.3, 1, t) }),
       bend: (t) => { const wind = ramp(0.02, 0.28, t) * ramp(0.44, 0.3, t), dn = ramp(0.62, 0.76, t) * ramp(1.3, 1, t); return { spine_03: [0.16 * dn, 0.3 * wind, 0], Head: [0.1 * dn, -0.3 * wind, 0] }; } },
     // 대눈사태: 창을 하늘로 치켜들어 호령하고(망토가 들린다), 반 박자 버틴 뒤 앞으로 미끄러지며 땅을 내리찍고, 한 무릎을 꿇은 채 망치를 짚고 버틴다
-    ult: { whole: true, two: 0.9, keys: [[0, 'chop', 0], [0.5, 'chop', 0.3], [0.7, 'chop', 0.33], [0.84, 'chop', 0.54], [1.08, 'kneel', 0.52], [1.5, 'kneel', 0.6], [2.0, 'swordIdle', 0]], point: (t) => [t < 0.72 ? 0.6 * ramp(0.1, 0.45, t) : ramp(1.9, 1.5, t), t < 0.72 ? 1.45 : -0.7 + 0.25 * ramp(0.84, 1.1, t), 0], trail: [[0.68, 0.92]], heat: (t) => 1.4 + 1.8 * ramp(0.3, 0.84, t) * ramp(2, 1.5, t),
+    ult: { whole: true, two: 0.9, keys: [...hew(0, 0.5, 0.84, 0.94, 0.14), [1.08, 'kneel', 0.52], [1.5, 'kneel', 0.6], [2.0, 'swordIdle', 0]], point: (t) => [t < 0.72 ? 0.6 * ramp(0.1, 0.45, t) : ramp(1.9, 1.5, t), t < 0.72 ? 1.45 : -0.7 + 0.25 * ramp(0.84, 1.1, t), 0], trail: [[0.68, 0.92]], heat: (t) => 1.4 + 1.8 * ramp(0.3, 0.84, t) * ramp(2, 1.5, t),
       sway: (t) => ({ up: 0.04 * ramp(0.2, 0.5, t) * ramp(0.84, 0.7, t), pitch: -0.12 * ramp(0.12, 0.5, t) * ramp(0.84, 0.7, t) + 0.14 * ramp(0.7, 0.86, t) * ramp(1.9, 1.5, t), fwd: 0.24 * ramp(0.72, 1.1, t) * ramp(1.95, 1.5, t) }),
       bend: (t) => { const up = ramp(0.1, 0.5, t) * ramp(0.84, 0.7, t), dn = ramp(0.7, 0.86, t) * ramp(1.9, 1.5, t); return { spine_01: [-0.1 * up + 0.08 * dn, 0, 0], spine_03: [-0.16 * up + 0.14 * dn, 0, 0], Head: [-0.26 * up - 0.12 * dn, 0, 0] }; } },
   },

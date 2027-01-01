@@ -1,4 +1,5 @@
 /** 녹스: 일식의 수호자. 얼굴 없는 검은 유리 투구를 금빛 볏과 귀날개가 감싸고, 머리 뒤에는 검은 해와 불꽃 테가 뜬다. 높은 깃의 검은 가죽 외투와 긴 망토, 빈손 곁에 떠도는 작은 검은 해 */
+import { press } from './hew';
 import * as THREE from 'three';
 import { ball, M, ring, soft, spike, sweep, turn } from './bits';
 import { curve, ramp, sym, type Forge, type P2 } from './forge';
@@ -134,7 +135,7 @@ export const noxMoves: Moves = {
     orb({ keys: [[0, 'spellIdle', 1.0], [0.95, 'spellIdle', 1.9]], hit: 0.3, heat: (t) => 1 + 1.3 * hump(0.1, 0.3, 0.36, 0.6, t), sway: (t) => shove(0.3, t),
       bend: (t) => { const wind = hump(0, 0.16, 0.22, 0.3, t), cut = hump(0.22, 0.32, 0.5, 0.86, t); return { spine_03: [0.03 * cut, -0.25 * wind + 0.32 * cut, 0], Head: [0, 0.14 * wind - 0.2 * cut, 0], upperarm_r: [0.35 * wind - 1.85 * cut, 0, -0.3 * wind], lowerarm_r: [-1.0 * wind - 0.05 * cut, 0, 0], hand_r: [-0.5 * cut, 0, 0], upperarm_l: [0.45 * cut, 0, 0.15 * cut], lowerarm_l: [-0.3 * cut, 0, 0] }; } },
       (t, A, o) => { const w = hump(0.04, 0.2, 0.5, 0.8, t), out = hump(0.22, 0.32, 0.4, 0.66, t); o.p.lerp(new THREE.Vector3(A.r.x - 0.04, A.r.y + 0.12, A.r.z + 0.08 + 0.18 * out), w); o.rate = 24; o.k = 1 + 0.45 * out; o.glow = 1 + 1.6 * hump(0.1, 0.29, 0.34, 0.62, t); o.flash = 0.8 * bell(0.32, 0.05, t); }),
-  ],
+  ].map((a, i) => press(a, 0.9, a.hit, i ? -1 : 1)),
   casts: {
     // 흑점 폭발: 두 손으로 검은 해를 가슴 앞에 가두어 짓누르다가, 두 손바닥을 한꺼번에 내밀어 겨눈 곳으로 터뜨려 보낸다. 내민 채 잠깐 버틴다
     nox_flare: orb({ keys: [[0, 'spellIdle', 0.2], [0.14, 'idle', 0.2], [0.92, 'idle', 1.0], [1.15, 'spellIdle', 0.4]], heat: (t) => 1 + 1.8 * hump(0.05, 0.36, 0.5, 0.9, t),

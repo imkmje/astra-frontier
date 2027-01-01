@@ -9,6 +9,7 @@ import { Kit, PI } from './kit';
 import { carve, crease, headOf, mix, rnd, scalp, skullOf, type P3 } from './lady';
 import type { Shape } from './physique';
 import type { Mats } from './velo';
+import { hew } from './hew';
 
 const LAVA = 0xff7420;
 /** 심층의 몸: 어깨와 팔뚝이 두껍고 목이 굵으며, 다리는 짧고 기둥 같다 */
@@ -90,21 +91,21 @@ export const velkenMoves: Moves = {
     { keys: [[0, 'cross', 0], [0.22, 'cross', 0.2], [0.36, 'cross', 0.36], [0.55, 'cross', 0.46], [1.1, 'idle', 0]], hit: 0.34, heat: (t) => 1 + 1.4 * hump(0.34, 0.12, t), sway: (t) => ({ fwd: 0.12 * hump(0.36, 0.14, t), yaw: 0.2 * hump(0.16, 0.12, t) }),
       // 권투 자세의 왼주먹이 얼굴을 다 가린다: 턱 아래로 내려 막는다
       bend: (t) => { const g = ramp(0, 0.1, t) * ramp(1.05, 0.7, t); return { upperarm_l: [0.25 * g, 0, 0], lowerarm_l: [0.6 * g, 0, 0] }; } },
-    { keys: [[0, 'chop', 0.05], [0.26, 'chop', 0.3], [0.38, 'chop', 0.52], [0.56, 'chop', 0.56], [1.15, 'idle', 0]], hit: 0.36, heat: (t) => 1 + 1.6 * hump(0.36, 0.12, t), sway: (t) => ({ fwd: 0.1 * hump(0.38, 0.14, t), up: -0.05 * hump(0.4, 0.09, t) }) },
+    { keys: [...hew(0, 0.22, 0.36, 0.56), [1.15, 'idle', 0]], hit: 0.36, heat: (t) => 1 + 1.6 * hump(0.36, 0.12, t), sway: (t) => ({ fwd: 0.1 * hump(0.38, 0.14, t), up: -0.05 * hump(0.4, 0.09, t) }) },
   ],
   death: fall,
   casts: {
     // 화구 열기 · 터뜨리기: 한 주먹을 치켜들었다가 0.35초에 땅으로 내리박는다
-    mech_velken: { whole: true, keys: [[0, 'chop', 0.02], [0.2, 'chop', 0.28], [0.36, 'chop', 0.52], [0.62, 'chop', 0.58], [1.05, 'idle', 0]], heat: (t) => 1 + 2.6 * hump(0.36, 0.2, t), sway: (t) => ({ up: 0.05 * hump(0.17, 0.1, t) - 0.2 * ramp(0.24, 0.37, t) * ramp(0.95, 0.6, t), pitch: 0.24 * ramp(0.24, 0.37, t) * ramp(0.95, 0.6, t) }),
+    mech_velken: { whole: true, keys: [...hew(0, 0.2, 0.36, 0.62), [1.05, 'idle', 0]], heat: (t) => 1 + 2.6 * hump(0.36, 0.2, t), sway: (t) => ({ up: 0.05 * hump(0.17, 0.1, t) - 0.2 * ramp(0.24, 0.37, t) * ramp(0.95, 0.6, t), pitch: 0.24 * ramp(0.24, 0.37, t) * ramp(0.95, 0.6, t) }),
       bend: (t) => { const dn = ramp(0.26, 0.37, t) * ramp(0.95, 0.62, t); return { upperarm_l: [0.3 * dn, 0, 0.35 * dn], thigh_l: [-0.3 * dn, 0, 0], thigh_r: [-0.3 * dn, 0, 0], calf_l: [0.5 * dn, 0, 0], calf_r: [0.5 * dn, 0, 0], Head: [-0.15 * dn, 0, 0] }; } },
     // 화산탄: 두 팔을 아래에서 위로 크게 퍼 올려 하늘로 돌을 던진다
-    vn_bombs: { keys: [[0, 'idle', 0], [0.2, 'spellIn', 0.2], [0.44, 'roar', 0.4], [0.9, 'roar', 0.7], [1.3, 'idle', 0]], heat: (t) => 1 + 2 * hump(0.42, 0.22, t), sway: (t) => ({ up: -0.1 * hump(0.18, 0.11, t) + 0.05 * hump(0.46, 0.12, t), pitch: 0.14 * hump(0.18, 0.12, t) - 0.08 * hump(0.5, 0.16, t) }),
+    vn_bombs: { keys: [[0, 'idle', 0], [0.2, 'spellIn', 0.2], [0.44, 'idle', 0.4], [0.9, 'idle', 0.7], [1.3, 'idle', 0]], heat: (t) => 1 + 2 * hump(0.42, 0.22, t), sway: (t) => ({ up: -0.1 * hump(0.18, 0.11, t) + 0.05 * hump(0.46, 0.12, t), pitch: 0.14 * hump(0.18, 0.12, t) - 0.08 * hump(0.5, 0.16, t) }),
       bend: (t) => { const lo = hump(0.17, 0.12, t), up = ramp(0.24, 0.46, t) * ramp(1.2, 0.8, t); return { ...both([0.4 * lo - 2.1 * up, 0.4 * up, 0.1 * lo]), lowerarm_l: [-0.3 * up, 0, 0], lowerarm_r: [-0.3 * up, 0, 0], Head: [-0.3 * up, 0, 0], spine_03: [0.16 * lo - 0.14 * up, 0, 0] }; } },
     // 압력 돋우기: 한 발을 높이 들었다가 0.25초에 땅을 쾅 구른다
     vn_stoke: { whole: true, keys: [[0, 'idle', 0], [0.12, 'idle', 0.1], [0.5, 'idle', 0.3], [0.95, 'idle', 0.6]], heat: (t) => 1 + 2.4 * hump(0.27, 0.18, t), sway: (t) => ({ up: 0.04 * hump(0.12, 0.08, t) - 0.13 * ramp(0.19, 0.26, t) * ramp(0.85, 0.5, t), pitch: 0.1 * ramp(0.19, 0.26, t) * ramp(0.85, 0.5, t) }),
       bend: (t) => { const lift = hump(0.13, 0.075, t), dn = ramp(0.2, 0.26, t) * ramp(0.85, 0.5, t); return { thigh_r: [-1.35 * lift - 0.35 * dn, 0, 0], calf_r: [1.3 * lift + 0.55 * dn, 0, 0], thigh_l: [-0.35 * dn, 0, 0], calf_l: [0.6 * dn, 0, 0], ...both([0.3 * lift - 0.35 * dn, 0, 0.35 * lift + 0.45 * dn]), spine_03: [0.15 * dn, 0, 0] }; } },
     // 깨어난 산: 두 주먹을 땅에 박았다가, 산을 끌어올리듯 두 팔을 천천히 하늘로 든다
-    ult: { whole: true, keys: [[0, 'chop', 0.05], [0.24, 'chop', 0.4], [0.5, 'chop', 0.56], [0.8, 'roar', 0.35], [1.7, 'roar', 0.8], [2.3, 'idle', 0]], heat: (t) => 1.4 + 2.8 * ramp(0.2, 0.7, t) * ramp(2.3, 1.6, t), sway: (t) => { const dn = ramp(0.12, 0.28, t) * ramp(0.85, 0.5, t); return { up: -0.26 * dn + 0.05 * hump(0.95, 0.2, t), pitch: 0.34 * dn }; },
+    ult: { whole: true, keys: [...hew(0, 0.12, 0.28, 0.5), [0.8, 'idle', 0.35], [1.7, 'idle', 0.8], [2.3, 'idle', 0]], heat: (t) => 1.4 + 2.8 * ramp(0.2, 0.7, t) * ramp(2.3, 1.6, t), sway: (t) => { const dn = ramp(0.12, 0.28, t) * ramp(0.85, 0.5, t); return { up: -0.26 * dn + 0.05 * hump(0.95, 0.2, t), pitch: 0.34 * dn }; },
       bend: (t) => { const dn = ramp(0.12, 0.28, t) * ramp(0.85, 0.5, t), up = ramp(0.55, 0.95, t) * ramp(2.2, 1.7, t); return { ...both([-0.7 * dn - 2.3 * up, 0.35 * up, 0.12 * up]), lowerarm_l: [-0.35 * up, 0, 0], lowerarm_r: [-0.35 * up, 0, 0], thigh_l: [-0.5 * dn, 0, 0], thigh_r: [-0.5 * dn, 0, 0], calf_l: [0.85 * dn, 0, 0], calf_r: [0.85 * dn, 0, 0], spine_03: [0.2 * dn - 0.16 * up, 0, 0], Head: [-0.25 * up, 0, 0] }; } },
   },
   clothLooks: [{ color: 0x55321f, kind: 'hide', rough: 0.74, freq: 70, bump: 1.4 }],

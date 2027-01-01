@@ -4,6 +4,7 @@
  * 접힌 면은 모두 평평한 세모로 짓고, 꼭짓점 색에 '모서리까지의 거리'를 담아 셰이더가 접힌 선을 빛나게 그린다 (paper · starry).
  * 옷자락은 천(cloth.ts)의 움직임을 읽어 주름 접힌 종이로 다시 세운다 (foldGear).
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import { ramp, type Axis, type Forge } from './forge';
 import { Kit, PI } from './kit';
@@ -300,7 +301,7 @@ export const miroMoves: Moves = {
       bend: (t) => { const w = hump(0, 0.17, 0.22, 0.3, t), f = hump(0.22, 0.3, 0.46, 0.86, t), on = hump(0, 0.16, 0.46, 0.88, t); return { spine_02: [0, -0.16 * w + 0.14 * f, 0], spine_03: [0.02 * f, -0.2 * w + 0.16 * f, -0.04 * f], Head: [0, 0.3 * w - 0.22 * f, -0.12 * on], upperarm_l: [-0.95 * w - 1.2 * f, -0.3 * w + 0.12 * f, 0.1 * f], lowerarm_l: [-0.95 * w - 0.1 * f, -0.85 * w, 0], hand_l: [0.2 * w - 0.3 * f, 0.35 * f, 0], upperarm_r: [0.35 * f, 0, -0.3 * on], lowerarm_r: [-0.55 * on, 0, 0] }; },
       sway: (t) => ({ fwd: 0.05 * hump(0.22, 0.3, 0.44, 0.84, t), yaw: -0.1 * hump(0, 0.17, 0.22, 0.3, t) + 0.08 * hump(0.22, 0.31, 0.44, 0.84, t), up: 0.015 * bell(0.3, 0.09, t) }) },
     (t, A, o) => { const near = hump(0.02, 0.18, 0.26, 0.36, t), out = hump(0.26, 0.33, 0.37, 0.64, t); o.pl = hump(0, 0.1, 0.24, 0.32, t); o.ol = hump(0.24, 0.3, 0.46, 0.8, t); o.tip = 0; o.s = (i, s) => { if (i === 4) { s.p.lerp(new THREE.Vector3(0.08, A.chest.y - 0.02, A.chest.z + 0.46), near).lerp(new THREE.Vector3(0.06, A.chest.y, A.chest.z + 0.82), out); s.rate = 24; s.k = 1 + 0.35 * near; s.hot = 0.35 * near + 1.5 * bell(0.3, 0.07, t); } }; }),
-  ],
+  ].map((a, i) => press(a, 0.9, a.hit, i ? -1 : 1)),
   casts: {
     // 틈 덫: 검지를 높이 들었다가 사뿐히 숙이며 앞땅을 콕 찍는다. 조각 하나가 손끝을 따라 땅속으로 스민다
     mech_miro: play({ whole: true, keys: [[0, 'idle', 0], [1.05, 'idle', 0.6]], heat: (t) => 1 + 1.1 * bell(0.36, 0.14, t),

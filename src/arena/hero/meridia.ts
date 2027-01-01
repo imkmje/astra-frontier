@@ -2,6 +2,7 @@
  * 메리디아: 해시계지기. 머리는 로마 숫자를 새긴 놋쇠 해시계 판이고, 한가운데 금빛 바늘이 비스듬히 섰다. 높이 세운 깃 안에서 목이 볕빛으로 빛난다.
  * 검푸른 판금 옷에 놋쇠 테를 두르고 가슴에 해 무늬, 오른어깨에 겹겹의 어깨판, 등에는 금빛 금이 간 긴 망토. 손에는 제 키만 한 놋쇠 시곗바늘을 짚는다.
  */
+import { SNAP } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -92,13 +93,13 @@ export const meridiaMoves: Moves = {
   death: fall,
   casts: {
     // 해시계: 바늘을 높이 들었다가 땅에 곧게 꽂는다
-    mech_meridia: { whole: true, two: 0, keys: [[0, 'idle', 0], [0.16, 'chop', 0.26], [0.32, 'chop', 0.5], [0.55, 'chop', 0.56], [0.95, 'idle', 0]], point: (t) => [1, t < 0.18 ? 1.55 : t < 0.6 ? 1.5 - 1.75 * ramp(0.18, 0.3, t) : 1.45, 0], trail: [[0.16, 0.36]], heat: (t) => 1 + 2 * hump(0.32, 0.14, t), sway: (t) => ({ up: 0.08 * hump(0.15, 0.1, t) - 0.08 * hump(0.36, 0.1, t), fwd: 0.08 * hump(0.36, 0.14, t) }) },
+    mech_meridia: { whole: true, two: 0, keys: [[0, 'idle', 0], [0.16, 'chop', 0.9], [0.2 - SNAP, 'chop', 0.97], [0.2, 'chop', 0], [0.32, 'chop', 0.15], [0.55, 'chop', 0.28], [0.95, 'idle', 0]], point: (t) => [1, t < 0.18 ? 1.55 : t < 0.6 ? 1.5 - 1.75 * ramp(0.18, 0.3, t) : 1.45, 0], trail: [[0.16, 0.36]], heat: (t) => 1 + 2 * hump(0.32, 0.14, t), sway: (t) => ({ up: 0.08 * hump(0.15, 0.1, t) - 0.08 * hump(0.36, 0.1, t), fwd: 0.08 * hump(0.36, 0.14, t) }) },
     // 한낮: 바늘로 하늘을 가리켰다가 그 자리를 짚어 내린다
-    md_flare: { keys: [[0, 'idle', 0], [0.2, 'roar', 0.3], [0.42, 'roar', 0.45], [0.58, 'cross', 0.34], [1.0, 'idle', 0]], point: (t) => [1, 1.5 - 1.42 * ramp(0.38, 0.52, t) * ramp(0.98, 0.72, t), 0], trail: [[0.36, 0.6]], heat: (t) => 1 + 2.6 * hump(0.45, 0.16, t), sway: (t) => ({ up: 0.05 * hump(0.26, 0.14, t) }), bend: (t) => { const a = ramp(0.05, 0.22, t) * ramp(0.52, 0.38, t); return { upperarm_r: [-1.2 * a, 0, -0.2 * a], Head: [-0.16 * a, 0, 0], spine_03: [-0.06 * a, 0, 0], upperarm_l: [0.2 * a, 0, 0.3 * a] }; } },
+    md_flare: { keys: [[0, 'idle', 0], [0.2, 'idle', 0.3], [0.42, 'idle', 0.45], [0.58, 'cross', 0.34], [1.0, 'idle', 0]], point: (t) => [1, 1.5 - 1.42 * ramp(0.38, 0.52, t) * ramp(0.98, 0.72, t), 0], trail: [[0.36, 0.6]], heat: (t) => 1 + 2.6 * hump(0.45, 0.16, t), sway: (t) => ({ up: 0.05 * hump(0.26, 0.14, t) }), bend: (t) => { const a = ramp(0.05, 0.22, t) * ramp(0.52, 0.38, t); return { upperarm_r: [-1.75 * a, 0, 0.4 * a], lowerarm_r: [-0.7 * a, 0, 0], Head: [-0.16 * a, 0, 0], spine_03: [-0.06 * a, 0, 0], upperarm_l: [0.2 * a, 0, 0.3 * a] }; } },
     // 태엽 감기: 왼손으로 가슴의 해를 짚고 세 번 감는다
     md_wind: { keys: [[0, 'idle', 0], [0.7, 'idle', 0.4], [1.0, 'idle', 0.6]], point: () => [1, 1.5, 0], heat: (t) => 1 + 2.2 * ramp(0.1, 0.6, t) * ramp(1.1, 0.75, t), sway: (t) => ({ up: 0.04 * hump(0.62, 0.12, t) }), bend: (t) => { const a = ramp(0.02, 0.16, t) * ramp(0.95, 0.68, t), r = Math.sin(t * 21) * a; return { upperarm_l: [-0.62 * a + 0.08 * r, -0.5 * a, -0.1 * a], lowerarm_l: [-1.6 * a, 0, 0.3 * r], hand_l: [0, 0, 0.5 * r], Head: [-0.1 * a, 0, 0.05 * r], spine_03: [-0.05 * a, 0, 0] }; } },
     // 열두 번의 정오: 바늘을 머리 위에서 시계 방향으로 한 바퀴 돌리고 땅에 내려 짚는다
-    ult: { whole: true, two: 0, keys: [[0, 'idle', 0], [0.26, 'roar', 0.3], [0.66, 'roar', 0.55], [0.84, 'chop', 0.5], [1.4, 'chop', 0.56], [2.0, 'idle', 0]], point: (t) => [1, t < 0.66 ? 1.25 : t < 1.5 ? 1.25 - 1.6 * ramp(0.66, 0.82, t) : 1.45, 0.75 * Math.sin(t * 11) * ramp(0.05, 0.2, t) * ramp(0.72, 0.6, t)], trail: [[0.1, 0.9]], heat: (t) => 1.4 + 3 * ramp(0.2, 0.6, t) * ramp(2, 1.4, t), sway: (t) => ({ up: 0.09 * ramp(0.1, 0.35, t) * ramp(0.86, 0.7, t) - 0.08 * hump(0.9, 0.14, t) }), bend: (t) => { const a = ramp(0.08, 0.3, t) * ramp(0.85, 0.65, t), o = ramp(0.8, 1, t) * ramp(1.95, 1.5, t); return { Head: [-0.2 * a - 0.1 * o, 0, 0], spine_03: [-0.1 * a, 0, 0], upperarm_r: [-0.9 * a, 0, -0.2 * a], upperarm_l: [0.1 * o, 0, 0.75 * o + 0.3 * a], lowerarm_l: [-0.3 * o, 0, 0] }; } },
+    ult: { whole: true, two: 0, keys: [[0, 'idle', 0], [0.26, 'idle', 0.3], [0.66, 'idle', 0.55], [0.7, 'chop', 0], [0.84, 'chop', 0.15], [1.4, 'chop', 0.3], [2.0, 'idle', 0]], point: (t) => [1, t < 0.66 ? 1.25 : t < 1.5 ? 1.25 - 1.6 * ramp(0.66, 0.82, t) : 1.45, 0.75 * Math.sin(t * 11) * ramp(0.05, 0.2, t) * ramp(0.72, 0.6, t)], trail: [[0.1, 0.9]], heat: (t) => 1.4 + 3 * ramp(0.2, 0.6, t) * ramp(2, 1.4, t), sway: (t) => ({ up: 0.09 * ramp(0.1, 0.35, t) * ramp(0.86, 0.7, t) - 0.08 * hump(0.9, 0.14, t) }), bend: (t) => { const a = ramp(0.08, 0.3, t) * ramp(0.85, 0.65, t), o = ramp(0.8, 1, t) * ramp(1.95, 1.5, t); return { Head: [-0.2 * a - 0.1 * o, 0, 0], spine_03: [-0.1 * a, 0, 0], upperarm_r: [-1.75 * a, 0, 0.4 * a], lowerarm_r: [-0.7 * a, 0, 0], upperarm_l: [0.1 * o, 0, 0.75 * o + 0.3 * a], lowerarm_l: [-0.3 * o, 0, 0] }; } },
   },
   clothLooks: [{ color: 0x232936, kind: 'cloth', rough: 0.92, freq: 200, bump: 1.6 }, { color: 0x9a6a2c, kind: 'cloth', rough: 0.55, freq: 160, bump: 1 }, { color: 0x303848, kind: 'cloth', rough: 0.9, freq: 210, bump: 1.5 }],
   cloth: [

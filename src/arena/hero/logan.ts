@@ -3,6 +3,7 @@
  * 왼팔에는 대갈못을 박은 큰 방패, 오른쪽 어깨에는 짧고 굵은 대포. 방패와 대포는 몸에 굽지 않고 따로 움직인다 (wallGear).
  * 방벽과 성벽은 aegisDome() · citadelRing().
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -266,7 +267,7 @@ export const loganMoves: Moves = {
   idle: 'idle', calm: 'idle', run: 'walk', stride: 1.9, heft: 1, lean: 0.04, gear: wallGear,
   // 걸음: 디딜 때마다 갑옷이 내려앉고 어깨가 디딘 발 쪽으로 무겁게 실린다
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.018 * d, bend: { spine_02: [0.05 + 0.03 * d, -0.07 * s, 0.04 * s], Head: [-0.06 - 0.03 * d, 0.05 * s, -0.03 * s], upperarm_r: [0.12 * s, 0, -0.14], lowerarm_r: [-0.25, 0, 0] } }; },
-  attacks: [bash, fist],
+  attacks: [press(bash, 0.7), press(fist, 0.8, undefined, -1)],
   casts: { lgn_ironBarrage: shell, lgn_guardWall: guard, mech_logan: call, ult: stand },
   death: fall,
   clothLooks: [{ color: 0x283250, kind: 'cloth', rough: 0.92, freq: 170, bump: 1.4 }],

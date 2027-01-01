@@ -9,6 +9,7 @@ import type { Mats } from './velo';
 import type { Act, Moves } from './actor';
 import type { Shape } from './physique';
 import type { Doll, Suit } from './stage';
+import { hew, hewAt } from './hew';
 
 type P3 = [number, number, number];
 /** 체형: 배가 나온 다부진 늙은 일꾼. 굴뚝·기적 자리를 셈할 때도 쓴다 */
@@ -149,7 +150,7 @@ const whistle: Act = { two: 0, keys: [[0, 'swordIdle', 0], [0.24, 'roar', 0.3], 
   sway: (t) => ({ pitch: 0.07 * bell(0.12, 0.08, t) - 0.12 * hump(0.16, 0.28, 0.8, 1.1, t), up: -0.03 * bell(0.13, 0.08, t) + 0.02 * bell(0.27, 0.05, t) + shake(t) * 0.007 * hump(0.24, 0.3, 0.75, 0.9, t) }),
   bend: (t) => { const dip = bell(0.12, 0.09, t), u = hump(0, 0.17, 0.85, 1.12, t), pull = ramp(0.19, 0.27, t), open = hump(0.16, 0.28, 0.8, 1.1, t); return { spine_01: [0.08 * dip - 0.1 * open, 0, 0], spine_03: [0.14 * dip - 0.2 * open, 0.1 * open, -0.06 * pull * open], neck_01: [-0.12 * open, 0, 0], Head: [0.1 * dip - 0.22 * open, 0, 0], ...cord(u, pull) }; } };
 // 폭주 기관차: 곧게 버티고 서서 삽을 하늘로 치켜들고 왼손으로 기적 줄을 힘껏 당긴 뒤, 삽을 앞으로 내리그어 출발을 알리고 그대로 가리킨 채 버틴다
-const runaway: Act = { two: 0, keys: [[0, 'swordIdle', 0], [0.2, 'roar', 0.3], [0.42, 'roar', 0.48], [1.0, 'roar', 0.8], [1.6, 'swordIdle', 0]], point: (t) => [ramp(0.02, 0.14, t) * ramp(1.55, 1.25, t), 1.5 - 1.46 * ramp(0.27, 0.4, t), 0], trail: [[0.27, 0.43]], heat: (t) => 1.4 + 2.4 * hump(0.1, 0.3, 1, 1.5, t),
+const runaway: Act = { two: 0, keys: [[0, 'swordIdle', 0], [0.2, 'idle', 0.3], [0.42, 'idle', 0.48], [1.0, 'idle', 0.8], [1.6, 'swordIdle', 0]], point: (t) => [ramp(0.02, 0.14, t) * ramp(1.55, 1.25, t), 1.5 - 1.46 * ramp(0.27, 0.4, t), 0], trail: [[0.27, 0.43]], heat: (t) => 1.4 + 2.4 * hump(0.1, 0.3, 1, 1.5, t),
   sway: (t) => ({ pitch: -0.1 * hump(0.03, 0.2, 0.27, 0.36, t) + 0.07 * hump(0.28, 0.4, 1, 1.4, t), up: 0.03 * bell(0.22, 0.07, t) - 0.025 * hump(0.3, 0.4, 1, 1.3, t) + shake(t) * 0.008 * hump(0.3, 0.4, 0.9, 1.1, t), fwd: 0.05 * hump(0.28, 0.4, 1, 1.4, t) }),
   bend: (t) => { const up = hump(0.02, 0.2, 0.27, 0.38, t), go = hump(0.27, 0.4, 1, 1.45, t), u = hump(0.02, 0.2, 1.05, 1.4, t), pull = ramp(0.24, 0.33, t); return { spine_01: [-0.08 * up + 0.05 * go, 0, 0], spine_03: [-0.16 * up + 0.06 * go, 0.2 * go, 0], Head: [-0.24 * up - 0.06 * go, -0.12 * go, 0], upperarm_r: [-1.5 * up - 0.95 * go, 0, -0.3 * up], lowerarm_r: [-0.5 * up - 0.2 * go, 0, 0], ...cord(u, pull) }; } };
 
@@ -165,11 +166,11 @@ export const locoMoves: Moves = {
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.66], b: [G[0], G[1], G[2] + 1.03], color: 0xff9a3c }],
   attacks: [
     // 옆으로 휘두르기: 허리를 감았다가 삽날 등으로 후려친다
-    { keys: [[0, 'slashB', 0], [0.24, 'slashB', 0.2], [0.4, 'slashB', 0.4], [0.52, 'slashB', 0.5], [1.05, 'slashBr', 0.95]], hit: 0.34, two: 0.75, trail: [[0.2, 0.46]], heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t), sway: (t) => ({ fwd: 0.05 * hump(0.24, 0.38, 0.5, 0.9, t) }),
+    { keys: [[0, 'slashB', 0], [0.24, 'slashB', 0.2], [0.4, 'slashB', 0.4], [0.52, 'slashB', 0.5], [1.05, 'slashBr', 0.95]], hit: 0.285, two: 0.75, trail: [[0.2, 0.46]], heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t), sway: (t) => ({ fwd: 0.05 * hump(0.24, 0.38, 0.5, 0.9, t) }),
       bend: (t) => { const wind = hump(0, 0.2, 0.24, 0.34, t), thru = hump(0.26, 0.4, 0.52, 0.9, t); const dn = hump(0.02, 0.14, 0.3, 0.4, t), end = hump(0.4, 0.56, 0.8, 1.05, t); // 감는 동안 · 거두는 동안 삽과 팔이 얼굴 앞을 지나지 않게 어깨 아래로
         return { spine_03: [0.05 * thru, -0.16 * wind + 0.14 * thru, 0], Head: [0, 0.14 * wind - 0.1 * thru, 0], upperarm_r: [0.38 * dn + 0.22 * end, 0, 0], upperarm_l: [0.25 * dn + 0.3 * end, 0, 0], lowerarm_l: [0.3 * end, 0, 0] }; } },
     // 내리찍기: 머리 위로 들어 온 무게로 찍고, 박힌 삽을 누른 채 반 박자 버틴다
-    { keys: [[0, 'chop', 0.05], [0.24, 'chop', 0.3], [0.38, 'chop', 0.5], [0.52, 'chop', 0.56], [1.05, 'swordIdle', 0]], hit: 0.34, two: 0.85, trail: [[0.2, 0.44]], sway: (t) => ({ pitch: -0.05 * bell(0.2, 0.1, t) + 0.13 * hump(0.28, 0.38, 0.52, 0.9, t), up: -0.025 * hump(0.3, 0.38, 0.52, 0.85, t) }), heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t),
+    { keys: [...hew(0, 0.2, 0.34, 0.52), [1.05, 'swordIdle', 0]], hit: 0.34, two: 0.85, point: hewAt(0.2, 0.34, 1), trail: [[0.2, 0.44]], sway: (t) => ({ pitch: -0.05 * bell(0.2, 0.1, t) + 0.13 * hump(0.28, 0.38, 0.52, 0.9, t), up: -0.025 * hump(0.3, 0.38, 0.52, 0.85, t) }), heat: (t) => 1 + 1.2 * bell(0.36, 0.12, t),
       bend: (t) => { const up = bell(0.2, 0.1, t), dn = hump(0.28, 0.38, 0.52, 0.9, t); return { spine_01: [-0.08 * up + 0.1 * dn, 0, 0], spine_03: [-0.1 * up + 0.14 * dn, 0, 0], Head: [-0.16 * up + 0.06 * dn, 0, 0] }; } },
   ],
   casts: { lc_coal: coal, mech_loco: rail, lc_whistle: whistle, ult: runaway },

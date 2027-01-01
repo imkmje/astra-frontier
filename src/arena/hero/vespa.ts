@@ -1,4 +1,5 @@
 /** 베스파: 기생 군락의 여왕. 짧고 비대칭인 검은 단발, 창백한 얼굴, 갑각질 검은 옷과 높은 깃. 목에서 깃·가슴·팔로 분홍 신경이 흐르고, 오른 팔뚝에는 독침 꼬리가 달린 기생체가 감겨 있다 */
+import { press } from './hew';
 import * as THREE from 'three';
 import { ball, M, ring, spike, sweep } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
@@ -233,7 +234,7 @@ export const vespaMoves: Moves = {
     hive({ keys: [[0, 'idle', 0.9], [0.95, 'idle', 1.6]], hit: 0.29, heat: (t) => 1 + 1.2 * hump(0.1, 0.28, 0.35, 0.6, t),
       bend: (t) => { const w = hump(0, 0.15, 0.2, 0.29, t), j = hump(0.19, 0.3, 0.46, 0.88, t); return { spine_02: [0.03 * w, 0.2 * w - 0.12 * j, 0], spine_03: [0.05 * w, 0.26 * w - 0.2 * j, 0], Head: [0, -0.36 * w + 0.26 * j, 0], upperarm_r: [-0.95 * w - 1.3 * j, 0, 0.42 * w - 0.34 * j], lowerarm_r: [-0.75 * w - 0.1 * j, 0, 0.7 * w], hand_r: [0.4 * j, 0, 0], upperarm_l: [0.25 * w - 0.1 * j, 0, 0.1 * w + 0.22 * j], lowerarm_l: [-0.3 * w - 0.5 * j, 0, 0] }; },
       sway: (t) => ({ yaw: 0.1 * hump(0, 0.15, 0.2, 0.29, t) - 0.08 * hump(0.2, 0.3, 0.44, 0.8, t), fwd: 0.05 * hump(0.2, 0.3, 0.44, 0.84, t) }) }, (t, o) => { o.jab = hump(0.2, 0.29, 0.38, 0.72, t); o.coil = 0.8 * hump(0, 0.15, 0.2, 0.29, t); }),
-  ],
+  ].map((a, i) => press(a, 1.1, a.hit, i ? -1 : 1)),
   casts: {
     // 산란 포자: 왼손으로 허리 주머니를 훑어 포자를 움켜쥐고, 옆으로 크게 돌려 낮게 던진다. 던진 손은 손바닥을 편 채 따라 나간다
     ves_sporeBurst: hive({ keys: [[0, 'idle', 0.2], [1.0, 'idle', 1.0]], heat: (t) => 1 + 1.4 * hump(0.08, 0.26, 0.46, 0.9, t),

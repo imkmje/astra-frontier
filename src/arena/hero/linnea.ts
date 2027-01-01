@@ -3,6 +3,7 @@
  * 눈 앉은 흰 잿빛 갑옷에 골진 목옷과 높은 깃, 푸른 등. 오른손에는 성소의 첨탑을 닮은 창도끼. 무기는 몸에 굽지 않고 따로 움직인다 (haft).
  * 얼음 성소는 sanctum(), 얼음 성벽은 iceRampart().
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, soft, sweep, turn } from './bits';
@@ -138,7 +139,7 @@ const lights = once(() => { const L: Array<[number, THREE.BufferGeometry, THREE.
 export const LINNEA_ICE: Look = { color: 0xa9ddf2, kind: 'stone', rough: 0.1, metal: 0.05, freq: 24, bump: 0.6, coat: 1, crack: { freq: 9, w: 0.03, color: 0x6fd8ff, glow: 0.9, spread: 0.6, dark: 0.92 } };
 
 /** 선 자세: 창도끼를 오른쪽 옆에 곧게 짚었다. 걸을 때는 한 뼘 들어 앞으로 기울인다 */
-const STAND = REST([-0.335, 1.075, 0.2], [0.02, 1, 0.0], [0.12, 0, 1]);
+const STAND = REST([-0.335, 1.075, 0.2], [-0.1, 1, 0.3], [0.12, 0, 1]);
 const MOTES = 40, PUFFS = 12;
 const guardGear = poleGear({
   right: { at: [0, 0, 0], f: [0.05, 1, 0.1], n: [-1, 0.05, 0] }, left: { at: [0, 0, 0.4], f: [-0.05, 1, 0.1], n: [1, 0.05, 0] },
@@ -206,7 +207,7 @@ export const linneaMoves: Moves = {
   // 곧은 걸음: 허리를 세우고 갑옷 무게를 한 발씩 싣는다
   idle: 'idle', calm: 'idle', run: 'walk', stride: 2.05, heft: 0.6, lean: 0.03, poise: 0.62, gear: guardGear,
   gait: (ph) => { const s = Math.sin(ph * TAU), d = 0.5 + 0.5 * Math.cos(ph * TAU * 2); return { up: -0.008 * d, bend: { spine_02: [0.02 * d, 0.05 * s, 0.015 * s], spine_03: [0, 0.05 * s, 0], Head: [-0.02, -0.09 * s, 0], upperarm_l: [0.16 * s, 0, 0.05] } }; },
-  attacks: [jab, slash], casts: { lin_thaw: thaw, lin_glacier: glacier, mech_linnea: sanctuary, ult: citadel }, death: fall, clothLooks: [TAIL],
+  attacks: [jab, slash], casts: { lin_thaw: press(thaw, 1.2, THAW_AT), lin_glacier: glacier, mech_linnea: sanctuary, ult: citadel }, death: fall, clothLooks: [TAIL],
   cloth: [{ bone: 'pelvis', look: 0, len: 0.66, rows: 8, flare: 1.35, stiff: 0.12, wind: 0.7, drop: [0, -1, -0.12], hem: (u) => 0.95 + 0.05 * Math.sin(u * 11), top: [[-0.165, 0.945, -0.085], [-0.115, 0.95, -0.14], [-0.04, 0.955, -0.165], [0.04, 0.955, -0.165], [0.115, 0.95, -0.14], [0.165, 0.945, -0.085]] }],
 };
 /** 귀환 자세 (home.ts): 창도끼를 짚고 왼손을 가슴에 얹어 고개를 숙인다 */

@@ -16,6 +16,7 @@ import { trunk } from './limbs';
 import { band } from './mantle';
 import type { Shape } from './physique';
 import type { Mats } from './velo';
+import { hew, hewAt } from './hew';
 
 const TAU = PI * 2;
 /** 나이 들어도 꼿꼿한 군인의 몸: 어깨가 넓고 목이 굵으며 허리는 두툼하다 */
@@ -100,16 +101,16 @@ export const hagenMoves: Moves = {
   gait: (ph) => ({ up: -0.008 * Math.abs(Math.sin(ph * PI * 2)), bend: { spine_03: [-0.05, 0.05 * Math.sin(ph * PI * 2), 0], Head: [0.03, -0.05 * Math.sin(ph * PI * 2), 0] } }),
   attacks: [
     // 옆으로 후려치고, 되돌려 치고, 머리 위에서 내리친다
-    { keys: [[0, 'slashA', 0], [0.19, 'slashA', 0.19], [0.32, 'slashA', 0.36], [0.44, 'slashA', 0.43], [0.62, 'slashAr', 0.35], [0.95, 'slashAr', 0.95]], hit: 0.26, trail: [[0.12, 0.38]], sway: (t) => ({ fwd: 0.14 * hump(0.3, 0.13, t) }), bend: (t) => ({ upperarm_l: [0, 0, 0.35 * hump(0.28, 0.16, t)] }) },
-    { keys: [[0, 'slashB', 0.02], [0.18, 'slashB', 0.18], [0.3, 'slashB', 0.36], [0.44, 'slashB', 0.48], [0.9, 'swordIdle', 0]], hit: 0.25, trail: [[0.12, 0.38]], sway: (t) => ({ fwd: 0.14 * hump(0.29, 0.13, t) }) },
-    { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [0.95, 'swordIdle', 0]], hit: 0.3, trail: [[0.17, 0.4]], sway: (t) => ({ fwd: 0.16 * hump(0.33, 0.13, t), up: -0.04 * hump(0.36, 0.08, t) }) },
+    { keys: [[0, 'slashA', 0], [0.19, 'slashA', 0.19], [0.32, 'slashA', 0.36], [0.44, 'slashA', 0.43], [0.62, 'slashAr', 0.35], [0.95, 'slashAr', 0.95]], hit: 0.23, trail: [[0.12, 0.38]], sway: (t) => ({ fwd: 0.14 * hump(0.3, 0.13, t) }), bend: (t) => ({ upperarm_l: [0, 0, 0.35 * hump(0.28, 0.16, t)] }) },
+    { keys: [[0, 'slashB', 0.02], [0.18, 'slashB', 0.18], [0.3, 'slashB', 0.36], [0.44, 'slashB', 0.48], [0.9, 'swordIdle', 0]], hit: 0.225, trail: [[0.12, 0.38]], sway: (t) => ({ fwd: 0.14 * hump(0.29, 0.13, t) }) },
+    { keys: [...hew(0, 0.17, 0.3, 0.46), [0.95, 'swordIdle', 0]], hit: 0.3, point: hewAt(0.17, 0.3, 0.9), trail: [[0.17, 0.4]], sway: (t) => ({ fwd: 0.16 * hump(0.33, 0.13, t), up: -0.04 * hump(0.36, 0.08, t) }) },
   ],
   death: fall,
   casts: {
     // 집중 사격: 0.2초에 크게 후려치고, 그 봉을 그대로 뻗어 쏠 곳을 가리킨다
     hg_volley: { keys: [[0, 'slashA', 0.06], [0.11, 'slashA', 0.19], [0.22, 'slashA', 0.36], [0.4, 'cross', 0.32], [0.95, 'cross', 0.38], [1.3, 'swordIdle', 0]], point: (t) => [ramp(0.26, 0.42, t), 0.02, 0], trail: [[0.05, 0.3]], heat: (t) => 1 + 1.8 * hump(0.45, 0.25, t), sway: (t) => ({ fwd: 0.22 * hump(0.22, 0.12, t) + 0.1 * ramp(0.3, 0.45, t) * ramp(1.2, 0.9, t) }), bend: (t) => { const a = ramp(0.3, 0.45, t) * ramp(1.25, 0.95, t); return { upperarm_l: [0.25 * a, 0, 0.3 * a], Head: [-0.06 * a, 0, 0] }; } },
     // 돌격 구령: 호각을 물고 봉을 앞으로 내뻗으며 뛰어들어 내리친다
-    hg_order: { whole: true, keys: [[0, 'swordDash', 0.06], [0.16, 'swordDash', 0.24], [0.3, 'chop', 0.52], [0.52, 'chop', 0.57], [0.7, 'roar', 0.4], [1.05, 'swordIdle', 0]], point: (t) => [1, t < 0.2 ? 0.9 : t < 0.5 ? -0.2 : 1.2, 0], trail: [[0.14, 0.4]], heat: (t) => 1 + 1.8 * hump(0.3, 0.14, t), sway: (t) => ({ up: 0.12 * hump(0.14, 0.08, t) - 0.12 * hump(0.34, 0.1, t), pitch: 0.16 * hump(0.32, 0.12, t) }), bend: (t) => { const a = hump(0.08, 0.1, t); return { upperarm_l: [-0.9 * a, 0, -0.2 * a], lowerarm_l: [-1.6 * a, 0, 0] }; } },
+    hg_order: { whole: true, keys: [[0, 'swordDash', 0.06], [0.16, 'swordDash', 0.24], [0.2, 'chop', 0], [0.3, 'chop', 0.15], [0.52, 'chop', 0.28], [0.7, 'roar', 0.4], [1.05, 'swordIdle', 0]], point: (t) => [1, t < 0.2 ? 0.9 : t < 0.5 ? -0.2 : 1.2, 0], trail: [[0.14, 0.4]], heat: (t) => 1 + 1.8 * hump(0.3, 0.14, t), sway: (t) => ({ up: 0.12 * hump(0.14, 0.08, t) - 0.12 * hump(0.34, 0.1, t), pitch: 0.16 * hump(0.32, 0.12, t) }), bend: (t) => { const a = hump(0.08, 0.1, t); return { upperarm_l: [-0.9 * a, 0, -0.2 * a], lowerarm_l: [-1.6 * a, 0, 0] }; } },
     // 훈장 수여: 가슴에서 훈장을 떼어 왼손으로 높이 내민다
     mech_hagen: { keys: [[0, 'idle', 0], [0.2, 'idle', 0.1], [1.05, 'idle', 0.6]], point: (t) => [1, 1.35 - 2.6 * ramp(0, 0.2, t) * ramp(1, 0.75, t), 0.1], heat: (t) => 1 + 2.2 * hump(0.4, 0.22, t), bend: (t) => { const a = hump(0.12, 0.09, t), o = ramp(0.2, 0.36, t) * ramp(1, 0.72, t); return { upperarm_l: [-0.7 * a - 1.75 * o, -0.4 * a, 0.12 * o], lowerarm_l: [-1.9 * a - 0.15 * o, 0, 0], Head: [-0.12 * o, 0.1 * o, 0], spine_03: [-0.08 * o, -0.1 * o, 0] }; } },
     // 전원 차렷: 무릎을 높이 들어 0.4초에 땅을 구르고, 꼿꼿이 서서 왼손으로 경례한다

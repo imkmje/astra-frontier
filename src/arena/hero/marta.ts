@@ -3,6 +3,7 @@
  * 왼팔에는 이주선에서 뜯겨 나온 문짝, 오른손에는 큰 렌치. 둘 다 몸에 굽지 않고 따로 움직인다 (doorGear).
  * 펼친 격벽은 bulkhead().
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -277,7 +278,7 @@ export const martaMoves: Moves = {
   idle: 'idle', calm: 'idle', run: 'walk', stride: 1.72, heft: 0.8, lean: 0.03, gear: doorGear,
   // 걸음: 서두르지 않는다. 디딜 때마다 문짝의 무게가 왼쪽으로 실렸다가 돌아온다
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.013 * d, bend: { spine_01: [0, 0, -0.025], spine_02: [0.03 + 0.02 * d, -0.06 * s, 0.03 * s], Head: [-0.03 - 0.02 * d, 0.05 * s, 0.02 - 0.02 * s], upperarm_r: [0.14 * s, 0, -0.1], lowerarm_r: [-0.3 + 0.1 * s, 0, 0] } }; },
-  attacks: [swing, jab],
+  attacks: [swing, press(jab, 0.9)],
   casts: { mta_bash: sweepDoor, mta_close: rally, mech_marta: plantDoor, ult: eleventh },
   death: fall,
 };
