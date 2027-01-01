@@ -18,7 +18,7 @@ import { blast, bodyOf, boost, d2, dist, guarded, heal, hurt, inSky, kindOf, pre
 
 /** 서리 숨결: 닿는 거리 · 1초에 되찾는 최대 체력 · 덜 받는 피해 */
 export const BREATH = { r: 260, heal: 0.003, taken: 0.06 };
-export const THAW = { late: 0.42, heal: 0.09 };
+export const THAW = { late: 0.42, heal: 0.08 };
 export const JAIL = { late: 0.45, sec: 1, slow: 0.35, slowFor: 2 };
 export const SANCTUM = { late: 0.6, sec: 6, taken: 0.15, heal: 0.015, slow: 0.2, freeze: 1 };
 /** 얼음 성채: 벽이 솟기 시작하는 때 · 다 닫히기까지 · 버티는 시간 · 되찾는 체력 */
