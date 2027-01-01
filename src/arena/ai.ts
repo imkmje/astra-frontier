@@ -23,6 +23,7 @@ import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { burnOf, heavier } from './elements';
 import { coverOf, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
 import { frontline } from './heroes';
+import { rushMul } from './rush';
 import { KNOT, clearPath, cocoonOf, hugged, shocked, wayHome } from './links';
 import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
@@ -243,7 +244,7 @@ function decide(a: ArenaState, h: HeroSt): void {
     const nav = navOf(ARENA_MISSION), p = nav && !clearLine(nav, u.pos, to) ? findPath(nav, u.pos, to)?.find((v) => dist(v, u.pos) > 24) ?? to : to;
     const l = dist(u.pos, p), end = dist(u.pos, to); if (end < stop || l < 1) { h.move = { x: 0, y: 0 }; return; }
     // 다음에 생각할 때까지 걸을 길보다 가까우면 그만큼만 천천히: 지나쳤다가 되돌아오기를 되풀이하지 않는다
-    const k = p === to ? Math.max(0.2, Math.min(1, end / Math.max(1, u.stats.moveSpeed * (b.time < h.rushUntil ? 1.4 : 1) * (br.think - b.time)))) : 1; h.move = { x: (p.x - u.pos.x) / l * k, y: (p.y - u.pos.y) / l * k };
+    const k = p === to ? Math.max(0.2, Math.min(1, end / Math.max(1, u.stats.moveSpeed * rushMul(a, h) * (br.think - b.time)))) : 1; h.move = { x: (p.x - u.pos.x) / l * k, y: (p.y - u.pos.y) / l * k };
     if (!wary) return; const next = { x: u.pos.x + h.move.x * 36, y: u.pos.y + h.move.y * 36 }, t = enemyTowerAt(a, h, next); if (!t || shielded(a, h, t) || dist(t.pos, next) >= dist(t.pos, u.pos)) return;
     if (enemyTowerAt(a, h, to) === t) { h.move = { x: 0, y: 0 }; return; } // 닿을 곳이 그 포탑 아래면 문턱에서 멈춘다
     const x = u.pos.x - t.pos.x, y = u.pos.y - t.pos.y, r = Math.hypot(x, y) || 1, s = h.move.x * -y + h.move.y * x >= 0 ? 1 : -1; led = false; h.move = { x: -y / r * s, y: x / r * s };

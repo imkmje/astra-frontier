@@ -46,7 +46,7 @@ export const STEPS: Step[] = [
   { id: 'grade', title: '스킬 강화하기', spot: 'grade', when: (a) => !a.heroes[0].auto && pointsLeft(a.heroes[0]) > 0, done: (a) => a.heroes[0].picks.length > 0,
     text: (pc) => `스킬 곁의 「강화」${pc ? '나 Shift와 Q, W, E' : ''}를 눌러 하나를 고르세요. 그 스킬이 세지고 대기 시간이 줄어듭니다. 스킬을 ${pc ? '가리키면' : '꾹 누르면'} 얼마나 느는지 나옵니다.` },
   { id: 'tower', title: '포탑은 병사와 함께', when: (a) => foeTower(a, 760), sec: 11,
-    text: () => '포탑은 같은 영웅을 이어 때릴수록 피해가 커집니다. 우리 병사가 앞에 설 때 치세요. 혼자 치면 피해가 거의 들어가지 않습니다.' },
+    text: () => '포탑은 같은 영웅을 이어 때릴수록 피해가 커집니다. 우리 병사가 앞에 설 때 치세요. 우리 병사가 없으면 포탑은 거의 부서지지 않고, 나는 피해를 더 크게 입습니다.' },
   { id: 'home', title: '쉼터로 돌아가기', spot: 'home', when: (a) => { const u = me(a); return !!u && !atFountain(a, a.heroes[0]) && a.heroes[0].level >= 2 && (rich(a) || u.hp < u.stats.maxHp * 0.4); }, done: (_, g) => g.recalled,
     text: (pc) => `체력이 줄었거나 골드가 모이면 ${pc ? 'B로' : '귀환을 눌러'} 돌아갑니다. ${RECALL}초 동안 가만히 서 있어야 하니 적에게서 물러난 뒤에 누르세요.` },
   { id: 'dead', title: '쓰러졌을 때', when: (a) => a.heroes[0].uid === null, sec: 7, gone: (a) => a.heroes[0].uid !== null,

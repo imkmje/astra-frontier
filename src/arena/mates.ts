@@ -10,7 +10,7 @@ import type { UnitState, Vec2 } from '../engine/types';
 import { enemyTowerAt, might } from './ai';
 import { CORE_POS, MAP, dirOf } from './map';
 import { RULES } from './modes';
-import { atFountain, bodyOf, dist, guarded, inSky, other, seen, towersOf, type ArenaState, type HeroSt } from './rules';
+import { atFountain, bodyOf, dist, guarded, inSky, kindOf, other, seen, towersOf, type ArenaState, type HeroSt } from './rules';
 
 export const MATES = {
   /** 손발이 이만큼은 맞아야 한다: 돕기와 몸 사리기 · 몰아치기 · 병사 없이 포탑을 치기 */ team: 0.3, dive: 0.5,
@@ -67,9 +67,9 @@ export function pressAt(a: ArenaState, side: HeroSt['side']): UnitState | null {
 }
 /** 그 건물이 있는 길 (본진 앞 포탑과 본진은 지금 길 그대로) */
 export const pressRoad = (a: ArenaState, t: UnitState | null, road: number): number => (MAP.roads.length > 1 && t ? a.info.get(t.uid)?.road ?? road : road);
-/** 병사 없이도 그 건물을 칠 만한가: 적이 모두 비었고, 되살아나기 전에 끝낼 틈이 있고, 성한 짝이 곁에 있다 */
+/** 병사 없이도 본진을 칠 만한가 (포탑은 병사 없이는 거의 부서지지 않는다): 적이 모두 비었고, 되살아나기 전에 끝낼 틈이 있고, 성한 짝이 곁에 있다 */
 export function canDive(a: ArenaState, h: HeroSt, u: UnitState, t: UnitState, team: number): boolean {
-  if (team < MATES.dive || dist(t.pos, u.pos) > 700 || a.heroes.some((f) => f.side !== h.side && (f.uid !== null || f.respawnAt - a.b.time < MATES.long - 3 * (enemyTowerAt(a, h, u.pos, 0) ? 1 : 0)))) return false;
+  if (kindOf(a, t) === 'tower' || team < MATES.dive || dist(t.pos, u.pos) > 700 || a.heroes.some((f) => f.side !== h.side && (f.uid !== null || f.respawnAt - a.b.time < MATES.long - 3 * (enemyTowerAt(a, h, u.pos, 0) ? 1 : 0)))) return false;
   const fit = (v: UnitState): boolean => v.hp > v.stats.maxHp * MATES.fit;
   return fit(u) && a.heroes.some((m) => { const v = m !== h && m.side === h.side ? bodyOf(a, m) : null; return !!v && fit(v) && dist(v.pos, u.pos) < 420; });
 }

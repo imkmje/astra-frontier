@@ -45,12 +45,13 @@ describe('몸 사리기', () => {
 
 describe('몰아치기', () => {
   const win = (more = {}) => { const a = set([P(2100), P(2150, 560), P(2050, 440), null, null, null], more); return a; };
-  it('적이 비면 모두 같은 포탑을 친다. 병사가 없어도 성한 짝과 함께면 들어간다', () => {
+  it('적이 비면 모두 같은 포탑을 노리되, 병사가 없으면 포탑에는 들어가지 않는다. 포탑이 다 무너진 본진에는 성한 짝과 함께면 들어간다', () => {
     const a = win(), t = pressAt(a, 'player')!; expect(towersOf(a, 'enemy')).toContain(t); expect(pressing(a, a.heroes[0], PAL.team)).toBe(true);
-    expect(canDive(a, a.heroes[0], at(a, 0), t, PAL.team)).toBe(true); for (const i of [0, 1, 2]) { go(a, i); expect(a.heroes[i].attack && a.heroes[i].focus === t.uid, `${i}`).toBe(true); }
+    expect(canDive(a, a.heroes[0], at(a, 0), t, PAL.team)).toBe(false); go(a, 0); expect(a.heroes[0].attack && a.heroes[0].focus === t.uid).toBe(false);
+    const c = a.cores.enemy; for (const x of towersOf(a, 'enemy')) x.hp = 0; [0, 1, 2].forEach((i) => { at(a, i).pos = { x: c.pos.x - 260, y: c.pos.y + (i - 1) * 70 }; }); expect(pressAt(a, 'player')).toBe(c); expect(canDive(a, a.heroes[0], at(a, 0), c, PAL.team)).toBe(true); for (const i of [0, 1, 2]) { a.heroes[i].brain.think = 0; go(a, i); expect(a.heroes[i].attack && a.heroes[i].focus === c.uid, `${i}`).toBe(true); }
   });
   it('다쳤거나, 홀로거나, 적이 곧 나오거나, 솜씨가 서툴면 병사 없이 들어가지 않는다', () => {
-    const t = (a: ArenaState) => pressAt(a, 'player')!, dive = (a: ArenaState, team = PAL.team) => canDive(a, a.heroes[0], at(a, 0), t(a), team);
+    const t = (a: ArenaState) => { const c = a.cores.enemy; for (const x of towersOf(a, 'enemy')) x.hp = 0; [0, 1, 2].forEach((i) => { const u = a.heroes[i].uid === null ? null : at(a, i); if (u) u.pos = { x: c.pos.x - 260, y: c.pos.y + (i - 1) * 70 }; }); return c; }, dive = (a: ArenaState, team = PAL.team) => canDive(a, a.heroes[0], at(a, 0), t(a), team);
     const a = win(); at(a, 0).hp = 500; expect(dive(a)).toBe(false); const b = set([P(2100), null, null, null, null, null]); expect(dive(b)).toBe(false);
     const c = win(); c.heroes[4].respawnAt = c.b.time + 2; expect(dive(c)).toBe(false); expect(pressing(c, c.heroes[0], PAL.team)).toBe(false); expect(dive(win(), LEVELS.firm.team)).toBe(false); expect(pressing(win(), win().heroes[0], LEVELS.normal.team)).toBe(false);
   });

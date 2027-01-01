@@ -2,6 +2,8 @@
 import { josa } from '../engine/josa';
 import { loadoutKey } from './originals';
 import { chasePace } from './trait';
+import { RUSH, rushMul } from './rush';
+import { TURRET } from './rules';
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { AIR, airborne, rooted } from './links';
@@ -54,9 +56,9 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-const TOWER = { hp: 3750, atk: 165, cd: 0.95, range: 255, body: 26 };
+const TOWER = { hp: 3750, atk: 200, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
-export const TOWERS = [TOWER, { ...TOWER, hp: 3950, atk: 175 }, { ...TOWER, hp: 4400, atk: 195, range: 275, body: 32 }];
+export const TOWERS = [TOWER, { ...TOWER, hp: 3950, atk: 215 }, { ...TOWER, hp: 4400, atk: 240, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
 /** 본진 수리: 이만큼(초) 맞지 않으면 초마다 최대 체력의 이 비율씩 찬다 */
 export const CORE_MEND = { wait: 8, rate: 0.004 };
@@ -154,8 +156,7 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
 }
 
 /** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
-export const RUSH = { sec: 9, k: 1.4 };
-const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? chasePace(a, h, u) : callMul(a, a.info.get(u.uid))) * (h && a.tows.length ? towPace(a, h) : 1) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
+const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h ? rushMul(a, h) : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h ? chasePace(a, h, u) : callMul(a, a.info.get(u.uid))) * (h && a.tows.length ? towPace(a, h) : 1) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
@@ -343,12 +344,12 @@ function towerStep(a: ArenaState, u: UnitState): void {
   if (a.winner) return;
   const b = a.b, now = unitOf(a, u.targetUid);
   let t = now && now.side !== u.side && inReach(u, now) && !guarded(a, now) && seen(a, u.side, now) ? now : null;
-  let bully: UnitState | null = null;
+  let bully: UnitState | null = null, last = b.time - TURRET.hold;
   for (const e of living(a, other(u.side))) {
     if (!inReach(u, e) || kindOf(a, e) !== 'hero' || guarded(a, e) || !seen(a, u.side, e)) continue;
-    if (b.time - (a.aggro.get(e.uid) ?? -99) < 1.2) { bully = e; break; }
+    const at = a.aggro.get(e.uid) ?? -99; if (at > last || at === last && e === now) { last = at; bully = e; }
   }
-  if (bully && (!t || kindOf(a, t) !== 'hero')) t = bully;
+  if (bully && !(t && b.time - (a.aggro.get(t.uid) ?? -99) < TURRET.hold)) t = bully; // 이미 그런 영웅을 노리고 있으면 바꾸지 않는다
   if (!t) {
     let score = Infinity;
     for (const e of living(a, other(u.side))) {

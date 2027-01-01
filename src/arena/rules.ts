@@ -622,6 +622,16 @@ export function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'],
   a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill, to });
 }
 
+/**
+ * 포탑: 곁에 우리 병사가 없으면 포탑이 받는 피해는 alone 배뿐이고 시간이 흘러도 늘지 않으며, 그때 포탑이 영웅에게 주는 피해는 bite 배다.
+ * 포탑과 본진의 공격은 1분마다 grow 만큼(most 까지) 세진다. 영웅을 친 적 영웅은 hold 초 동안 먼저 노린다. 쉬움에서는 내 영웅에게 easy 배로 들어간다
+ */
+export const TURRET = { alone: 0.05, bite: 1.5, grow: 0.08, most: 1, hold: 2, easy: 0.8, near: 330 };
+/** 그 건물 곁에 치는 쪽의 병사가 와 있나 */
+export const escorted = (a: ArenaState, t: UnitState): boolean => [...living(a, other(t.side))].some((u) => { const k = a.info.get(u.uid)?.kind; return k !== 'hero' && k !== 'tower' && k !== 'core' && k !== 'plant' && k !== 'husk' && d2(u.pos, t.pos) < TURRET.near ** 2; });
+/** 포탑이나 본진이 영웅을 칠 때 곱하는 몫 */
+export const turretBite = (a: ArenaState, t: UnitState): number => (1 + Math.min(TURRET.most, TURRET.grow * a.b.time / 60)) * (kindOf(a, t) === 'tower' && !escorted(a, t) ? TURRET.bite : 1);
+
 /** 건물은 처음 from 분 동안 단단하고, 그 뒤 1분마다 받는 피해가 up 만큼씩 늘어난다: 판이 끝없이 늘어지지 않게 */
 export const SIEGE_TIME = { from: 5, up: 1.6 };
 export const siegeTime = (t: number): number => 1 + SIEGE_TIME.up * Math.max(0, t / 60 - SIEGE_TIME.from);
@@ -697,7 +707,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   let dmg = from.burn || from.pure ? raw : raw * (100 / (100 + i.armor * (b.time < (i.acidUntil ?? 0) ? 1 - ACID.armor : 1) * cracked(a, i) * (1 - (src?.gear.pen ?? 0))));
   if (who) {
     if (b.time < who.wardUntil) dmg *= 0.6;
-    if (who.me && !who.ai && (src || from.uid !== null)) dmg *= levelOf(a).dmg;
+    if (who.me && !who.ai && (src || from.uid !== null)) dmg *= from.uid !== null && solidKind(a.info.get(from.uid)?.kind) ? (a.level === 'easy' ? TURRET.easy : 1) : levelOf(a).dmg; // 포탑과 본진은 난이도로 봐주지 않는다
     if (src && from.basic && src.items.includes('starblade') && t.hp < t.stats.maxHp * 0.4) dmg *= 1.25;
     if (src && !from.basic && !from.echo && who.items.includes('etherveil')) dmg *= 1 - GIFT.veil;
     if (shelled(who)) dmg *= 1 - MUTATE.taken; // 대변이의 고치
@@ -735,12 +745,10 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && pollenOn(a, t)) dmg *= 1 + SEASON.taken; // 꽃가루 폭풍
   if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
-    let escort = false;
-    for (const u of living(a, other(t.side))) { const k = a.info.get(u.uid)?.kind; if (k !== 'hero' && k !== 'tower' && k !== 'core' && k !== 'plant' && k !== 'husk' && d2(u.pos, t.pos) < 330 * 330) { escort = true; break; } }
-    if (!escort) dmg *= 0.3;
+    const alone = !escorted(a, t), bare = alone && i.kind === 'tower'; if (alone) dmg *= bare ? TURRET.alone : 0.3;
     if (from.hero === null) dmg *= 1.7; // 병사는 건물을 잘 부순다
     if (src?.def.key === 'ironclad') dmg *= 1 + SIEGE.doctrine; // 공성 교리
-    dmg *= siegeTime(b.time) * RULES[a.rule].raze;
+    dmg *= (bare ? 1 : siegeTime(b.time)) * RULES[a.rule].raze;
     if (a.mirrors) dmg *= shoneMul(a, t); // 거울탑 둘의 빛이 비친 포탑
     if (!from.basic && src) dmg *= 0.35; // 스킬은 건물에 약하다
   }
@@ -1035,7 +1043,7 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
     // 포탑·본진: 같은 상대를 이어 때릴수록 아프다
     i.ramp = i.rampUid === t.uid ? Math.min(4, (i.ramp ?? 0) + 1) : 0; i.rampUid = t.uid;
     const k = kindOf(a, t);
-    if (k === 'hero') dmg *= 1 + (i.kind === 'core' ? 0.25 : 0.35) * i.ramp;
+    if (k === 'hero') dmg *= (1 + (i.kind === 'core' ? 0.25 : 0.35) * i.ramp) * turretBite(a, u);
   }
   if (me && marching(a, me)) a.swings.push({ at: b.time + 0.2 + MARCH.late, uid: u.uid, target: t.uid, dmg: dmg * MARCH.twin, twin: true });
   if (me?.def.key === 'janu' && !shooting(a, me) || def.projectile.cleave || def.projectile.speed <= 0 && def.projectile.style !== 'beam') {
