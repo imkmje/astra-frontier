@@ -40,7 +40,7 @@ export const GROWS: Record<string, Grow[]> = {
   leap: [drag(1)], chains: [hold(1.2)], ashfall: [drag(1.2)], march: [up('넋의 체력', 260, 45), up('넋의 공격력', 22, 4)],
   throw: [drag(1.5)], sweep: [ice(0.9)], charge: [ice(0.7)], meteor: [ice(1)],
   phase: [drag(1.2)], fold: [hold(0.9)], harpoon: [hold(0.7)], tremor: [drag(2.5)], grab: [hold(0.9)], boil: [last(6)],
-  verdict: [hold(0.6)], sanctum: [up('회복', 90, 14), last(5)], descent: [hold(0.6)], genesis: [mend(0.2)],
+  verdict: [hold(0.6)], descent: [hold(0.6)], genesis: [mend(0.1)],
   stomp: [hold(0.7)], overdrive: [last(7)], icevolley: [drag(1.8)], chase: [last(3)], shards: [drag(1.2)], hunt: [last(8)],
   glare: [hold(1.1)], polish: [last(4)], crescendo: [last(5)], rest: [hold(1.1)], requiem: [mend(0.024)],
   drag: [hold(0.5)], coil: [hold(0.8), up('회복', 60, 9)], grasp: [hold(1)], grenade: [drag(1.2)], podraid: [hold(0.6)],

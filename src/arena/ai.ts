@@ -46,6 +46,7 @@ import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
 import { DEFEND, defend, standAt, wayBack } from './defend';
 import { dodgeDusk, duskAim } from './duskai';
+import { drifting, sentencedBy } from './writ';
 import { FRONT, WIND, blowing, charged, frontAt, windAt, type Gust } from './gust';
 import { HUNT, THRUST, coming as aimed, has, type Hunt } from './hunt';
 
@@ -228,6 +229,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   if (rand(b) < 0.12) br.strafe = -br.strafe;
   h.attack = false; h.focus = null; h.move = { x: 0, y: 0 };
   if (atFountain(a, h)) { autoBuy(a, h); br.shop = false; }
+  if (drifting(a, h)) { const v = sentencedBy(a, h) ?? [...preyOf(a, h.side)].filter((t) => heroOf(a, t) && !guarded(a, t) && seen(a, h.side, t)).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0], l = v ? dist(v.pos, u.pos) : 0; if (v && l > 90) h.move = { x: (v.pos.x - u.pos.x) / l, y: (v.pos.y - u.pos.y) / l }; return; } // 제네시스: 떠서 적 쪽으로
   if (stunned(a, u) || feared(a, u) || taunted(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
@@ -755,7 +757,7 @@ const pals = (a: ArenaState, h: HeroSt, u: UnitState, r: number): UnitState[] =>
 const foes = (a: ArenaState, h: HeroSt): UnitState[] => a.heroes.map((o) => (o.side !== h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && v.hp > 0 && seen(a, h.side, v));
 /** 쓰고 나서 한참 뒤에 떨어지는 스킬: 그만큼 더 앞을 내다보고 겨눈다 (초) */
 const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3, blizzard: 0.1, iceage: 0.15, oil: 0.2, firestorm: 0.5, ironrain: 0.35, citadel: 0.75, foldspace: 0.2, cutrift: 0.05, bigfold: 0.35, overloadwave: 0.1, acidrain: 0.3, matriarch: 0.2, wail: 0.2, sporenade: 0.45, junkfall: 0.5, scraptitan: 0.4,
-  glacierjail: 0.12, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
+  glacierjail: 0.12, twinlance: 0.25, torrent: 0.4, scrapdrop: 0.35, polarity: 0.15 };
 Object.assign(LATE, { focusfire: 0.1, auroraveil: 0.15, lampsweep: 0.2, icehunt: 0.25, skyfall: 0.3 });
 Object.assign(LATE, { spearthrust: 0.16 });
 Object.assign(LATE, { drawline: 0.15, partstone: 0.35, duelring: 0.4 });

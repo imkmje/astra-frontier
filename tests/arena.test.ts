@@ -255,7 +255,7 @@ describe('아레나', () => {
     a.heroes[3].cds[3] = 0; run(a, 2); me.pos = { x: foe.pos.x - 420, y: 500 }; a.b.projectiles = []; const hp = me.hp; cast(a, a.heroes[3], 3, me.pos); run(a, 0.3); stun(a, foe, 0.5); run(a, 0.1); expect(a.runs.length).toBe(0); run(a, 1.5); expect(me.hp).toBeGreaterThanOrEqual(hp);
   });
 
-  it('잡아 던지기는 등 뒤로 메치고, 장풍은 밀고, 성역은 고치고, 폭주는 끝나면 몸집이 돌아온다', () => {
+  it('잡아 던지기는 등 뒤로 메치고, 장풍은 밀고, 폭주는 끝나면 몸집이 돌아온다', () => {
     const at = (k: 'zarkan' | 'exmachina' | 'bran') => {
       const a = createArena({ hero: k, seed: 33, teams: { player: [k, 'velo', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
       const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!; h.level = 10;
@@ -264,7 +264,6 @@ describe('아레나', () => {
     };
     const z = at('zarkan'); cast(z.a, z.h, 1, z.foe.pos); expect(z.foe.pos.x).toBeLessThan(z.me.pos.x);
     const w = at('zarkan'); cast(w.a, w.h, 0, w.foe.pos); run(w.a, 0.5); expect(w.foe.pos.x).toBeGreaterThan(1340);
-    const e = at('exmachina'); e.me.hp = 500; cast(e.a, e.h, 1, e.me.pos); expect(e.me.hp).toBeGreaterThan(650); expect(e.h.boosts[0].taken).toBe(0.2);
     const g = at('bran'), r = g.me.radius; cast(g.a, g.h, 3, g.me.pos); expect(g.me.radius).toBeGreaterThan(r); run(g.a, 7.5); expect(g.me.radius).toBe(r);
   });
 
@@ -702,7 +701,7 @@ describe('아레나', () => {
     const m = near('lennox', 'ion'); const calm = hit(m, true); for (let i = 0; i < 3; i++) expect(hit(m, true)).toBeCloseTo(calm); expect(classOn(m.a, m.h)).toBe(true); expect(hit(m, true) / calm).toBeCloseTo(1 + CLASS_RULE.marksman.basic); expect(m.h.trait.pips).toBe(0); // 사격: 평타 넷 다음
     for (let i = 0; i < 4; i++) { m.a.b.time += 0.6; hit(m); } expect(m.h.trait.pips).toBe(4); m.a.b.time += 0.6; m.t.hp = m.t.stats.maxHp; expect(hit(m) / calm).toBeCloseTo(1 + CLASS_RULE.marksman.art); m.a.b.time += 0.1; expect(m.h.trait.pips).toBe(0);
     const c = near('charon', 'velo'), snare = () => snareOn(c.a, c.a.info.get(c.t.uid)); hit(c); tend(c.a, c.h); expect(snare()).toBe(null); stun(c.a, c.t, 1); hit(c); tend(c.a, c.h); expect(snare()?.hero).toBe(0); hit(c); expect(snare()).not.toBe(null); const hp = c.t.hp, own = hit(c, true); expect(snare()).toBe(null); expect(hp - c.t.hp).toBeGreaterThan(own + 20); stun(c.a, c.t, 1); hit(c); tend(c.a, c.h); expect(snare()).toBe(null); // 제압: 터진 뒤 한동안은 다시 남지 않는다
-    const s = near('exmachina', 'velo'); const mate = bodyOf(s.a, s.a.heroes[1])!; mate.pos = { ...s.u.pos }; mate.hp = 100; for (let i = 0; i < 30; i++) tend(s.a, s.h); expect(mate.hp - 100).toBeCloseTo(mate.stats.maxHp * CLASS_RULE.support.heal, 1);
+    const s = near('tonica', 'velo'); const mate = bodyOf(s.a, s.a.heroes[1])!; mate.pos = { ...s.u.pos }; mate.hp = 100; for (let i = 0; i < 30; i++) tend(s.a, s.h); expect(mate.hp - 100).toBeCloseTo(mate.stats.maxHp * CLASS_RULE.support.heal, 1);
     enter(1); doing(0, () => heal(s.a, mate, 10)); enter(); const w = s.a.heroes[1].boosts.find((x) => x.id === 'care'); expect(w?.speed).toBe(CLASS_RULE.support.speed); // 지원: 스킬로 도운 우리 영웅만 빨라진다
   });
   it('병과: 모든 영웅에게 있고, 무작위 편은 되도록 병과가 겹치지 않는다', () => {
@@ -824,9 +823,6 @@ describe('아레나', () => {
     d = duo('valkyrie07'); expect(hit(d, 200) / hit(d, 80)).toBeCloseTo(1 + OWN.manual.dmg, 5);
     // 오르: 스킬을 쓰면 다른 스킬만 줄어든다
     d = duo('orr'); d.h.cds = [0, 5, 0.2, 9]; cast(d.a, d.h, 0, d.foes[0].pos); expect(d.h.cds[1]).toBeCloseTo(5 - OWN.spareTime, 5); expect(d.h.cds[2]).toBe(0); expect(d.h.cds[0]).toBeGreaterThan(5);
-    // 엑스 마키나: 곁의 우리 영웅만큼 덜 맞는다
-    d = duo('exmachina'); const took = () => { d.u.hp = d.u.stats.maxHp; return hurt(d.a, d.u, 100, { hero: 3, uid: null }); };
-    d.mate.pos = { x: 100, y: 100 }; bodyOf(d.a, d.a.heroes[2])!.pos = { x: 100, y: 100 }; const alone = took(); d.mate.pos = { x: d.u.pos.x + 50, y: d.u.pos.y }; expect(took() / alone).toBeCloseTo(1 - OWN.walk.taken, 5);
     // 세실리아: 늘 조금 되돌린다
     d = duo('cecilia'); const foe = d.foes[1], was = foe.hp; hurt(d.a, d.u, 300, { hero: 4, uid: foe.uid, basic: true }); expect(foe.hp).toBeLessThan(was); expect(was - foe.hp).toBeLessThan(300 * 0.1);
   });

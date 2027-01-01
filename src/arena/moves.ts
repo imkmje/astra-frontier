@@ -7,6 +7,7 @@ import { helpless } from './dread';
 import { ease, power, vigor } from './grade';
 import { BEYOND, LAYER, MARCH, REWOUND, SIEGE, foldTo, layTrap, marching, refuge, repair, sendAway, sendBack, setSiege, sieged, swapLayer } from './phase';
 import { STEP } from '../engine/simulation';
+import { GENESIS, LANCE, sentencedBy } from './writ';
 import { DESCENT_HEIGHT } from '../engine/exmachina';
 import { emit, explosionFx, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -18,7 +19,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, bodyOf, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, bodyOf, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, heroOf, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run = { /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number } & (
@@ -26,6 +27,7 @@ export type Run = { /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number
   | { kind: 'dive'; hero: number; uid: number; land: number; to: Vec2; dmg: number; size: number; vis: Of<'meteorDive'> }
   | { kind: 'abyss'; hero: number; uid: number; fire: number; dir: number; dmg: number; width: number; vis: Of<'abyssShot'> }
   | { kind: 'descent'; hero: number; uid: number; land: number; to: Vec2; dmg: number; size: number; vis?: undefined }
+  | { kind: 'lance'; hero: number; uid: number; dir: number; born: number; n: number; dmg: number; size: number; len: number; /** 둘째 찌르기가 파고든 때 (그림) */ dash?: number; vis?: undefined }
   | { kind: 'genesis'; hero: number; uid: number; until: number; next: number; round: number; dmg: number; size: number; vis: Of<'genesis'> }
   | { kind: 'heart'; hero: number; uid: number; at: number; target: number | null; dmg: number; size: number; vis: Of<'heartbeat'> }
   | { kind: 'kaleido'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis?: Of<'kaleidoscope'> }
@@ -91,7 +93,7 @@ export const COAL_BURN = 0.2, TRAIN_SPEED = 500, TRAIN_PUSH = 85, TRAIN_BLAST = 
 
 /** 제네시스의 빛기둥이 내릴 적: 영웅 먼저, 그다음 가까운 순으로 넷 */
 function pillarsAt(a: ArenaState, u: UnitState, size: number): UnitState[] {
-  const rank = (t: UnitState) => (kindOf(a, t) === 'hero' ? 0 : 1e6) + dist(t.pos, u.pos);
+  const h = heroOf(a, u), due = h && sentencedBy(a, h), rank = (t: UnitState) => (t === due ? -1e6 : kindOf(a, t) === 'hero' ? 0 : 1e6) + dist(t.pos, u.pos); // 하나는 늘 선고받은 적에게
   return [...preyOf(a, u.side)].filter((t) => !solid(a, t) && !guarded(a, t) && dist(t.pos, u.pos) < size + t.radius).sort((x, y) => rank(x) - rank(y)).slice(0, 4);
 }
 export const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { heal(a, u, by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
@@ -202,15 +204,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     }
     /* 엑스마키나 */
     case 'verdict': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 }, p, dir, sk.icon, { dmg: D, stun: 0.6 }); break;
-    case 'sanctum':
-      for (const t of living(a, u.side)) {
-        if (solid(a, t) || dist(t.pos, u.pos) > sk.size + t.radius) continue;
-        mend(a, t, (90 + 14 * h.level) * ease(h), col);
-        const o = a.info.get(t.uid), who = o?.kind === 'hero' && o.hero !== null ? a.heroes[o.hero] : null;
-        if (who) boost(a, who, 'sanctum', 5, { taken: 0.2 });
-      }
-      emit(b, 'ring', u.pos, col, { life: 1, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#fff6df', { life: 0.35, size: sk.size });
-      break;
+    case 'twinlance': a.runs.push({ art: art(), kind: 'lance', hero: h.id, uid: u.uid, dir, born: now, n: 0, dmg: D, size: sk.size, len: sk.range }); u.facing = u.turretAngle = dir; break;
     case 'descent': {
       const to = inMap(p) ? p : { ...u.pos }, land = now + 1.05;
       u.invulnUntil = land + 0.05; u.diveFrom = { ...u.pos }; u.diveTo = { ...to }; u.diveAt = now; u.diveLand = land; u.diveH = DESCENT_HEIGHT * 0.5;
@@ -571,9 +565,17 @@ export function updateRuns(a: ArenaState): void {
       sound(b, 'boomBig', r.to); b.shake = Math.max(b.shake, 0.35);
       return end();
     }
+    if (r.kind === 'lance') {
+      if (r.n >= 2) return now < r.born + 0.8 ? true : end(); if (now < r.born + LANCE.at[r.n] - 1e-6) return true; r.n++;
+      const start = { ...u.pos }, tip = { x: u.pos.x + Math.cos(r.dir) * r.len, y: u.pos.y + Math.sin(r.dir) * r.len }, got: UnitState[] = []; u.recoil = 1;
+      line(a, u.side, start, tip, r.size / 2, r.dmg, from, (t) => { got.push(t); }); sound(b, 'shotRail', u.pos);
+      const v = r.n === 2 ? sentencedBy(a, h) : null, d = v ? dist(v.pos, u.pos) : 0; // 둘째 찌르기: 선고받은 적이 맞았으면 그 앞까지 파고든다
+      if (v && got.includes(v) && d > LANCE.rest && d < LANCE.reach) for (let k = LANCE.rest; k < d; k += 12) { const p = { x: v.pos.x + (start.x - v.pos.x) * k / d, y: v.pos.y + (start.y - v.pos.y) * k / d }; if (!inMap(p)) continue; u.leapFrom = start; u.leapAt = now; u.pos = p; r.dash = now; trail(a, start, p, h.def.color, 8); break; }
+      return true;
+    }
     if (r.kind === 'genesis') {
       if (now >= r.until) {
-        for (const t of living(a, u.side)) if (kindOf(a, t) === 'hero' && dist(t.pos, u.pos) < r.size) mend(a, t, t.stats.maxHp * 0.2, '#ffd77a');
+        for (const t of living(a, u.side)) if (kindOf(a, t) === 'hero' && dist(t.pos, u.pos) < r.size) mend(a, t, t.stats.maxHp * GENESIS.heal, '#ffd77a');
         return end();
       }
       if (now < r.next || now + 0.05 > r.until) return true;

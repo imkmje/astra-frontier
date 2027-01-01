@@ -15,6 +15,7 @@ import { newAnnal } from './annal';
 import { newDusk } from './dusk';
 import { newTow } from './tow';
 import { newTrait } from './trait';
+import { newWrit } from './writ';
 import { newGust } from './gust';
 import { newHunt } from './hunt';
 import { newMuster } from './muster';
@@ -96,6 +97,6 @@ export function fromText(text: string): ArenaState {
   const fresh = createArena({ hero: a.heroes[0].def.key, seed: 1, map, rule: a.rule, level: a.level });
   if (fresh.b.missionId !== a.b.missionId) throw new Error('다른 전장이다');
   // 하겐·이바르, 메리디아·누비, 라엘·리코, 도하, 아레, 베스페르, 타마르가 들어오기 전에 적은 판에는 그 칸이 없다
-  for (const h of a.heroes) { h.muster ??= newMuster(); h.errand ??= newErrand(); h.fate ??= newFate(); h.hunt ??= newHunt(); h.dusk ??= newDusk(); h.tow ??= newTow(); h.gust ??= newGust(); h.annal ??= newAnnal(); h.trait ??= newTrait(); }
+  for (const h of a.heroes) { h.muster ??= newMuster(); h.errand ??= newErrand(); h.fate ??= newFate(); h.hunt ??= newHunt(); h.dusk ??= newDusk(); h.tow ??= newTow(); h.gust ??= newGust(); h.annal ??= newAnnal(); h.writ ??= newWrit(); h.trait ??= newTrait(); }
   return { ...a, musters: a.musters ?? [], errands: a.errands ?? [], fates: a.fates ?? [], hunts: a.hunts ?? [], bounds: a.bounds ?? [], dusks: a.dusks ?? [], tows: a.tows ?? [], gusts: a.gusts ?? [], annals: a.annals ?? [], ctx: fresh.ctx };
 }

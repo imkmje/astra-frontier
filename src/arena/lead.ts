@@ -9,7 +9,7 @@ export const SAME: Readonly<Record<string, number>> = {
   callwind: 0.3, groundstake: 0.25, haulall: 0.6, harpoonrain: 0.5, rubbing: 0.5,
   charge: 0, phase: 0, scatter: 0, bloodhunt: 0, foldway: 0, slipcard: 0, unibeam: 0.03, furnace: 0.03, playhand: 0.13, swarmlings: 0.33, analyze: 0.33, fold: 0.37,
   round: 0.37, objection: 0.37, rewound: 0.37, web: 0.37, dirge: 0.37, cutrift: 0.37, chop: 0.37, liftup: 0.37, auroraveil: 0.37, doorbash: 0.4, echoburst: 0.4,
-  staffdown: 0.4, pressdown: 0.4, hushword: 0.4, leap: 0.43, dive: 0.43, chains: 0.43, rest: 0.43, vinenet: 0.43, quake: 0.43, thawbreath: 0.43, verdict: 0.47,
+  staffdown: 0.4, pressdown: 0.4, hushword: 0.4, leap: 0.43, dive: 0.43, chains: 0.43, rest: 0.43, vinenet: 0.43, quake: 0.43, thawbreath: 0.43, verdict: 0.47, twinlance: 0.2,
   drag: 0.47, grenade: 0.47, lure: 0.47, evidence: 0.47, coal: 0.47, spore: 0.47, level: 0.47, glacierjail: 0.47, sprayspring: 0.47, lasso: 0.47, toss: 0.47, sun: 0.5,
   icefall: 0.5, overloadwave: 0.5, wail: 0.5, scrapdrop: 0.5, echoshroud: 0.5, endlessmarch: 0.5, cinderfall: 0.5, lullaby: 0.5, icehunt: 0.5, highnoon: 0.5,
   polestar: 0.5, bog: 0.53, drift: 0.53, stasis: 0.53, brood: 0.53, toll: 0.57, company: 0.57, swarm: 0.6, ashfall: 0.6, shards: 0.6, grasp: 0.6, starhammer: 0.6,

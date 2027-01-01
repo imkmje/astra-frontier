@@ -38,6 +38,7 @@ import { ERRANDS, clearErrand, dialAim, flockAim, newErrand, noted, NOTE, sunlit
 import { FATES, clearFate, fateNo, fateReady, newFate, staked, stakeMul, starred, tickFate, useFate, wonStake, type Fate, type HeroFate, type Stake } from './fate';
 import { BOUNDS, LINE, clearBound, crossMul, tickBound, useBound, wallHit, wallMul, type Bound, type Crossed } from './bound';
 import { DUSKS, clearDusk, kindled, newDusk, tickDusk, useDusk, type Dusk, type HeroDusk } from './dusk';
+import { WRIT, newWrit, writFell, writHit, writMul, sentenced, type HeroWrit } from './writ';
 import { aimed, borne, cared, charged, newTrait, reaped, snared, snareTick, traitNow, type HeroTrait, type Snare } from './trait';
 import { TOWS, clearTow, hookAim, newTow, pegHit, slipTow, tickTow, towCut, towNo, useTow, type HeroTow, type Tow } from './tow';
 import { ANNALS, bookSees, clearAnnal, knownMul, newAnnal, tickAnnal, traded, useAnnal, witness, type Annal, type HeroAnnal } from './annal';
@@ -226,6 +227,8 @@ export interface HeroSt {
   gust: HeroGust;
   /** 칼릭스가 적마다 적은 기록 (annal.ts) */
   annal: HeroAnnal;
+  /** 엑스마키나의 집행 명부 (writ.ts) */
+  writ: HeroWrit;
   /** 병과의 힘 (trait.ts) */
   trait: HeroTrait;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
@@ -719,7 +722,6 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!from.burn) dmg *= tideMul(a, who, t); // 서리 숨결과 얼음 성소, 고물상 장부
     if (!from.burn) dmg *= orbitMul(a, who, t); // 함선 보급
     if (!from.burn && behind(a, who, t)) dmg *= 1 - BEHIND.taken; // 내 뒤로
-    if (who.def.key === 'exmachina') dmg *= 1 - OWN.walk.taken * a.heroes.filter((o) => { const v = o !== who && o.side === who.side ? bodyOf(a, o) : null; return v && d2(v.pos, t.pos) < OWN.walk.near ** 2; }).length; // 함께 걷는 빛
     dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + towCut(a, t) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0) + (who.def.cls === 'bulwark' ? CLASS_RULE.bulwark.self : 0));
   }
   if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
@@ -736,6 +738,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && weighed(a, t)) dmg *= 1 + WEIGHT.taken; // 남은 무게
   if (!from.burn && ripe(a, t)) dmg *= 1 + BLIGHT.taken; // 가득 찬 잠식
   if (src) dmg *= aimed(a, src, t, from); // 집중
+  if (src && who && !from.burn && !from.echo) dmg *= writMul(a, src, t); // 선고
   if (src?.def.key === 'grida' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1.08; // 얼음 깨기
   if (src?.def.key === 'kshir' && t.blood && b.time < t.blood.until) dmg *= 1.25;
   if (src?.def.key === 'oyeon' && (feared(a, t) || cowed(a, t))) dmg *= 1 + GRIEF; // 종지기의 곡
@@ -764,6 +767,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (who && dmg >= t.hp && !doom && secondWind(a, who, t, i, from)) dmg = Math.max(0, t.hp - 1); // 두 번째 심장: 다른 버티기가 모두 듣지 않은 뒤에
   const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
   t.hp -= dmg; if (from.hero === 0) noteHit(a, i, dmg, from);
+  const judged = !!src && !!who && !from.burn && !from.echo && sentenced(a, src, t); // 선고를 내리는 그 한 번은 아직 회복하지 않는다
   const was = art(), hold = hand(); enter(src?.id === 0 ? plain(was) : 0); act(src?.id ?? null); // 맞은 뒤에 딸려 일어나는 일은 스킬의 단계를 타지 않는다
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
@@ -791,12 +795,13 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     src.dealt += who ? dmg : 0; if (dmg > 0) { merited(src, i, from); tracked(a, src, i); }
     if (who) {
       if (!from.sear && !from.echo) charged(a, src); // 기세: 타는 동안의 피해로는 켜지지 않는다
+      if (dmg > 0) writHit(a, src, who, t, from, was);
       src.lastHit = b.time; if (a.gate) boonHit(a, src, t, from);
     }
     const sb = bodyOf(a, src);
     // 건물·식물·허물에서는 빨아들이지 못하고, 유충과 자동 포탑이 준 피해도 치지 않는다
     if (sb && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && i.kind !== 'husk' && !(from.uid !== null && (a.info.get(from.uid)?.kind === 'larva' || a.info.get(from.uid)?.sentry))) {
-      const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + plus(src, 'steal') + (from.basic ? src.gear.steal : 0) + (mutated(a, src) && src.boosts.some((x) => x.id === 'frenzy') ? FRENZY.steal : 0);
+      const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + (judged ? WRIT.heal : 0) + plus(src, 'steal') + (from.basic ? src.gear.steal : 0) + (mutated(a, src) && src.boosts.some((x) => x.id === 'frenzy') ? FRENZY.steal : 0);
       if (back > 0) doing(null, () => heal(a, sb, dmg * back * (who ? 1 : 0.6)));
     }
   }
@@ -872,7 +877,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
   const killer = src ?? (recent.length ? a.heroes[recent[0][0]] : null);
-  v.hurtBy.clear(); noteFall(a, v, killer);
+  v.hurtBy.clear(); noteFall(a, v, killer); writFell(a, v);
   heroFell(a, killer, recent.map(([id]) => id)); // 도하의 쇳조각
   for (const q of a.heroes) if (q.def.key === 'ion' && q.side !== v.side && (q === killer || recent.some(([id]) => id === q.id)) && q.cds[1] > 0) { q.cds[1] = 0; const s = bodyOf(a, q); if (s) emit(b, 'ring', s.pos, q.def.color, { life: 0.5, size: 60 }); } // 틈새 회수: 돌진이 돌아온다
   if (killer) chaseOn(a, v, [killer.id, ...recent.map(([id]) => id)]); // 쫓는 칼날
@@ -1461,6 +1466,6 @@ export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: b
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, undo: [], gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
-  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(), trait: newTrait(),
+  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(), trait: newTrait(), writ: newWrit(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

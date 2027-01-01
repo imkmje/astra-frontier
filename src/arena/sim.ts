@@ -6,6 +6,7 @@ import { RUSH, rushMul } from './rush';
 import { TURRET } from './rules';
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
+import { GENESIS, drifting } from './writ';
 import { AIR, airborne, rooted } from './links';
 import { feared, fleeDir, shelled } from './dread';
 import { breathing } from './elements';
@@ -210,6 +211,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   if (!h) return;
   u.vel.x = u.vel.y = 0;
   if (feared(a, u) && !stunned(a, u) && !inSky(a, u) && !a.winner && !shelled(h)) { flee(a, u, dt); return; }
+  if (drifting(a, h) && !a.winner) { const k = Math.hypot(h.move.x, h.move.y); if (k > 0.08) walk(u, h.move.x / Math.max(1, k) * speedOf(a, u) * GENESIS.drift, h.move.y / Math.max(1, k) * speedOf(a, u) * GENESIS.drift, dt); return; } // 제네시스: 떠서 천천히 움직인다
   if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil || isDummy(a, h) && !tauntOf(a, u)) return;
   const bait = tauntOf(a, u); if (bait && !shelled(h)) { lured(a, u, bait, dt); return; }
   if (h.recallAt) { u.turretAngle = u.facing; return; }

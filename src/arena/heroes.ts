@@ -80,8 +80,8 @@ export interface ArenaHero {
 
 /** 스킬이 열리는 레벨 */
 export const UNLOCK = [1, 2, 3, 5] as const;
-/** 고유한 힘(패시브)의 수치. 레녹스 잔여 출력 · 엑스 마키나 함께 걷는 빛 · 세실리아 거울 갑주 · 발키리 교범 사격 · 오르 남는 시간 */
-export const OWN = { spare: { sec: 4, dmg: 0.35 }, walk: { near: 300, taken: 0.04 }, mirror: 0.06, manual: { far: 2 / 3, dmg: 0.1 }, spareTime: 0.6 };
+/** 고유한 힘(패시브)의 수치. 레녹스 잔여 출력 · 세실리아 거울 갑주 · 발키리 교범 사격 · 오르 남는 시간 */
+export const OWN = { spare: { sec: 4, dmg: 0.35 }, mirror: 0.06, manual: { far: 2 / 3, dmg: 0.1 }, spareTime: 0.6 };
 export const MAX_LEVEL = 10;
 
 export const HEROES: Record<HeroKey, ArenaHero> = {
@@ -163,14 +163,14 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   exmachina: {
-    key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '수호 전사', cls: 'support', color: '#ffd77a',
-    blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 회복시킵니다. 「함께 걷는 빛」: 곁에 우리 영웅이 하나 있을 때마다 자신이 받는 피해가 4%씩 줄어듭니다.',
-    melee: true, hp: 1080, hpUp: 123, atk: 67, atkUp: 6.2, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
+    key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '집행자', cls: 'vanguard', color: '#ffd77a',
+    blurb: '한 명을 지목해 끝까지 쫓는 집행자입니다. 「집행 명부」: 평타나 스킬로 세 번 맞힌 적 영웅에게 6초 동안 선고를 내립니다. 선고받은 적에게 주는 피해가 10% 늘어나고, 그 피해의 12%만큼 체력을 회복합니다. 선고는 한 명에게만 걸립니다.',
+    melee: true, hp: 1080, hpUp: 123, atk: 71, atkUp: 6.5, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
     skills: [
-      { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
-      { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 회복시키고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 18, dmg: 0 },
-      { id: 'descent', use: 'dash', icon: 'mech_exmachina', name: '강림', desc: '날아올라 고른 자리에 내려앉으며 둘레의 적을 밀어내고 0.6초 동안 묶습니다.', aim: 'point', range: 330, size: 110, cd: 15, dmg: 100 },
-      { id: 'genesis', use: 'mass', icon: 'ult_exmachina', name: '제네시스', desc: '3.6초 동안 하늘에 떠서 둘레의 적에게 빛기둥을 다섯 차례 내립니다. 끝나면 둘레의 우리 영웅이 체력의 20%를 회복합니다.', aim: 'self', range: 400, size: 400, cd: 75, dmg: 92, hits: 5 },
+      { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다. 맞은 적 영웅 가운데 가장 가까운 하나에게 바로 선고를 내립니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
+      { id: 'twinlance', icon: 'exm_lance', name: '두 갈래 창', desc: '앞으로 길게 두 번 찔러 줄 위의 적을 모두 꿰뚫습니다. 둘째 찌르기가 선고받은 적에게 맞으면 그 앞까지 파고듭니다.', aim: 'dir', range: 220, size: 60, cd: 8, dmg: 72, hits: 2 },
+      { id: 'descent', use: 'dash', icon: 'mech_exmachina', name: '강림', desc: '날아올라 고른 자리에 내려앉으며 둘레의 적을 밀어내고 0.6초 동안 묶습니다. 선고받은 적이 쓰러지면 남은 대기 시간이 절반이 됩니다.', aim: 'point', range: 330, size: 110, cd: 15, dmg: 100 },
+      { id: 'genesis', use: 'mass', icon: 'ult_exmachina', name: '제네시스', desc: '3.6초 동안 하늘에 떠서 천천히 움직이며 둘레의 적에게 빛기둥을 다섯 차례 내립니다. 하나는 늘 선고받은 적에게 떨어집니다. 끝나면 둘레의 우리 영웅이 체력의 10%를 회복합니다.', aim: 'self', range: 400, size: 400, cd: 75, dmg: 92, hits: 5 },
     ],
   },
   bran: {
@@ -251,7 +251,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   grida: {
-    key: 'grida', unitId: 'grd_hero', born: { style: 'tracer', speed: 0 }, name: '그리다', role: '눈사태 장군', cls: 'bulwark', color: '#a8dcff',
+    key: 'grida', unitId: 'grd_hero', born: { style: 'tracer', speed: 0 }, name: '그리다', role: '눈사태 장군', cls: 'controller', color: '#a8dcff',
     blurb: '눈덩이를 굴려 전선을 통째로 밀어냅니다. 「얼음 깨기」: 느려지거나 묶인 적에게 주는 모든 피해가 8% 늘어납니다.',
     melee: true, hp: 1265, hpUp: 140, atk: 59, atkUp: 5.6, armor: 42, armorUp: 4.7, speed: 121, range: 74, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
@@ -515,7 +515,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   marta: {
-    key: 'marta', unitId: 'amta_hero', born: { style: 'tracer', speed: 0 }, name: '마르타', role: '격벽지기', cls: 'support', color: '#f0964a',
+    key: 'marta', unitId: 'amta_hero', born: { style: 'tracer', speed: 0 }, name: '마르타', role: '격벽지기', cls: 'bulwark', color: '#f0964a',
     blurb: '뜯겨 나온 이주선 문짝을 방패로 드는 쉰여덟 살의 정비장. 「내 뒤로」: 마르타의 등 뒤 200 안에 있는 다른 우리 영웅은 받는 피해가 12% 줄어듭니다.',
     melee: true, hp: 1695, hpUp: 177, atk: 97, atkUp: 9, armor: 43, armorUp: 4.8, speed: 121, range: 78, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
@@ -658,7 +658,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   sigur: {
-    key: 'sigur', unitId: 'sg_hero', name: '시구르', role: '얼음숲 나무꾼', cls: 'bulwark', color: '#7fc8a9',
+    key: 'sigur', unitId: 'sg_hero', name: '시구르', role: '얼음숲 나무꾼', cls: 'vanguard', color: '#7fc8a9',
     blurb: '얼어붙은 숲에서 평생 나무를 벤 거구. 도끼는 부르면 돌아옵니다. 「나이테」: 돌아오는 도끼로 병사와 괴수를 베면 한 줄, 영웅을 베면 세 줄씩 나이테가 늘어납니다. 한 줄마다 공격력이 1.5% 오르고 받는 피해가 1% 줄며, 열 줄까지 늘어납니다. 8초 동안 베지 못하면 2초마다 한 줄씩 줄어듭니다.',
     melee: true, hp: 1680, hpUp: 181, atk: 94, atkUp: 8.6, armor: 41, armorUp: 4.3, speed: 116, range: 80, atkCd: 1.16, lifesteal: 0, splash: 0, body: 13,
     skills: [
