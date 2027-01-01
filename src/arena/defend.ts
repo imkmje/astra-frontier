@@ -11,7 +11,7 @@ import { might } from './ai';
 import { CORE_POS, HAVEN_POS, dirOf } from './map';
 import { MATES } from './mates';
 import { RULES } from './modes';
-import { RECALL, atFountain, bodyOf, dist, guarded, inSky, kindOf, living, other, seen, siegeTime, towersOf, type ArenaState, type HeroSt } from './rules';
+import { RECALL, atFountain, bodyOf, dist, guarded, inSky, kindOf, living, other, seen, siegeTime, TURRET, towersOf, type ArenaState, type HeroSt } from './rules';
 
 export const DEFEND = {
   /** 본진 포탑(없으면 본진)에서 이 안에 든 적 영웅 · 병사를 쳐들어온 것으로 본다 */ men: 750, mob: 750,
@@ -34,8 +34,8 @@ export function siegeOf(a: ArenaState, side: HeroSt['side'], eye: HeroSt['side']
   for (const m of living(a, foe)) if (foot(kindOf(a, m)) && dist(m.pos, at.pos) < DEFEND.mob && know(m)) mob.push(m);
   for (const f of a.heroes) { const v = f.side === foe ? bodyOf(a, f) : null; if (v && !inSky(a, v) && dist(v.pos, at.pos) < DEFEND.men && know(v)) men.push(v); }
   if (!men.length && !mob.length) return null;
-  let hit = 0, near = Infinity; for (const v of [...men, ...mob]) { const gap = Math.max(0, dist(v.pos, at.pos) - v.stats.attackRange - at.radius) / Math.max(40, v.stats.moveSpeed); near = Math.min(near, gap); hit += v.stats.attackDamage / Math.max(0.2, v.stats.attackCooldown) * (men.includes(v) ? (mob.length ? 1 : 0.3) : 1.7); } // 건물은 병사 없이 치면 거의 다치지 않는다 (rules.ts 의 hurt)
-  const rate = hit * siegeTime(a.b.time) * RULES[a.rule].raze * 100 / (100 + (a.info.get(at.uid)?.armor ?? 0)), fall = near + at.hp / rate;
+  let hit = 0, near = Infinity; for (const v of [...men, ...mob]) { const gap = Math.max(0, dist(v.pos, at.pos) - v.stats.attackRange - at.radius) / Math.max(40, v.stats.moveSpeed); near = Math.min(near, gap); hit += v.stats.attackDamage / Math.max(0.2, v.stats.attackCooldown) * (men.includes(v) ? (mob.length ? 1 : gate ? TURRET.alone : 0.3) : 1.7); } // 건물은 병사 없이 치면 거의 다치지 않는다 (rules.ts 의 hurt)
+  const rate = hit * (gate && !mob.length ? 1 : siegeTime(a.b.time)) * RULES[a.rule].raze * 100 / (100 + (a.info.get(at.uid)?.armor ?? 0)), fall = near + at.hp / rate;
   // 병사뿐이면 건물이 하나씩 쏘아 잡는다. 그사이에 맞을 몫이 적으면 혼자 막는다
   if (!men.length) { const gun = at.stats.attackDamage / at.stats.attackCooldown, n = mob.length, hp = mob.reduce((q, m) => q + m.hp, 0) / n; if (rate / n * hp / gun * n * (n + 1) / 2 < at.hp * DEFEND.alone) return null; }
   return { at, core: !gate, fall, end: gate ? fall + core.hp / rate : fall, men, mob };

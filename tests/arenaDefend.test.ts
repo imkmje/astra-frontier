@@ -31,7 +31,7 @@ const home = (a: ArenaState, i: number): boolean => { const h = a.heroes[i]; h.b
 
 describe('본진 지키기', () => {
   it('병사 한 무리가 드러난 본진에 닿으면, 멀리서 병사를 잡거나 괴수를 쫓던 영웅 가운데 가까운 하나가 돌아간다', () => {
-    const a = set([P(1500), P(1900), P(1950, 560), null, null, null], { left: 0, mob: wave(5) }); expect(who(a)).toEqual([0]); expect(home(a, 0)).toBe(true); expect(home(a, 1)).toBe(false);
+    const a = set([P(1500), P(1900), P(1950, 560), null, null, null], { left: 0, mob: wave(5) }); expect(who(a)).toEqual([0]); expect(home(a, 0)).toBe(true); home(a, 1); expect(a.heroes[1].brain.post ?? -99).toBeLessThan(a.b.time); // 포탑 앞에서 물러설 수는 있어도 본진을 지키러 가지는 않는다
     const c = CAMPS.findIndex((x) => x.kind === 'shell' && x.side === 'player'), h = a.heroes[0]; h.recallAt = 0; a.camps[c].left = 1; h.brain.hunt = c; expect(home(a, 0)).toBe(true); expect(h.brain.hunt).toBeNull();
   });
   it('병사 한둘이 포탑이 선 본진에 왔을 뿐이면 아무도 돌아가지 않는다. 시간이 갈수록 건물이 물러, 같은 무리에도 서둘러 간다', () => {

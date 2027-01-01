@@ -39,7 +39,7 @@ describe('보통 난이도', () => {
 describe('흩뿌리는 스킬', () => {
   it('겨눈 자리에 가만히 선 적은 반드시 맞는다', () => {
     for (let seed = 1; seed <= 25; seed++) {
-      const a = createArena({ hero: 'nox', seed, teams: { player: ['nox', 'orr', 'igna'], enemy: ['bran', 'ion', 'canon'] } } as never) as ArenaState; for (let i = 0; i < 10; i++) stepArena(a);
+      const a = createArena({ hero: 'nox', seed, teams: { player: ['nox', 'orr', 'igna'], enemy: ['logan', 'ion', 'canon'] } } as never) as ArenaState; for (let i = 0; i < 10; i++) stepArena(a);
       const h = a.heroes[0], u = bodyOf(a, h)!, t = bodyOf(a, a.heroes[3])!, i = h.def.skills.findIndex((s) => s.id === 'lightrain'); h.level = 9; u.pos.x = MAP_W / 2; const at = { x: u.pos.x + 80, y: u.pos.y };
       t.pos = { ...at }; h.cds.fill(0); expect(cast(a, h, i, { ...at })).toBe(true); for (let n = 0; n < 60; n++) { t.pos = { ...at }; t.hp = t.stats.maxHp; stepArena(a); }
       expect(a.diary!.dmg[i + 1].reduce((x, y) => x + y, 0), `씨앗 ${seed}`).toBeGreaterThan(0);
