@@ -2,6 +2,7 @@
  * 평타의 그림. 규칙은 읽기만 한다: 날아가는 탄(b.projectiles)과 휘두른 뒤 닿기를 기다리는 것(a.swings).
  *  · 원거리: 영웅마다 제 무기와 기원에 맞는 것이 무기 끝에서 나가 상대의 가슴으로 난다
  *  · 닿는 순간: 무기에 맞는 자국이 맞은 몸 앞에 잠깐 뜬다. 막히거나 빗나가면 자국 대신 먼지만 인다
+ *  · 벼린 평타(사격의 눈금이 다 찬 뒤 영웅이나 괴수에게 가는 한 발): 꼬리가 굵어지고 앞이 희게 달아오른다
  *  · 세진 평타(제 공격력보다 센 만큼, 자르칸의 넷째 주먹)는 크고 밝으며 거친 고리가 하나 더 돈다
  * 평타는 스킬보다 늘 조용해야 한다: 자국은 몸통보다 작고 0.3초 안에 사라지며, 얼굴 높이에 걸리지 않는다. 빛(Light)은 켜지 않는다.
  * 그리기 명령은 아무리 많아도 둘(날아가는 것 하나, 무늬 하나)이다. 난전에서 연기를 접을 때(brawl.ts)는 곁들이는 무늬부터 뺀다.
@@ -12,10 +13,11 @@ import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { upload } from '../render3d/lean';
 import { FORM_LIST, KIND, formsGeometry, formsMaterial, marksMaterial, type Form, type Kind } from './basicart';
 import { crush } from './brawl';
+import { CLASS_RULE } from './classes';
 import type { FinaleStage } from './finale';
 import { inView } from './groundfx';
 import type { HeroKey } from './heroes';
-import { heroOf, kindOf, seen, unitOf, type ArenaState } from './rules';
+import { heroOf, kindOf, seen, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 닿는 자국: cut 날 · claw 발톱 · pierce 꿰뚫음 · blunt 둔기 · spark 빛과 총알 · ice 얼음 · soul 넋과 안개 · sound 소리 · wet 물과 독 · volt 번개 · blast 터짐 */
 export type Touch = 'cut' | 'claw' | 'pierce' | 'blunt' | 'spark' | 'ice' | 'soul' | 'sound' | 'wet' | 'volt' | 'blast';
@@ -60,7 +62,7 @@ export const BLOW = { life: 0.27, size: 2.5, from: 1.08, full: 1.4, marks: 96, f
 /** 제 공격력의 몇 배로 치는가 → 0(보통)~1(센 평타) */
 export const mightOf = (dmg: number, atk: number): number => (atk > 0 ? Math.min(1, Math.max(0, (dmg / atk - BLOW.from) / (BLOW.full - BLOW.from))) : 0);
 
-interface Shot { p: ProjectileState; key: string; from: THREE.Vector3; /** 나간 때 (화면 시각) */ born: number; might: number; seed: number; live: boolean; foe: number }
+interface Shot { p: ProjectileState; key: string; from: THREE.Vector3; /** 나간 때 (화면 시각) */ born: number; might: number; seed: number; live: boolean; foe: number; /** 사격 영웅의 탄이면 그 영웅. 눈금이 다 차 있고 이 탄이 영웅이나 괴수에게 가면 keen */ by?: HeroSt; keen?: boolean }
 interface Hit { key: string; at: number; pos: THREE.Vector3; dir: THREE.Vector3; might: number; k: number; seed: number; hue: number; /** 막히거나 빗나감 */ dud: boolean }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), T = new THREE.Vector3(), D = new THREE.Object3D(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), C = new THREE.Color();
 const C01 = (x: number) => Math.min(1, Math.max(0, x)), rnd = (i: number) => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5453; return v - Math.floor(v); };
@@ -119,11 +121,11 @@ export class BasicFx {
   private watch(a: ArenaState, real: number): void {
     for (const s of this.shots.values()) s.live = false;
     for (const p of a.b.projectiles) {
-      let s = this.shots.get(p.id); if (s) { s.live = !p.impacted; continue; } if (p.impacted) continue; const u = unitOf(a, p.ownerUid), h = u && heroOf(a, u), B = u && !h ? TROOP_BASICS[u.defId] : undefined;
+      let s = this.shots.get(p.id); if (s) { s.live = !p.impacted; if (s.live && s.by) s.keen = this.keen(a, s.by, s.foe); continue; } if (p.impacted) continue; const u = unitOf(a, p.ownerUid), h = u && heroOf(a, u), B = u && !h ? TROOP_BASICS[u.defId] : undefined;
       if (u && B) { if (!seen(a, 'player', u)) continue; const from = (B.near ? null : this.tipOf(u.uid, new THREE.Vector3())) ?? this.chest(a, u, u.pos, new THREE.Vector3()); this.shots.set(p.id, { p, key: u.defId, from, born: real, might: 0, seed: this.n++, live: true, foe: p.targetUid ?? -1 }); if (!B.near && kindOf(a, u) !== 'beast') this.flashes.push({ uid: u.uid, at: real, hue: B.hue, size: B.touch === 'blast' ? 2.1 : 1 }); continue; }
       if (!u || !h || !this.guns.has(u.uid)) continue;
       const from = this.tipOf(u.uid, new THREE.Vector3())!, extra = !!(p as ProjectileState & { extra?: boolean }).extra; // 딸린 탄(드론)은 세지 않는다
-      this.shots.set(p.id, s = { p, key: h.def.key, from, born: real, might: extra ? 0 : mightOf(p.damage, u.stats.attackDamage), seed: this.n++, live: true, foe: p.targetUid ?? -1 }); const own = !!this.bodies.get(u.uid)?.userData.muzzle; if (!own && !extra) this.flashes.push({ uid: u.uid, at: real, hue: BASICS[h.def.key].hue, size: 1.7 });
+      this.shots.set(p.id, s = { p, key: h.def.key, from, born: real, might: extra ? 0 : mightOf(p.damage, u.stats.attackDamage), seed: this.n++, live: true, foe: p.targetUid ?? -1 }); if (!extra && h.def.cls === 'marksman') { s.by = h; s.keen = this.keen(a, h, s.foe); } const own = !!this.bodies.get(u.uid)?.userData.muzzle; if (!own && !extra) this.flashes.push({ uid: u.uid, at: real, hue: BASICS[h.def.key].hue, size: 1.7 });
     }
     for (const [id, s] of this.shots) if (!s.live) { this.shots.delete(id); const t = s.foe < 0 ? undefined : unitOf(a, s.foe) ?? undefined, ok = s.p.impacted && (!t || t.hitFlash > 0); this.strike(a, s.key, s.p.side, real, t, s.p.impacted ? s.p.target : s.p.pos, s.p.from, s.might, TROOP_BASICS[s.key]?.k ?? ((s.p as ProjectileState & { extra?: boolean }).extra ? 0.62 : 1), !ok); }
     const live = new Set(a.swings); // 휘두른 것
@@ -133,6 +135,8 @@ export class BasicFx {
       this.strike(a, s.key, h.side, real, t, s.pos, u.pos, s.key === 'zarkan' && h.combo > 0 && h.combo % 4 === 0 ? 1 : s.might, w.twin ? 0.8 : 1, false);
     }
   }
+  /** 지금 닿으면 「집중」이 실리는 탄인가. 앞 탄이 먼저 닿아 눈금을 쓰면 뒤 탄은 도로 가늘어진다 */
+  private keen(a: ArenaState, h: HeroSt, foe: number): boolean { if (h.trait.pips < CLASS_RULE.marksman.hits || foe < 0) return false; const t = unitOf(a, foe), k = t && kindOf(a, t); return k === 'hero' || k === 'beast'; }
   private strike(a: ArenaState, key: string, side: Side, real: number, t: UnitState | undefined, pos: Vec2, from: Vec2, might: number, k: number, dud: boolean): void {
     if (t ? !seen(a, 'player', t) : !inView(a, { side: 'enemy', pos, r: 40 })) return; const U = this.st.unit, w = Math.atan2(pos.y - from.y, pos.x - from.x), at = this.chest(a, t, pos, new THREE.Vector3()), back = (t ? t.radius : 8) * U * (dud ? 1.6 : 0.7);
     at.x -= Math.cos(w) * back; at.z -= Math.sin(w) * back; const plain = key in TROOP_BASICS; if (plain && (dud || this.hits.length >= BLOW.hits * 0.6)) return; if (this.hits.length >= BLOW.hits) this.hits.shift(); const seed = this.n++; at.y += (rnd(seed) - 0.5) * 1.1;
@@ -142,12 +146,12 @@ export class BasicFx {
 
   /** 날아가는 중 */
   private fly(a: ArenaState, s: Shot, real: number): void {
-    const B = basicOf(s.key), p = s.p, foe = s.foe < 0 ? undefined : unitOf(a, s.foe) ?? undefined, done = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y), left = Math.hypot(p.target.x - p.pos.x, p.target.y - p.pos.y), k = C01(done / Math.max(1, done + left)); if (!B.form && !B.wisp && !B.line && !(B.tail && s.key in TROOP_BASICS)) return; if (s.key in TROOP_BASICS && this.nm > this.cap * 0.7) return;
+    const B = basicOf(s.key), p = s.p, foe = s.foe < 0 ? undefined : unitOf(a, s.foe) ?? undefined, done = Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y), left = Math.hypot(p.target.x - p.pos.x, p.target.y - p.pos.y), k = C01(done / Math.max(1, done + left)); if (!B.form && !B.wisp && !B.line && !(B.tail && s.key in TROOP_BASICS)) { if (s.keen) this.blaze(p, B.hue, real, s.seed); return; } if (s.key in TROOP_BASICS && this.nm > this.cap * 0.7) return;
     // 쉬다가 처음 쏘는 탄은 무기를 미처 들기 전에 나간다. 드는 동안은 뿌리가 무기 끝을 따라가, 허리춤에서 나간 것처럼 보이지 않는다
     if (real - s.born < 0.12 && !(s.key in TROOP_BASICS)) { const tip = this.tipOf(p.ownerUid, D.position); if (tip && tip.distanceTo(s.from) < 9) s.from.lerp(tip, 0.6); }
     this.chest(a, foe, foe?.pos ?? p.target, T); const far = T.distanceTo(s.from), bow = (B.arc ?? 0) * far; V.lerpVectors(s.from, T, k); V.y += Math.sin(k * Math.PI) * bow; W.subVectors(T, s.from).normalize(); W.y += Math.cos(k * Math.PI) * bow * 3 / Math.max(1, far); W.normalize();
-    const gone = V.distanceTo(s.from), g = s.might, big = (B.size ?? 1) * (1 + 0.3 * g), age = (real * 1.7 + s.seed * 0.37) % 1;
-    if (B.tail && gone > 0.3) { const L = Math.min(gone, 6.5 + 3 * g); D.position.copy(V).addScaledVector(W, -L); this.mark('comet', V.addScaledVector(W, 0.7), D.position, B.tail * (1 + 0.55 * g), 0.95, B.hue, age, s.seed * 3.1); V.addScaledVector(W, -0.7);
+    const gone = V.distanceTo(s.from), g = s.might, big = (B.size ?? 1) * (1 + 0.3 * g) * (s.keen ? 1.3 : 1), age = (real * 1.7 + s.seed * 0.37) % 1;
+    if (B.tail && gone > 0.3) { const L = Math.min(gone, 6.5 + 3 * g + (s.keen ? 3.5 : 0)); D.position.copy(V).addScaledVector(W, -L); this.mark('comet', V.addScaledVector(W, 0.7), D.position, B.tail * (1 + 0.55 * g) * (s.keen ? 1.75 : 1), s.keen ? 1.3 : 0.95, B.hue, age, s.seed * 3.1); if (s.keen) this.hot(V, B.hue); V.addScaledVector(W, -0.7);
       if (g > 0.6) this.mark('volt', V, D.position, 1.1, 0.8 * g, B.hue, age * 0.5, s.seed); }
     if (B.line) { const hand = this.tipOf(p.ownerUid, D.position) ?? s.from; this.mark('lash', V, hand, B.line, 0.95, B.hue, 0, s.seed * 2.3 + real * 9, B.line > 0.5 ? 0.9 : 0.12); }
     if (B.wisp) { const e = D.position.copy(V).add(W); if (B.wisp === 'arcs') { this.mark('arcs', V, e, 2 * big, 1, B.hue, 0.12 + 0.35 * k, s.seed); } else if (B.wisp === 'glow') this.mark('glow', V, e, 1.15 * big, 1, B.hue, 0, 0); else if (B.wisp === 'burst') { this.mark('burst', V, e, 1.7 * big, 1, B.hue, 0.18 + 0.2 * age, s.seed + Math.floor(real * 24)); this.mark('glow', V, e, 1.3, 0.9, B.hue, 0, 0); } else this.mark(B.wisp, V, e, (B.wisp === 'puff' ? 1.5 : 1.35) * big, 1, B.hue, B.wisp === 'puff' ? 0.12 + 0.1 * Math.sin(real * 20 + s.seed) : 0.3 + 0.25 * age, s.seed * 1.7 + (B.wisp === 'puff' ? real * 2 : 0)); }
@@ -155,6 +159,14 @@ export class BasicFx {
       D.position.copy(V); D.scale.setScalar(big); D.quaternion.setFromUnitVectors(Z, W); if (B.spin) D.quaternion.multiply(Q.setFromAxisAngle(Z, real * B.spin + s.seed)); if (B.flip) { D.quaternion.multiply(Q.setFromAxisAngle(Z, 0.45)).multiply(Q.setFromAxisAngle(Y, real * B.flip + s.seed)); }
       D.updateMatrix(); this.forms.setMatrixAt(this.nf, D.matrix); this.forms.setColorAt(this.nf, C.set(B.form === 'shard' || B.form === 'dart' ? B.hue : 0xffffff)); this.pick.setX(this.nf++, FORM_LIST.indexOf(B.form));
     }
+  }
+
+  /** 벼린 탄의 앞머리 */
+  private hot(at: THREE.Vector3, hue: number): void { this.mark('glow', at, at, 2.3, 1.1, hue, 0, 0); this.mark('glow', at, at, 1.1, 1.2, 0xfff6e4, 0, 0); }
+  /** 제 탄줄기를 다른 묶음이 그리는 영웅(볼코바, 아스테르): 그 줄기 위에 굵은 꼬리를 덧댄다 */
+  private blaze(p: ProjectileState, hue: number, real: number, seed: number): void {
+    const U = this.st.unit, x = p.target.x - p.pos.x, z = p.target.y - p.pos.y, l = Math.hypot(x, z) || 1, L = Math.min(10, Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y) * U); if (L < 0.3) return; V.set(p.pos.x * U, this.st.heightAt(p.pos.x * U, p.pos.y * U) + 6.7, p.pos.y * U); D.position.set(V.x - x / l * L, V.y, V.z - z / l * L);
+    this.mark('comet', V, D.position, 1.5, 1.2, hue, (real * 1.7 + seed * 0.37) % 1, seed * 3.1); this.hot(V, hue);
   }
 
   /** 닿은 자국. t 0~1 */
