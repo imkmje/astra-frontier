@@ -4,6 +4,7 @@
  * 재킷은 판을 뼈마다 붙이지 않고 한 장으로 지어 등뼈·어깨·허벅지에 고르게 나눠 매단다. 주머니·견장·단추도 재킷의 면에서 떠내 같은 무게로 따라간다.
  * 분신은 double(), 공중에 번지는 소리 물결은 chime().
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Act, Moves } from './actor';
@@ -264,7 +265,7 @@ export const rienMoves: Moves = {
   // 가볍게 떠서 달린다. 앞선 발자국에 잔상이 겹친다
   idle: 'idle', calm: 'idle', run: 'walk', stride: 2.35, heft: 0.1, lean: 0.03, poise: 0.65, rise: 0.015, gear: echoGear,
   gait: (ph) => { const s = Math.sin(ph * TAU); return { bend: { spine_02: [0.02, 0.04 * s, 0], spine_03: [0.02, 0.05 * s, 0], Head: [-0.06, -0.08 * s, 0] } }; },
-  attacks: [push, flick], casts: { rie_burst: burst, rie_hush: hush, mech_rien: split, ult: choir }, death: fade,
+  attacks: [press(push, 0.9), press(flick, 0.9, undefined, -1)], casts: { rie_burst: press(burst, 1.1, BURST_AT), rie_hush: press(hush, 1, HUSH_AT), mech_rien: split, ult: choir }, death: fade,
 };
 /** 귀환 자세 (home.ts): 두 손을 가슴에 모으고 고개를 숙인다. 부르는 소리가 고리로 번지고, 몸이 메아리로 갈라져 흩어진다 */
 export const rienHome: Act = play({ keys: [[0, 'idle', 0], [7, 'idle', 2.4]], whole: true, heat: (t) => 1 + 1.2 * ramp(1.2, 4.2, t), sway: (t) => ({ up: 0.16 * ramp(1.4, 4.2, t) }), bend: (t) => { const a = ramp(0.2, 1.3, t), b = ramp(3.4, 4.3, t); return { spine_03: [0.07 * a - 0.14 * b, 0, 0], neck_01: [0.1 * a - 0.16 * b, 0, 0], Head: [0.2 * a - 0.36 * b, 0, 0] } as Bend; } },

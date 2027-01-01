@@ -2,6 +2,7 @@
  * 라엘: 천인의 별지기. 이목구비 대신 밤하늘을 담은 둥근 유리 머리, 그 뒤에 아래가 트인 옅은 푸른 고리.
  * 금줄 두른 백자 몸에 별을 뿌린 남색 망토를 걸쳤다. 무기는 없고 맨손으로 별을 건다.
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, sweep, turn } from './bits';
@@ -54,8 +55,8 @@ export const raelMoves: Moves = {
   gait: (ph) => ({ up: 0.006 * Math.cos(ph * PI * 4), bend: { spine_03: [-0.04, 0.04 * Math.sin(ph * TAU), 0], Head: [-0.03, -0.04 * Math.sin(ph * TAU), 0] } }),
   attacks: [
     // 오른손을 어깨께로 거두었다가 별빛을 밀어 보낸다 / 왼손으로 바깥으로 튕긴다
-    { keys: [[0, 'idle', 0.2], [0.95, 'idle', 1.1]], hit: 0.24, heat: (t) => 1 + 0.8 * bell(0.26, 0.12, t), sway: (t) => ({ fwd: 0.06 * hump(0.14, 0.27, 0.4, 0.85, t) }), bend: (t) => { const a = hump(0, 0.13, 0.16, 0.25, t), b = hump(0.14, 0.25, 0.42, 0.88, t); return { ...R(0.55 * a + 1.02 * b, 0.35 * a + 0.05 * b, 1.7 * a + 0.12 * b), spine_03: [0, 0.22 * a - 0.24 * b, 0], Head: [0, -0.18 * a + 0.2 * b, 0], upperarm_l: [0.2 * b, 0, 0.18 * b] }; } },
-    { keys: [[0, 'idle', 1.2], [0.95, 'idle', 2.1]], hit: 0.24, heat: (t) => 1 + 0.8 * bell(0.26, 0.12, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.27, 0.4, 0.85, t) }), bend: (t) => { const a = hump(0, 0.13, 0.16, 0.25, t), b = hump(0.14, 0.25, 0.42, 0.88, t); return { ...L(0.55 * a + 1.05 * b, -0.25 * a + 0.3 * b, 1.6 * a + 0.1 * b), spine_03: [0, -0.24 * a + 0.22 * b, 0], Head: [0, 0.18 * a - 0.18 * b, 0], upperarm_r: [0.2 * b, 0, -0.18 * b] }; } },
+    press({ keys: [[0, 'idle', 0.2], [0.95, 'idle', 1.1]], hit: 0.24, heat: (t) => 1 + 0.8 * bell(0.26, 0.12, t), sway: (t) => ({ fwd: 0.06 * hump(0.14, 0.27, 0.4, 0.85, t) }), bend: (t) => { const a = hump(0, 0.13, 0.16, 0.25, t), b = hump(0.14, 0.25, 0.42, 0.88, t); return { ...R(0.55 * a + 1.02 * b, 0.35 * a + 0.05 * b, 1.7 * a + 0.12 * b), spine_03: [0, 0.22 * a - 0.24 * b, 0], Head: [0, -0.18 * a + 0.2 * b, 0], upperarm_l: [0.2 * b, 0, 0.18 * b] }; } }, 0.9),
+    press({ keys: [[0, 'idle', 1.2], [0.95, 'idle', 2.1]], hit: 0.24, heat: (t) => 1 + 0.8 * bell(0.26, 0.12, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.27, 0.4, 0.85, t) }), bend: (t) => { const a = hump(0, 0.13, 0.16, 0.25, t), b = hump(0.14, 0.25, 0.42, 0.88, t); return { ...L(0.55 * a + 1.05 * b, -0.25 * a + 0.3 * b, 1.6 * a + 0.1 * b), spine_03: [0, -0.24 * a + 0.22 * b, 0], Head: [0, 0.18 * a - 0.18 * b, 0], upperarm_r: [0.2 * b, 0, -0.18 * b] }; } }, 0.9, undefined, -1),
   ],
   casts: {
     // 별 걸기: 손끝을 머리 위 하늘에 대고, 별이 걸리는 0.3초에 살짝 눌러 놓는다

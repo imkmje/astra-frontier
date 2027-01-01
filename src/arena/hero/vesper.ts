@@ -4,6 +4,7 @@
  * 왼팔에는 지붕에서 떼어 온 마지막 거울(방패), 오른손에는 거울 조각을 벼린 짧고 무거운 칼. 둘은 몸에 굽지 않고 따로 움직인다 (duskGear).
  * 갑옷 틈의 빛은 노을이 차오를수록 아래에서 위로 번지며 주황에서 보라로 바뀐다 (root.userData.dusk 를 duskfx.ts 가 적는다).
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -215,7 +216,7 @@ export const vesperMoves: Moves = {
   // 무겁고 고른 걸음: 디딜 때마다 눌리지만 허리와 고개는 곧다
   idle: 'idle', calm: 'idle', run: 'walk', stride: 2.05, heft: 0.7, lean: 0.03, poise: 0.86, gear: duskGear,
   gait: (ph) => { const s = Math.sin(ph * TAU), d = 0.5 + 0.5 * Math.cos(ph * TAU * 2); return { up: -0.012 * d, bend: { spine_01: [-0.03, 0, 0], spine_02: [-0.04, -0.04 * s, 0.025 * s], spine_03: [-0.04, -0.04 * s, 0.02 * s], Head: [-0.01 - 0.015 * d, 0.07 * s, -0.03 * s] } }; },
-  attacks: [chop, cross], casts: { vp_charge: rush(false), vp_charge2: rush(true), vp_sweep: scythe, vp_sweep2: whirl, mech_vesper: share(false), mech_vesper2: share(true), ult: setting }, death: fall,
+  attacks: [chop, press(cross, 0.7)], casts: { vp_charge: rush(false), vp_charge2: rush(true), vp_sweep: scythe, vp_sweep2: whirl, mech_vesper: share(false), mech_vesper2: share(true), ult: setting }, death: fall,
   clothLooks: [{ color: 0xffffff, kind: 'cloth', rough: 0.86, freq: 190, bump: 1.3 }],
   cloth: [
     // 등의 망토: 어깨의 그을린 주황에서 밑단의 짙은 보라로 저문다. 허리 앞뒤의 자락도 같은 빛

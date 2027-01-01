@@ -3,6 +3,7 @@
  * 세 겹으로 선 높은 깃의 닳은 검은 갑옷. 총 대신 손짓으로 드론 여섯을 부린다 (swarmGear). 드론은 저마다 조금씩 늦게 따라온다.
  * 낱개 드론은 drone(), 집결한 구조체는 swarmBody().
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -236,7 +237,7 @@ export const volkovaMoves: Moves = {
   idle: 'idle', calm: 'idle', run: 'walk', stride: 1.95, heft: 0.25, poise: 0.45, gear: swarmGear,
   // 걸음: 윗몸은 거의 흔들리지 않고 곧게 선 채 나아간다
   gait: (ph) => { const s = Math.sin(ph * PI * 2); return { bend: { spine_02: [-0.015, -0.03 * s, 0], spine_03: [-0.015, -0.03 * s, 0], Head: [0.015, 0.05 * s, 0] } }; },
-  attacks: [point, slice], casts: { vk_overload: overload, vk_analyze: analyze, mech_volkova: gather, ult: storm }, death: fall,
+  attacks: [press(point, 0.9), press(slice, 0.9, undefined, -1)], casts: { vk_overload: overload, vk_analyze: analyze, mech_volkova: gather, ult: storm }, death: fall,
 };
 /** 귀환 자세 (home.ts): 손끝을 들어 드론을 둥글게 줄 세우고, 고리가 위아래로 훑는 동안 관자놀이에 손을 댄다 */
 export const volkovaHome: Act = play({ whole: true, keys: [[0, 'idle', 0], [7, 'idle', 2.4]], heat: (t) => 1 + 2 * ramp(1, 3.5, t), bend: (t) => { const a = ramp(0.3, 1.0, t), b = ramp(2.4, 3.2, t); return { spine_03: [-0.04 * a, 0, 0], Head: [-0.12 * a + 0.16 * b, 0, 0.06 * b] } as Bend; } },

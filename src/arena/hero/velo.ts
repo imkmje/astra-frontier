@@ -1,4 +1,5 @@
 /** 벨로: 얼굴 없는 금빛 투구와 불의 고리, 용암이 갈라져 비치는 검푸른 판갑, 달군 대검 */
+import { SNAP } from './hew';
 import * as THREE from 'three';
 import { ball, blade, M, ring, soft, spike, sweep, turn } from './bits';
 import { curve, ramp, sym, type Forge, type P2 } from './forge';
@@ -93,9 +94,9 @@ export const veloMoves: Moves = {
   grip: { at: [G[0], G[1], G[2] - 0.14], k: 0 },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.35], b: [G[0], G[1], G[2] + 1.36], color: 0xff7a28 }],
   attacks: [
-    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.2], [0.34, 'slashA', 0.36], [0.44, 'slashA', 0.43], [0.62, 'slashAr', 0.3], [1, 'slashAr', 0.9]], hit: 0.19, trail: [[0.1, 0.34]] },
-    { keys: [[0, 'slashB', 0], [0.18, 'slashB', 0.17], [0.32, 'slashB', 0.3], [0.44, 'slashB', 0.5], [0.64, 'slashBr', 0.3], [1, 'slashBr', 0.95]], hit: 0.17, trail: [[0.07, 0.32]] },
-    { keys: [[0, 'slashC', 0.32], [0.24, 'slashC', 0.6], [0.38, 'slashC', 0.8], [0.6, 'slashC', 1.1], [1, 'slashC', 1.7]], hit: 0.26, trail: [[0.17, 0.38]], two: 0.9 },
+    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.2], [0.34, 'slashA', 0.36], [0.44, 'slashA', 0.43], [0.62, 'slashAr', 0.3], [1, 'slashAr', 0.9]], hit: 0.235, trail: [[0.1, 0.34]] },
+    { keys: [[0, 'slashB', 0], [0.18, 'slashB', 0.17], [0.32, 'slashB', 0.3], [0.44, 'slashB', 0.5], [0.64, 'slashBr', 0.3], [1, 'slashBr', 0.95]], hit: 0.265, trail: [[0.07, 0.32]] },
+    { keys: [[0, 'slashC', 0.32], [0.24, 'slashC', 0.6], [0.38, 'slashC', 0.8], [0.6, 'slashC', 1.1], [1, 'slashC', 1.7]], hit: 0.28, trail: [[0.17, 0.38]], two: 0.9 },
   ],
   // 쓰러짐: 비틀하다 대검을 짚고 한쪽 무릎을 꿇은 채 고개를 떨군다
   death: { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.8, 'kneel', 0.95], [2.1, 'kneel', 1.25]], bend: (t) => ({ spine_02: [0.3 * ramp(0.8, 1.5, t), 0, 0.1 * ramp(0.9, 1.6, t)], neck_01: [0.45 * ramp(0.9, 1.5, t), 0, 0.12 * ramp(1, 1.6, t)] }) },
@@ -104,7 +105,7 @@ export const veloMoves: Moves = {
     vlo_spin: { whole: true, two: 0, trail: [[0.12, 3.05]], heat: () => 1.7, keys: [[0, 'slashB', 0], [0.14, 'slashB', 0.2], [2.9, 'slashB', 0.23], [3.1, 'slashB', 0.4], [3.6, 'slashBr', 0.95]], sway: (t) => ({ yaw: Math.min(t, 3.02) * ramp(0, 0.3, t) * TURN * 1.7 }) },
     vlo_wave: { two: 0.8, trail: [[0.1, 0.36]], heat: (t) => 1 + 1.6 * ramp(0.4, 0.15, t), keys: [[0, 'slashA', 0.02], [0.13, 'slashA', 0.12], [0.27, 'slashA', 0.3], [0.5, 'slashA', 0.43], [0.95, 'slashAr', 0.9]], sway: (t) => ({ fwd: 0.35 * Math.sin(PI * Math.min(1, t / 0.9)) }) },
     // 항성 낙인: 대검을 거꾸로 치켜들었다가 한쪽 무릎을 꿇으며 땅에 박고, 쇳물이 퍼지는 동안 눌러 버틴 뒤 일어선다
-    ult: { whole: true, two: 1, trail: [[0.28, 0.5]], heat: (t) => 1 + 3 * ramp(0.35, 0.5, t) * ramp(1.9, 1.3, t), keys: [[0, 'chop', 0], [0.3, 'chop', 0.14], [0.46, 'kneel', 0.62], [1.2, 'kneel', 0.8], [1.7, 'swordIdle', 0]], point: (t) => [ramp(0.12, 0.3, t) * ramp(1.6, 1.25, t), -1.4, 0], sway: (t) => ({ up: 0.1 * ramp(0, 0.28, t) * ramp(0.44, 0.32, t) }),
+    ult: { whole: true, two: 1, trail: [[0.28, 0.5]], heat: (t) => 1 + 3 * ramp(0.35, 0.5, t) * ramp(1.9, 1.3, t), keys: [[0, 'chop', 0.62], [0.26, 'chop', 0.9], [0.32 - SNAP, 'chop', 0.97], [0.32, 'chop', 0], [0.4, 'chop', 0.13], [0.46, 'kneel', 0.62], [1.2, 'kneel', 0.8], [1.7, 'swordIdle', 0]], point: (t) => [ramp(0.12, 0.3, t) * ramp(1.6, 1.25, t), -1.4, 0], sway: (t) => ({ up: 0.1 * ramp(0, 0.28, t) * ramp(0.44, 0.32, t) }),
       bend: (t) => ({ spine_02: [-0.22 * ramp(0, 0.28, t) * ramp(0.42, 0.3, t) + 0.3 * ramp(0.36, 0.5, t) * ramp(1.5, 1.15, t), 0, 0], neck_01: [0.25 * ramp(0.4, 0.55, t) * ramp(1.4, 1.1, t), 0, 0] }) },
   },
   clothLooks: [{ color: 0x6a1410, kind: 'cloth', rough: 0.85, freq: 150, bump: 1, crack: { freq: 7, w: 0.05, color: 0xff5a14, glow: 2.2, spread: 0.34, dark: 0.3 } }],

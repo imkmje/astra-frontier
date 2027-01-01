@@ -2,6 +2,7 @@
  * 메이든 아레: 갈림길에 서 있던 심판상. 곧추선 얇은 점판암 날을 부채처럼 세운 관, 별하늘만 들어찬 빈 얼굴,
  * 그 눈높이를 가로지르는 곧은 빛줄기 하나. 별이 박힌 긴 옷에 닳은 돌 어깨를 얹었다. 무기는 없다. 손짓으로 선을 긋는다.
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, soft, sweep } from './bits';
@@ -89,8 +90,8 @@ export const araeMoves: Moves = {
   gait: (ph) => { const s = Math.sin(ph * TAU); return { up: 0.007 * Math.cos(ph * TAU * 2), bend: { spine_03: [-0.02, 0.03 * s, 0], Head: [0.05, -0.03 * s, 0], neck_01: [-0.2, 0, 0] } }; },
   attacks: [
     // 오른손으로 앞을 가리켜 빛을 보낸다 / 왼손을 가로로 그어 보낸다
-    { keys: [[0, 'idle', 0.2], [1, 'idle', 1.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.27, t), b = hump(0.15, 0.27, 0.46, 0.96, t); return { ...R(0.6 * a + 0.98 * b, 0.15 * a, 1.5 * a + 0.08 * b), spine_03: [0, 0.2 * a - 0.2 * b, 0], Head: [0, -0.16 * a + 0.18 * b, 0] }; } },
-    { keys: [[0, 'idle', 1.2], [1, 'idle', 2.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.04 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.28, t), b = hump(0.15, 0.3, 0.46, 0.98, t); return { ...L(0.85 * a + 0.92 * b, -0.55 * a + 0.55 * b, 0.9 * a + 0.1 * b), spine_03: [0, -0.24 * a + 0.24 * b, 0], Head: [0, 0.18 * a - 0.2 * b, 0] }; } },
+    press({ keys: [[0, 'idle', 0.2], [1, 'idle', 1.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.05 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.27, t), b = hump(0.15, 0.27, 0.46, 0.96, t); return { ...R(0.6 * a + 0.98 * b, 0.15 * a, 1.5 * a + 0.08 * b), spine_03: [0, 0.2 * a - 0.2 * b, 0], Head: [0, -0.16 * a + 0.18 * b, 0] }; } }, 0.6),
+    press({ keys: [[0, 'idle', 1.2], [1, 'idle', 2.1]], hit: 0.26, heat: (t) => 1 + 0.9 * bell(0.27, 0.13, t), sway: (t) => ({ fwd: 0.04 * hump(0.14, 0.28, 0.42, 0.95, t) }), bend: (t) => { const a = hump(0, 0.15, 0.17, 0.28, t), b = hump(0.15, 0.3, 0.46, 0.98, t); return { ...L(0.85 * a + 0.92 * b, -0.55 * a + 0.55 * b, 0.9 * a + 0.1 * b), spine_03: [0, -0.24 * a + 0.24 * b, 0], Head: [0, 0.18 * a - 0.2 * b, 0] }; } }, 0.6, undefined, -1),
   ],
   casts: {
     // 선 긋기: 뻗은 손끝을 왼쪽에서 오른쪽으로 곧게 가로지른다. 0.3초에 다 긋는다

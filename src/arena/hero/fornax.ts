@@ -5,6 +5,7 @@ import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI } from './kit';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
+import { hew, hewAt } from './hew';
 
 type P3 = [number, number, number];
 export function fornax(f: Forge, m: Mats): void {
@@ -50,12 +51,12 @@ export const fornaxMoves: Moves = {
   gait: (ph) => { const s = Math.sin(ph * PI * 2), d = 0.5 + 0.5 * Math.cos(ph * PI * 4); return { up: -0.022 * d, bend: { pelvis: [0, 0, 0.05 * s], spine_02: [0.05 * d, -0.1 * s, 0.07 * s], Head: [-0.04 * d, 0.06 * s, -0.06 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.55], b: [G[0], G[1], G[2] + 0.8], color: 0xffa640 }],
   attacks: [
-    { keys: [[0, 'chop', 0.05], [0.24, 'chop', 0.3], [0.38, 'chop', 0.5], [0.52, 'chop', 0.56], [1.05, 'swordIdle', 0]], hit: 0.34, two: 0.85, trail: [[0.2, 0.44]], sway: (t) => ({ pitch: 0.12 * Math.exp(-(((t - 0.38) / 0.12) ** 2)) }), heat: (t) => 1 + 1.4 * Math.exp(-(((t - 0.36) / 0.12) ** 2)) },
-    { keys: [[0, 'slashB', 0], [0.24, 'slashB', 0.2], [0.4, 'slashB', 0.4], [0.52, 'slashB', 0.5], [1.05, 'slashBr', 0.95]], hit: 0.34, two: 0.7, trail: [[0.2, 0.46]], heat: (t) => 1 + 1.4 * Math.exp(-(((t - 0.36) / 0.12) ** 2)) },
+    { keys: [...hew(0, 0.2, 0.34, 0.52), [1.05, 'swordIdle', 0]], hit: 0.34, two: 0.85, point: hewAt(0.2, 0.34, 1), trail: [[0.2, 0.44]], sway: (t) => ({ pitch: 0.12 * Math.exp(-(((t - 0.38) / 0.12) ** 2)) }), heat: (t) => 1 + 1.4 * Math.exp(-(((t - 0.36) / 0.12) ** 2)) },
+    { keys: [[0, 'slashB', 0], [0.24, 'slashB', 0.2], [0.4, 'slashB', 0.4], [0.52, 'slashB', 0.5], [1.05, 'slashBr', 0.95]], hit: 0.285, two: 0.7, trail: [[0.2, 0.46]], heat: (t) => 1 + 1.4 * Math.exp(-(((t - 0.36) / 0.12) ** 2)) },
   ],
   casts: {
     // 별똥 망치: 두 손으로 머리 위까지 천천히 치켜들었다(허리가 젖혀진다) 온몸으로 땅을 내리찍고, 떨리는 망치를 누른 채 버틴다
-    fx_hammer: { whole: true, two: 0.9, keys: [[0, 'chop', 0.02], [0.2, 'chop', 0.16], [0.44, 'chop', 0.3], [0.52, 'chop', 0.33], [0.64, 'chop', 0.54], [0.95, 'chop', 0.6], [1.4, 'swordIdle', 0]], point: (t) => [t < 0.54 ? 0.5 * ramp(0.1, 0.4, t) : 0.9 * ramp(1.3, 0.95, t), t < 0.54 ? 1.45 : -1.1, 0], trail: [[0.5, 0.7]], heat: (t) => 1 + 2.2 * ramp(0.2, 0.5, t) * ramp(1.3, 0.8, t),
+    fx_hammer: { whole: true, two: 0.9, keys: [...hew(0, 0.44, 0.64, 0.95, 0.12), [1.4, 'swordIdle', 0]], point: (t) => [t < 0.54 ? 0.5 * ramp(0.1, 0.4, t) : 0.9 * ramp(1.3, 0.95, t), t < 0.54 ? 1.45 : -1.1, 0], trail: [[0.5, 0.7]], heat: (t) => 1 + 2.2 * ramp(0.2, 0.5, t) * ramp(1.3, 0.8, t),
       sway: (t) => ({ pitch: -0.1 * ramp(0.1, 0.44, t) * ramp(0.6, 0.5, t) + 0.2 * ramp(0.52, 0.64, t) * ramp(1.3, 0.85, t), up: 0.012 * Math.sin(t * 70) * ramp(0.62, 0.66, t) * ramp(0.95, 0.68, t) }),
       bend: (t) => { const up = ramp(0.08, 0.44, t) * ramp(0.62, 0.52, t), dn = ramp(0.52, 0.64, t) * ramp(1.3, 0.9, t); return { spine_01: [-0.12 * up + 0.16 * dn, 0, 0], spine_03: [-0.16 * up + 0.2 * dn, 0, 0], Head: [-0.3 * up + 0.12 * dn, 0, 0] }; } },
     // 담금질: 망치 머리를 발 앞 땅에 내려 세우고 두 손으로 자루를 짚은 채 고개를 숙여 버틴다. 김이 오르면 가슴을 펴며 일어선다
@@ -63,11 +64,11 @@ export const fornaxMoves: Moves = {
       sway: (t) => ({ pitch: 0.14 * ramp(0.1, 0.45, t) * ramp(1.5, 1.1, t) - 0.08 * hump(1.42, 0.14, t) }),
       bend: (t) => { const dn = ramp(0.08, 0.45, t) * ramp(1.45, 1.1, t), open = hump(1.42, 0.16, t); return { spine_01: [0.14 * dn, 0, 0], spine_03: [0.2 * dn - 0.2 * open, 0, 0], neck_01: [0.2 * dn, 0, 0], Head: [0.3 * dn - 0.3 * open, 0, 0], upperarm_r: [-0.35 * dn, 0, 0.25 * dn] }; } },
     // 불씨 나누기: 달군 망치를 횃불처럼 머리 위로 치켜들고 가슴을 내밀어 외친 뒤, 한 번 더 추켜올리고 내린다
-    fx_share: { two: 0, keys: [[0, 'swordIdle', 0], [0.34, 'roar', 0.3], [0.95, 'roar', 0.7], [1.4, 'swordIdle', 0]], point: (t) => [ramp(0.05, 0.3, t), 1.5, 0], heat: (t) => 1 + 2 * ramp(0.2, 0.45, t),
+    fx_share: { two: 0, keys: [[0, 'swordIdle', 0], [0.34, 'idle', 0.3], [0.95, 'idle', 0.7], [1.4, 'swordIdle', 0]], point: (t) => [ramp(0.05, 0.3, t), 1.5, 0], heat: (t) => 1 + 2 * ramp(0.2, 0.45, t),
       sway: (t) => ({ pitch: 0.08 * hump(0.14, 0.1, t) - 0.14 * ramp(0.2, 0.42, t) * ramp(1.3, 0.95, t), up: 0.03 * hump(0.74, 0.08, t) }),
       bend: (t) => { const dip = hump(0.14, 0.1, t), up = ramp(0.16, 0.42, t) * ramp(1.35, 0.98, t) + 0.14 * hump(0.74, 0.09, t); return { spine_03: [0.12 * dip - 0.18 * up, 0.25 * up, 0], Head: [-0.26 * up, -0.2 * up, 0], upperarm_r: [-1.75 * up + 0.3 * dip, 0, -0.35 * up], lowerarm_r: [-0.7 * up, 0, 0], upperarm_l: [0.25 * up, 0, 0.5 * up], lowerarm_l: [-0.5 * up, 0, 0] }; } },
     // 초신성 단조: 발끝이 들리도록 망치를 치켜들어 모루 치듯 땅을 찍고, 솟는 불길 속에서 두 팔을 벌리며 몸을 젖혀 포효한다
-    ult: { whole: true, two: 0.9, keys: [[0, 'chop', 0], [0.5, 'chop', 0.3], [0.6, 'chop', 0.33], [0.74, 'chop', 0.55], [1.05, 'chop', 0.6], [1.45, 'roar', 0.35], [2.0, 'roar', 0.75], [2.5, 'swordIdle', 0]], point: (t) => [t < 0.62 ? 0.5 * ramp(0.1, 0.45, t) : 0.85 * ramp(2.4, 2, t), t < 0.62 ? 1.45 : t < 1.2 ? -1.1 : 1.2, t > 1.2 ? -0.5 : 0], trail: [[0.58, 0.8]], heat: (t) => 1.5 + 2.6 * ramp(0.6, 1.3, t) * ramp(2.5, 2, t),
+    ult: { whole: true, two: 0.9, keys: [...hew(0, 0.5, 0.74, 1.05, 0.14), [1.45, 'idle', 0.35], [2.0, 'idle', 0.75], [2.5, 'swordIdle', 0]], point: (t) => [t < 0.62 ? 0.5 * ramp(0.1, 0.45, t) : 0.85 * ramp(2.4, 2, t), t < 0.62 ? 1.45 : t < 1.2 ? -1.1 : 1.2, t > 1.2 ? -0.5 : 0], trail: [[0.58, 0.8]], heat: (t) => 1.5 + 2.6 * ramp(0.6, 1.3, t) * ramp(2.5, 2, t),
       sway: (t) => ({ up: 0.05 * ramp(0.2, 0.5, t) * ramp(0.72, 0.6, t), pitch: -0.1 * ramp(0.15, 0.5, t) * ramp(0.7, 0.6, t) + 0.22 * ramp(0.6, 0.74, t) * ramp(1.35, 1, t) - 0.2 * ramp(1.15, 1.5, t) * ramp(2.4, 1.95, t) }),
       bend: (t) => { const up = ramp(0.12, 0.5, t) * ramp(0.72, 0.6, t), dn = ramp(0.6, 0.74, t) * ramp(1.35, 1.02, t), roar = ramp(1.15, 1.5, t) * ramp(2.4, 1.95, t), shake = roar * Math.sin(t * 38) * 0.02; return { spine_01: [-0.1 * up + 0.14 * dn - 0.1 * roar, 0, 0], spine_03: [-0.16 * up + 0.2 * dn - 0.16 * roar + shake, 0, 0], Head: [-0.3 * up + 0.1 * dn - 0.32 * roar, 0, 0], upperarm_r: [-0.3 * roar, 0, -0.75 * roar], upperarm_l: [-0.3 * roar, 0, 0.75 * roar], lowerarm_l: [-0.3 * roar, 0, 0.2 * roar] }; } },
   },

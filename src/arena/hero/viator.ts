@@ -6,6 +6,7 @@ import { Kit, gripOf, PI } from './kit';
 import type { Mats } from './velo';
 import type { Act, Moves } from './actor';
 import type { Shape } from './physique';
+import { hew, SNAP } from './hew';
 
 type P3 = [number, number, number];
 /** 천인의 긴 팔다리와 가는 몸통. 순례자라 어깨가 조금 앞으로 굽었다 */
@@ -67,22 +68,22 @@ export const viatorMoves: Moves = {
   gait: (ph) => ({ bend: { upperarm_r: [-0.2 * Math.sin(ph * PI * 2), 0, 0], spine_03: [0.05, 0, 0] } }),
   attacks: [
     // 지팡이를 옆으로 휘둘러 친다 / 머리 위에서 내리친다
-    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.34, 'slashA', 0.36], [0.45, 'slashA', 0.43], [0.64, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.19, two: 0.7, point: () => [1, 0.25, 0], trail: [[0.09, 0.36]] },
-    { keys: [[0, 'chop', 0.05], [0.24, 'chop', 0.3], [0.38, 'chop', 0.5], [0.52, 'chop', 0.56], [1.05, 'idle', 0]], hit: 0.34, two: 0.85, point: (t) => [1, t < 0.26 ? 1.3 : 0.1, 0], trail: [[0.2, 0.44]], sway: (t) => ({ fwd: 0.12 * hump(0.36, 0.14, t) }) },
+    { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.34, 'slashA', 0.36], [0.45, 'slashA', 0.43], [0.64, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.21, two: 0.7, point: () => [1, 0.25, 0], trail: [[0.09, 0.36]] },
+    { keys: [...hew(0, 0.2, 0.34, 0.52), [1.05, 'idle', 0]], hit: 0.34, two: 0.85, point: (t) => [1, 1.4 - 1.6 * ramp(0.25, 0.37, t), 0], trail: [[0.2, 0.44]], sway: (t) => ({ fwd: 0.12 * hump(0.36, 0.14, t) }) },
   ],
   death: fall,
   casts: {
     // 지팡이 내리치기: 두 손으로 지팡이를 높이 들었다가 0.4초에 땅에 내리꽂는다
-    wa_staff: { whole: true, two: 0.9, keys: [[0, 'chop', 0.02], [0.22, 'chop', 0.28], [0.4, 'chop', 0.52], [0.6, 'chop', 0.58], [1.0, 'idle', 0]], point: (t) => [1, t < 0.27 ? 1.55 : t < 0.7 ? -0.35 : 1.4, 0], trail: [[0.24, 0.46]], heat: (t) => 1 + 1.4 * hump(0.4, 0.14, t),
+    wa_staff: { whole: true, two: 0.9, keys: [...hew(0, 0.22, 0.4, 0.6, 0.12), [1.0, 'idle', 0]], point: (t) => [1, t < 0.27 ? 1.55 : t < 0.7 ? -0.35 : 1.4, 0], trail: [[0.24, 0.46]], heat: (t) => 1 + 1.4 * hump(0.4, 0.14, t),
       sway: (t) => ({ up: 0.1 * hump(0.2, 0.12, t) - 0.09 * hump(0.44, 0.1, t), fwd: 0.16 * ramp(0.26, 0.4, t) * ramp(0.95, 0.6, t), pitch: 0.16 * ramp(0.28, 0.42, t) * ramp(0.95, 0.6, t) }) },
     // 순례길: 지팡이로 먼 곳을 가리키고, 고개를 그쪽으로 든다
     mech_viator: { keys: [[0, 'idle', 0], [0.2, 'cross', 0.3], [0.6, 'cross', 0.36], [0.95, 'idle', 0.2]], point: (t) => [1, t < 0.7 ? 0.12 : 1.45, 0], heat: (t) => 1 + 1.2 * hump(0.35, 0.2, t), sway: (t) => ({ fwd: 0.06 * hump(0.35, 0.2, t) }),
       bend: (t) => { const a = hump(0.36, 0.22, t); return { Head: [-0.14 * a, 0, 0], spine_03: [-0.05 * a, 0.12 * a, 0], upperarm_l: [0.2 * a, 0, 0.2 * a] }; } },
     // 앞장서는 빛: 등불 달린 지팡이를 머리 위로 높이 들어 올리고 잠깐 멈춘다
-    wa_light: { keys: [[0, 'idle', 0], [0.25, 'roar', 0.35], [0.8, 'roar', 0.7], [1.2, 'idle', 0.2]], point: () => [1, 1.6, 0], heat: (t) => 1 + 2.2 * ramp(0.15, 0.4, t) * ramp(1.15, 0.8, t), sway: (t) => ({ up: 0.07 * ramp(0.1, 0.4, t) * ramp(1.15, 0.85, t) }),
-      bend: (t) => { const a = ramp(0.1, 0.38, t) * ramp(1.15, 0.85, t); return { upperarm_r: [-1.5 * a, 0, -0.25 * a], lowerarm_r: [-0.3 * a, 0, 0], Head: [-0.22 * a, 0, 0], spine_03: [-0.1 * a, 0, 0], upperarm_l: [0.25 * a, 0, 0.35 * a] }; } },
+    wa_light: { keys: [[0, 'idle', 0], [0.25, 'idle', 0.35], [0.8, 'idle', 0.7], [1.2, 'idle', 0.2]], point: () => [1, 1.6, 0], heat: (t) => 1 + 2.2 * ramp(0.15, 0.4, t) * ramp(1.15, 0.8, t), sway: (t) => ({ up: 0.07 * ramp(0.1, 0.4, t) * ramp(1.15, 0.85, t) }),
+      bend: (t) => { const a = ramp(0.1, 0.38, t) * ramp(1.15, 0.85, t); return { upperarm_r: [-1.75 * a, 0, 0.45 * a], lowerarm_r: [-0.4 * a, 0, 0], Head: [-0.22 * a, 0, 0], spine_03: [-0.1 * a, 0, 0], upperarm_l: [0.25 * a, 0, 0.35 * a] }; } },
     // 끝없는 행렬: 지팡이를 세 번 땅에 짚어 길을 열고, 앞을 가리키며 한 걸음 내딛는다
-    ult: { whole: true, keys: [[0, 'idle', 0], [0.3, 'chop', 0.3], [0.5, 'chop', 0.55], [0.75, 'cross', 0.3], [1.5, 'cross', 0.4], [2.1, 'idle', 0.3]], point: (t) => [1, t < 0.34 ? 1.5 : t < 0.7 ? -0.3 : t < 1.6 ? 0.08 : 1.45, 0], trail: [[0.3, 0.55]], heat: (t) => 1.4 + 2 * hump(0.5, 0.2, t) + 1.2 * ramp(0.7, 1, t) * ramp(2, 1.5, t),
+    ult: { whole: true, keys: [[0, 'idle', 0], [0.28, 'chop', 0.86], [0.38 - SNAP, 'chop', 0.97], [0.38, 'chop', 0], [0.5, 'chop', 0.15], [0.58, 'chop', 0.2], [0.75, 'cross', 0.3], [1.5, 'cross', 0.4], [2.1, 'idle', 0.3]], point: (t) => [1, t < 0.34 ? 1.5 : t < 0.7 ? -0.3 : t < 1.6 ? 0.08 : 1.45, 0], trail: [[0.3, 0.55]], heat: (t) => 1.4 + 2 * hump(0.5, 0.2, t) + 1.2 * ramp(0.7, 1, t) * ramp(2, 1.5, t),
       sway: (t) => ({ up: 0.08 * hump(0.3, 0.12, t) - 0.08 * hump(0.52, 0.1, t), fwd: 0.2 * ramp(0.7, 1.1, t) * ramp(2.1, 1.6, t), pitch: 0.1 * hump(0.52, 0.12, t) }),
       bend: (t) => { const a = ramp(0.75, 1.05, t) * ramp(2, 1.55, t); return { Head: [-0.12 * a, 0, 0], upperarm_l: [0.3 * a, 0, 0.5 * a], lowerarm_l: [-0.3 * a, 0, 0] }; } },
   },

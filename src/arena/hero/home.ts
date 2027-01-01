@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Act } from './actor';
+import { hew, SNAP } from './hew';
 import { ball, blade, chunk, ring, soft, spike, sweep, turn } from './bits';
 import { leafGeo } from './garden';
 import { locoHome } from './loco';
@@ -112,7 +113,7 @@ export const HOMES: Record<string, Home> = {
   /* 벨로: 칼을 땅에 꽂고 무릎을 꿇으면 등 뒤로 햇무리가 떠올라 몸을 삼킨다 */
   vlo_knight: {
     turn: -1.3,
-    act: hold([[0, 'chop', 0.1], [0.5, 'chop', 0.6], [1, 'kneel', 0.7], [1.6, 'kneel', 0.9]], { two: 1, point: (t) => [S(0.15, 0.5, t), -1.3, 0] }),
+    act: hold([[0, 'chop', 0.62], [0.3 - SNAP, 'chop', 0.97], [0.3, 'chop', 0], [0.5, 'chop', 0.15], [1, 'kneel', 0.7], [1.6, 'kneel', 0.9]], { two: 1, point: (t) => [S(0.15, 0.5, t), -1.3, 0] }),
     body: (t) => ({ flash: 2.2 * S(3.6, 4.8, t), melt: S(4.25, 4.95, t) }),
     build: (g) => {
       const sun = kid(g, [0, 0.62, -0.32]); sun.rotation.x = -0.35; const a = mesh(sun, ring(0.62, 0.018, 64), light(0xffb347, 0.95, 2)), b = mesh(sun, ring(0.5, 0.008, 64), light(0xffe0a0, 0.8, 1.6)), disc = mesh(sun, pond(0.62).rotateX(PI / 2), fading(light(0xff8a2a, 0.4))), rays = kid(sun);
@@ -123,7 +124,7 @@ export const HOMES: Record<string, Home> = {
   },
   /* 포르낙스: 망치로 땅을 세 번 두드리면 달군 구덩이에서 불이 솟는다 */
   fnx_hero: {
-    act: hold([0, 1.15, 2.3].flatMap((d): Act['keys'] => [[d, 'chop', 0], [d + 0.55, 'chop', 0.55], [d + 0.85, 'chop', 0.75]]).concat([[3.5, 'chop', 0], [4.05, 'chop', 0.6]]), { two: 1 }),
+    act: hold([0.55, 1.7, 2.85, 4.05].flatMap((d): Act['keys'] => hew(d - 0.55, d - 0.16, d, d + 0.3, 0.12)), { two: 1, point: (t) => { const d = [0.55, 1.7, 2.85, 4.05].find((x) => t < x + 0.45) ?? 4.05, u = 1.5 - 2.3 * S(d - 0.12, d + 0.03, t); return [0.9 * S(0, 0.3, t), t < d + 0.3 || d > 4 ? u : u + 2.3 * S(d + 0.3, d + 0.45, t), 0]; } }),
     body: (t) => ({ up: -1.15 * S(4.15, 4.95, t), flash: 1.6 * S(4.05, 4.7, t) }),
     build: (g) => {
       const pit = mesh(g, pond(0.62), fading(light(0xff6a1a, 0.75, 1.6)), [0, Y, 0]), hot = mesh(g, pond(0.36), fading(light(0xffd080, 0.8, 1.8)), [0, Y * 1.6, 0]), cr = mesh(g, cracks(11, 1.15, 5, 0.035), light(0xff7a20, 0.95, 2), [0, Y * 2, 0]), rim = kid(g), col = mesh(g, beam(0.42, 0.62, 2.6), beamMat(0xff7a22, 0.75, 1.6)), stone = solid(0x3b2a22, 0.9, 0, { emissive: 0xff4a10, emissiveIntensity: 0.25 });
@@ -188,7 +189,7 @@ export const HOMES: Record<string, Home> = {
   },
   /* 케일: 창을 세우고 서면 얼음 기둥이 몸을 가두고, 기둥이 깨지면 아무도 없다 */
   hlv_hero: {
-    act: hold([[0, 'idle', 0], [0.6, 'chop', 0.55], [1, 'idle', 0.3], [3, 'idle', 0.9]], { point: (t) => [S(0, 0.4, t), 1.45, 0] }),
+    act: hold([[0, 'idle', 0], [0.4 - SNAP, 'chop', 0.97], [0.4, 'chop', 0], [0.6, 'chop', 0.15], [1, 'idle', 0.3], [3, 'idle', 0.9]], { point: (t) => [S(0, 0.4, t), 1.45, 0] }),
     body: (t) => ({ frost: S(1, 3.2, t), melt: t > 4.45 ? 1.1 : 0 }),
     build: (g) => {
       const ice = solid(0xbfe4f7, 0.08, 0.05, { transparent: true, opacity: 0.55, emissive: 0x3a8fc0, emissiveIntensity: 0.25, side: THREE.DoubleSide }), hard = solid(0xd8f0fb, 0.12, 0.05, { emissive: 0x2a7fb0, emissiveIntensity: 0.3 }), all: Array<{ o: THREE.Object3D; a: number; h: number; r: number; at: number }> = [];
@@ -210,7 +211,7 @@ export const HOMES: Record<string, Home> = {
   },
   /* 그리다: 발을 구르면 눈더미가 쏟아져 내려 몸을 묻는다 */
   grd_hero: {
-    act: hold([[0, 'roar', 0], [0.7, 'roar', 0.7], [1.3, 'chop', 0.1], [1.7, 'chop', 0.6], [2.4, 'shieldIdle', 0.5], [3.2, 'kneel', 0.6]]),
+    act: hold([[0, 'roar', 0], [0.7, 'roar', 0.7], [1.3, 'chop', 0.86], [1.55 - SNAP, 'chop', 0.97], [1.55, 'chop', 0], [1.7, 'chop', 0.15], [1.9, 'chop', 0.26], [2.4, 'shieldIdle', 0.5], [3.2, 'kneel', 0.6]]),
     body: (t) => ({ up: -0.5 * S(4, 4.8, t), frost: 0.6 * S(2.2, 3.6, t), melt: t > 4.6 ? 1.1 : 0 }),
     build: (g) => {
       const snow = solid(0xf2f8fc, 0.95, 0, { emissive: 0x6f9fc0, emissiveIntensity: 0.12 }), lumps = Array.from({ length: 34 }, (_, i) => { const a = i * 2.4, lay = i / 34, r = 0.62 * Math.sqrt(1 - lay) * (0.75 + 0.35 * rnd(i)); return { o: mesh(g, drift(0.2 + 0.13 * rnd(i + 2), i), snow), x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.05 + 0.8 * lay ** 1.2, at: 1.75 + 2.3 * lay + 0.2 * rnd(i + 9) }; }), skirt = mesh(g, pond(1), fading(veil(0xeaf4fb, 0.6)), [0, Y, 0]);
@@ -253,7 +254,7 @@ export const HOMES: Record<string, Home> = {
   /* 토니카: 마지막 마디를 지휘하고 허리 숙여 인사하며 사라진다 */
   tn_hero: {
     act: { keys: [[0, 'spellIn', 0], [0.4, 'spellIn', 0.45], [0.75, 'spellShoot', 0.05], [1.1, 'spellShoot', 0.3], [1.5, 'spellIn', 0.1], [1.9, 'spellIn', 0.45], [2.25, 'spellShoot', 0.05], [2.6, 'spellShoot', 0.35], [3.2, 'idle', 0.4], [7, 'idle', 1.2]], whole: true },
-    body: (t) => ({ tip: 0.62 * S(3.2, 3.8, t), up: 0.04 * Math.sin(t * 4) * (1 - S(3, 3.4, t)), melt: S(4.15, 4.9, t), flash: 0.7 * S(4.1, 4.6, t) }),
+    body: (t) => ({ tip: 0.26 * S(3.2, 3.8, t), up: 0.04 * Math.sin(t * 4) * (1 - S(3, 3.4, t)), melt: S(4.15, 4.9, t), flash: 0.7 * S(4.1, 4.6, t) }),
     build: (g) => {
       const gold = light(0xffd27a, 0.85, 1.6), rose = light(0xff8fb0, 0.85, 1.6), staff = kid(g, [0, 0.55, 0]); for (let i = 0; i < 5; i++) mesh(staff, ring(0.68, 0.0035, 80, PI * 1.7, 5).rotateX(PI / 2), gold, [0, (i - 2) * 0.05, 0]);
       const note = kid(staff), notes = Array.from({ length: 14 }, (_, i) => { const n = kid(note), m = i % 3 ? gold : rose; mesh(n, ball(0.034, 0.024, 0.012, 10), m, [0, 0, 0], [0, 0, 0.4]); mesh(n, soft(0.007, 0.15, 0.006, 0.002), m, [0.03, 0.08, 0]); if (i % 2) mesh(n, soft(0.05, 0.016, 0.006, 0.002), m, [0.052, 0.15, 0], [0, 0, -0.5]); return n; }), beat = [0, 1, 2, 3].map(() => mesh(g, flat(0.5, 0.47), light(0xffc27a, 0.8, 1.5), [0, Y, 0])), spot = mesh(g, beam(0.62, 0.12, 2.4), beamMat(0xffe6b8, 0.28));
@@ -293,7 +294,7 @@ export const HOMES: Record<string, Home> = {
   },
   /* 자르칸: 땅을 두 번 내리쳐 붉은 균열을 열고 그 속으로 뛰어든다 */
   zrk_hero: {
-    act: { keys: [[0, 'chop', 0], [0.6, 'chop', 0.6], [1.1, 'chop', 0.8], [1.6, 'chop', 0], [2.15, 'chop', 0.6], [2.7, 'roar', 0.3], [3.5, 'roar', 0.9], [3.75, 'jumpUp', 0.45], [4.1, 'jumpAir', 0.3], [7, 'jumpAir', 1]], whole: true },
+    act: { keys: [...hew(0, 0.42, 0.6, 0.9, 0.12), ...hew(1.3, 1.95, 2.15, 2.4, 0.12), [2.7, 'roar', 0.3], [3.5, 'roar', 0.9], [3.75, 'jumpUp', 0.45], [4.1, 'jumpAir', 0.3], [7, 'jumpAir', 1]], whole: true },
     body: (t) => ({ up: 0.75 * Math.sin(Math.min(1, Math.max(0, (t - 3.75) / 0.8)) * PI) - 1.7 * S(4.4, 4.9, t), flash: 0.6 * S(4.2, 4.7, t) }),
     build: (g) => {
       const net = mesh(g, cracks(9, 1.5, 21, 0.06), light(0xff2a14, 0.95, 2.2), [0, Y * 1.6, 0]), net2 = mesh(g, cracks(13, 0.95, 44, 0.04), light(0xff6a30, 0.9, 2), [0, Y * 1.8, 0]), maw = mesh(g, cracks(12, 0.75, 9, 0.2), new THREE.MeshBasicMaterial({ color: 0x150204, side: THREE.DoubleSide }), [0, Y * 2.2, 0]), heart = mesh(g, flat(0.38, 0, 9), light(0xff3a18, 0.9, 2), [0, Y * 2.6, 0]), glow = mesh(g, beam(0.45, 0.8, 1.5), beamMat(0xff3418, 0.55, 1.6)), slabs = kid(g), rock = solid(0x2c1a1a, 0.9, 0, { emissive: 0x8a1408, emissiveIntensity: 0.25 });

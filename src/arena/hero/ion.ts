@@ -64,9 +64,9 @@ export const ionMoves: Moves = {
   idle: 'swordIdle', calm: 'idle', run: 'sprint', stride: 3.5, lean: 0.12,
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.12], b: [G[0] + 0.18, G[1], G[2] + 0.92], color: 0x54f2e2 }, { bone: 'hand_l', a: [0.826, 1.418, -0.12], b: [0.74, 1.418, -0.57], color: 0x54f2e2 }],
   attacks: [
-    { keys: [[0, 'slashA', 0], [0.13, 'slashA', 0.2], [0.23, 'slashA', 0.36], [0.34, 'slashA', 0.43], [0.62, 'slashAr', 0.8]], hit: 0.12, trail: [[0.06, 0.26]] },
-    { keys: [[0, 'hook', 0.02], [0.12, 'hook', 0.2], [0.24, 'hook', 0.36], [0.6, 'hookr', 0.55]], hit: 0.12, trail: [[0.05, 0.26]] },
-    { keys: [[0, 'slashB', 0], [0.12, 'slashB', 0.18], [0.22, 'slashB', 0.32], [0.34, 'slashB', 0.5], [0.62, 'slashBr', 0.8]], hit: 0.11, trail: [[0.05, 0.24]] },
+    { keys: [[0, 'slashA', 0], [0.13, 'slashA', 0.2], [0.23, 'slashA', 0.36], [0.34, 'slashA', 0.43], [0.62, 'slashAr', 0.8]], hit: 0.155, trail: [[0.06, 0.26]] },
+    { keys: [[0, 'hook', 0.02], [0.12, 'hook', 0.2], [0.24, 'hook', 0.36], [0.6, 'hookr', 0.55]], hit: 0.145, trail: [[0.05, 0.26]] },
+    { keys: [[0, 'slashB', 0], [0.12, 'slashB', 0.18], [0.22, 'slashB', 0.32], [0.34, 'slashB', 0.5], [0.62, 'slashBr', 0.8]], hit: 0.165, trail: [[0.05, 0.24]] },
   ],
   // 쓰러짐: 가벼운 몸이 맞은 힘에 반 바퀴 돌며 빠르게 쓰러진다
   death: { keys: [[0, 'death', 0.2], [1.2, 'death', 2.4], [2.1, 'death', 2.4]], sway: (t) => ({ yaw: 3.4 * ramp(0, 0.7, t) }) },

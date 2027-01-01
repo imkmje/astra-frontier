@@ -3,6 +3,7 @@
  * 검은 전술 조끼를 입고, 총몸의 반이 갑각에 먹힌 군용 소총을 두 손으로 다룬다. 소총은 몸에 굽지 않고 따로 움직인다 (rifleGear).
  * 터져 나오는 결정은 crystal(). 두 손 무기를 쥐는 틀(Held)과 주름진 소매(cover)는 그리트와 함께 쓴다.
  */
+import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, soft, spike, sweep, turn } from './bits';
@@ -260,7 +261,7 @@ export const evanMoves: Moves = {
   // 낮춰 든 총과 굽힌 무릎: 발소리를 죽여 다가간다
   idle: 'idle', calm: 'idle', run: 'stalk', stride: 1.95, heft: 0.15, lean: 0.08, poise: 0.5, gear: rifleGear,
   gait: (ph) => { const s = Math.sin(ph * TAU); return { up: 0, bend: { spine_02: [0.03, 0.03 * s, 0], spine_03: [0.02, 0.03 * s, 0], Head: [-0.1, -0.05 * s, 0] } }; },
-  attacks: [aimed, hip], casts: { ev_sporeGrenade: lob, ev_coverFire: coverFire, mech_evan: chain, ult: storm }, death: fall,
+  attacks: [aimed, hip], casts: { ev_sporeGrenade: lob, ev_coverFire: coverFire, mech_evan: press(chain, 1.3, CHAIN_AT), ult: storm }, death: fall,
 };
 /** 귀환 자세 (home.ts): 총을 내리고 오른손을 들어 갑각을 들여다본다. 결정이 발밑에서 자라 몸을 감싼다 */
 export const evanHome: Act = play({ keys: [[0, 'idle', 0], [7, 'idle', 2.4]], whole: true, heat: (t) => 1 + 2.2 * ramp(1.2, 4.2, t),

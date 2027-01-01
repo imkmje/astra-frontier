@@ -46,7 +46,7 @@ export const kshirMoves: Moves = {
   idle: 'zombieIdle', calm: 'zombieIdle', run: 'jog', stride: 2.9, lean: 0.12,
   attacks: [
     // 덮치기: 땅에 붙듯 웅크렸다가 튀어 올라 두 발톱을 위에서 아래로 긁어내리고, 낮게 내려앉는다
-    { keys: [[0, 'crouchWalk', 0.25], [0.1, 'scratch', 0.44], [0.19, 'scratch', 0.58], [0.3, 'scratch', 0.84], [0.48, 'scratch', 0.95], [0.74, 'zombieIdle', 0]], hit: 0.22,
+    { keys: [[0, 'crouchWalk', 0.25], [0.1, 'scratch', 0.44], [0.19, 'scratch', 0.58], [0.3, 'scratch', 0.84], [0.48, 'scratch', 0.95], [0.74, 'zombieIdle', 0]], hit: 0.2,
       sway: (t) => ({ fwd: -0.07 * hump(0.04, 0.07, t) + 0.3 * ramp(0.08, 0.24, t) * ramp(0.72, 0.4, t), up: 0.1 * hump(0.16, 0.07, t), pitch: 0.2 * ramp(0.12, 0.26, t) * ramp(0.7, 0.42, t) }),
       bend: (t) => { const low = ramp(0, 0.08, t) * ramp(0.2, 0.1, t), rake = ramp(0.14, 0.27, t) * ramp(0.7, 0.4, t); return { spine_01: [0.3 * low + 0.16 * rake, 0, 0], spine_03: [0.2 * low + 0.22 * rake, 0, 0], Head: [-0.45 * low - 0.4 * rake, 0, 0], upperarm_l: [-0.9 * hump(0.16, 0.07, t) + 0.3 * rake, 0, 0] }; } },
     // 옆 할퀴기: 어깨를 뒤로 감았다가 허리를 틀어 낮게 가로로 긁는다
