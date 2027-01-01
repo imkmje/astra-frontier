@@ -12,7 +12,7 @@ export const CLASS_RULE = {
   /** 추격: r 안에 체력이 below 아래인 적 영웅이 있으면 그쪽으로 speed 만큼 빠르고, 처치나 도움마다 스킬의 남은 대기 시간이 refund 만큼 준다 */
   hunter: { r: 600, below: 0.5, speed: 0.22, refund: 0.6 },
   /** 사격: hits 번 맞히면 영웅이나 괴수에게 들어가는 다음 공격이 세진다 (평타 basic, 스킬 art). 스킬은 gap 초에 한 번만 센다 */
-  marksman: { hits: 4, gap: 0.5, basic: 0.4, art: 0.2 },
+  marksman: { hits: 4, gap: 0.5, basic: 0.35, art: 0.18 },
   /** 제압: 묶인 적 영웅을 치면 keep 초 동안 표식. 터지면 flat + up × 레벨 + 최대 체력의 share. 같은 적에게는 rest 초마다 */
   controller: { keep: 4, rest: 6, flat: 20, up: 5, share: 0.03 },
   /** 지원: 둘레의 우리 영웅과 자신이 초마다 최대 체력의 heal 만큼 낫고, 스킬로 도운 우리 영웅은 sec 초 동안 빨라진다. 도움 골드를 더 받는다 */
