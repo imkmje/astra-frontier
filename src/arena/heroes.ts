@@ -552,7 +552,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '전장에 남은 마지막 메아리를 듣는 소환사. 「넋 거두기」: 반경 300 안에서 적이 쓰러지면 넋이 남아 에코에게 옵니다. 병사와 괴수는 하나, 영웅은 셋이며 열 개까지 모읍니다. 넋 하나마다 스킬 피해가 3% 늘어납니다. 쓰러지면 모은 넋을 모두 잃습니다.',
     melee: false, hp: 1200, hpUp: 127, atk: 63, atkUp: 5.7, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 22, hits: 8 },
+      { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 24, hits: 8 },
       { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 73, hits: 2 },
       { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 26 },
       { id: 'procession', use: 'mass', icon: 'ult_echo', name: '망자의 행렬', desc: '이번 판에 쓰러진 적의 넋 열둘이 등 뒤에서 일어나 고른 방향으로 3초 동안 줄지어 나아갑니다. 스친 적은 여섯 번까지 거듭 피해를 입고 30% 느려집니다.', aim: 'dir', range: 700, size: 150, cd: 88, dmg: 56, hits: 6 },
@@ -649,7 +649,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   muyoung: {
     key: 'muyoung', unitId: 'mu_hero', name: '무영', role: '탈춤꾼', cls: 'support', color: '#e8574a',
     blurb: '장터를 돌던 놀이패의 우두머리였던 넋. 탈 셋을 번갈아 쓰며 능청스럽게 판을 벌입니다. 「신명」: 탈을 바꿀 때마다 신명이 한 겹 쌓여 공격 속도가 6%, 이동 속도가 3% 빨라집니다. 다섯 겹까지 쌓이고, 10초 동안 탈을 바꾸지 않으면 모두 식습니다.',
-    melee: true, hp: 1400, hpUp: 153, atk: 82, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1435, hpUp: 156, atk: 84, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'mask', use: 'aid', icon: 'mech_muyoung', name: '탈 바꾸기', desc: '붉은 탈, 검은 탈, 흰 탈 차례로 바꿔 씁니다. 쓴 탈은 반경 240 안의 우리 영웅에게 힘을 줍니다. 붉은 탈은 공격력을 12% 올리고, 검은 탈은 받는 피해를 10% 줄이고, 흰 탈은 1초마다 최대 체력의 0.8%를 회복시킵니다. 바꾸는 순간 새 탈이 한 번 울립니다. 붉은 탈은 둘레의 적에게 피해를 주고, 검은 탈은 적을 0.5초 동안 묶고, 흰 탈은 우리 영웅의 체력을 5% 회복시킵니다.', aim: 'self', range: 170, size: 170, cd: 6, dmg: 82 },
       { id: 'whirl', use: 'close', icon: 'mu_whirl', name: '맴돌기', desc: '2.5초 동안 돌며 둘레의 적을 다섯 번 칩니다. 도는 동안 걸을 수 있고 이동 속도가 15% 빨라지며 받는 피해가 20% 줄어듭니다. 평타는 치지 않습니다.', aim: 'self', range: 130, size: 130, cd: 11, dmg: 38, hits: 5 },
