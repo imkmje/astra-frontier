@@ -1182,17 +1182,19 @@ function bedAim(a: ArenaState, h: HeroSt, u: UnitState, s: ArenaSkill, out: numb
   if (!foe) return { ...c }; const l = dist(foe.pos, c) || 1, k = Math.min(out, l / 2) / l; return { x: c.x + (foe.pos.x - c.x) * k, y: c.y + (foe.pos.y - c.y) * k };
 }
 /** 자동 조준이 셈하는 한 적의 값. 영웅은 언제나 병사 떼보다 크다 */
+/** 아무도 건드리지 않은 괴수 */
+const dozing = (a: ArenaState, e: UnitState): boolean => kindOf(a, e) === 'beast' && a.info.get(e.uid)?.rage == null;
 function worthOf(a: ArenaState, h: HeroSt, u: UnitState, e: UnitState, want: number | null): number {
   const k = kindOf(a, e); if (h.ai) return heroOf(a, e) ? 1000 : k === 'beast' ? 0.9 : 1;
   const on = e.uid === u.targetUid && dist(e.pos, u.pos) <= reach(u, e) + 80; // 방금까지 치던 상대
   if (heroOf(a, e)) return 1000 + (1 - e.hp / e.stats.maxHp) * 100 + (e.uid === want ? WORTH.want : on ? WORTH.mine : 0);
   if (e.uid === want) return WORTH.beast; if (k === 'tower' || k === 'core') return WORTH.wall; if (k === 'husk') return WORTH.husk;
-  return on ? (k === 'beast' ? WORTH.beast : WORTH.foe) : k === 'beast' ? 0.9 : 1;
+  return on ? (k === 'beast' ? WORTH.beast : WORTH.foe) : k === 'beast' ? (dozing(a, e) ? WORTH.doze : 0.9) : 1;
 }
 /** 이동 스킬을 톡 눌렀을 때 적 쪽 대신 스틱이 미는 쪽으로 가는 때: 그 적이 영웅이면 스틱과 이만큼(cos) 넘게 벌어졌을 때, 영웅이 아니면 조금만 벌어져도 */
 export const AWAY = { hero: -0.17, rest: 0.5 };
-/** 자동 조준이 셈하는 값. mine 때리던 영웅에게 주는 덤(남은 체력 비율의 차이 %) · want 마우스로 고른 상대 · foe 때리던 괴수나 병사 · wall 건물 · husk 허물 */
-export const WORTH = { mine: 30, want: 300, beast: 2.5, foe: 1.5, wall: 0.4, husk: 0.3 };
+/** 자동 조준이 셈하는 값. mine 때리던 영웅에게 주는 덤(남은 체력 비율의 차이 %) · want 마우스로 고른 상대 · foe 때리던 괴수나 병사 · wall 건물 · husk 허물 · doze 가만있는 괴수(달리 칠 것이 없을 때만) */
+export const WORTH = { mine: 30, want: 300, beast: 2.5, foe: 1.5, wall: 0.4, husk: 0.3, doze: 0.25 };
 /** want: 사람이 마우스로 고른 상대 (있으면 그쪽부터) */
 export function autoAim(a: ArenaState, h: HeroSt, i: number, want: number | null = null): Vec2 {
   const u = bodyOf(a, h)!, s0 = skillNow(a, h, i), s = s0.id === 'crater' || s0.id === 'sundial' ? h.def.skills[i] : s0.id === 'drawline' || s0.id === 'duelring' ? { ...s0, size: 36 } : s0 /* 아레의 선과 결투장은 한 사람을 겨눈다 */, ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
@@ -1249,7 +1251,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number, want: number | null
   if (best && s.id === 'drawline') { const l = far(best) || 1, k = Math.min(s.range, l + LINE.wide * 0.7) / l; return { x: u.pos.x + (best.x - u.pos.x) * k, y: u.pos.y + (best.y - u.pos.y) * k }; } // 선은 적의 바로 등 뒤에: 그을 때 맞고, 밀면 넘는다
   if (best) return best;
   // 뛰어드는 스킬은 달아날 때도 쓰므로 닿지 않는 적에게는 끌려가지 않는다
-  if (s.use !== 'dash') { const n = foes.filter((f) => far(f) < s.range + 350).sort((p, q) => far(p) - far(q))[0]; if (n) return { x: n.x, y: n.y }; }
+  if (s.use !== 'dash') { const n = foes.filter((f) => far(f) < s.range + 350 && (h.ai || !dozing(a, f.u))).sort((p, q) => far(p) - far(q))[0]; if (n) return { x: n.x, y: n.y }; }
   return ahead;
 }
 export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean { const was = art(), ok = doing(h.id, () => castNow(a, h, i, at)); enter(was); return ok; }

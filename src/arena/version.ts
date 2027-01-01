@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.40.1', date: '2027-01-01', title: '손가락을 따르는 목표 원',
+    changes: [
+      { category: '수정', text: '스킬을 끌어 겨눌 때 목표 원이 가까운 괴수나 둥지로 튀지 않고, 손을 뗄 때까지 손가락만 따라갑니다. 내 영웅 가까이도 겨눌 수 있습니다.' },
+      { category: '변경', text: '끌지 않고 짧게 누른 스킬은 가만있는 괴수보다 적 영웅과 병사를 먼저 노립니다. 둘레에 괴수뿐이면 괴수를 노립니다.' },
+    ],
+  },
+  {
     version: '1.40.0', date: '2027-01-01', title: '본진을 지키는 발걸음',
     changes: [
       { category: '신규', text: '우리 편 영웅이 본진을 지킵니다. 적이 본진이나 본진 포탑에 다가오면 가까운 영웅부터 필요한 만큼 돌아와 막습니다. 「조금 어려움」과 「어려움」의 적도 똑같이 합니다.' },

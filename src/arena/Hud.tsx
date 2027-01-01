@@ -1,4 +1,5 @@
 /** 싸우는 동안 화면에 늘 떠 있는 것: 조이스틱, 스킬과 공격 단추, 점수, 작은 지도, 동료, 신호, 내 정보, 알림, 쓰러짐 창 */
+import { DRAG, dragAim } from './dragaim';
 import { coin, glue } from './glue';
 import { josa } from '../engine/josa';
 import { Pop } from './motion';
@@ -128,14 +129,13 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   const drag = (e: PE<HTMLButtonElement>) => {
     const p = hold.current;
     if (!p || e.pointerId !== p.id) return;
-    let dx = (e.clientX - p.x) / 85, dy = (e.clientY - p.y) / 85; const l = Math.hypot(dx, dy);
-    if (l * 85 > 14) { clearTimeout(p.timer); if (p.told) { p.told = false; setTip(null); if (p.ready) setAiming(p); } } else if (p.told) return;
+    const px = e.clientX - p.x, py = e.clientY - p.y, l = Math.hypot(px, py);
+    if (l > DRAG.start) { clearTimeout(p.timer); if (p.told) { p.told = false; setTip(null); if (p.ready) setAiming(p); } } else if (p.told) return;
     if (!p.ready) return;
-    if (l > 1) { dx /= l; dy /= l; }
-    // 취소 자리: 스킬 단추들 바로 위. 겨누는 거리(85)를 넘겨 끌었을 때만 듣는다
+    // 취소 자리: 스킬 단추들 바로 위. 겨누는 거리(DRAG.full)를 넘겨 끌었을 때만 듣는다
     const box = nix.current?.getBoundingClientRect();
-    const cancel = !!box && overNix(box, e.clientX, e.clientY, l * 85);
-    view.aim = { slot: p.slot, x: dx, y: dy, cancel }; setBad(cancel);
+    const cancel = !!box && overNix(box, e.clientX, e.clientY, l);
+    view.aim = { slot: p.slot, ...dragAim(view.aim, px, py), cancel }; setBad(cancel);
   };
   const drop = (e: PE<HTMLButtonElement>, keep: boolean) => {
     const p = hold.current;

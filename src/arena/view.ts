@@ -127,7 +127,7 @@ export const prepare = (unitId: string): Promise<void> => { const g = loadGfx();
 type Box = Rect;
 
 /** exact: 마우스로 겨눈 자리 (가까워도 자동으로 노리지 않는다) */
-export interface AimInput { slot: number; x: number; y: number; cancel: boolean; exact?: boolean }
+export interface AimInput { slot: number; x: number; y: number; cancel: boolean; exact?: boolean; /** 손가락으로 한 번 끌었다: 손을 뗄 때까지 알아서 노리지 않는다 (dragaim.ts) */ free?: boolean }
 
 /** 내 영웅보다 이만큼 앞(오른쪽)을 화면 가운데에 둔다. 휴대폰에서는 스킬 단추들이 오른쪽을 많이 덮어 더 앞을 본다 */ const LEAD = [50, 110];
 
@@ -380,8 +380,8 @@ export class ArenaView {
   tell(i: number): boolean { const no = castBlock(this.a, this.a.heroes[0], i); const now = this.a.b.time, u = bodyOf(this.a, this.a.heroes[0]), p = u && plightOf(this.a, u); if (no && p && MUTE.has(p.word) && p.until - now > BRIEF.hard) this.asked = now; else tellMe(this.a, no); return !!no; }
   /** 묶여 있는 동안 스킬을 누른 때. 상태 칸에 까닭을 한 줄 더 적는다 */ private asked = -9;
   private catchUp(): void { const l = this.later; if (!l) return; if (this.a.b.time > l.until) this.later = null; else if (this.a.heroes[0].cds[l.m.slot] <= 0) this.fire(l.m); }
-  /** 이만큼(약 24px)보다 덜 끌었으면 손이 살짝 밀린 것으로 보고 자동 조준한다 */
-  private loose(m: AimInput): boolean { return !m.exact && Math.hypot(m.x, m.y) < 0.28; }
+  /** 끌지 않고 눌렀으면 자동 조준한다 */
+  private loose(m: AimInput): boolean { return !m.exact && !m.free; }
   /** 화면 자리 → 싸움터 자리. 그리기 셈을 거꾸로 좁혀 간다 */
   worldAt(s: Vec2): Vec2 | null {
     const p = { x: this.cam.x, y: this.cam.y }, e = 20;
