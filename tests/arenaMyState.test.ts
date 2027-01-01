@@ -48,7 +48,7 @@ describe('아레나: 내 영웅에게 생긴 일', () => {
   it('적이 정말로 쓴 스킬에 맞으면 그 스킬의 이름이 남는다', () => {
     const { a, h, u } = make(), foe = a.heroes.find((x) => x.def.key === 'bran')!, v = bodyOf(a, foe)!; u.pos = { x: 1500, y: 620 }; v.pos = { x: 1570, y: 620 }; for (const o of a.heroes) if (o !== h && o !== foe) bodyOf(a, o)!.pos = { x: 300, y: 620 };
     foe.level = 5; run(a, 0.2);
-    foe.cds[0] = 0; cast(a, foe, 0, { ...u.pos }); run(a, 0.8); h.woes = h.woes.filter((x) => x.what === '스킬');
+    h.lastHit = 1e9; foe.cds[0] = 0; cast(a, foe, 0, { ...u.pos }); run(a, 0.8); h.woes = h.woes.filter((x) => x.what === '스킬');
     expect(h.woes.length).toBeGreaterThan(0); expect(lastBlow(a, h)).toBe(`브란의 「${foe.def.skills[0].name}」에 쓰러졌습니다`);
   });
   it('영웅이 둘 넘게 붙어야 엉킨 것으로 본다', () => {
