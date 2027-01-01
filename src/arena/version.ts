@@ -3,6 +3,17 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.40.0', date: '2027-01-01', title: '본진을 지키는 발걸음',
+    changes: [
+      { category: '신규', text: '우리 편 영웅이 본진을 지킵니다. 적이 본진이나 본진 포탑에 다가오면 가까운 영웅부터 필요한 만큼 돌아와 막습니다. 「조금 어려움」과 「어려움」의 적도 똑같이 합니다.' },
+      { category: '변경', text: '에반, 메리디아, 타마르, 누비, 스카디, 로건, 메이든 아레, 리코의 밋밋하던 스킬과 평타 동작을 새로 만들었습니다.' },
+      { category: '수정', text: '걸으면서 공격할 때 허리를 덜 숙이고, 카논은 몸을 세우고 나아갑니다.' },
+      { category: '수정', text: '로코, 이바르, 아스터, 그리다, 케일의 무기와 팔이 얼굴을 덜 가립니다.' },
+      { category: '수정', text: '루엔, 카논, 린네아, 아스터, 브란, 발키리, 녹스의 탄이 손끝과 무기 끝에서 나갑니다.' },
+      { category: '수정', text: '피해 숫자가 피해를 입은 영웅에게서 멀리 밀려나지 않습니다.' },
+    ],
+  },
+  {
     version: '1.39.0', date: '2027-01-01', title: '머리 위의 체력, 손끝의 무게',
     changes: [
       { category: '변경', text: '영웅의 체력 띠가 언제나 그 영웅의 머리 바로 위에 있습니다. 여럿이 뭉쳐도 옆으로 밀려나지 않습니다.' },
