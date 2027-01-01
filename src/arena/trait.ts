@@ -6,7 +6,7 @@
  */
 import { emit } from '../engine/fx';
 import { CLASS_RULE } from './classes';
-import { art, hand } from './diary';
+import { art, hand, noteHit } from './diary';
 import { cue } from './audio';
 import { giftMul } from './gear';
 import { cocoonOf } from './links';
@@ -41,13 +41,13 @@ export function aimed(a: ArenaState, src: HeroSt, t: UnitState, from: HitFrom): 
 }
 
 /** 방벽: 체력이 적은 우리 영웅이 입을 피해를 나눠 받는다. 남은 피해를 돌려준다 */
-export function borne(a: ArenaState, who: HeroSt, t: UnitState, dmg: number, src: HeroSt | null): number {
+export function borne(a: ArenaState, who: HeroSt, t: UnitState, dmg: number, src: HeroSt | null, from: HitFrom): number {
   const B = R.bulwark; if (dmg <= 0 || t.hp - dmg > t.stats.maxHp * B.below) return dmg;
   for (const q of a.heroes) {
     if (q === who || q.side !== who.side || q.def.cls !== 'bulwark') continue;
     const u = bodyOf(a, q); if (!u || u.hp < u.stats.maxHp * B.keep || d2(u.pos, t.pos) > B.r ** 2) continue;
     const part = Math.min(dmg * B.bear, u.hp - 1); u.hp -= part; u.hitFlash = 0.08; u.hurtAt = a.b.time;
-    q.taken += part; q.lastHurt = a.b.time; q.recallAt = 0; if (src) src.dealt += part; q.trait.bearAt = a.b.time; q.trait.bearTo = who.id; return dmg - part;
+    q.taken += part; q.lastHurt = a.b.time; q.recallAt = 0; if (src) src.dealt += part; if (from.hero === 0) noteHit(a, a.info.get(u.uid)!, part, from); q.trait.bearAt = a.b.time; q.trait.bearTo = who.id; return dmg - part;
   }
   return dmg;
 }
@@ -56,7 +56,7 @@ export function borne(a: ArenaState, who: HeroSt, t: UnitState, dmg: number, src
 export const ready = (a: ArenaState, h: HeroSt): boolean => h.def.cls === 'vanguard' && a.b.time - h.lastHit >= R.vanguard.calm;
 export function charged(a: ArenaState, src: HeroSt): void {
   if (!ready(a, src)) return; const V = R.vanguard, now = a.b.time, u = bodyOf(a, src), i = u && a.info.get(u.uid); if (!u || !i) return;
-  const got = u.stats.maxHp * V.shield + (cocoonOf(a, u)?.hp ?? 0); i.cocoon = { hp: got, max: got, at: now, until: now + V.sec, brunt: true };
+  const got = u.stats.maxHp * V.shield, c = cocoonOf(a, u); if (c) { c.hp += got; c.max = Math.max(c.max, c.hp); c.until = Math.max(c.until, now + V.sec); } else i.cocoon = { hp: got, max: got, at: now, until: now + V.sec, brunt: true }; // 이미 두른 보호막이 있으면 그것에 보탠다 (끝날 때 하는 일이 저마다 있다)
   boost(a, src, 'vanguard', V.sec, { speed: V.speed }); cue(a, 'trait', u.pos, src.me);
 }
 

@@ -755,7 +755,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다
   if (i.still && b.time < i.still.until && !from.burn) { bank(a, i, i.still.bank, dmg, from); t.hitFlash = 0.12; return 0; }
   if (who) dmg = soak(a, t, dmg); // 고치가 먼저 받는다
-  if (who && !from.burn && !doom) dmg = borne(a, who, t, dmg, src); // 방패 그늘
+  if (who && !from.burn && !doom) dmg = borne(a, who, t, dmg, src, from); // 방패 그늘
   dmg = Math.min(t.hp, dmg);
   if (vowed(a, t) || who && a.hatch.length && upheld(a, t)) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 마지막 배웅, 열하루째
   if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
