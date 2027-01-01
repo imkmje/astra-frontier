@@ -26,6 +26,7 @@ import { loadRig } from './hero/rig';
 import { SIGHT_KEY, savedSight, spanOf, type Sight } from './sight';
 import { isPhone } from './phone';
 import { dangers, gapTo, type Zone } from './danger';
+import { Perches } from './perch';
 import { deck, inView, isLow, shy, topBar, type Rect } from './shy';
 import { Nudge } from './nudge';
 import { FINISH, finishing } from './finish';
@@ -853,8 +854,8 @@ export class ArenaView {
     const y = Math.max(40, (this.at(u.pos, kindOf(this.a, u) === 'core' ? 9 : this.works.find((q) => q.uid === u.uid)?.model.top ?? this.garden.get(u.uid)?.p.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
     return { y, box: { x0: foot.x - half, x1: foot.x + half, y0: y - (core ? 27 : lock ? 20 : 3), y1: y + (core && lock ? 30 : 11) } };
   }
-  /** 이름표마다 밀려난 만큼 (nudge.ts) */
-  private readonly tags = new Nudge<number>();
+  /** 영웅의 체력 띠가 앉은 높이 (perch.ts) */
+  private readonly tags = new Perches();
   /** 영웅의 이름 줄. 글이 짧아져도 자리는 천천히 줄여, 상태가 켜졌다 꺼질 때 이웃 이름표가 들썩이지 않게 한다 */
   private title = new Map<number, { name: string; told: boolean; half: number }>();
   /** 이번 장면에 놓인 이름표 네모들. 숫자와 다른 글이 이것들을 피해 뜬다 */
@@ -863,32 +864,24 @@ export class ArenaView {
   /** 위쪽 가운데 알림 줄이 놓인 자리 (Hud 의 Notes 가 적는다). 이름표가 그 밑에 깔리지 않게 비킨다 */ note: Box | null = null;
   /** 작은 지도, 동료 칸, 내 정보, 단추가 놓인 자리 (Hud 의 Allies 가 적는다). 영웅 이름표는 비켜 서고 괴수 글은 옅어진다 */ corner: Box[] = [];
   /**
-   * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것을 가장 먼저, 내가 노리는 적 것을 그다음에 놓아 제자리를 지키게 하고, 나머지는 번호 순으로(차례가 뒤바뀌며 튀지 않게)
-   * 가장 가까운 빈자리에 선다. 포탑·본진 이름표와 점수 칸, 안내 카드도 피한다. 밀려난 이름표는 주인 머리와 가는 선으로 잇는다.
+   * 영웅의 체력 띠를 머리 위에 앉힌다 (perch.ts). 내 것을 가장 먼저, 내가 노리는 적을 그다음에, 나머지는 번호 순으로(차례가 뒤바뀌며 튀지 않게) 앉힌다.
+   * 띠를 모두 앉힌 뒤에 이름이 들어갈 자리를 보고, 다른 띠나 이름에 가리는 이름은 옅어진다.
    */
   private spread(list: UnitState[], W: number, H: number, prey: number): void {
-    const g = this.top, a = this.a, put: Box[] = [], shown: Box[] = [];
-    for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); put.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
-    const bar = topBar(W, !!a.gate, H); put.push(bar);
-    if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다. 이름표끼리 조금 겹치는 것보다 카드에 가리는 것이 더 나쁘다
-    if (this.note) put.push(this.note);
-    put.push(...this.corner);
-    if (this.woe) put.push(this.woe.box); // 내가 묶인 까닭과 남은 시간
-    shown.push(...put); const room = { W, H, reach: 230, hard: [bar, this.card, this.note, ...this.corner] }, dt = this.tags.begin(this.real);
-    const turn = (u: UnitState) => (heroOf(a, u)?.me ? 0 : u.uid === prey ? 1 : 2), heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => turn(p) - turn(q) || p.uid - q.uid);
+    const a = this.a, shown: Box[] = [], lids = [topBar(W, !!a.gate, H), ...(this.note ? [this.note] : []), ...(this.card ? [this.card] : [])];
+    for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); shown.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
+    shown.push(...lids, ...this.corner); if (this.woe) shown.push(this.woe.box); // 내가 묶인 까닭과 남은 시간
+    const dt = this.tags.begin(this.real), turn = (u: UnitState) => (heroOf(a, u)?.me ? 0 : u.uid === prey ? 1 : 2), heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => turn(p) - turn(q) || p.uid - q.uid);
+    const bars: Box[] = [], sat: Array<{ uid: number; name: Box; bar: Box }> = [];
     for (const u of heroes) {
       const p = this.headY(u), h = heroOf(a, u); if (!p || !h || p.x < -90 || p.x > W + 90 || p.y > H + 60) continue;
-      const t = this.titleOf(u, h, dt), r: Box = { x0: p.x - Math.max(69, t.half + 9), x1: p.x + Math.max(50, t.half - 9), y0: p.y - 21, y1: p.y + 16 }, s = this.tags.put(u.uid, r, put, room);
-      put.push({ x0: r.x0 + s.tx, x1: r.x1 + s.tx, y0: r.y0 + s.ty, y1: r.y1 + s.ty }); shown.push({ x0: r.x0 + s.dx, x1: r.x1 + s.dx, y0: r.y0 + s.dy, y1: r.y1 + s.dy });
-      if (h.me && !inSky(a, u)) { const b = this.bodyBox(u); put.push(b); shown.push(b); }
-      // 밀려났으면 주인 머리 위와 잇는다 (이름표들보다 먼저 그려 밑에 깔린다)
-      if (Math.hypot(s.dx, s.dy) > 12) {
-        const hx = p.x, hy = p.y + 22, lx = Math.max(p.x + s.dx - 56, Math.min(p.x + s.dx + 38, hx)), ly = p.y + s.dy + 15, color = u.side === 'player' ? BLUE : RED;
-        g.save(); g.globalAlpha = inSky(a, u) ? 0.5 : 1; g.lineCap = 'round';
-        for (const [c, w] of [['rgba(8,10,12,0.8)', 4.5], [color, 2]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(lx, ly); g.lineTo(hx, hy); g.stroke(); }
-        g.fillStyle = 'rgba(8,10,12,0.85)'; g.beginPath(); g.arc(hx, hy, 4.5, 0, 7); g.fill(); g.fillStyle = color; g.beginPath(); g.arc(hx, hy, 3, 0, 7); g.fill(); g.restore();
-      }
+      const t = this.titleOf(u, h, dt), r: Box = { x0: p.x - 60, x1: p.x + 59, y0: p.y - 4, y1: p.y + 16 }, s = this.tags.put(u.uid, r, lids, bars);
+      bars.push({ ...r, y0: r.y0 + s.to, y1: r.y1 + s.to }); const y = p.y + s.dy, bar = { ...r, y0: y - 4, y1: y + 16 };
+      sat.push({ uid: u.uid, bar, name: { x0: p.x - t.half, x1: p.x + t.half, y0: y - 20, y1: y - 4 } }); shown.push(bar);
+      if (h.me && !inSky(a, u)) shown.push(this.bodyBox(u));
     }
+    const over = (p: Box, q: Box) => p.x1 > q.x0 && p.x0 < q.x1 && p.y1 > q.y0 && p.y0 < q.y1, names: Box[] = [];
+    for (const o of sat) { const clear = !lids.some((q) => over(o.name, q)) && !sat.some((q) => q !== o && over(o.name, q.bar)) && !names.some((q) => over(o.name, q)); this.tags.name(o.uid, clear); if (clear) { names.push(o.name); shown.push(o.name); } }
     this.tags.end(); this.boxes = shown;
   }
   /** 내 몸이 선 네모. 남의 이름표와 뜨는 숫자가 몸을 덮지 않고 둘레로 비켜 서게 한다 */
@@ -936,7 +929,7 @@ export class ArenaView {
     const mid = this.b3d!.anchorOf(u), nest = a.info.get(u.uid)?.nest, topY = foot.y - (foot.y - mid.y) * 2 - (nest ? (nest.giant ? 64 : 30) : 0); // 둥지는 그림이 커서 띠를 꽃잎 위로 올린다
     const r = Math.max(0, u.hp / u.stats.maxHp), color = k === 'beast' ? WILD : h?.me ? (r < LOW ? WEAK : MINE) : u.side === 'player' ? BLUE : RED;
     if (k === 'hero' && h) {
-      const o = this.tags.get(u.uid), fx = foot.x + (o?.dx ?? 0), w = 92, x = fx - w / 2, y = Math.max(8, Math.max(24, topY - 20) + (o?.dy ?? 0)), sky = inSky(a, u);
+      const o = this.tags.get(u.uid), fx = foot.x + 9, w = 92, x = fx - w / 2, y = Math.max(8, Math.max(24, topY - 20) + (o?.dy ?? 0)), sky = inSky(a, u);
       g.globalAlpha = sky ? (h.me ? 0.8 : 0.5) : 1;
       g.fillStyle = 'rgba(10,17,32,0.88)'; g.beginPath(); g.rect(x - 22, y - 3, w + 25, 18); g.fill();
       if (h.me || prey) { g.strokeStyle = h.me ? color : '#ffe08a'; g.lineWidth = 2; g.stroke(); } // 노리는 적은 발밑 고리와 같은 노란 테
@@ -949,6 +942,7 @@ export class ArenaView {
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
       const t = this.title.get(u.uid), L = small(700, 14, t?.told ? '#ffd15c' : '#ffffff');
+      g.globalAlpha *= o?.name ?? 1; if (g.globalAlpha < 0.02) { g.globalAlpha = 1; return; } // 이름은 가리면 옅어지고, 띠는 늘 남는다
       if (t?.told) { const q = this.letters.width(t.name, L, this.vp.dpr) / 2 + 5; g.fillStyle = 'rgba(10,17,32,0.62)'; g.beginPath(); g.rect(fx - 9 - q, y - 21, q * 2, 18); g.fill(); } // 상태가 붙은 이름: 밝은 땅과 효과 위에서도 읽히게 옅은 바탕을 깐다
       if (t) this.letters.put(g, t.name, L, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;

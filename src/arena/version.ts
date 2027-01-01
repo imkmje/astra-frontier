@@ -3,6 +3,17 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.39.0', date: '2027-01-01', title: '머리 위의 체력, 손끝의 무게',
+    changes: [
+      { category: '변경', text: '영웅의 체력 띠가 언제나 그 영웅의 머리 바로 위에 있습니다. 여럿이 뭉쳐도 옆으로 밀려나지 않습니다.' },
+      { category: '변경', text: '이름이 다른 체력 띠에 가리면 이름만 잠깐 옅어지고, 체력 띠는 그대로 보입니다.' },
+      { category: '수정', text: '포르낙스, 로코, 그리다, 하겐, 비아토르가 망치와 무기를 머리 위에서 제대로 내리칩니다.' },
+      { category: '수정', text: '벨로, 케일, 이온, 세실리아, 셀린 등 근접 영웅의 무기가 닿는 순간과 피해가 들어가는 순간이 맞습니다.' },
+      { category: '변경', text: '베스파, 미로, 녹스, 볼코바 등 팔만 까딱하던 영웅이 평타를 칠 때 몸을 실어 내지릅니다.' },
+      { category: '수정', text: '하겐, 케일, 그리다가 허리를 펴고 서고, 린네아의 도끼가 얼굴을 가리지 않습니다.' },
+    ],
+  },
+  {
     version: '1.38.0', date: '2027-01-01', title: '저울을 다시 맞추다',
     changes: [
       { category: '수정', text: '갤럭시 탭에서 영웅을 고를 때 스킬 설명이 잘리지 않고 끝까지 보입니다.' },
