@@ -38,7 +38,7 @@ export interface GateRule { name: string; /** 이기는 조건 */ goal: string; 
 const ALL: MapId[] = ['horizon', 'sylvan', 'glacia', 'stellar', 'solis'];
 export const GATES: Record<GateKind, GateRule> = {
   hunt: { name: '먼저 쓰러뜨리기', goal: '적 영웅을 먼저 네 번 쓰러뜨리기', note: '시간이 다 되면 더 많이 쓰러뜨린 편이 이깁니다. 같으면 집니다.', limit: 300, need: 4, maps: ALL },
-  siege: { name: '포탑 무너뜨리기', goal: '시간 안에 적 포탑 둘 무너뜨리기', note: '병사를 앞세워야 포탑이 잘 무너집니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
+  siege: { name: '포탑 무너뜨리기', goal: '시간 안에 적 포탑 둘 무너뜨리기', note: '병사를 앞세워야 포탑이 잘 무너집니다. 시간이 갈수록 우리 병사가 세집니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
   giant: { name: '거수 사냥', goal: '대턱 거수 두 마리를 적보다 먼저 잡기', note: '마지막 한 방을 넣은 편이 잡은 것으로 칩니다. 시간이 다 되면 집니다.', limit: 300, need: 2, maps: ALL },
   hold: { name: '본진 지키기', goal: '3분 20초 동안 본진 지키기', note: '적 병사가 쉬지 않고 몰려옵니다. 본진이 무너지면 집니다.', limit: 200, need: 0, maps: ALL },
   zone: { name: '자리 차지하기', goal: '빛나는 자리를 먼저 90초 차지하기', note: '우리 편만 안에 있어야 시간이 찹니다. 다 되면 더 오래 차지한 편이 이기고, 같으면 집니다.', limit: 330, need: 90, maps: ALL },
@@ -68,7 +68,9 @@ export const CHIEF = { hp: 1.5, dmg: 1.12 };
 /** 본진 지키기: 적 병사가 오는 간격, 병사의 세기와 갈수록 느는 몫 */
 export const HOLD = { every: 12, horde: 0.95, grow: 0.035, /** 길의 수마다: 한 번에 오는 병사가 여섯, 여덟, 아홉이라 한 명의 힘으로 맞춘다 */ roads: [1.36, 0.92, 0.79] };
 /** 포탑 무너뜨리기: 전장마다 우리 병사의 세기. 길이 하나면 적이 모두 그 앞을 막으므로 더 세게, 별다리로 포탑 뒤를 칠 수 있으면 조금 약하게 한다 */
-export const SIEGE_TROOPS: Record<MapId, number> = { horizon: 2.4, sylvan: 1.22, glacia: 1.2, stellar: 1.12, solis: 2.4 };
+export const SIEGE_TROOPS: Record<MapId, number> = { horizon: 2.4, sylvan: 1.22, glacia: 1.28, stellar: 1.12, solis: 2.4 };
+/** 포탑 무너뜨리기: 이 물결 뒤부터 우리 병사가 물결마다 이만큼 더 세진다. 싸움에서 이기고도 포탑 앞에서 막힌 채 시간이 다 가지 않게 한다 */
+export const SIEGE_GROW = { from: 4, by: 0.06 };
 /** 거수 사냥: 처음과 다시 나오는 때 */
 export const GIANT = { first: 45, again: 40, hp: 1.7 };
 
@@ -98,7 +100,7 @@ export const kitOf = (a: ArenaState): Kit[] => a.heroes.filter((h) => h.side ===
 /** 다음 병사가 나오기까지 */
 export const waveGap = (a: ArenaState, std: number): number => (a.gate!.kind === 'hold' ? HOLD.every : std);
 /** 병사를 내보내는 편인가와 그 세기 */
-export const waveMul = (a: ArenaState, side: Side): number => { const g = a.gate!; return g.kind === 'last' ? 0 : g.kind === 'siege' ? (side === 'player' ? SIEGE_TROOPS[MAP.id] : 1) : g.kind !== 'hold' ? 1 : side === 'player' ? 0 : HOLD.horde * (1 + HOLD.grow * a.wave) * (0.87 + 0.05 * g.n) * HOLD.roads[MAP.roads.length - 1]; };
+export const waveMul = (a: ArenaState, side: Side): number => { const g = a.gate!; return g.kind === 'last' ? 0 : g.kind === 'siege' ? (side === 'player' ? SIEGE_TROOPS[MAP.id] * (1 + SIEGE_GROW.by * Math.max(0, a.wave - SIEGE_GROW.from)) : 1) : g.kind !== 'hold' ? 1 : side === 'player' ? 0 : HOLD.horde * (1 + HOLD.grow * a.wave) * (0.87 + 0.05 * g.n) * HOLD.roads[MAP.roads.length - 1]; };
 /** 다 함께 갈 길. 없으면 저마다 고른다 (ai.ts pickRoad) */
 export const gateRoad = (a: ArenaState, h: HeroSt): number | null => { const g = a.gate!; return g.kind === 'siege' && h.side === 'player' ? g.pick % MAP.roads.length : null; };
 

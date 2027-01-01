@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOONS, BOON_IDS, offerOf, type BoonId } from '../src/arena/boons';
-import { GATES, GATE_COUNT, LAST_FALLS, RAMP, type GateKind, type GatePlan } from '../src/arena/gate';
+import { GATES, GATE_COUNT, LAST_FALLS, RAMP, SIEGE_GROW, waveMul, type GateKind, type GatePlan } from '../src/arena/gate';
 import { endGate, quitRun } from '../src/arena/gatekeep';
 import { after, bestOf, choose, daySeed, dice, enter, loadRun, matesOf, newRun, planNow, plansOf, readRun, saveRun, startOf, today, type GateRun } from '../src/arena/gates';
 import { HEROES, HERO_KEYS, type HeroKey } from '../src/arena/heroes';
@@ -71,6 +71,9 @@ describe('관문의 조건', () => {
   it('포탑 무너뜨리기: 둘을 무너뜨리면 이기고 시간이 다 되면 진다', () => {
     const a = still(gate('siege')); for (const t of towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x).slice(0, 2)) { expect(a.winner).toBeNull(); for (let i = 0; i < 90 && t.hp > 0; i++) hurt(a, t, 1e6, { hero: 0, uid: null }); stepArena(a); } expect(a.winner).toBe('player');
     const b = still(gate('siege')); b.b.time = GATES.siege.limit; stepArena(b); expect(b.winner).toBe('enemy');
+  });
+  it('포탑 무너뜨리기: 시간이 갈수록 우리 병사만 세진다', () => {
+    const a = still(gate('siege')), at = (w: number) => { a.wave = w; return [waveMul(a, 'player'), waveMul(a, 'enemy')]; }; const [p, e] = at(SIEGE_GROW.from), [q, f] = at(SIEGE_GROW.from + 5); expect(at(1)[0]).toBe(p); expect(q / p).toBeCloseTo(1 + 5 * SIEGE_GROW.by); expect(f).toBe(e);
   });
   it('거수 사냥: 마지막 한 방을 넣은 편이 센다', () => {
     const a = still(gate('giant')); const kill = (side: number) => { run(a, 60); const g = a.b.units.find((u) => a.info.get(u.uid)?.kind === 'beast' && u.stats.maxHp > 4000)!; expect(g).toBeTruthy(); hurt(a, g, 1e6, { hero: side, uid: null }); stepArena(a); };
