@@ -109,7 +109,7 @@ import { noteFrame } from './diarytext';
 import { STEPS, Thrift, applyThrift } from './thrift';
 import { relight } from './relight';
 import { Beyond, COVERED, Cadence, FAR, lock, Rest, slit } from './cadence';
-import { PACE } from '../render3d/pacer';
+import { grainOf, tuneOf } from './sharp';
 import { byProgram, dimFar, joinGrass } from './trim';
 import { Letterer, type Lettering } from './lettering';
 import { workNear } from './siege';
@@ -323,7 +323,7 @@ export class ArenaView {
   private took = 0;
   private spend(dt: number, ms: number): void {
     const s = this.b3d?.status; if (!s || !ms || this.paused || this.a.winner) return;
-    const held = lock.step(dt * 1000, s.stuck && s.scale > PACE.floor + 1e-6); this.b3d!.capped = held;
+    const held = lock.step(dt * 1000, s.stuck && s.scale > s.floor + 1e-6); this.b3d!.capped = held;
     if (this.thrift.step(dt, s.fps, s.stuck && !(held && this.thrift.futile))) { applyThrift(this.thrift.level, this.b3d); this.resize(); }
     noteFrame(ms, s.scale, this.thrift.level);
   }
@@ -334,7 +334,7 @@ export class ArenaView {
     const dpr = Math.min(loadGfx() === 'saver' ? 1.5 : 2, window.devicePixelRatio || 1);
     this.vp = { width: r.width, height: r.height, dpr: Math.min(dpr, STEPS[this.thrift.level].dpr) };
     this.canvas.width = Math.round(r.width * this.vp.dpr); this.canvas.height = Math.round(r.height * this.vp.dpr);
-    this.b3d?.resize(r.width, r.height, dpr); this.gap = 0; this.crop(); this.wake();
+    this.b3d?.fine(grainOf(r.width, r.height), tuneOf(r.width, r.height)); this.b3d?.resize(r.width, r.height, dpr); this.gap = 0; this.crop(); this.wake();
   }
 
   /** 쓰러져 있는 동안 마우스로 끌어 옮긴 만큼 (싸움터 길이) */

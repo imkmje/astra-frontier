@@ -14,7 +14,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FramePipe } from './framePipe';
 import { LampPool } from './lampPool';
-import { PACE, Pacer } from './pacer';
+import { Pacer, type Pace } from './pacer';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
@@ -1266,8 +1266,10 @@ export class Battle3D {
   get viewMag(): number { return this.L.camZoom; }
 
   /** 지금 실제로 쓰는 해상도 배율 */
-  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.pacer.scale * this.press; }
-  private press = 1;
+  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr * this.grain) * this.pacer.scale * this.press; }
+  private press = 1; private grain = 1;
+  /** 외전 아레나: 작은 화면은 점을 더 촘촘히 그리고, 선명도를 낮추고 되돌리는 문턱도 따로 쓴다 (arena/sharp.ts). 이어서 resize 를 부른다 */
+  fine(grain: number, pace: Pace): void { this.grain = grain; this.pacer.pace = pace; }
   /** 외전 아레나가 아주 느린 기기에서 선명도를 바닥보다 더 낮추는 몫 (본편은 늘 1) */
   set squeeze(k: number) { if (k !== this.press) { this.press = k; this.applyResolution(); } }
 
@@ -1304,7 +1306,7 @@ export class Battle3D {
 
   /** 장면 간격을 보고 해상도를 자동으로 낮추거나 되돌린다 */
   private adapt(realTime: number): void {
-    if (this.watchLock && this.lastFrameAt >= 0 && realTime > this.lastFrameAt) this.pacer.hold = frameLock.step((realTime - this.lastFrameAt) * 1000, this.pacer.stuck && this.pacer.scale > PACE.floor + 1e-6);
+    if (this.watchLock && this.lastFrameAt >= 0 && realTime > this.lastFrameAt) this.pacer.hold = frameLock.step((realTime - this.lastFrameAt) * 1000, this.pacer.stuck && this.pacer.scale > this.pacer.pace.floor + 1e-6);
     if (this.lastFrameAt >= 0 && realTime > this.lastFrameAt && this.pacer.tick(realTime - this.lastFrameAt)) {
       lastScale.set(this.quality, this.pacer.scale);
       this.applyResolution();
@@ -1313,7 +1315,7 @@ export class Battle3D {
   }
 
   /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
-  get status(): { fps: number; scale: number; stuck: boolean; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, stuck: this.pacer.stuck, shaderErrors: this.shaderErrors }; }
+  get status(): { fps: number; scale: number; floor: number; stuck: boolean; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, floor: this.pacer.pace.floor, stuck: this.pacer.stuck, shaderErrors: this.shaderErrors }; }
   /** 외전 아레나가 느린 기기에서 그림자와 바닥 표시를 몇 장면 더 묵히는 수 (본편은 늘 0) */
   spare = 0;
   /** 6.0.8 본편: 화면이 1초 30번에 묶였는지 스스로 살핀다 (frameLock.ts). 외전 아레나는 제 박자기로 살펴 capped 로 알린다 */
