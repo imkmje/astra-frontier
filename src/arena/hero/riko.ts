@@ -2,6 +2,7 @@
  * 리코: 유랑 극단의 노름꾼. 챙 넓은 갈색 가죽 모자에 에이스 한 장을 꽂고, 콧수염 밑으로 금니를 보이며 웃는다.
  * 자줏빛 깃 위에 녹슨 흉갑을 두르고 왼어깨에 주황 줄을 칠한 큰 견갑을 얹었다. 목에는 뼈 주사위 셋, 두 손에는 날을 세운 쇠 패.
  */
+import { mold } from './mold';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -9,9 +10,9 @@ import { drape, n2 } from './echo';
 import { cover, fold } from './evan';
 import { faceOf } from './face';
 import { ramp, type Forge } from './forge';
-import { bristles, manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { bristles, OCT, peel, slab, stubble } from './ironclad';
 import { gripOf, Kit, PI } from './kit';
-import { browsOf, carve, crease, hugOf, itemsOf, lockGeo, mix, rnd, type P3 } from './lady';
+import { hugOf, itemsOf, lockGeo, mix, rnd, type P3 } from './lady';
 import { trunk } from './limbs';
 import { band } from './mantle';
 import type { Shape } from './physique';
@@ -21,10 +22,7 @@ const TAU = PI * 2;
 /** 떠돌이의 날렵한 몸: 어깨는 넓지만 허리가 가늘고 다리가 길다 */
 export const rikoShape: Shape = { clavicle: [1.06, 1.02], neck_01: [1.02, 1.04], pelvis: [1, 0.98], spine_01: [1.01, 0.98], spine_02: [1.01, 1.02], spine_03: [1.02, 1.05, 1.02], upperarm: [1.02, 1.04], lowerarm: [1.03, 1.06], hand: [1.08, 1.06], thigh: [1.05, 1], calf: [1.07, 1.02], foot: [1.02, 1.04], Head: [1, 1] };
 /** 쉰 줄의 웃는 얼굴: 솟은 광대, 넓은 턱, 올라간 입꼬리 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.0032 * g(0.042, -0.018, 0.014, 0.011) + 0.0018 * g(0.028, 0.02, 0.024, 0.006) - 0.002 * g(0.044, -0.052, 0.012, 0.014) + 0.002 * g(0, -0.026, 0.01, 0.008) + 0.002 * g(0, -0.092, 0.016, 0.01));
-  p.y += fr * (0.0074 * g(0.028, -0.062, 0.009, 0.008) + 0.0016 * g(0.04, -0.016, 0.014, 0.01)); p.x += Math.sign(p.x) * 0.0026 * g(0.024, -0.062, 0.01, 0.008) * fr; p.x *= 1 + 0.03 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-}, manFace());
+const face = () => mold({ male: 1, maleOld: 0.8, 'cheek-volume-decr': 0.35, 'cheek-bones-incr': 0.5, 'head-diamond': 0.25, 'nose-width2-incr': 0.2, 'x-mouth-corner-puller': 0.4 }, { brow: { y: 0.012, arch: 0.005, th: 0.0033, n: 150, r: 0.0005 }, lipK: 0.4, lash: 0.5 }, { tall: 0.9, wide: 1.065 });
 
 export function riko(f: Forge, m: Mats): void {
   const wine = m({ color: 0x6d2430, kind: 'cloth', rough: 0.88, freq: 230, bump: 1.4 }), sleeve = m({ color: 0x7c6249, kind: 'cloth', rough: 0.92, freq: 220, bump: 1.4 }), trou = m({ color: 0x3e352d, kind: 'cloth', rough: 0.93, freq: 230, bump: 1.4 }), felt = m({ color: 0x6b4427, kind: 'hide', rough: 0.74, freq: 120, bump: 1.3, chip: { color: 0x9a6f45, amt: 0.3, freq: 22 } }), hide = m({ color: 0x4a2f1c, kind: 'hide', rough: 0.62, freq: 150, bump: 1 }), boot = m({ color: 0x35241a, kind: 'hide', rough: 0.55, freq: 130, bump: 1 }), glove = m({ color: 0x5d3d26, kind: 'hide', rough: 0.66, freq: 190, bump: 1 });
@@ -34,8 +32,8 @@ export function riko(f: Forge, m: Mats): void {
   f.suit(sleeve, sleeve, 0.006, (b) => /spine|clav|upperarm|lowerarm/.test(b)); f.suit(trou, trou, 0.004, (b) => /pelvis|thigh|calf/.test(b)); f.suit(glove, glove, 0.003, (b) => /hand|_0[123]_/.test(b) && !/spine|neck/.test(b)); f.suit(skin, skin, 0.0005, (b, p) => b === 'neck_01' || (b === 'Head' && p.y < H.y + 0.012));
 
   /* ── 얼굴: 웃음 주름, 금니, 끝이 말린 콧수염 ── */
-  const fk = 1.15, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock: hair, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
-  weather(Q, fa, fk); crease(Q, fa, fk, [{ p: [[0.018, -0.024], [0.031, -0.036], [0.039, -0.056]], w: 0.0028, d: 0.002, both: true }, { p: [[0.05, 0.003], [0.064, 0.011]], w: 0.0016, d: 0.0012, both: true }, { p: [[0.05, -0.004], [0.064, -0.008]], w: 0.0016, d: 0.0012, both: true }, { p: [[0.049, -0.009], [0.06, -0.017]], w: 0.0014, d: 0.001, both: true }, { p: [[-0.034, 0.042], [0, 0.039], [0.034, 0.042]], w: 0.0018, d: 0.0009 }], 0.28);
+  const fk = 1.15, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock: hair, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
+   
   const hug = hugOf(Q), side = (x: number, y: number, z: number) => Math.min(ramp(0.006, -0.012, z - 0.35 * Math.max(0, y)), ramp(-0.05 - 0.6 * Math.max(0, -z - 0.05), -0.02 - 0.6 * Math.max(0, -z - 0.05), y)) * (Math.abs(x) > 0.03 || z < -0.05 ? 1 : 0);
   f.part(bristles(Q, fa, fk, 3400, side, (x, _y, _z, r) => ({ len: 0.014 + 0.012 * r, lay: [x * 3, -0.9, -0.7], w: 0.0024, c: 0.55 + 0.8 * r }), 5), hair, 'Head');
   f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.15, (h) => ({ up: 0.0003 * ramp(0, 0.5, h), tone: 0.9, skin: 0.62 + 0.38 * ramp(0.5, 0, h) }), [6.3, 5.4, 4.8]), hair, 'Head');
@@ -43,7 +41,6 @@ export function riko(f: Forge, m: Mats): void {
   f.part(soft(0.0058, 0.0055, 0.003, 0.001), gold, 'Head', hug(at(0.0135, -0.0605, 0.03), 0.0016)); for (const x of [-0.007, -0.001, 0.0055]) f.part(soft(0.0052, 0.005, 0.003, 0.001), bone, 'Head', hug(at(x, -0.0612, 0.03), 0.001));
   // 모자 밑으로 삐져나온 더벅머리: 귀에서 뒤통수를 돌아 목덜미까지
   for (let i = 0; i < 150; i++) { const a = PI * (0.56 + 0.88 * (i % 75) / 74) + 0.05 * (rnd(i) - 0.5), k = i < 75 ? 1 : 0, y0 = H.y + 0.19 - 0.045 * k, l = 0.095 + 0.035 * rnd(i + 7) + 0.03 * Math.max(0, -Math.cos(a)), e = (o: number, d: number): P3 => { const q = 1 - 0.14 * ramp(0.06, 0.15, d + 0.045 * k); return [Math.sin(a + 0.08 * (rnd(i + 31) - 0.5) * d * 20) * (0.09 + o) * q, y0 - d, H.z - 0.012 + Math.cos(a) * (0.108 + o) * q]; }; f.part(lockGeo([e(0.002, 0), e(0.008, l * 0.35), e(0.009, l * 0.7), e(0.013 + 0.008 * rnd(i + 3), l)], 0.0105, { seg: 5, tip: 0.2, flat: 0.55 }), i % 9 ? hair : grey, 'Head'); }
-  browsOf(f, hug, at, [hair, grey], { n: 60, x0: 0.009, x1: 0.052, y: (u) => 0.0092 + 0.0105 * Math.sin(u * 1.9), thick: 0.004, len: 0.0105, r: 0.0011, wild: 1.2 });
 
   /* ── 모자: 꼭대기가 움푹하고 양옆 챙이 들린 가죽 모자. 땋은 띠에 에이스 한 장 ── */
   { const y0 = H.y + 0.182, z0 = H.z - 0.008, U = 48, W = 12, geo = (at2: (u: number, v: number) => P3, w: number): THREE.BufferGeometry => { const pos: number[] = [], ix: number[] = []; for (let j = 0; j <= w; j++) for (let i = 0; i <= U; i++) pos.push(...at2(i / U, j / w)); for (let j = 0; j < w; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + U + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(ix); q.computeVertexNormals(); return q; };

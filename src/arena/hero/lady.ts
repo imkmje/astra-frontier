@@ -7,6 +7,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { sweep } from './bits';
 import { faceOf, type FaceLook } from './face';
 import { GRIDA_FACE } from './faceData';
+import type { Face } from './mold';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 
 export type P3 = [number, number, number];
@@ -22,7 +23,7 @@ export const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THRE
 /* ───────────── 얼굴 ───────────── */
 /** 자리를 고치는 손: p 는 얼굴 자료의 점(오른쪽 절반), g 는 종 모양 봉우리, fr 는 얼굴 앞쪽일수록 1, lip 은 입술일수록 1, low 는 입술 사이 줄보다 아래면 1 */
 type Carver = (p: { x: number; y: number; z: number }, g: (cx: number, cy: number, u: number, v: number) => number, fr: number, lip: number, low?: number) => void;
-export function carve(fn: Carver, base = GRIDA_FACE): typeof GRIDA_FACE {
+export function carve(fn: Carver, base: Face = GRIDA_FACE): Face {
   const bin = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b = bin(base.pos), L = bin(base.lip), P = new Int16Array(b.buffer), st = base.step, p = { x: 0, y: 0, z: 0 };
   // 입술 사이에서는 위아래 점의 높이가 겹친다. 그물을 따라 윗입술과 아랫입술 가운데 어느 쪽에 더 가까운지로 가른다
   const Q = new Uint16Array(bin(base.quad).buffer), step = new Int16Array(P.length / 3).fill(-1), low = new Uint8Array(P.length / 3), near = new Map<number, number[]>(); for (let i = 0; i < Q.length; i += 4) for (let e = 0; e < 4; e++) { const u = Q[i + e], v = Q[i + (e + 1) % 4]; (near.get(u) ?? near.set(u, []).get(u)!).push(v); (near.get(v) ?? near.set(v, []).get(v)!).push(u); }
@@ -54,9 +55,9 @@ export const younger = (k: number): Carver => (p, g, fr) => {
 export const parted = (k: number, half = 0.021): Carver => (p, _g, fr, _lip, low) => { const u = Math.abs(p.x) / half; if (u > 1 || p.z < 0.012) return; const w = k * (1 - u * u) ** 0.8 * fr; p.y += low ? -w * mix(0.82, 0.12, ramp(-0.07, -0.095, p.y)) : w * 0.18 * ramp(-0.05, -0.058, p.y); };
 export interface Lady extends FaceLook { brow: Mat }
 /** 얼굴을 세우고 눈썹을 가늘고 높게 옮긴다. 머리카락은 빼고 맨머리로 둔다. 돌려주는 것은 살갗 조각 */
-export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
+export function headOf(f: Forge, D: Face, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
   const I = itemsOf(f), n = I.length; faceOf(f, D, { ...L, lock: L.brow }, at, k, [0, 0, -0.17]);
-  for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) + (o.calm ?? 0) * bell(0.012, 0.014, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
+  if (!D.look) for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) + (o.calm ?? 0) * bell(0.012, 0.014, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
   I.splice(n + 39);
   // 두피에 덮여 보이지 않는 살갗은 던다
   { const q = I[n].geo, A = q.attributes.position, keep: number[] = [], up = (j: number) => { const x = A.getX(j) - at[0], y = (A.getY(j) - at[1]) / k - 0.02, z = (A.getZ(j) - at[2]) / k + 0.066; return Math.atan2(y, Math.hypot(x / k, z)) > hairline(Math.atan2(x / k, z)) + 0.3; }; for (let j = 0; j < A.count; j += 3) if (!(up(j) && up(j + 1) && up(j + 2))) keep.push(j, j + 1, j + 2);

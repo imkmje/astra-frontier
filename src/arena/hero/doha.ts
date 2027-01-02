@@ -10,7 +10,8 @@ import { drape, n2 } from './echo';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { Kit, PI } from './kit';
-import { carve, crease, fineBrows, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, softNose, squat, stick, strap, womanly, younger, type P3 } from './lady';
+import { crease, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, squat, stick, strap, type P3 } from './lady';
+import { mold } from './mold';
 import { paint } from './paint';
 import type { Shape } from './physique';
 import { play, poleGear, REST } from './pole';
@@ -20,15 +21,12 @@ import type { Mats } from './velo';
 const TAU = PI * 2;
 export const dohaShape: Shape = { clavicle: [1.04, 0.98], neck_01: [1.1, 0.92], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.94], spine_03: [1.02, 0.99], upperarm: [1.04, 1.0], lowerarm: [1.05, 1.0], hand: [1.04, 1.0], thigh: [1.08, 1.0], calf: [1.1, 0.99], foot: [1.02, 1.0], Head: [0.98, 0.98] };
 /** 서른 줄 초반: 곧은 입, 또렷한 턱, 조금 마른 볼 */
-const face = () => carve((p, g, fr, lip, low) => {
-  womanly(0.8)(p, g, fr, lip * 0.35, low); younger(0.42)(p, g, fr, lip, low); softNose(0.7)(p, g, fr, lip, low);
-  p.z += fr * (0.0016 * g(0.044, -0.02, 0.015, 0.012) - 0.0012 * g(0.043, -0.05, 0.013, 0.016) - 0.0008 * lip); p.y -= fr * 0.0012 * g(0.0288, 0.008, 0.016, 0.005);
-});
+const face = () => mold({ asian: 0.85, 'x-mouth-corner-puller': 0.14, 'cheek-bones-incr': 0.2, 'head-oval': 0.3 }, { brow: { y: 0.0178, arch: 0.003, th: 0.0025 } });
 /** 살결: 볕에 그은 볼과 콧등의 주근깨, 옅은 입술 */
 function sunburnt(q: THREE.BufferGeometry, at: P3, k: number): void {
   const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) {
     const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u) => Math.exp(-(((X - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on;
-    const warm = 0.6 * b(0.038, -0.024, 0.022, 0.014) + 0.5 * b(0, -0.02, 0.014, 0.012), dot = Math.max(0, Math.sin(x * 910 + 3 * Math.sin(y * 420)) * Math.sin(y * 870 + 2 * Math.sin(x * 510)) - 0.72) * 2.2 * (b(0.03, -0.016, 0.026, 0.012) + b(0, -0.012, 0.016, 0.01)), eye = 0.22 * b(0.0295, 0.008, 0.019, 0.007), lip = b(0, -0.064, 0.022, 0.0065);
+    const warm = 0.6 * b(0.038, -0.024, 0.022, 0.014) + 0.5 * b(0, -0.02, 0.014, 0.012), dot = Math.max(0, Math.sin(x * 910 + 3 * Math.sin(y * 420)) * Math.sin(y * 870 + 2 * Math.sin(x * 510)) - 0.72) * 2.2 * (b(0.03, -0.016, 0.026, 0.012) + b(0, -0.012, 0.016, 0.01)), eye = 0.22 * b(0.0295, 0.008, 0.019, 0.007), lip = 0.25 * b(0, -0.064, 0.022, 0.0065);
     C.setXYZ(i, C.getX(i) * (1 - 0.3 * eye - 0.18 * dot), C.getY(i) * (1 - 0.13 * warm - 0.36 * eye - 0.3 * dot - 0.07 * lip), C.getZ(i) * (1 - 0.14 * warm - 0.34 * eye - 0.36 * dot - 0.04 * lip));
   }
 }
@@ -61,7 +59,7 @@ export function doha(f: Forge, m: Mats): void {
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0002, rise: -0.0006, thin: 0.8 }), hug = hugOf(hd); sunburnt(hd, E, EK);
   // 콧대를 비스듬히 가로지르는 흉터와 볼의 옅은 자국: 둘레보다 밝다
   crease(hd, E, EK, [{ p: [[-0.024, -0.0125], [-0.01, -0.0075], [0.002, -0.0095], [0.015, -0.013], [0.028, -0.0205]], w: 0.0019, d: 0.0011 }, { p: [[0.034, -0.037], [0.043, -0.045]], w: 0.0014, d: 0.0007 }], -0.42);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); const ARCH = (u: number) => 0.0168 + 0.0042 * Math.sin(Math.min(1, u * 1.05) * 2.4) - 0.0012 * (1 - u); fineBrows(f, hd, at, EK, [brow], { n: 170, x0: 0.0118, x1: 0.052, y: ARCH, thick: 0.0024, r: 0.00046 });
+ 
 
   /* ── 머리: 가운데께 가르마에서 턱까지 들쭉날쭉 떨어진다. 왼쪽은 귀 뒤로 넘겼다 ── */
   f.part(scalp(S, 0.004), hair, 'Head');

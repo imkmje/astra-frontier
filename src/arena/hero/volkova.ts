@@ -10,7 +10,8 @@ import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { slab, weather } from './ironclad';
 import { Kit, PI } from './kit';
-import { bell, carve, hairline, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, womanly, type P3 } from './lady';
+import { bell, hairline, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type P3 } from './lady';
+import { mold } from './mold';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -19,11 +20,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 쉰 안팎의 마른 얼굴: 높은 광대, 꺼진 볼, 곧고 얇은 입, 각진 턱 */
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.7)(p, g, fr, lip * 0.4);
-  p.z += fr * (0.0032 * g(0.041, -0.017, 0.013, 0.008) - 0.0032 * g(0.043, -0.046, 0.012, 0.016) + 0.001 * g(0, -0.026, 0.008, 0.018) + 0.0012 * g(0, -0.092, 0.014, 0.01));
-  p.y -= fr * (0.0016 * g(0.012, 0.026, 0.014, 0.008) + 0.0004 * g(0.022, -0.064, 0.008, 0.006)); p.x *= (1 - 0.035 * ramp(0.01, -0.05, p.y)) * (1 + 0.03 * ramp(-0.05, -0.085, p.y));
-});
+const face = () => mold({ old: 0.35, 'cheek-bones-incr': 0.9, 'cheek-volume-decr': 0.6, 'head-diamond': 0.3, 'chin-prominent-incr': 0.2, 'x-mouth-corner-puller': 0.1, 'eye-height2-decr': 0.3, 'nose-greek-incr': 0.2 }, { brow: { y: 0.0172, arch: 0.0052, th: 0.0021 } });
 export const volkovaShape: Shape = { clavicle: [1.0, 0.98], neck_01: [1.14, 0.94], pelvis: [1, 0.96], spine_01: [1.05, 0.88], spine_02: [1.04, 0.91], spine_03: [1.02, 0.95], upperarm: [1.03, 0.94], lowerarm: [1.06, 0.93], thigh: [1.07, 0.96], calf: [1.1, 0.94], Head: [1, 0.95] };
 
 /* ───────────── 몸 ───────────── */

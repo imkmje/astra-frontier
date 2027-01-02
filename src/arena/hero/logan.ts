@@ -3,15 +3,16 @@
  * 왼팔에는 대갈못을 박은 큰 방패, 오른쪽 어깨에는 짧고 굵은 대포. 방패와 대포는 몸에 굽지 않고 따로 움직인다 (wallGear).
  * 방벽과 성벽은 aegisDome() · citadelRing().
  */
+import { mold } from './mold';
 import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { faceOf } from './face';
 import { ramp, sym, type Axis, type Forge, type P2 } from './forge';
-import { manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { OCT, peel, slab, stubble } from './ironclad';
 import { Kit, PI } from './kit';
-import { bell, carve, chevron, comb, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, squat, stick } from './lady';
+import { bell, chevron, comb, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, squat, stick } from './lady';
 import type { Look } from './paint';
 import type { Shape } from './physique';
 import { Arms, dress, flashOf, kick, liveOf, once, pack, Pace, shelf, tiny, type Bit, type P3 } from './props';
@@ -30,11 +31,7 @@ const LOOK = {
 type Key = keyof typeof LOOK;
 
 /** 예순 줄의 얼굴: 무거운 눈두덩, 처진 볼, 넓은 턱, 굵은 코. 입꼬리는 굳게 내려앉았다 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.0024 * g(0.03, 0.02, 0.024, 0.006) - 0.0016 * g(0.05, -0.042, 0.014, 0.018) + 0.002 * g(0.04, -0.066, 0.014, 0.014) + 0.0016 * g(0, -0.03, 0.013, 0.012));
-  p.y -= fr * (0.0012 * g(0.043, 0.012, 0.014, 0.008) + 0.002 * g(0.024, -0.064, 0.008, 0.008));
-  p.x *= 1 + 0.045 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-}, manFace());
+const face = () => mold({ male: 1, maleOld: 0.95, 'head-square': 0.5, 'head-fat-incr': 0.35, 'chin-width-incr': 0.3, 'nose-width2-incr': 0.3, 'nose-scale-horiz-incr': 0.2, 'eyebrows-trans-down': 0.3, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0125, arch: 0.0035, th: 0.0036, r: 0.00055, n: 160 }, lipK: 0.4, lash: 0.5 }, { tall: 0.9, wide: 1.085 });
 /** 이마의 머리선: 짧은 머리지만 앞은 아직 숱이 많다 */
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.064 + (z - 0.02) * 0.24 : z > -0.008 ? 0.03 + (z + 0.008) * 1.08 : z > -0.024 ? 0.03 + (z + 0.008) * 3.1 : z > -0.046 ? -0.02 : -0.02 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.086; return y + 0.008 * Math.exp(-(((Math.abs(x) - 0.05) / 0.012) ** 2)) * ramp(-0.012, 0.004, z); };
 
@@ -73,11 +70,11 @@ export function logan(f: Forge, m: Mats): void {
 
   // 얼굴
   const fk = 1.14, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
-  const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo;
+  const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo;
   const cap = peel(Q, fa, fk, (x, y, z) => y - line(x, z) + 0.0014 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), (h, _x, y) => ({ up: -0.001 + 0.005 * ramp(-0.001, 0.02, h) + 0.0035 * ramp(0.05, 0.1, y), tone: 0.5 + 0.34 * ramp(0.02, 0.085, y), skin: ramp(0.014, 0.001, h) }), [0.86, 0.47, 0.31]);
   // 수염: 턱과 코밑이 희고 볼은 성글다
   f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.1, (h, x, y) => { const wh = Math.exp(-((x / 0.026) ** 2) - ((y + 0.088) / 0.02) ** 2); return { up: -0.001 + 0.0052 * ramp(0, 0.7, h), tone: 0.95 + 0.5 * wh, skin: 0.16 + 0.84 * ramp(0.8, 0.08, h) - 0.1 * wh }; }, [1.75, 0.88, 0.55]), fuzz, 'Head');
-  weather(Q, fa, fk); const hug = hugOf(Q), at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk]; f.part(cap, hair, 'Head');
+   const hug = hugOf(Q), at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk]; f.part(cap, hair, 'Head');
   // 짧은 머리: 앞머리를 세워 오른쪽으로 비스듬히 넘기고, 옆은 바짝 붙여 뒤로 빗었다
   const Z = skullOf(fa, fk);
   // 가닥은 머리통에 눕힌다 (넓은 면이 살갗과 나란하다)

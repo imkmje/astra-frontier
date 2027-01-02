@@ -8,7 +8,8 @@ import { drape } from './echo';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI, tuft } from './kit';
 import { RIB } from './face';
-import { bell, carve, comb, crease, hairline, headOf, lockGeo, mix, rnd, scalp, skullOf, womanly, type P3 } from './lady';
+import { mold } from './mold';
+import { bell, comb, crease, hairline, headOf, lockGeo, mix, rnd, scalp, skullOf, type P3 } from './lady';
 import { band, four, mantle, track, type MantleCut } from './mantle';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
@@ -23,7 +24,7 @@ const lowOpen = (v: number): number => 0.42 + 0.62 * ramp(0.2, 1, v), topOpen = 
 /** 아래 겹이 등 쪽에서 끝나는 자리 */
 const SIDE = 2.42;
 /** 풍상을 겪은 중년: 턱과 광대는 단단하게 두고 조금만 누그러뜨린다 */
-const face = () => carve((p, g, fr, lip) => womanly(0.45)(p, g, fr, lip * 0.5));
+const face = () => mold({ old: 0.45, 'cheek-bones-incr': 0.4, 'x-mouth-corner-puller': 0.14, 'chin-width-decr': 0.2, 'head-oval': 0.2 }, { brow: { y: 0.0178, arch: 0.0042, th: 0.0023 }, lipK: 0.7 });
 
 export function grida(f: Forge, m: Mats): void {
   const plate = m({ color: 0x7e8d9d, kind: 'steel', metal: 0.42, rough: 0.42, freq: 40, bump: 1.2 }), steel = m({ color: 0x56667a, kind: 'steel', metal: 0.8, rough: 0.38, freq: 60 }), under = m({ color: 0x2a3644, kind: 'cloth', metal: 0.15, rough: 0.75, freq: 150 }), cape = m({ color: 0x84929f, kind: 'cloth', rough: 0.86, freq: 260, bump: 1.1 }), fur = m({ color: 0xc3ced8, kind: 'cloth', rough: 0.9, freq: 60, bump: 0.7 });

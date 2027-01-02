@@ -1,4 +1,5 @@
 /** 아이언클레드: 공성 포병 사령관. 짧게 깎은 희끗한 머리와 흉터, 겹쳐 두른 닳은 강철판, 푸른 빛줄기가 든 높은 목깃, 등에 접혀 있다 어깨 위로 서는 곡사포 */
+import { mold } from './mold';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -44,6 +45,8 @@ export function manFace(): typeof GRIDA_FACE {
   // 입술의 붉은 기를 줄인다
   const lip = Uint8Array.from(atob(GRIDA_FACE.lip), (c) => c.charCodeAt(0) * 0.3); return { ...GRIDA_FACE, pos: str(b), lip: str(lip) };
 }
+/** 아이언클래드: 쉰 줄의 다부진 사내 */
+const ironFace = () => mold({ male: 1, maleOld: 0.6, 'head-square': 0.5, 'chin-width-incr': 0.3, 'nose-width2-incr': 0.2, 'cheek-bones-incr': 0.3, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0125, arch: 0.0038, th: 0.0031, n: 150 }, lipK: 0.4, lash: 0.5 }, { tall: 0.9, wide: 1.065 });
 /** 살갗에 세월을 칠한다: 이마와 미간의 주름, 눈밑 그늘, 볼의 붉은 기 */
 export function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   const P = q.attributes.position, C = q.attributes.color, e = (a: number, b: number) => Math.exp(-(a * a) - b * b);
@@ -127,12 +130,11 @@ export function ironclad(f: Forge, m: Mats): void {
   f.plate({ on: up, mat: dark, bone: 'spine_03', th: 0.022, gap: -0.004, cell: 0.02, trim: { w: 0.006, h: 0.006, mat: steel }, out: A([[2.0, -0.01], [2.05, 0.13], [PI - 0.45, 0.145], [PI + 0.45, 0.145], [PI * 2 - 2.05, 0.13], [PI * 2 - 2.0, -0.01]]) });
 
   // 얼굴
-  const fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.082], fi = f.mark(); faceOf(f, manFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
+  const fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.082], fi = f.mark(); faceOf(f, ironFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
   // 빗어 넘긴 머리 가닥·머리 가죽·눈썹은 떼고 짧은 머리와 낮은 일자 눈썹을 새로 얹는다
-  const it = itemsOf(f); it.splice(it.length - 85, 85); const cut = buzz(it[fi].geo, fa, fk); f.part(beard(it[fi].geo, fa, fk), hair, 'Head'); weather(it[fi].geo, fa, fk); f.part(cut, hair, 'Head');
+  const it = itemsOf(f); it.splice(it.length - 55, 55); const cut = buzz(it[fi].geo, fa, fk); f.part(beard(it[fi].geo, fa, fk), hair, 'Head'); f.part(cut, hair, 'Head');
   // 뺨의 흉터 (초상화와 같은 쪽)
   const fp = it[fi].geo.attributes.position, skinAt = (x: number, y: number): P3 => { const X = x * fk, Y = fa[1] + y * fk; let z = -1; for (let i = 0; i < fp.count; i += 3) { const ax = fp.getX(i), ay = fp.getY(i); if (Math.abs(ax - X) > 0.02 || Math.abs(ay - Y) > 0.02) continue; const bx = fp.getX(i + 1), by = fp.getY(i + 1), cx = fp.getX(i + 2), cy = fp.getY(i + 2), d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-14) continue; const u = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / d, v = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / d; if (u >= -0.01 && v >= -0.01 && u + v <= 1.01) z = Math.max(z, u * fp.getZ(i) + v * fp.getZ(i + 1) + (1 - u - v) * fp.getZ(i + 2)); } return [X, Y, z + 0.0002]; };
-  for (const s of [1, -1]) for (let i = 0; i < 26; i++) { const u = i / 25, x = 0.0125 + u * 0.034, y = 0.0135 + 0.0062 * Math.sin(u * 2.5) - 0.0015 * u + ((i * 7) % 5 - 2) * 0.0006, q = (dx: number, dy: number, up: number): P3 => { const p = skinAt(s * (x + dx), y + dy); return [p[0], p[1], p[2] + up]; }; f.part(sweep([q(0, -0.001, 0), q(0.0045, 0.0006, 0.0009), q(0.009, 0.0008, 0)], [[0.0008, 0.0006], [0.0013, 0.0009], [0.0002, 0.0002]], { seg: 4, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] }), i % 3 ? lock : hair, 'Head'); }
   f.part(sweep([[-0.031, -0.021], [-0.036, -0.029], [-0.041, -0.036], [-0.045, -0.045], [-0.05, -0.055]].map(([x, y]) => skinAt(x, y)), [[0.0004, 0.0004], [0.0017, 0.0009], [0.0014, 0.0009], [0.0018, 0.0009], [0.0004, 0.0004]], { seg: 16, up: [0, 0, 1] }), scar, 'Head');
 
   // 등: 가운데 동력통, 왼쪽 포탄통, 오른쪽 대포 받침 (대포는 gear 가 단다)

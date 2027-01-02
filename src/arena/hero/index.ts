@@ -307,6 +307,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: dorShape, habit: { hunch: 0, spread: 0.1, arms: 0.12 }, hands: { r: 'fist', l: 'fist' }, stand: { calm: 'idle', breath: 0.25, shift: 0.1, pose: { spine_01: [-0.04, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.05, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
+for (const D of Object.values(DESIGNS)) D.moves.gaze = true;
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
 /** 몸무게에서 셈한 밀림: 키와 몸통·허벅지 굵기, 걸음의 묵직함(heft)이 클수록 덜 밀린다 (0.28~1.55) */
 export function giveOf(D: Design): number {

@@ -21,7 +21,7 @@ export interface Sway { fwd?: number; up?: number; yaw?: number; pitch?: number 
 export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 평타: 탄이 무기 끝이 아니라 이 뼈에서 나간다 (지팡이를 든 채 빈손으로 튕기기) */ from?: string; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 옷자락을 몸에 붙여 끌고 가는 정도 0~1 */ firm?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
 type P2 = [number, number];
 export interface Moves {
-  idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number; /** 묵직한 걸음 0~1: 디딘 발 쪽으로 몸이 실리고 디딜 때마다 눌렸다 올라온다. 보폭도 동작 자료보다 넓힐 수 있다 */ heft?: number;
+  idle: string; calm?: string; run: string; /** 고개를 들어 앞을 본다. 동작 자료의 몸은 늘 발밑을 보아, 그대로 두면 얼굴에 그늘이 지고 시무룩해 보인다 */ gaze?: boolean; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number; /** 묵직한 걸음 0~1: 디딘 발 쪽으로 몸이 실리고 디딜 때마다 눌렸다 올라온다. 보폭도 동작 자료보다 넓힐 수 있다 */ heft?: number;
   attacks: Act[]; casts: Record<string, Act>;
   /** 왼손이 잡을 자리 (처음 자세 좌표, 오른손 무기 위) 와 평소 잡는 세기 */
   grip?: { at: P3; k: number; dir?: P3; /** 손가락이 뻗는 쪽 (무기 기준). 정하지 않으면 어깨에서 오는 쪽. 총열을 밑에서 받쳐 쥘 때 [-1, 0, 0] */ palm?: P3 };
@@ -172,6 +172,7 @@ export class Actor {
     for (const n in mine) { const q = mine[n]; sum[n] = [q[0] * much * f, q[1] * much * f, q[2] * much * f]; } if (f < 1) for (const n in B0) { const q = B0[n], o = sum[n] ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] += q[i] * (1 - f); }
     this.bendNow = sum; this.bendBy(sum, 1); const stoop = legged && act ? Math.min(go, this.legs) : go; this.proud += ((!o.home && dead < 0 && (act ? !act.whole : this.fight > 0 && t - this.fight < 1.4) ? 1 : 0) - this.proud) * (1 - Math.exp(-dt * 9)); if (dead < 0 && stoop * this.proud > 0.03) this.unfold(stoop * this.proud, fx, fz, legged ? UPRIGHT : UPRIGHT + 0.2); // 치는 사이사이에도 놓지 않는다. 그러지 않으면 칠 때마다 허리가 폈다 굽었다 한다
    
+    if (M.gaze && dead < 0) { this.brow += ((act || o.home ? 0.45 : 1) - this.brow) * (1 - Math.exp(-dt * 6)); const h = this.bindTo('Head').elements, low = Math.min(0.4, Math.max(0, -0.01 - Math.atan2(h[9], Math.hypot(h[8], h[10])))) * this.brow; this.bendBy({ neck_01: [-0.3 * low, 0, 0], Head: [-0.7 * low, 0, 0] }, 1); }
     // 움찔: 가벼운 몸은 허리가 젖혀지며 튕기고, 무거운 몸은 고개만 까딱한다
     if (jolt > 0.01 && dead < 0) this.bendBy({ spine_02: [-0.2 * give * give, 0, 0.06 * give], Head: [0.1 + 0.12 * give, 0, -0.05 * give] }, jolt);
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
@@ -241,7 +242,7 @@ export class Actor {
       q.setFromUnitVectors(c, p); b.getWorldQuaternion(W); const f = new THREE.Quaternion().slerp(q, k).multiply(W); b.quaternion.copy(b.parent!.getWorldQuaternion(W).invert().multiply(f)); b.updateMatrixWorld(true); }
   }
   /** 걸으면서 칠 때: 앞으로 쏠린 골반 위에 타격의 숙임까지 얹혀 허리가 접힌다. 골반에서 목까지가 정한 만큼보다 더 숙으면 넘친 만큼 허리를 편다 */
-  private proud = 0;
+  private proud = 0; /** 고개를 드는 정도 */ private brow = 1;
   private unfold(w: number, fx: number, fz: number, most: number): void {
     const at = (n: string) => this.doll.bones[this.suit.fig.id(n)].matrixWorld, v = new THREE.Vector3().setFromMatrixPosition(at('neck_01')).sub(new THREE.Vector3().setFromMatrixPosition(at('pelvis'))), over = (Math.atan2(v.x * fx + v.z * fz, v.y) - most) * w;
     if (over > 0.01) this.bendBy({ spine_01: [-0.65 * over, 0, 0], spine_02: [-0.6 * over, 0, 0], spine_03: [-0.3 * over, 0, 0] }, 1);

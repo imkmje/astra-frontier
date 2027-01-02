@@ -7,7 +7,8 @@ import type { Act, Moves } from './actor';
 import { ball, ring, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, PI } from './kit';
-import { carve, comb, headOf, lockGeo, mix, rnd, scalp, skullOf, smile, womanly, younger, softNose, type P3 } from './lady';
+import { comb, headOf, lockGeo, mix, rnd, scalp, skullOf, type P3 } from './lady';
+import { mold } from './mold';
 import type { Shape } from './physique';
 import type { Mats } from './velo';
 
@@ -25,7 +26,7 @@ function sheet(at: (u: number, v: number) => P3, U: number, V: number, th = 0.00
 }
 const LILAC = 0xb8a8ff;
 /** 고요한 얼굴. 눈은 눈꺼풀을 따로 덮어 감긴다 */
-const face = () => carve((p, g, fr, lip, low) => { womanly(0.9)(p, g, fr, lip, low); younger(0.6)(p, g, fr, lip, low); softNose(0.6)(p, g, fr, lip, low); smile(1)(p, g, fr, lip, low); });
+const face = () => mold({ 'x-eye-closure': 1, 'mouth-upperlip-volume-incr': 0.25, 'mouth-lowerlip-volume-incr': 0.2, 'head-oval': 0.4, 'nose-width3-decr': 0.4 });
 
 export function lethe(f: Forge, m: Mats): void {
   const linen = m({ color: 0xe6e2ea, kind: 'cloth', rough: 0.95, freq: 230, bump: 1.3 }), lace = m({ color: 0xf6f4fa, kind: 'cloth', rough: 0.96, freq: 420, bump: 2 }), starch = m({ color: 0xfbf9fc, kind: 'cloth', rough: 0.9, freq: 300, bump: 0.9, }), worn = m({ color: 0xa49fb4, kind: 'cloth', rough: 0.96, freq: 200, bump: 1.5 }), gauze = m({ color: 0xc4b8ee, kind: 'cloth', rough: 0.97, freq: 340, bump: 0.9, glow: 0.12 });

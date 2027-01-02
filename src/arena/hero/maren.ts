@@ -11,7 +11,8 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT } from './ironclad';
 import { Kit, PI } from './kit';
-import { carve, chevron, comb, fineBrows, flake, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, parted, pelt, rnd, scalp, skullOf, smile, softNose, spot, squat, stick, womanly, younger, type P3 } from './lady';
+import { chevron, comb, flake, headOf, hugOf, hump, inlay, lockGeo, mix, pelt, rnd, scalp, skullOf, spot, squat, stick, type P3 } from './lady';
+import { mold } from './mold';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -22,13 +23,10 @@ import type { Mats } from './velo';
 const TAU = PI * 2;
 export const marenShape: Shape = { clavicle: [1.0, 0.94], neck_01: [1.08, 0.92], pelvis: [1, 0.96], spine_01: [1.03, 0.86], spine_02: [1.03, 0.88], spine_03: [1.0, 0.95, 0.98], upperarm: [1.03, 0.92], lowerarm: [1.06, 0.92], hand: [1.04, 0.96], thigh: [1.08, 0.97], calf: [1.1, 0.94], foot: [1.02, 0.98], Head: [1, 1.0] };
 /** 스물 몇의 웃는 얼굴: 동글게 솟은 볼, 올라간 입꼬리, 벌어진 입술 */
-const face = () => carve((p, g, fr, lip, low) => {
-  parted(0.0052, 0.0205)(p, g, fr, lip, low); womanly(0.35)(p, g, fr, lip * 0.7, low); smile(1.05)(p, g, fr, lip, low); younger(1)(p, g, fr, lip, low); softNose(1)(p, g, fr, lip, low);
-  p.z += fr * (0.0022 * g(0.041, -0.03, 0.02, 0.014) + 0.0004 * g(0, -0.0675, 0.016, 0.004)); p.x *= 1 + 0.035 * g(0.05, -0.035, 0.03, 0.024) * fr;
-});
+const face = () => mold({ asian: 0.3, 'x-mouth-corner-puller': 0.65, 'x-mouth-open': 0.18, 'cheek-volume-incr': 0.3, 'x-eye-slit': 0.15, 'chin-triangle': 0.15 }, { brow: { y: 0.0195, arch: 0.0042, th: 0.0026 } });
 /** 찬바람에 붉어진 볼과 코끝, 젖은 윤기는 재질이 맡는다 */
 function rosy(q: THREE.BufferGeometry, at: P3, k: number): void {
-  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = X) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.75 * b(0.041, -0.03, 0.017, 0.012) + 0.45 * b(0, -0.031, 0.009, 0.009), eye = 0.1 * b(0.03, 0.006, 0.02, 0.0065), lip = b(0, -0.064, 0.024, 0.0075), v = 0.97 + 0.03 * Math.sin(x * 118 + y * 83);
+  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = X) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.75 * b(0.041, -0.03, 0.017, 0.012) + 0.45 * b(0, -0.031, 0.009, 0.009), eye = 0.1 * b(0.03, 0.006, 0.02, 0.0065), lip = 0.25 * b(0, -0.064, 0.024, 0.0075), v = 0.97 + 0.03 * Math.sin(x * 118 + y * 83);
     if (A.getY(i) < at[1] - 0.14) { C.setXYZ(i, 0.012, 0.018, 0.026); continue; } // 깃 속으로 들어가는 살은 어둡게 가린다
     C.setXYZ(i, Math.min(1, C.getX(i) * v * (1 - 0.35 * eye)), C.getY(i) * v * (1 - 0.17 * red - 0.06 * lip) * (1 - 0.42 * eye), C.getZ(i) * v * (1 - 0.15 * red - 0.02 * lip) * (1 - 0.38 * eye)); }
 }
@@ -70,7 +68,7 @@ export function maren(f: Forge, m: Mats): void {
 
   /* ── 얼굴과 머리 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0016, rise: 0.0016, thin: 0.72, calm: 0.001 }), hug = hugOf(hd); rosy(hd, E, EK);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); const ARCH = (u: number) => 0.0172 + 0.0056 * Math.sin(Math.min(1, u * 1.1) * 2.3) - 0.0014 * u; fineBrows(f, hd, at, EK, [brow], { n: 120, x0: 0.0125, x1: 0.0505, y: ARCH, thick: 0.0019 });
+ 
   { const q = grin(at); f.part(q.gap, dark, 'Head'); f.part(q.teeth, white, 'Head'); }
   // 젖은 머리: 한가운데 가르마에서 양옆 뒤로 붙어 내린다
   f.part(scalp(S), under, 'Head');

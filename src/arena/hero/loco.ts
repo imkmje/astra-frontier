@@ -1,10 +1,11 @@
 /** 로코: 궤도 기관사. 줄무늬 기관사 모자와 흰 콧수염, 그을린 가죽 앞치마와 멜빵, 가슴의 압력계, 등에 진 구리 보일러와 굴뚝·기적, 달군 석탄 삽 */
+import { mold } from './mold';
 import * as THREE from 'three';
 import { ball, chunk, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI } from './kit';
 import { faceOf, RIB } from './face';
-import { GRIDA_FACE } from './faceData';
+import { } from './faceData';
 import type { Mats } from './velo';
 import type { Act, Moves } from './actor';
 import type { Shape } from './physique';
@@ -30,18 +31,7 @@ function grime(q: THREE.BufferGeometry, k: number): void {
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.sin(x * 9.1 + y * 6.3 + 1.7) * Math.sin(z * 8.3 - y * 5.1 + 0.4), b = Math.sin(x * 27 + z * 19) * Math.sin(y * 23 + x * 7 + 2), c = Math.sin(x * 71 + y * 83) * Math.sin(z * 67 + y * 31), d = Math.max(0.3, 1 - k * (0.2 + 0.2 * a + 0.12 * b + 0.07 * c + 0.1 * ramp(0.5, 0, y))); C.setXYZ(i, C.getX(i) * d, C.getY(i) * d, C.getZ(i) * d); }
 }
 /** 로코의 얼굴: 그리다의 얼굴 자료를 베껴 예순 넘은 사내로 고친다 (원본은 건드리지 않는다). 굵은 코, 튀어나온 눈두덩, 눈밑과 볼의 처짐, 넓은 턱, 팔자 주름 */
-function oldFace(): typeof GRIDA_FACE {
-  const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, z: number, cx: number, cy: number, cz: number, r: number) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
-  for (let i = 0; i < P.length; i += 3) {
-    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const front = ramp(-0.03, 0, z), ax = ramp(0, 0.006, x);
-    const nose = g(x, y, z, 0, -0.03, 0.04, 0.02), brow = Math.exp(-(((y - 0.019) / 0.009) ** 2)) * ramp(0.003, 0.02, x) * ramp(0.075, 0.05, x) * front, bag = g(x, y, z, 0.03, -0.017, 0.02, 0.012), jowl = g(x, y, z, 0.046, -0.076, 0.0, 0.03), jaw = ramp(-0.04, -0.085, y) * ramp(-0.13, -0.1, y) * ramp(-0.08, -0.02, z), hollow = g(x, y, z, 0.056, -0.035, -0.005, 0.02);
-    const fx = 0.03 - 0.017, fy = -0.072 + 0.038, u = Math.min(1, Math.max(0, ((x - 0.017) * fx + (y + 0.038) * fy) / (fx * fx + fy * fy))), fold = Math.exp(-((Math.hypot(x - 0.017 - fx * u, y + 0.038 - fy * u) / 0.0045) ** 2)) * ramp(0, 0.012, z);
-    x = x * (1 + 0.5 * nose + 0.12 * jaw) + (0.007 * jowl - 0.003 * hollow) * ax; y -= 0.002 * nose + 0.0018 * brow + 0.003 * bag + 0.007 * jowl; z += 0.005 * nose + 0.005 * brow + 0.0022 * bag - 0.0032 * fold + 0.003 * jowl;
-    P[i] = Math.round(x / st); P[i + 1] = Math.round(y / st); P[i + 2] = Math.round(z / st);
-  }
-  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096));
-  return { ...GRIDA_FACE, pos: btoa(out) };
-}
+const oldFace = () => mold({ male: 1, maleOld: 1, 'nose-volume-incr': 0.4, 'nose-point-width-incr': 0.4, 'head-square': 0.3, 'cheek-bones-incr': 0.3, 'eye-bag-incr': 0.4 }, { brow: { y: 0.0125, arch: 0.0045, th: 0.0036, n: 160, r: 0.00055 }, lipK: 0.4, lash: 0.4 }, { tall: 0.9, wide: 1.065 });
 /** 얼굴 살갗에 세월을 칠한다: 눈밑 그늘, 이마와 미간의 주름, 팔자 주름, 볕에 탄 붉은 기, 까칠한 턱, 검댕 자국 */
 function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   const P = q.attributes.position, C = q.attributes.color, e = (a: number, b: number) => Math.exp(-(a * a) - b * b);

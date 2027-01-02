@@ -12,7 +12,8 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT, slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { carve, comb, crease, fineBrows, hairline, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, softNose, spot, squat, stick, strap, womanly, younger, type Crease, type P3 } from './lady';
+import { comb, crease, hairline, headOf, hump, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type Crease, type P3 } from './lady';
+import { mold } from './mold';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -23,18 +24,14 @@ import type { Mats } from './velo';
 const TAU = PI * 2, PLATE = 0xa2a9b1, PALE = 0x858e98;
 export const linneaShape: Shape = { clavicle: [1.1, 1.04], neck_01: [1.08, 1.0], pelvis: [1, 1.0], spine_01: [1.02, 1.0], spine_02: [1.02, 1.02], spine_03: [1.02, 1.06, 1.04], upperarm: [1.03, 1.04], lowerarm: [1.04, 1.04], hand: [1.04, 1.04], thigh: [1.05, 1.02], calf: [1.06, 1.02], foot: [1.02, 1.04], Head: [1, 0.96] };
 /** 마흔 줄의 엄한 얼굴: 높은 광대, 곧은 콧날, 다문 입, 조금 내려앉은 눈썹 안쪽 */
-const face = () => carve((p, g, fr, lip, low) => {
-  womanly(0.3)(p, g, fr, lip * 1.6, low); smile(0.5)(p, g, fr, lip, low); younger(0.85)(p, g, fr, lip, low); softNose(0.9)(p, g, fr, lip, low);
-  p.z += fr * (0.0018 * g(0.043, -0.02, 0.018, 0.011) + 0.0012 * g(0, -0.02, 0.008, 0.02) + 0.0016 * g(0.034, -0.068, 0.014, 0.014)); p.y += fr * lip * (low ? -0.0004 : 0.0016 * ramp(-0.061, -0.056, p.y));
-  p.x *= 1 + 0.05 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-});
+const face = () => mold({ old: 0.1, 'head-square': 0.3, 'cheek-bones-incr': 0.4, 'x-mouth-corner-puller': 0.1, 'mouth-lowerlip-volume-incr': 0.25, 'chin-prominent-incr': 0.15, 'nose-width2-incr': 0.15 }, { brow: { y: 0.0162, arch: 0.0046, th: 0.0026 } });
 const LINES: Crease[] = [
   { p: [[0.0058, 0.012], [0.0068, 0.019], [0.006, 0.026]], w: 0.0014, d: 0.00025, both: true },
   // 왼뺨의 흉터: 귀 앞에서 콧방울 쪽으로 비스듬히 두 갈래
   { p: [[0.062, -0.006], [0.056, -0.0125], [0.049, -0.018], [0.0435, -0.0215], [0.037, -0.03]], w: 0.0011, d: 0.0013 }, { p: [[0.0605, -0.0165], [0.054, -0.0205], [0.047, -0.0255]], w: 0.0009, d: 0.0009 }, { p: [[0.052, -0.0105], [0.0505, -0.023]], w: 0.0008, d: 0.0007 }];
 /** 바람에 튼 흰 살갗: 볼과 코의 붉은 기, 주근깨, 흉터 둘레의 붉은 살 */
 function wind(q: THREE.BufferGeometry, at: P3, k: number): void {
-  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = x) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.5 * b(0.043, -0.024, 0.02, 0.013, X) + 0.42 * b(0, -0.03, 0.01, 0.011), eye = 0.4 * b(0.03, 0.004, 0.02, 0.008, X) + 0.25 * b(0.027, -0.0165, 0.014, 0.005, X), lip = b(0, -0.063, 0.025, 0.0065), n = 0.5 + 0.5 * Math.sin(x * 118 + 1.7 * Math.sin(y * 83)) * Math.sin(y * 131 + 1.3 * Math.sin(x * 77));
+  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = x) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.5 * b(0.043, -0.024, 0.02, 0.013, X) + 0.42 * b(0, -0.03, 0.01, 0.011), eye = 0.4 * b(0.03, 0.004, 0.02, 0.008, X) + 0.25 * b(0.027, -0.0165, 0.014, 0.005, X), lip = 0.25 * b(0, -0.063, 0.025, 0.0065), n = 0.5 + 0.5 * Math.sin(x * 118 + 1.7 * Math.sin(y * 83)) * Math.sin(y * 131 + 1.3 * Math.sin(x * 77));
     const fx = (Math.sin(x * 610 + 2 * Math.sin(y * 210)) * Math.sin(y * 560 + 2.4 * Math.sin(x * 190)) - 0.62) * 2.6, spotted = 0.2 * Math.min(1, Math.max(0, fx)) * (b(0.034, -0.02, 0.026, 0.015, X) + b(0, -0.016, 0.014, 0.016)), u = Math.min(1, Math.max(0, ((x - 0.062) * -0.025 + (y + 0.006) * -0.024) / 0.001201)), scar = 0.6 * Math.exp(-((Math.hypot(x - 0.062 + 0.025 * u, y + 0.006 + 0.024 * u) / 0.0042) ** 2)) * on, v = (0.95 + 0.07 * n) * (1 - 0.4 * eye) * (1 - spotted);
     if (A.getY(i) < at[1] - 0.142) { C.setXYZ(i, 0.022, 0.03, 0.045); continue; } // 목옷 속으로 들어가는 살은 어둡게 가린다
     C.setXYZ(i, Math.min(1, C.getX(i) * v), C.getY(i) * v * (1 - 0.13 * red - 0.2 * scar + 0.14 * lip) * (1 - 0.1 * eye), C.getZ(i) * v * (1 - 0.15 * red - 0.2 * scar + 0.12 * lip) * (1 - 0.04 * eye)); }
@@ -87,8 +84,8 @@ export function linnea(f: Forge, m: Mats): void {
   for (const [a, w] of [[0.95, 0.056], [-0.95, 0.056], [2.35, 0.062], [-2.35, 0.062]] as P2[]) { const X = stick(B, a, 0.04, 0.05); f.part(slab([w, w * 0.92], 0.07, [0.028, 0.024]), dark, 'pelvis', X); f.part(slab([w * 1.04, w], 0.024, [0.03, 0.028]), hide, 'pelvis', X.clone().multiply(M([0, 0.024, 0.002]))); }
 
   /* ── 얼굴과 머리 ── */
-  const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0004, rise: -0.0016, thin: 0.62, calm: 0.0012 }); itemsOf(f).splice(itemsOf(f).length - 30, 30); wind(hd, E, EK); crease(hd, E, EK, LINES, 0.17);
-  const ARCH = (u: number) => 0.0138 + 0.0066 * Math.sin(Math.min(1, u * 1.12) * 2.2) - 0.0016 * u; fineBrows(f, hd, at, EK, [brow], { n: 120, x0: 0.0105, x1: 0.05, y: ARCH, thick: 0.0023 });
+  const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0004, rise: -0.0016, thin: 0.62, calm: 0.0012 }); wind(hd, E, EK); crease(hd, E, EK, LINES, 0.17);
+ 
   f.part(scalp(S), lock, 'Head'); const knot: P3 = [0, -0.012, -0.178];
   for (let i = 0; i < 186; i++) { // 이마에서 뒤로 풍성하게 빗어 넘긴 결: 뿌리에서 도톰하게 솟아 물결치며 넘어간다. 겹마다 높이가 달라 매끈한 투구처럼 보이지 않는다
     const tier = i < 86 ? 0 : i < 148 ? 1 : 2, m0 = [86, 62, 38][tier], j = i - [0, 86, 148][tier], a = mix(-1, 1, (j + 0.5) / m0) * [2.7, 1.7, 1.2][tier] + 0.14 * (rnd(i) - 0.5), e = hairline(a) + [-0.08, 0.02, 0.12][tier] + 0.05 * rnd(i + 40), r = [0.0044, 0.0048, 0.005][tier] * (0.65 + 0.7 * rnd(i + 9)), top = ramp(1.5, 0.5, Math.abs(a));

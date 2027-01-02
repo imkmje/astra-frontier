@@ -4,6 +4,7 @@
  * 규칙이 알려 주는 값 (rovefx.ts 가 적는다): doll.root.userData.axeOut (도끼가 손을 떠났나), userData.castAs (되부르는 동작으로 바꿔 부르기).
  * 날아가고 꽂히는 도끼는 axeMesh() 로 같은 모양을 쓴다.
  */
+import { mold } from './mold';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -11,9 +12,9 @@ import { drape, n2 } from './echo';
 import { cover, fold, Held, type Pose } from './evan';
 import { faceOf } from './face';
 import { ramp, sym, type Forge, type P2 } from './forge';
-import { bristles, manFace, OCT, peel, slab, stubble } from './ironclad';
+import { bristles, OCT, peel, slab, stubble } from './ironclad';
 import { Kit, PI, tuft } from './kit';
-import { bell, browsOf, carve, crease, hugOf, hump, itemsOf, mix, rnd, spot, squat, stick, strap, type P3 } from './lady';
+import { bell, hump, itemsOf, mix, rnd, spot, squat, stick, strap, type P3 } from './lady';
 import { lead, swing, trunk, type Beat, type Turn } from './limbs';
 import { band } from './mantle';
 import { paint, type Live, type Look } from './paint';
@@ -29,10 +30,7 @@ const PLATE: Look = { color: 0xb9c1c4, kind: 'steel', metal: 0.12, rough: 0.52, 
 
 /* ───────────── 얼굴 ───────────── */
 /** 서른 줄의 순한 거구: 둥글고 넓은 얼굴, 도톰한 볼, 뭉툭한 코, 살짝 올라간 입꼬리 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.0022 * g(0.028, 0.02, 0.024, 0.006) + 0.0034 * g(0.042, -0.032, 0.018, 0.016) + 0.0016 * g(0, -0.026, 0.01, 0.008) + 0.0016 * g(0.046, -0.05, 0.016, 0.016));
-  p.x += Math.sign(p.x) * (0.0015 * g(0, -0.026, 0.012, 0.007) * fr + 0.004 * g(0.058, -0.06, 0.018, 0.024)); p.y += fr * 0.0016 * g(0.022, -0.0635, 0.008, 0.006); p.y -= fr * 0.0012 * g(0.034, 0.012, 0.016, 0.006);
-}, manFace());
+const face = () => mold({ male: 1, maleOld: 0.05, 'head-round': 0.5, 'head-fat-incr': 0.5, 'nose-point-width-incr': 0.3, 'cheek-volume-incr': 0.3, 'x-mouth-corner-puller': 0.35 }, { brow: { y: 0.0145, arch: 0.004, th: 0.0035, n: 160, r: 0.0005 }, lipK: 0.5, lash: 0.5 }, { tall: 0.9, wide: 1.085 });
 /** 머리털이 난 선: 이마는 반듯하고 관자놀이에서 구레나룻으로 이어진다 */
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.066 + (z - 0.02) * 0.25 : z > -0.01 ? 0.026 + (z + 0.01) * 1.33 : z > -0.03 ? -0.02 + (z + 0.03) * 2.3 : z > -0.046 ? -0.021 : -0.021 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.08; return y - 0.005 * Math.exp(-(((Math.abs(x) - 0.046) / 0.013) ** 2)) * ramp(0, 0.02, z) + 0.0018 * Math.sin(x * 260 + z * 190); };
 
@@ -45,10 +43,10 @@ export function sigur(f: Forge, m: Mats): void {
   f.suit(coat, coat, 0.008, (b) => /spine|clav|upperarm|lowerarm/.test(b)); f.suit(trou, trou, 0.004, (b) => /pelvis|thigh|calf/.test(b)); f.suit(hide, hide, 0.004, (b) => /hand|_0[123]_/.test(b) && !/spine|neck/.test(b)); f.suit(skin, skin, 0.0005, (b, p) => b === 'neck_01' || (b === 'Head' && p.y < H.y + 0.012));
 
   /* ── 얼굴 · 수염 · 머리 ── */
-  const fk = 1.2, fa: P3 = [0, H.y + 0.112, H.z + 0.084], fi = f.mark(); faceOf(f, face(), { skin, hair: red, lock: red, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
+  const fk = 1.2, fa: P3 = [0, H.y + 0.112, H.z + 0.084], fi = f.mark(); faceOf(f, face(), { skin, hair: red, lock: red, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo;
   { // 찬 바람에 익은 볼과 코
     const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = Math.abs(P.getX(i) / fk), y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, r = (0.5 * Math.exp(-(((x - 0.042) / 0.018) ** 2) - ((y + 0.028) / 0.016) ** 2) + 0.5 * Math.exp(-((x / 0.014) ** 2) - ((y + 0.022) / 0.012) ** 2)) * ramp(-0.03, 0.0, z), b = Math.max(ramp(-0.002, 0.014, y - line(P.getX(i) / fk, z)), ramp(0, 0.6, stubble(P.getX(i) / fk, y, z))) * 0.75; C.setXYZ(i, C.getX(i) * (1 - 0.55 * b), C.getY(i) * (1 - 0.36 * r) * (1 - 0.8 * b), C.getZ(i) * (1 - 0.34 * r) * (1 - 0.9 * b)); } }
-  crease(Q, fa, fk, [{ p: [[0.018, -0.026], [0.028, -0.036], [0.034, -0.05]], w: 0.0024, d: 0.0012, both: true }, { p: [[0.05, 0.002], [0.062, 0.007]], w: 0.0015, d: 0.0009, both: true }, { p: [[0.05, -0.003], [0.061, -0.007]], w: 0.0014, d: 0.0008, both: true }, { p: [[-0.03, 0.045], [0, 0.043], [0.03, 0.045]], w: 0.0016, d: 0.0006 }], 0.2); const hug = hugOf(Q), chin = (x: number, y: number) => Math.exp(-((x / 0.036) ** 2) - ((y + 0.09) / 0.028) ** 2);
+   const chin = (x: number, y: number) => Math.exp(-((x / 0.036) ** 2) - ((y + 0.09) / 0.028) ** 2);
   // 짧고 숱 많은 수염: 살갗에서 떠낸 바탕 위에 굵은 털, 턱 밑으로는 더 길다
   f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.1, (h, x, y) => ({ up: -0.001 + (0.006 + 0.012 * chin(x, y)) * ramp(0, 0.7, h), tone: 0.72, skin: ramp(0.6, 0.02, h) }), [2.6, 5.2, 9]), red, 'Head');
   f.part(bristles(Q, fa, fk, 5200, (x, y, z) => stubble(x, y, z) ** 0.9 * (1 + 0.5 * chin(x, y)), (x, y, z, r) => { const c = chin(x, y), must = Math.exp(-((x / 0.03) ** 2) - ((y + 0.05) / 0.008) ** 2); void z; return { len: (0.013 + 0.017 * c + 0.002 * must) * (0.7 + 0.6 * r), lay: [x * (6 + 16 * must) + 0.5 * (r - 0.5), -1, 0.32], w: 0.0021, c: 0.7 + 0.85 * r }; }, 4), red, 'Head');
@@ -57,7 +55,6 @@ export function sigur(f: Forge, m: Mats): void {
   f.part(peel(Q, fa, fk, (x, y, z) => crop(x, y, z) - 0.001, (h, _x, y) => ({ up: -0.001 + 0.009 * ramp(0, 0.02, h) + 0.008 * ramp(0.05, 0.1, y), tone: 0.7, skin: ramp(0.012, 0.0, h) }), [2.6, 5.2, 9]), red, 'Head');
   f.part(bristles(Q, fa, fk, 5600, (x, y, z) => ramp(-0.002, 0.012, crop(x, y, z)), (x, y, z, r) => { const top = ramp(0.045, 0.085, y); return { len: mix(0.011, 0.024, top) * (0.7 + 0.6 * r), lay: [x * 7 + 0.7 * (r - 0.4), mix(-0.8, 0.25, top), mix(-0.6, 0.8, top) + 0.4 * Math.sin(x * 90 + z * 60)], w: 0.0023, c: 0.35 + 1.5 * r }; }, 3), red, 'Head');
   f.part(bristles(Q, fa, fk, 1500, (x, y, z) => ramp(0.062, 0.1, y + 0.018 * Math.sin(x * 70 + z * 50)) * ramp(0, 0.01, crop(x, y, z)), (x, _y, z, r) => ({ len: 0.021 + 0.008 * r, lay: [x * 7 + 0.7 * (r - 0.4), 0.55, 0.7 + 0.4 * Math.sin(x * 90 + z * 60)], w: 0.0021, c: 0.6 + 0.6 * r }), 14), frost, 'Head');
-  browsOf(f, hug, at, [red, red], { n: 60, x0: 0.01, x1: 0.052, y: (u) => 0.0145 + 0.007 * Math.sin(u * 2.3) - 0.003 * u, thick: 0.004, len: 0.0105, r: 0.0011 });
 
   /* ── 두꺼운 겉옷 몸판과 곱슬한 털깃 ── */
   const T = trunk(f, [[0, 1.5, 0.1, 0.09, 0.1, -0.03], [0.1, 1.482, 0.16, 0.118, 0.14, -0.035], [0.22, 1.43, 0.215, 0.158, 0.18, -0.036], [0.4, 1.34, 0.224, 0.188, 0.196, -0.026], [0.6, 1.22, 0.214, 0.186, 0.182, -0.012], [0.8, 1.08, 0.206, 0.178, 0.17, -0.004], [1, 0.92, 0.216, 0.186, 0.182, -0.004]], (a, v) => 0.006 * Math.sin(v * 38 + 0.6 * Math.sin(a * 3)) * ramp(0.45, 0.6, v) + 0.003 * Math.sin(a * 13));

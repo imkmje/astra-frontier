@@ -8,7 +8,8 @@ import type { Act, Moves } from './actor';
 import { ball, M, ring, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
-import { bell, carve, chevron, flake, hairline, headOf, hump, inlay, lockGeo, mix, pelt, rnd, comb, scalp, skullOf, smile, squat, stick, womanly, type P3 } from './lady';
+import { bell, chevron, flake, hairline, headOf, hump, inlay, lockGeo, mix, pelt, rnd, comb, scalp, skullOf, squat, stick, type P3 } from './lady';
+import { mold } from './mold';
 import type { Look } from './paint';
 import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
@@ -17,10 +18,7 @@ const ICE: Look = { color: 0xb4e6ff, kind: 'stone', rough: 0.08, metal: 0.15, fr
 const WOOL: Look = { color: 0x33466b, kind: 'cloth', rough: 0.96, freq: 260, bump: 1.2 };
 
 /** 쉰 줄의 단정한 얼굴: 입가와 눈 밑이 조금 처지고 볼이 살짝 꺼졌다. 턱은 갸름하다 */
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.85)(p, g, fr, lip); smile(0.6)(p, g, fr, lip);
-  p.y -= fr * (0.0003 * g(0.036, 0.008, 0.01, 0.005)); p.z -= fr * (0.0014 * g(0.043, -0.05, 0.012, 0.014) + 0.0008 * g(0.027, -0.018, 0.008, 0.005)); p.z += fr * 0.0008 * g(0.034, -0.062, 0.008, 0.012);
-});
+const face = () => mold({ old: 0.5, 'head-fat-incr': 0.25, 'chin-triangle': 0.2, 'x-mouth-corner-puller': 0.16, 'mouth-upperlip-volume-decr': 0.2, 'eye-bag-incr': 0.2 }, { brow: { y: 0.0188, th: 0.0021 }, lipK: 0.7 });
 
 /** 봉화대의 치수 (손잡이에서 위로 m) */
 const TOP = 0.93, FOOT = -0.875;

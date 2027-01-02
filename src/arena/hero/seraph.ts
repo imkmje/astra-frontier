@@ -9,7 +9,7 @@ import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
 import { faceOf, RIB } from './face';
-import { GRIDA_FACE } from './faceData';
+import { mold } from './mold';
 import { paint, type Live, type Look } from './paint';
 import type { Act, Moves } from './actor';
 import type { Doll, Suit } from './stage';
@@ -21,15 +21,7 @@ const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THREE.Buffe
 
 /* ───────────── 얼굴 ───────────── */
 /** 조종사의 얼굴: 다듬은 얼굴 자료를 베껴 광대를 세우고 턱을 갸름하게, 눈매를 조금 가늘게 고친다 (원본은 건드리지 않는다) */
-function pilotFace(): typeof GRIDA_FACE {
-  const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, cx: number, cy: number, u: number, v: number) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2));
-  for (let i = 0; i < P.length; i += 3) {
-    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const fr = ramp(-0.05, 0, z), jaw = ramp(-0.03, -0.085, y) * ramp(-0.12, -0.1, y) * ramp(-0.09, -0.03, z);
-    x *= 1 - 0.075 * jaw; z += fr * (0.0022 * g(x, y, 0.045, -0.02, 0.014, 0.01) - 0.0016 * g(x, y, 0.044, -0.048, 0.013, 0.017)); y += 0.0013 * g(x, y, 0.0235, -0.061, 0.008, 0.006) * fr; y -= fr * 0.0012 * g(x, y, GRIDA_FACE.eye[0], 0.008, 0.016, 0.006);
-    P[i] = Math.round(x / st); P[i + 1] = Math.round(y / st); P[i + 2] = Math.round(z / st);
-  }
-  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...GRIDA_FACE, pos: btoa(out) };
-}
+const face = () => mold({ 'cheek-volume-incr': 0.25, 'mouth-upperlip-volume-incr': 0.35, 'mouth-lowerlip-volume-incr': 0.35, 'x-mouth-corner-puller': 0.1, 'nose-point-up': 0.2, 'head-round': 0.15 }, { brow: { y: 0.0172, th: 0.0026, arch: 0.0036 } });
 
 /* ───────────── 몸 ───────────── */
 /** 따로 단 부품이 쓰는 자리: 지은 몸의 등·머리뼈를 거꾸로 돌리는 틀, 바이저의 돌쩌귀, 날개의 돌쩌귀 */
@@ -66,7 +58,7 @@ export function seraph(f: Forge, m: Mats): void {
     for (const s of [1, -1]) { const a = s * 0.62, r = 0.128; f.part(soft(0.03, 0.022, 0.008, 0.004), steel, 'spine_03', M([Math.sin(a) * r, n.y - 0.002, n.z + Math.cos(a) * r], [-0.2, a, 0])); } }
 
   // 머리: 얼굴, 투구 밑으로 흐른 잿빛 금발
-  const EYE: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.13; faceOf(f, pilotFace(), { skin, hair, lock, white, iris, pupil }, EYE, EK, [0, 0.03, -0.16]);
+  const EYE: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.13; faceOf(f, face(), { skin, hair, lock, white, iris, pupil }, EYE, EK, [0, 0.03, -0.16]);
   { const L = itemsOf(f); L.splice(L.length - 54, 46); } // 투구 속에 숨는 결은 뺀다
   const strand = (pts: P3[], w: number, i: number) => f.part(sweep(pts.map(([x, y, z]): P3 => [x, H.y + y, H.z + z]), [[w * 0.8, w * 0.5], [w, w * 0.55], [w * 0.9, w * 0.5], [w * 0.55, w * 0.4], [0.0005, 0.0005]], { seg: 14, sec: RIB, up: [0.2, 0.1, 1] }), i % 3 === 1 ? lock : hair, 'Head');
   for (let i = 0; i < 9; i++) { const t = i / 8, x0 = -0.052 + 0.075 * t, end = 0.018 + 0.055 * t; strand([[x0, 0.212, 0.112], [x0 + 0.012, 0.19, 0.1405 - 0.05 * Math.abs(x0)], [(x0 + end) / 2 + 0.012, 0.174 - 0.006 * t, 0.14 - 0.25 * Math.max(0, (x0 + end) / 2) ** 1.2], [end + 0.008, 0.157 - 0.03 * t, 0.133 - 0.55 * end], [end + 0.012, 0.142 - 0.05 * t, 0.128 - 0.62 * end]], 0.0085, i); }

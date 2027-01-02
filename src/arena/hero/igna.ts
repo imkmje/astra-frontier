@@ -9,14 +9,15 @@ import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
-import { bell, carve, comb, hairline, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type P3 } from './lady';
+import { bell, comb, hairline, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type P3 } from './lady';
+import { mold } from './mold';
 import { once } from './props';
 import type { Doll, Suit } from './stage';
 import { paint, type Look } from './paint';
 import type { Mats } from './velo';
 
 /** 서글서글한 얼굴: 광대가 또렷하고 턱이 단단하지만 갸름하며, 입꼬리에 자신 있는 웃음이 옅게 걸린다 */
-const face = () => carve((p, g, fr, lip) => { womanly(1)(p, g, fr, lip); smile(1.15)(p, g, fr, lip); p.z += fr * (0.0014 * g(0.036, -0.032, 0.015, 0.012) + 0.0004 * lip); });
+const face = () => mold({ old: 0.25, 'cheek-bones-incr': 0.6, 'x-mouth-corner-puller': 0.38, 'head-oval': 0.3, 'mouth-lowerlip-volume-incr': 0.2, 'nose-scale-horiz-incr': 0.1 }, { brow: { y: 0.0178, th: 0.0026, arch: 0.005 } });
 /** 앞치마 가죽: 닳은 안장 갈색 */
 const HIDE: Look = { color: 0x86624a, kind: 'hide', rough: 0.7, freq: 95, bump: 1.1 }, STRAP = 0x4c3527;
 /** 불티에 그을린 자리 [x, y, 너비, 높이, 세기] */

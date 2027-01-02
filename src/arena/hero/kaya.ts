@@ -9,11 +9,12 @@ import { ball, M, ring, soft, sweep, turn } from './bits';
 import { drape, n2 } from './echo';
 import { cover, fold, type Pose } from './evan';
 import { RIB } from './face';
+import { mold } from './mold';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { OCT, slab } from './ironclad';
 import { Kit, PI, tuft } from './kit';
 import { pace } from './limbs';
-import { bell, carve, comb, crease, hairline, headOf, hump, lockGeo, mix, rnd, scalp, skullOf, spot, stick, strap, womanly, type P3 } from './lady';
+import { bell, comb, crease, hairline, headOf, hump, lockGeo, mix, rnd, scalp, skullOf, spot, stick, strap, type P3 } from './lady';
 import { band, four, mantle, track, type MantleCut } from './mantle';
 import { paint } from './paint';
 import type { Shape } from './physique';
@@ -34,11 +35,7 @@ const grain = (a: number, v: number): number => v + 0.3 * (1 - Math.abs(Math.cos
 const STRIPES: P2[] = [[-1, 0.2], [0.27, 0.34], [0.4, 0.52], [0.6, 0.67], [0.73, 0.88], [0.96, 1.03], [1.1, 2]];
 const red = (q: number): number => Math.max(...STRIPES.map(([a, b]) => Math.min(q - a, b - q)));
 
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.42)(p, g, fr, lip * 0.5); // 마흔둘: 광대가 서고 볼이 마르고 턱이 야무지다
-  p.z += fr * (0.0022 * g(0.05, -0.02, 0.014, 0.011) - 0.0022 * g(0.044, -0.05, 0.014, 0.018) + 0.0012 * g(0.012, -0.092, 0.014, 0.01) - 0.0012 * g(0.028, -0.016, 0.013, 0.005));
-  p.y -= fr * (0.0016 * g(0.0288, 0.0072, 0.016, 0.005) - 0.0016 * g(0.021, -0.0635, 0.008, 0.006)); p.x *= 1 + 0.03 * g(0.05, -0.022, 0.014, 0.014);
-});
+const face = () => mold({ asian: 0.45, old: 0.45, male: 0.12, 'cheek-bones-incr': 0.8, 'cheek-volume-decr': 0.35, 'head-rectangular': 0.3, 'x-mouth-corner-puller': 0.1, 'nose-hump-incr': 0.3, 'eye-height2-decr': 0.2 }, { brow: { y: 0.0165, arch: 0.0045, th: 0.0028 }, lipK: 0.6 });
 
 export function kaya(f: Forge, m: Mats): void {
   const wool = (color: number) => m({ color, kind: 'cloth', rough: 0.97, freq: 170, bump: 2.4, bent: true });
