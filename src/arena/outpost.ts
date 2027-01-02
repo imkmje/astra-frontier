@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 떨어질 것은 a.posts 에, 체력이 있는 자동 포탑은 병력(kind 'plant', info.sentry)으로 둔다. 그림은 outpostfx.ts.
  * 세운 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
+import { powLv } from './heroes';
 import { art, by, acts } from './diary';
 import { flat, fxOf, vigor } from './grade';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
@@ -94,7 +95,7 @@ const dismiss = (a: ArenaState, u: UnitState): void => { u.hp = 0; emit(a.b, 'sm
 export function plantSentry(a: ArenaState, h: HeroSt, at: Vec2, D: number, sec: number, fort: boolean): UnitState {
   if (!fort) { const mine = sentriesOf(a, h, false); for (let k = 0; k <= mine.length - SENTRY.max; k++) dismiss(a, mine[k]); }
   const u = addUnit(a, 'mrg_sentry', h.side, h.side === 'player' ? 'defense' : 'enemyAI', at, { kind: 'plant', hero: h.id, armor: SENTRY.armor, xp: 0, gold: 0, splash: 0, sentry: { owner: h.id, at: a.b.time, until: a.b.time + sec, fort } },
-    { hp: flat(h, SENTRY.hp + SENTRY.hpUp * h.level), atk: D, cd: SENTRY.cd, range: SENTRY.range, speed: 0, body: SENTRY.body });
+    { hp: flat(h, SENTRY.hp + SENTRY.hpUp * powLv(h)), atk: D, cd: SENTRY.cd, range: SENTRY.range, speed: 0, body: SENTRY.body });
   u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; u.cooldown = 0.6; emit(a.b, 'debris', at, '#7a6a58', { count: 9, speed: 120, life: 0.6, size: 3 }); return u;
 }
 /** 자동 포탑의 한 걸음: 모르간이 방금 친 적을 먼저, 아니면 가장 가까운 적을 쏜다 */

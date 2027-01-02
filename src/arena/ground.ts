@@ -3,6 +3,7 @@
  * 선로·어둠·꽃가루는 자리(Field)로, 식물은 체력이 있는 설치물(병력 kind 'plant')로 둔다.
  * 그림: 선로는 원작 선로 그림(b.rails), 식물은 원작 병력(ru_sprout·ru_bush·ru_tree), 어둠과 꽃가루는 view.ts 가 덧그린다.
  */
+import { powLv } from './heroes';
 import { by } from './diary';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -169,7 +170,7 @@ export function plantStep(a: ArenaState, u: UnitState, i: UnitInfo): void {
 }
 /** 거름: 자리 안의 우리 영웅을 고치고 내 식물을 키운다. 고친 영웅 수와 키운 식물 수 */
 export function compost(a: ArenaState, h: HeroSt, at: Vec2, r: number): { healed: number; grown: number } {
-  let healed = 0, grown = 0; const by = (GARDEN.mend + GARDEN.mendUp * h.level) * ease(h);
+  let healed = 0, grown = 0; const by = (GARDEN.mend + GARDEN.mendUp * powLv(h)) * ease(h);
   for (const t of living(a, h.side)) if (kindOf(a, t) === 'hero' && d2(t.pos, at) <= (r + t.radius) ** 2) { heal(a, t, by); emit(a.b, 'ember', t.pos, LEAF, { count: 6, speed: 40, life: 0.8, size: 2.8 }); healed++; }
   for (const u of plantsOf(a, h)) if (d2(u.pos, at) <= (r + u.radius) ** 2) { grow(a, u); grown++; }
   emit(a.b, 'ring', at, LEAF, { life: 0.7, size: r * 2 });

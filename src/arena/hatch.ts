@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.hatch 에, 둥지는 병력(kind 'plant', info.nest)으로, 새끼와 모체는 병력(kind 'larva', info.pup)으로 둔다. 그림은 hatchfx.ts.
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
+import { powLv } from './heroes';
 import { shielded } from './trait';
 import { art, by, acts } from './diary';
 import { flat, vigor } from './grade';
@@ -142,12 +143,12 @@ const wither = (a: ArenaState, u: UnitState): void => { u.hp = 0; emit(a.b, 'smo
 const ctlOf = (side: Side) => (side === 'player' ? 'allyAI' as const : 'enemyAI' as const);
 export function plantNest(a: ArenaState, h: HeroSt, at: Vec2, r: number, dmg: number, giant: boolean): UnitState {
   if (!giant) { const mine = nestsOf(a, h).filter((u) => !a.info.get(u.uid)!.nest!.giant); for (let k = 0; k <= mine.length - NEST.max; k++) wither(a, mine[k]); }
-  const now = a.b.time, sec = giant ? MOTHER.sec : NEST.sec, hp = flat(h, giant ? MOTHER.nestHp + MOTHER.nestUp * h.level : NEST.hp + NEST.hpUp * h.level);
+  const now = a.b.time, sec = giant ? MOTHER.sec : NEST.sec, hp = flat(h, giant ? MOTHER.nestHp + MOTHER.nestUp * powLv(h) : NEST.hp + NEST.hpUp * powLv(h));
   const u = addUnit(a, 'arh_nest', h.side, h.side === 'player' ? 'defense' : 'enemyAI', at, { kind: 'plant', hero: h.id, armor: NEST.armor, xp: 0, gold: 0, splash: 0, nest: { owner: h.id, at: now, until: now + sec, r, giant, next: giant ? Infinity : now + 0.6, dmg, laid: -9 } }, { hp, atk: 0, cd: 9, range: 0, speed: 0, body: giant ? NEST.body * 1.9 : NEST.body });
   u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; a.nests.push(u); return u;
 }
 function pup(a: ArenaState, h: HeroSt, kind: 'brood' | 'matron', at: Vec2, nest: number, atk: number, sec: number): UnitState {
-  const B = kind === 'brood' ? BROOD : MOTHER, u = addUnit(a, kind === 'brood' ? 'arh_brood' : 'arh_matron', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: B.armor, xp: 0, gold: 0, splash: 0, pup: { kind, nest } }, { hp: flat(h, B.hp + B.hpUp * h.level), atk, cd: B.cd, range: B.range, speed: B.speed, body: B.body });
+  const B = kind === 'brood' ? BROOD : MOTHER, u = addUnit(a, kind === 'brood' ? 'arh_brood' : 'arh_matron', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: B.armor, xp: 0, gold: 0, splash: 0, pup: { kind, nest } }, { hp: flat(h, B.hp + B.hpUp * powLv(h)), atk, cd: B.cd, range: B.range, speed: B.speed, body: B.body });
   u.expireAt = a.b.time + sec; u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; u.cooldown = 0.5; return u;
 }
 /** 둥지의 한 걸음: 때가 되면 새끼를 낳고, 다 되면 시든다 */

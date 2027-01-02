@@ -4,6 +4,7 @@
  * 사격은 맞힌 만큼 다음 공격을 벼리고, 제압은 묶인 적에게 표식을 남기고, 지원은 스킬로 도운 우리 영웅을 빠르게 한다.
  * 영웅에 적는 것은 h.trait, 적의 몸에 남는 것은 UnitInfo.snare 다. 주사위는 쓰지 않는다.
  */
+import { powLv } from './heroes';
 import { emit } from '../engine/fx';
 import { CLASS_RULE } from './classes';
 import { art, hand, noteHit } from './diary';
@@ -88,7 +89,7 @@ export const snareOn = (a: ArenaState, i: UnitInfo | undefined): Snare | null =>
 export function snared(a: ArenaState, src: HeroSt, t: UnitState, i: UnitInfo, from: HitFrom): boolean {
   const s = snareOn(a, i); if (!s || from.echo || from.burn || t.hp <= 0) return false; const h = a.heroes[s.hero]; if (h.side !== src.side || src === h && !from.basic) return false;
   i.snare = undefined; const C = R.controller; emit(a.b, 'ring', t.pos, h.def.color, { life: 0.35, size: 70 }); emit(a.b, 'spark', t.pos, h.def.color, { count: 8, speed: 170, life: 0.35, size: 2.6 }); cue(a, 'trait', t.pos, h.me || src.me);
-  hurt(a, t, C.flat + C.up * h.level + t.stats.maxHp * C.share, { hero: h.id, uid: h.uid !== null && unitOf(a, h.uid) ? h.uid : null, echo: true }); return t.hp <= 0;
+  hurt(a, t, C.flat + C.up * powLv(h) + t.stats.maxHp * C.share, { hero: h.id, uid: h.uid !== null && unitOf(a, h.uid) ? h.uid : null, echo: true }); return t.hp <= 0;
 }
 
 /** 지원: 스킬로 회복시키거나 보호막을 씌우거나 힘을 준 우리 영웅이 잠깐 빨라진다 */

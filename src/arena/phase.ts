@@ -3,6 +3,7 @@
  * 층·공성 모드·돌아갈 자리는 영웅(HeroSt)에, 다른 차원에 가 있는 때(awayUntil)는 몸(UnitInfo)에, 덫은 판(a.traps)에 적는다.
  * 그림은 phasefx.ts.
  */
+import { powLv } from './heroes';
 import { art, by, enter, acts, doing } from './diary';
 import { ease, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
@@ -77,7 +78,7 @@ export function repair(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: n
   let n = 0;
   for (const o of a.heroes) {
     const v = o.side === h.side ? bodyOf(a, o) : null; if (!v || v.hp <= 0 || d2(v.pos, u.pos) > r * r) continue;
-    mend(a, v, (REPAIR.flat + REPAIR.up * h.level) * ease(h) * mul + v.stats.maxHp * REPAIR.heal, '#8dffb0'); n++;
+    mend(a, v, (REPAIR.flat + REPAIR.up * powLv(h)) * ease(h) * mul + v.stats.maxHp * REPAIR.heal, '#8dffb0'); n++;
   }
   emit(a.b, 'ring', u.pos, '#8dffb0', { life: 0.7, size: r * 2 });
   return n;

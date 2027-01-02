@@ -9,7 +9,7 @@ import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../.
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
-import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
+import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill, upsOf } from '../../src/arena/heroes';
 import { FOE_TIPS } from '../../src/arena/foetips';
 import { passiveIcon, passiveOf } from '../../src/arena/passive';
 import { paintedName } from '../../src/ui/SkillIcon';
@@ -51,7 +51,7 @@ import { ATTEN, AWARD, BEAM, CHARGE, DOME, DYE, EYE as POLAR, ICE, MERIT, NAME, 
 import { COMET, DICE, FACE, FALLING, HAND, PLAY, POLE as NORTH, SHIFT as SLIDE, SIGN, STAKE, STAR } from '../../src/arena/fate';
 
 const e = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/%(?=[가-힣])/g, '%\u2060');
-const LV = [1, 5, 10, MAX_LEVEL], n = (v: number) => String(+v.toFixed(2)), at = (b: number, up: number, l: number) => Math.round(b + up * (l - 1));
+const LV = [1, 5, 10, MAX_LEVEL], n = (v: number) => String(+v.toFixed(2)), at = (b: number, up: number, l: number) => Math.round(b + up * upsOf(l));
 const AIM = { self: '제자리', point: '땅 한 곳', dir: '한 방향' }, icon = (i: string) => `<img class="ic" src="icons/${i}.webp" alt="" width="48" height="48" loading="lazy">`;
 const table = (head: string[], rows: Array<Array<string | number>>) => `<div class="scroll"><table class="stack"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 

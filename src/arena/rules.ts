@@ -14,7 +14,7 @@ import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { CLASS_RULE } from './classes';
-import { GATE_LEVEL, HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type ArenaSkill, type HeroKey } from './heroes';
+import { GATE_LEVEL, HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type ArenaSkill, type HeroKey, upsOf, powLv } from './heroes';
 import { cue, type Cue } from './audio';
 import { GIFT, HONE, allMade, gearOf, itemById, nextBuy, nextHone, planFor, priceOf, sellPrice, SLOTS, type Gear, type Item } from './items';
 import './born';
@@ -526,16 +526,16 @@ export const FORGE = { need: 6, max: 6, nova: 8, atk: 0.045, hp: 0.03 };
 export const forgeOf = (h: HeroSt): number => (h.nova ? FORGE.nova : h.forge);
 /** 능력치를 다시 적을 때의 시각 (층과 공성 모드가 켜져 있나) */
 let clock = 0;
-export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1) * (h.edge?.hp ?? 1));
-export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
+export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * upsOf(h.level)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1) * (h.edge?.hp ?? 1));
+export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * upsOf(h.level) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
 /** 영웅이 병사에게 주는 피해의 배수. 병사는 시간이 갈수록 단단해지므로 영웅의 손맛도 따라 세진다. 병사끼리, 병사와 건물 사이의 셈은 그대로다 */
 export const TROOP_CUT = { base: 1.25, grow: 0.9, art: 1.15 };
 export const troopCut = (i: UnitInfo, basic: boolean): number => isRisen(i) ? 1 : TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
 /** 영웅이 영웅에게 주는 피해의 배수. 레벨이 오르면 체력과 방어력이 함께 자라 평타 수가 갈수록 늘던 것을 되돌린다.
  * 0.05 로는 맨몸끼리 겨우 제자리였고, 실제 판에서는 상대의 방어 아이템과 회복 때문에 한 방의 몫이 3.3%에서 2.6%로 줄었다 */
 export const DUEL = { base: 1.08, level: 0.12 };
-export const duelMul = (h: HeroSt): number => DUEL.base + DUEL.level * (h.level - 1);
-export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
+export const duelMul = (h: HeroSt): number => DUEL.base + DUEL.level * upsOf(h.level);
+export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * upsOf(h.level) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
 /** 스킬 피해의 배수 가운데 아이템과 괴수의 힘, 넋의 몫 */
 export const gearMul = (h: HeroSt): number => (1 + h.gear.power) * rush(h) * soulPower(h);
 /** 모든 스킬에 함께 듣는 배수. 스킬마다 다른 강화 몫은 dmgOf(grade.ts)를 곱한다 */
@@ -1365,7 +1365,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
       const uids: number[] = [];
       for (const f of near) {
         const w = addUnit(a, 'cha_wraith', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', f.pos, { kind: 'wraith', hero: h.id, armor: 10, xp: 0, gold: 0, splash: 0 },
-          { hp: flat(h, 260 + 45 * h.level), atk: flat(h, 22 + 4 * h.level), cd: 0.8, range: 40, speed: 150, body: 11 });
+          { hp: flat(h, 260 + 45 * powLv(h)), atk: flat(h, 22 + 4 * powLv(h)), cd: 0.8, range: 40, speed: 150, body: 11 });
         w.expireAt = b.time + 10; w.echo = true; uids.push(w.uid);
         emit(b, 'ember', f.pos, h.def.color, { count: 8, speed: 60, life: 0.9, size: 2.6 });
       }

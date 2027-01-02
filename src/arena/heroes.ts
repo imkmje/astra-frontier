@@ -85,6 +85,11 @@ export const OWN = { spare: { sec: 4, dmg: 0.35 }, mirror: 0.06, manual: { far: 
 export const MAX_LEVEL = 15;
 /** 관문은 짧아서 여기까지만 오른다 (관문의 세기를 이 레벨에 맞춰 두었다) */
 export const GATE_LEVEL = 10;
+/** 레벨이 올려 주는 힘의 몫. 10레벨을 넘으면 절반씩만 는다: 늦은 레벨의 보람은 강화 점수이고, 앞선 편이 능력치로 달아나지 않게 */
+export const LATE = 0.5;
+export const upsOf = (level: number): number => Math.min(level, GATE_LEVEL) - 1 + LATE * Math.max(0, level - GATE_LEVEL);
+/** 불러낸 것의 체력이나 보호막처럼 레벨에 비례하는 값에 쓰는 레벨 */
+export const powLv = (h: { level: number }): number => 1 + upsOf(h.level);
 
 export const HEROES: Record<HeroKey, ArenaHero> = {
   velo: {

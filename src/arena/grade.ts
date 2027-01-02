@@ -6,7 +6,7 @@
  * 그래서 늦게 때리는 것도 쓴 때의 단계를 따른다.
  */
 import { art, levelsUp, plain } from './diary';
-import { UNLOCK } from './heroes';
+import { UNLOCK, upsOf } from './heroes';
 import type { ArenaState, HeroSt } from './rules';
 
 /** 강화 점수가 하나씩 생기는 레벨 */
@@ -62,10 +62,10 @@ export function autoUpgrade(a: ArenaState, h: HeroSt): void {
 /* ───────────── 느는 몫 ───────────── */
 
 /** 스킬 피해의 배수 가운데 레벨 몫 */
-export const levelAt = (level: number): number => 1 + LEVEL_UP * (level - 1);
+export const levelAt = (level: number): number => 1 + LEVEL_UP * upsOf(level);
 export const levelMul = (h: HeroSt): number => levelAt(h.level);
 /** 레벨마다 정한 만큼 느는 값(보호막, 새끼의 체력)에서 강화로 옮긴 몫을 덜어 낸다 */
-export const easeAt = (level: number): number => levelAt(level) / (1 + WAS * (level - 1));
+export const easeAt = (level: number): number => levelAt(level) / (1 + WAS * upsOf(level));
 export const ease = (h: HeroSt): number => easeAt(h.level);
 const mulOf = (i: number, n: number, k: 'dmg' | 'fx'): number => (i === 3 ? 1 + ULT_UP[k] * Math.min(ULT_AT.length, n) : 1 + UP[k] * n);
 /** i 번째 스킬을 n 번 강화한 배수 */

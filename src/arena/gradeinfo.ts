@@ -2,6 +2,7 @@
  * 강화하면 무엇이 얼마나 느는지 글로 보여 주는 표. 셈은 grade.ts 가 하고, 여기는 화면과 위키에 적을 이름과 처음 값만 둔다.
  * 피해와 대기 시간은 모든 스킬에 저절로 붙으므로 적지 않는다.
  */
+import { upsOf, powLv } from './heroes';
 import type { ArenaSkill, ArenaHero } from './heroes';
 import { cdMul, cdAt, canUpgrade, dmgAt, ease, fxAt, stepsOf, topOf } from './grade';
 import { cdOf, gearMul, skillMul, type ArenaState, type HeroSt } from './rules';
@@ -34,7 +35,7 @@ export type Grow = { k: 's'; label: string; v: number } | { k: 'p'; label: strin
 const hold = (v: number): Grow => ({ k: 's', label: '묶는 시간', v }), ice = (v: number): Grow => ({ k: 's', label: '얼리는 시간', v }), drag = (v: number): Grow => ({ k: 's', label: '느려지는 시간', v }), last = (v: number): Grow => ({ k: 's', label: '이어지는 시간', v }), dread = (v: number): Grow => ({ k: 's', label: '공포 시간', v });
 const mend = (v: number): Grow => ({ k: 'p', label: '회복(최대 체력)', v }), many = (label: string, v: (h: HeroSt) => number): Grow => ({ k: 'n', label, v });
 /** 레벨마다 정한 만큼 느는 값 */
-const up = (label: string, base: number, by: number, from = 0): Grow => many(label, (h) => (base + by * (h.level - from)) * ease(h));
+const up = (label: string, base: number, by: number, from = 0): Grow => many(label, (h) => (base + by * (powLv(h) - from)) * ease(h));
 
 export const GROWS: Record<string, Grow[]> = {
   leap: [drag(1)], chains: [hold(1.2)], ashfall: [drag(1.2)], march: [up('넋의 체력', 260, 45), up('넋의 공격력', 22, 4)],
@@ -48,13 +49,13 @@ export const GROWS: Record<string, Grow[]> = {
   burrow: [last(5)], lure: [hold(0.4)], bloodhunt: [last(8)], objection: [drag(2)], sign: [last(4)], reading: [drag(1.6)],
   haste: [last(5)], rewind: [{ k: 'p', label: '되돌리는 체력(최대 체력)', v: 0.28 }], timestop: [hold(1.25)], rail: [last(RAIL.sec)], whistle: [drag(1.5)],
   eclipse: [last(DARK.sec)], lightrain: [drag(1)], totality: [last(DARK.ult)],
-  seed: [many('다 자란 나무의 체력', (h) => GARDEN.hp[2] * (1 + 0.1 * (h.level - 1)) * ease(h))], vinenet: [hold(1)], compost: [up('회복', GARDEN.mend, GARDEN.mendUp)], season: [last(SEASON.sec)],
+  seed: [many('다 자란 나무의 체력', (h) => GARDEN.hp[2] * (1 + 0.1 * upsOf(h.level)) * ease(h))], vinenet: [hold(1)], compost: [up('회복', GARDEN.mend, GARDEN.mendUp)], season: [last(SEASON.sec)],
   feast: [last(BROOD.feast)], brood: [up('유충의 체력', BROOD.hp, BROOD.hpUp), up('유충의 공격력', BROOD.atk, BROOD.atkUp)], takeover: [{ k: 's', label: '빼앗는 시간', v: BROOD.takeSec }, hold(BROOD.root)],
   wall: [up('허물의 체력', HUSK.hp, HUSK.hpUp), { k: 's', label: '서 있는 시간', v: HUSK.wall }], shed: [mend(HUSK.heal), last(HUSK.haste)], molt: [mend(HUSK.heal), last(HUSK.moltSec)],
   spear: [drag(1.2)], refuge: [{ k: 's', label: '사라지는 시간', v: REFUGE.sec }], twoworlds: [last(MARCH.sec)],
-  volley: [drag(1.6)], siege: [last(SIEGE.sec)], repair: [many('회복', (h) => (REPAIR.flat + REPAIR.up * h.level) * ease(h) * gearMul(h)), mend(REPAIR.heal)],
+  volley: [drag(1.6)], siege: [last(SIEGE.sec)], repair: [many('회복', (h) => (REPAIR.flat + REPAIR.up * powLv(h)) * ease(h) * gearMul(h)), mend(REPAIR.heal)],
   trap: [hold(TRAP.daze)], rewound: [hold(REWOUND.daze)], beyond: [hold(BEYOND.daze)],
-  web: [hold(WEB.root)], cocoon: [many('보호막', (h) => (COCOON.flat + COCOON.up * h.level) * ease(h) * gearMul(h))], climb: [last(CLIMB.sec)],
+  web: [hold(WEB.root)], cocoon: [many('보호막', (h) => (COCOON.flat + COCOON.up * powLv(h)) * ease(h) * gearMul(h))], climb: [last(CLIMB.sec)],
   quake: [hold(QUAKE.daze)], worms: [up('굴벌레의 체력', WORM.hp, WORM.hpUp), up('굴벌레의 공격력', WORM.atk, WORM.atkUp)], collapse: [hold(COLLAPSE.daze)],
   dirge: [dread(TOLL.fear)], knell: [dread(BELL.fear)], farewell: [{ k: 's', label: '쓰러지지 않는 시간', v: VOW.sec }, { k: 'p', label: '회복(잃은 체력)', v: VOW.heal }], hundred: [dread(PEAL.fear)],
   lens: [last(LENS.sec)], swarmlings: [up('새끼의 체력', SWARM.hp, SWARM.hpUp), up('새끼의 공격력', SWARM.atk, SWARM.atkUp)], frenzy: [last(FRENZY.sec)], mutate: [last(MUTATE.sec)],
@@ -84,7 +85,7 @@ export const GROWS: Record<string, Grow[]> = {
   cliffhook: [drag(HOOK.slowFor)], polevault: [{ k: 'p', label: '다음 평타에 더 실리는 힘', v: VAULT.more }, { k: 's', label: '힘이 남는 시간', v: VAULT.sec }], beasthunt: [drag(HUNT.bind)],
   groundstake: [{ k: 's', label: '말뚝이 서 있는 시간', v: PEG.sec }, drag(PEG.slowFor)], haulall: [hold(HAUL.stun), { k: 's', label: '보호막이 남는 시간', v: HAUL.wrap }],
   mirrorcharge: [drag(RAM.slowFor), { k: 's', label: '노을 때 묶는 시간', v: RAM.stun }], dusksweep: [{ k: 'p', label: '영웅 하나마다 회복(최대 체력)', v: SWEEP.mend }], lastlight: [many('보호막', (h) => h.def.skills[2].dmg * skillMul(h)), last(WRAP.sec)], sunset: [drag(SUNSET.slowFor)],
-  callwind: [last(LANE.sec)], harpoonrain: [hold(RAIN.stun)], opensail: [many('보호막', (h) => (SAIL.flat + SAIL.up * h.level) * ease(h) * gearMul(h)), last(SAIL.sec)], stormfront: [hold(FRONT.stun), { k: 's', label: '우리 편이 빨라지는 시간', v: FRONT.sec }],
+  callwind: [last(LANE.sec)], harpoonrain: [hold(RAIN.stun)], opensail: [many('보호막', (h) => (SAIL.flat + SAIL.up * powLv(h)) * ease(h) * gearMul(h)), last(SAIL.sec)], stormfront: [hold(FRONT.stun), { k: 's', label: '우리 편이 빨라지는 시간', v: FRONT.sec }],
   rubbing: [drag(SLAB.slowFor), { k: 's', label: '간파한 적의 발을 묶는 시간', v: SLAB.hold }], annotate: [last(MEMO.sec), { k: 's', label: '간파한 적을 묶는 시간', v: MEMO.stun }], oldslabs: [last(SHELF.sec)], thousandyears: [drag(TOME.slowFor)],
   crater: [{ k: 's', label: '가득 찼을 때 묶는 시간', v: VENT.stun }], stokeup: [drag(STOKE.slowFor)], lullaby: [last(SONG.sec)], hushword: [drag(WHISPER.slowFor)], deeprest: [mend(REST.heal), { k: 'p', label: '잠든 적 하나마다 회복', v: REST.more }],
 };

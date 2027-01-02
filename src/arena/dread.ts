@@ -3,6 +3,7 @@
  * 공포(fear)·겁먹음(cowUntil)·더 아프게 다치는 때(doomUntil)·쓰러지지 않는 때(vow)는 몸(UnitInfo)에, 이어지는 울림·광선·변이는 영웅(HeroSt.dread)에,
  * 세워 둔 종(a.bells)과 땅에 남는 자리(a.glades: 렌즈·태양·포자)는 판에 적는다. 그림은 dreadfx.ts.
  */
+import { powLv } from './heroes';
 import { art, by, enter, acts, doing } from './diary';
 import { chain, giftMul } from './gear';
 import { flat, vigor } from './grade';
@@ -173,7 +174,7 @@ export function brood(a: ArenaState, h: HeroSt, at: Vec2): UnitState[] {
   const alive = a.b.units.filter((v) => v.hp > 0 && v.defId === 'sel_brood' && a.info.get(v.uid)?.hero === h.id).length, out: UnitState[] = [], w0 = rand(a.b) * Math.PI * 2;
   for (let k = 0; k < SWARM.n && alive + out.length < SWARM.max; k++) {
     const w = w0 + k * Math.PI * 2 / SWARM.n, p = openSpot({ x: at.x + Math.cos(w) * 34, y: at.y + Math.sin(w) * 34 }, at);
-    const v = addUnit(a, 'sel_brood', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', p, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 }, { hp: flat(h, SWARM.hp + SWARM.hpUp * h.level), atk: flat(h, SWARM.atk + SWARM.atkUp * h.level), cd: 0.55, range: 90, speed: 155, body: 8 });
+    const v = addUnit(a, 'sel_brood', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', p, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 }, { hp: flat(h, SWARM.hp + SWARM.hpUp * powLv(h)), atk: flat(h, SWARM.atk + SWARM.atkUp * powLv(h)), cd: 0.55, range: 90, speed: 155, body: 8 });
     v.expireAt = a.b.time + SWARM.sec; out.push(v); emit(a.b, 'debris', p, '#a99ab8', { count: 7, speed: 130, life: 0.6, size: 3 });
   }
   return out;

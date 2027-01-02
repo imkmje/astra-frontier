@@ -10,7 +10,7 @@ import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';
-import { HEROES } from './heroes';
+import { HEROES, powLv } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { XP_RANGE, addUnit, bodyOf, boost, d2, give, guarded, heal, hurt, kindOf, living, other, preyOf, skillMul, stun, type ArenaState, type HeroSt, type UnitInfo } from './rules';
 
@@ -76,7 +76,7 @@ export function hatch(a: ArenaState, h: HeroSt, at: Vec2): UnitState[] {
   for (let k = 0; k < BROOD.n; k++) {
     const w = w0 + k * Math.PI * 2 / BROOD.n, q = { x: at.x + Math.cos(w) * 34, y: at.y + Math.sin(w) * 34 }, pos = inMap(q) ? q : inMap(at) ? { ...at } : { ...(bodyOf(a, h)?.pos ?? at) };
     const u = addUnit(a, 'ves_larva', h.side, ctlOf(h.side), pos, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 },
-      { hp: flat(h, BROOD.hp + BROOD.hpUp * h.level), atk: flat(h, BROOD.atk + BROOD.atkUp * h.level), cd: 0.55, range: 90, speed: 150, body: 8 });
+      { hp: flat(h, BROOD.hp + BROOD.hpUp * powLv(h)), atk: flat(h, BROOD.atk + BROOD.atkUp * powLv(h)), cd: 0.55, range: 90, speed: 150, body: 8 });
     u.expireAt = a.b.time + BROOD.sec; out.push(u);
     emit(a.b, 'ember', pos, PINK, { count: 6, speed: 70, life: 0.7, size: 2.4 });
   }
@@ -117,7 +117,7 @@ export const husksOf = (a: ArenaState, h: HeroSt): UnitState[] => a.b.units.filt
 /** 독 가루 한 번의 피해 (독 껍질 스킬의 수치를 따른다) */
 export const venomOf = (h: HeroSt): number => HEROES.kecht.skills[2].dmg * skillMul(h) * dmgOf(h, 2);
 /** 벽·대탈피 허물의 체력 */
-export const huskHp = (h: HeroSt): number => (HUSK.hp + HUSK.hpUp * h.level) * ease(h);
+export const huskHp = (h: HeroSt): number => (HUSK.hp + HUSK.hpUp * powLv(h)) * ease(h);
 /** 허물을 세운다. 상한을 넘으면 가장 먼저 세운 것이 바스러진다 (extra: 대탈피의 허물은 상한 밖) */
 export function raise(a: ArenaState, h: HeroSt, at: Vec2, hp: number, sec: number, extra = false): UnitState {
   const pos = inMap(at) ? { ...at } : { ...(bodyOf(a, h)?.pos ?? at) };

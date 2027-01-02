@@ -3,6 +3,7 @@
  * 냉기(chill)·얼어붙음(ice)·화상(burn)·드러난 약점(bareUntil)·서리 갑주(rime)는 몸(UnitInfo)에, 접시의 무게와 이어지는 불길·저울은 영웅(HeroSt.elem)에,
  * 땅에 남거나 곧 떨어질 것(눈보라·기름·용광로·불기둥 따위)은 판(a.elems)에 적는다. 그림은 elementsfx.ts.
  */
+import { upsOf } from './heroes';
 import { shielded } from './trait';
 import { brace } from './outpost';
 import { art, by, enter, acts, doing, hand } from './diary';
@@ -109,7 +110,7 @@ export function rimeBite(a: ArenaState, t: UnitState, from: HitFrom): void {
 /* ───────────── 천칭 ───────────── */
 
 /** 접시 하나가 가득 차는 무게 */
-export const fullOf = (h: HeroSt): number => PAN.full + PAN.up * (h.level - 1);
+export const fullOf = (h: HeroSt): number => PAN.full + PAN.up * upsOf(h.level);
 /** 오가는 피해를 단다. t 는 다친 몸, src 는 때린 영웅 */
 export function weigh(a: ArenaState, t: UnitState, who: HeroSt | null, src: HeroSt | null, dmg: number): void {
   if (dmg <= 0) return;
@@ -175,7 +176,7 @@ export function clearElements(h: HeroSt): void { h.elem = newElem(); }
 function pour(a: ArenaState, h: HeroSt, u: UnitState, s: NonNullable<HeroElem['settle']>): void {
   const b = a.b, now = b.time, full = fullOf(h); s.done = true;
   if (s.left) {
-    h.elem.panL = 0; const l = mates(a, h, u, s.r), hp = ((SETTLE.flat + SETTLE.up * (h.level - 1)) * ease(h) + s.L * full * SETTLE.share / Math.max(1, l.length)) * power();
+    h.elem.panL = 0; const l = mates(a, h, u, s.r), hp = ((SETTLE.flat + SETTLE.up * upsOf(h.level)) * ease(h) + s.L * full * SETTLE.share / Math.max(1, l.length)) * power();
     for (const v of l) { const i = a.info.get(v.uid)!, c = i.cocoon, own = c && c.hp > 0 && now < c.until ? c.hp : 0; const got = hp * shielded(a, v) + own; i.cocoon = { hp: got, max: got, at: now, until: now + SETTLE.sec, gilt: true }; emit(b, 'ember', v.pos, '#ffe6a8', { count: 8, speed: 50, life: 0.8, size: 2.6 }); }
     return;
   }
@@ -183,7 +184,7 @@ function pour(a: ArenaState, h: HeroSt, u: UnitState, s: NonNullable<HeroElem['s
   a.elems.push(make(a, h, 'light', t.pos, 46 + 26 * s.R, 0, 0, 0.75, u.pos)); hurt(a, t, s.dmg + s.R * full * SETTLE.light, { hero: h.id, uid: u.uid, poured: true }); sound(b, 'boomSmall', t.pos);
 }
 /** 최후의 저울이 돌려줄 수 있는 피해의 끝 */
-export const capOf = (h: HeroSt, tag?: number): number => (LASTSCALE.cap + LASTSCALE.up * (h.level - 1)) * powerOf(tag);
+export const capOf = (h: HeroSt, tag?: number): number => (LASTSCALE.cap + LASTSCALE.up * upsOf(h.level)) * powerOf(tag);
 function release(a: ArenaState, h: HeroSt, u: UnitState, s: NonNullable<HeroElem['scale']>): void {
   const from: HitFrom = { hero: h.id, uid: u.uid, poured: true }, near = [...preyOf(a, h.side)].filter((t) => !guarded(a, t) && d2(t.pos, u.pos) <= (s.r + t.radius) ** 2), n = near.filter((t) => heroOf(a, t)).length, back = Math.min(capOf(h, s.art), s.sum * LASTSCALE.back) / Math.max(1, n);
   a.elems.push(make(a, h, 'verdict', u.pos, s.r, 0, 0, 0.9, u.pos));

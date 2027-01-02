@@ -4,6 +4,7 @@
  * 굴 입구(a.mouths)·하늘을 지나는 비행기(a.flights)·땅의 거미줄(a.webs)은 판에 적는다.
  * 그림은 linksfx.ts.
  */
+import { powLv } from './heroes';
 import { shielded } from './trait';
 import { art, by, enter, acts } from './diary';
 import { chain } from './gear';
@@ -127,7 +128,7 @@ function electrify(a: ArenaState, h: HeroSt): Wire { return (h.wire ??= { knot: 
 /** 고치: 남은 체력의 비율이 가장 낮은 곁의 우리 영웅과 자신 */
 export function wrap(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: number): UnitState[] {
   const mate = linked(a, h.side).filter((o) => o.h !== h && d2(o.u.pos, u.pos) <= r * r).sort((p, q) => p.u.hp / p.u.stats.maxHp - q.u.hp / q.u.stats.maxHp || d2(p.u.pos, u.pos) - d2(q.u.pos, u.pos))[0];
-  const out = mate ? [u, mate.u] : [u], hp = flat(h, COCOON.flat + COCOON.up * h.level) * mul;
+  const out = mate ? [u, mate.u] : [u], hp = flat(h, COCOON.flat + COCOON.up * powLv(h)) * mul;
   for (const v of out) {
     const own = hp * shielded(a, v); a.info.get(v.uid)!.cocoon = { hp: own, max: own, at: a.b.time, until: a.b.time + COCOON.sec };
     emit(a.b, 'ring', v.pos, h.def.color, { life: 0.5, size: 70 }); emit(a.b, 'ember', v.pos, '#fff4d8', { count: 8, speed: 50, life: 0.7, size: 2.4 });
@@ -249,7 +250,7 @@ export function breed(a: ArenaState, h: HeroSt, u: UnitState): UnitState[] {
   for (const p of holes) for (let k = 0; k < WORM.n && alive + out.length < WORM.max; k++) {
     const w = rand(a.b) * Math.PI + k * Math.PI, at = openSpot({ x: p.x + Math.cos(w) * 32, y: p.y + Math.sin(w) * 32 }, p);
     const v = addUnit(a, 'odr_worm', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', at, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 },
-      { hp: flat(h, WORM.hp + WORM.hpUp * h.level), atk: flat(h, WORM.atk + WORM.atkUp * h.level), cd: 0.55, range: 90, speed: 150, body: 8 });
+      { hp: flat(h, WORM.hp + WORM.hpUp * powLv(h)), atk: flat(h, WORM.atk + WORM.atkUp * powLv(h)), cd: 0.55, range: 90, speed: 150, body: 8 });
     v.expireAt = a.b.time + WORM.sec; out.push(v);
     emit(a.b, 'debris', at, SOIL, { count: 8, speed: 130, life: 0.6, size: 3 });
   }

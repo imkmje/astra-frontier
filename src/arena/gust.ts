@@ -4,6 +4,7 @@
  * 바람길에는 방향이 있다: 등지고 걷는 우리 편만 빨라지고, 바람길 위에 꽂힌 작살에서 인 회오리는 바람을 타고 간다.
  * 땅에 남거나 곧 일어날 것은 a.gusts 에, 정전기는 영웅(h.gust)에 적는다. 주사위는 쓰지 않는다. 그림은 gustfx.ts.
  */
+import { upsOf, powLv } from './heroes';
 import { shielded } from './trait';
 import { art, by, enter } from './diary';
 import { ease, flat, vigor } from './grade';
@@ -96,7 +97,7 @@ export function sparked(a: ArenaState, h: HeroSt, t: UnitState): void {
   bare(() => { for (const e of l) { make(a, c, 'arc', t.pos, e.pos, 0, 0, Math.atan2(e.pos.y - t.pos.y, e.pos.x - t.pos.x), 0, 0.3); hurt(a, e, dmg, from); scent(a, c); } }); cue(a, 'spark', t.pos, h.me);
 }
 /** 옮겨붙는 번개 하나의 피해 */
-export const powerOf = (a: ArenaState, c: HeroSt): number => { const u = bodyOf(a, c); return STATIC.share * (u ? u.stats.attackDamage : c.def.atk + c.def.atkUp * (c.level - 1) + c.gear.atk); };
+export const powerOf = (a: ArenaState, c: HeroSt): number => { const u = bodyOf(a, c); return STATIC.share * (u ? u.stats.attackDamage : c.def.atk + c.def.atkUp * upsOf(c.level) + c.gear.atk); };
 /** 바람 냄새: 바람 부르기의 대기를 줄인다 */
 function scent(a: ArenaState, c: HeroSt): void {
   const g = c.gust, now = a.b.time; if (now - g.cutAt >= 1) { g.cutAt = now; g.cut = 0; }
@@ -110,7 +111,7 @@ export const harpoonAt = (p: Gust, k: number): Vec2 => (k >= RAIN.n - 1 ? { ...p
 /** 벽이 지금 있는 앞뒤 자리 (벽이 떠나기 전이면 0) */
 export const frontAt = (a: ArenaState, p: Gust): number => Math.min(dist(p.pos, p.to), Math.max(0, a.b.time - p.at) * FRONT.speed);
 /** 돛이 두르는 보호막의 양 (단계는 뺀 값) */
-export const sailOf = (h: HeroSt): number => (SAIL.flat + SAIL.up * h.level) * ease(h) * gearMul(h);
+export const sailOf = (h: HeroSt): number => (SAIL.flat + SAIL.up * powLv(h)) * ease(h) * gearMul(h);
 
 export function useGust(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number): void {
   const now = a.b.time;
@@ -118,7 +119,7 @@ export function useGust(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'callwind': for (const o of a.gusts) if (o.kind === 'wind' && o.hero === h.id && blowing(a, o)) o.gone = now; make(a, h, 'wind', ahead(u.pos, dir, -WIND.behind), ahead(u.pos, dir, sk.range), sk.size / 2, D, dir, WIND.late, WIND.sec * vigor()); return;
     case 'harpoonrain': make(a, h, 'rain', p, p, sk.size, D, dir, RAIN.late, RAIN.every * (RAIN.n - 1) + 0.05); return;
     case 'opensail': {
-      make(a, h, 'sail', u.pos, u.pos, sk.size, 0, dir, 0, 0.6); const shield = flat(h, SAIL.flat + SAIL.up * h.level) * gearMul(h);
+      make(a, h, 'sail', u.pos, u.pos, sk.size, 0, dir, 0, 0.6); const shield = flat(h, SAIL.flat + SAIL.up * powLv(h)) * gearMul(h);
       for (const o of a.heroes) {
         const v = o.side === h.side ? bodyOf(a, o) : null, i = v && a.info.get(v.uid); if (!v || !i || d2(v.pos, u.pos) > sk.size ** 2) continue;
         boost(a, o, 'sail', SAIL.sec, { aspd: SAIL.aspd }); fillUp(a, o, 1); const c = cocoonOf(a, v), got = shield * shielded(a, v); if (!c || c.hp < got) i.cocoon = { hp: got, max: got, at: now, until: now + SAIL.sec * vigor(), sail: true };

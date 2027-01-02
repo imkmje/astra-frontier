@@ -2,6 +2,7 @@
  * 0.3.0 부터 들어온 영웅의 스킬과, 여러 걸음에 걸쳐 이어지는 궁극기.
  * 그림은 원작 연출(state.ultRuns 를 읽는 층)을 그대로 쓰고, 피해와 규칙은 여기서 정한다.
  */
+import { powLv } from './heroes';
 import { art, enter, act } from './diary';
 import { helpless } from './dread';
 import { ease, power, vigor } from './grade';
@@ -289,7 +290,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       for (let k = 0; k < 5; k++) { const w = k * 1.257 + dir; prop(a, 'tentacle', { x: p.x + Math.cos(w) * sk.size * 0.72, y: p.y + Math.sin(w) * sk.size * 0.72 }, k * 0.04, 1.5, 0.8, col); }
       break;
     case 'coil':
-      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, u.pos, dir, sk.icon, { dmg: D, stun: 0.8, mend: (60 + 9 * h.level) * ease(h) });
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, u.pos, dir, sk.icon, { dmg: D, stun: 0.8, mend: (60 + 9 * powLv(h)) * ease(h) });
       for (let k = 0; k < 6; k++) { const w = k * 1.047 + dir; prop(a, 'tentacle', { x: u.pos.x + Math.cos(w) * sk.size * 0.62, y: u.pos.y + Math.sin(w) * sk.size * 0.62 }, k * 0.03, 1.2, 0.62, col); }
       break;
     case 'grasp':
@@ -531,7 +532,7 @@ export function updateRuns(a: ArenaState): void {
     if (r.kind === 'verdict') {
       const t = unitOf(a, r.mark.uid); if (!t) return end();
       if (now < r.mark.until) return true;
-      verdictAt(b, t); hurt(a, t, kindOf(a, t) === 'hero' ? t.stats.maxHp * PROOF.share : 90 + 14 * h.level, { ...from, pure: true }); sound(b, 'boomSmall', t.pos);
+      verdictAt(b, t); hurt(a, t, kindOf(a, t) === 'hero' ? t.stats.maxHp * PROOF.share : 90 + 14 * powLv(h), { ...from, pure: true }); sound(b, 'boomSmall', t.pos);
       return end();
     }
     if (r.kind === 'storm') {
