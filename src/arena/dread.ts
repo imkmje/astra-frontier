@@ -23,6 +23,7 @@ import {
 } from './rules';
 import { roveForm } from './rove';
 import { trekForm } from './trek';
+import { surgeForm } from './surge';
 import { vigilForm } from './vigil';
 import { errandForm } from './errand';
 import { duskForm } from './dusk';
@@ -130,7 +131,7 @@ export const lensed = (a: ArenaState, h: HeroSt): boolean => { if (h.def.key !==
 const LONG = new WeakMap<ArenaSkill, ArenaSkill>();
 /** 지금 쓰면 나갈 스킬. 헬리아가 제 렌즈 안에 서면 사거리가 는다 */
 export function skillNow(a: ArenaState, h: HeroSt, i: number): ArenaSkill {
-  const s = duskForm(h, huntForm(h, errandForm(a, h, vigilForm(a, h, trekForm(a, h, roveForm(a, h, h.def.skills[i])))))); if (!lensed(a, h)) return s;
+  const s = duskForm(h, huntForm(h, errandForm(a, h, vigilForm(a, h, trekForm(a, h, surgeForm(a, h, roveForm(a, h, h.def.skills[i]))))))); if (!lensed(a, h)) return s;
   let l = LONG.get(s); if (!l) LONG.set(s, l = { ...s, range: Math.round(s.range * (1 + LENS.range)) }); return l;
 }
 export const raying = (h: HeroSt): boolean => !!h.dread.ray;

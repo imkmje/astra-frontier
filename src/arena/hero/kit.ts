@@ -94,7 +94,7 @@ export class Kit {
     const h = this.f.fig.at('Head'), t = o.tall ?? 1, c0 = o.chin ?? 1, e = (th: number, l: number) => { const u = l / (0.315 * t), r = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u - 0.52) / 0.5, 2.5)), 0.5), c = Math.cos(th), fr = Math.max(0, c); return r * (0.096 + 0.034 * fr * fr * (0.75 + 0.45 * ramp(0.7, 0.2, u) * c0) + 0.018 * Math.max(0, -c) + (o.grow ?? 0)) * (u < 0.4 ? 0.8 + 0.2 * ramp(0, 0.4, u) : 1); };
     const on = this.f.shell([0, h.y - 0.048, h.z + 0.003], [0, h.y - 0.048 + 0.315 * t, h.z + 0.003], 'Head', e, 0.115), Q = PI * 0.115;
     this.f.plate({ on, mat: o.mat, th: 0.006, gap: 0.004, bev: 0.003, cell: o.cell ?? 0.016, crease: 1.1, bulge: o.bulge, grooves: o.grooves, out: [[-Q, 0.012], [Q, 0.012], [Q, 0.316 * t], [-Q, 0.316 * t]] });
-    this.f.part(ball(0.034, 0.012, 0.038), o.mat, 'Head', [0, h.y - 0.048 + 0.318 * t, h.z + 0.003]); return this;
+    this.f.crown(on, o.mat, 'Head', 0.284 * t, 0.0102); return this;
   }
   /** 목을 두르는 겹고리 */
   gorget(n: number, a: Mat, b: Mat, r = 0.088, h = 0.04): this {

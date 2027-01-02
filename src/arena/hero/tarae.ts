@@ -13,7 +13,8 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT, slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { carve, crease, fineBrows, hairline, hugOf, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, younger, softNose, spot, squat, stick, strap, womanly, type Crease, type P3 } from './lady';
+import { crease, hairline, hugOf, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type Crease, type P3 } from './lady';
+import { mold } from './mold';
 import { paint, type Look } from './paint';
 import type { Habit, Shape } from './physique';
 import { play, poleGear, REST, type Play } from './pole';
@@ -28,11 +29,7 @@ export const TARAE_ID = 'atar_hero';
 export const taraeShape: Shape = { clavicle: [1.38, 1.14], neck_01: [0.98, 1.06], pelvis: [0.97, 1.08], spine_01: [0.97, 1.12], spine_02: [0.97, 1.16, 1.1], spine_03: [1.0, 1.24, 1.12], upperarm: [0.98, 1.16], lowerarm: [1.0, 1.2], hand: [1.08, 1.16], thigh: [0.94, 1.14], calf: [0.95, 1.16], foot: [1.06, 1.14], Head: [1, 1.0] };
 export const taraeHabit: Habit = { hunch: 0, spread: 0.07, arms: 0.07 };
 /** 넓은 광대와 단단한 턱, 곧은 콧대, 얇게 다문 입. 웃음기는 입꼬리에만 */
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.2)(p, g, fr, 0); younger(0.3)(p, g, fr, lip); softNose(0.5)(p, g, fr, lip); smile(0.62)(p, g, fr, lip); p.y += fr * 0.0018 * g(0, -0.0655, 0.014, 0.01); p.x *= 1 + 0.1 * fr * g(0.012, -0.063, 0.02, 0.008);
-  const d = ramp(-0.01, -0.09, p.y) * ramp(-0.13, -0.1, p.y) * ramp(-0.085, -0.035, p.z); p.x *= 1 - 0.09 * d - 0.03 * fr; p.y -= 0.009 * d * fr; // 얼굴 아래를 길고 갸름하게
-  p.z += fr * (0.002 * g(0.048, -0.02, 0.014, 0.01) + 0.0022 * g(0.0245, -0.069, 0.006, 0.007) + 0.0012 * g(0, -0.092, 0.016, 0.01) - 0.0009 * lip * g(0, -0.07, 0.03, 0.007));
-});
+const face = () => mold({ old: 0.3, male: 0.4, 'x-mouth-corner-puller': 0.25, 'cheek-bones-incr': 0.68, 'head-rectangular': 0.51, 'cheek-volume-decr': 0.34, 'eye-scale-incr': 0.3 }, { lipK: 0.55, lash: 0.7, brow: { y: 0.0172, arch: 0.0028, th: 0.0026 } });
 const LINES: Crease[] = [
   { p: [[0.0505, 0.001], [0.058, 0.0025], [0.0655, 0.007]], w: 0.0011, d: 0.0004, both: true }, { p: [[0.05, -0.0035], [0.0575, -0.006], [0.0645, -0.0065]], w: 0.0011, d: 0.0004, both: true }, { p: [[0.0145, -0.014], [0.023, -0.02], [0.034, -0.0215]], w: 0.0015, d: 0.0005, both: true }, { p: [[0.0165, -0.036], [0.0225, -0.046], [0.028, -0.058]], w: 0.0018, d: 0.00025, both: true }];
 /** 줄에 쓸린 흉터: 콧등을 비스듬히 넘어 왼볼로 */
@@ -41,7 +38,7 @@ const SCAR: Crease[] = [{ p: [[-0.019, -0.0045], [-0.008, -0.0065], [0.003, -0.0
 function tan(q: THREE.BufferGeometry, at: P3, k: number): void {
   const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) {
     const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = X) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on;
-    const red = 0.5 * b(0.043, -0.024, 0.02, 0.012) + 0.5 * b(0, -0.028, 0.012, 0.012), eye = 0.3 * b(0.03, 0.006, 0.019, 0.007) + 0.14 * b(0.027, -0.0165, 0.013, 0.005), lip = b(0, -0.063, 0.024, 0.0065), n = n1(x * 95 + 4 * n1(y * 80, 3), 5), oil = 0.5 * ramp(0.34, 0.66, n1(x * 90 + 5 * n1(y * 70, 2), 11)) * (b(-0.056, -0.056, 0.012, 0.011, x) + 0.5 * b(-0.045, -0.07, 0.009, 0.008, x)), v = (0.92 + 0.1 * n) * (1 + 0.3 * eye) * (1 - oil) * (1 - 0.1 * lip) * (1 - 0.34 * b(0, -0.0595, 0.029, 0.0034));
+    const red = 0.5 * b(0.043, -0.024, 0.02, 0.012) + 0.5 * b(0, -0.028, 0.012, 0.012), eye = 0.3 * b(0.03, 0.006, 0.019, 0.007) + 0.14 * b(0.027, -0.0165, 0.013, 0.005), lip = 0.25 * b(0, -0.063, 0.024, 0.0065), n = n1(x * 95 + 4 * n1(y * 80, 3), 5), oil = 0.5 * ramp(0.34, 0.66, n1(x * 90 + 5 * n1(y * 70, 2), 11)) * (b(-0.056, -0.056, 0.012, 0.011, x) + 0.5 * b(-0.045, -0.07, 0.009, 0.008, x)), v = (0.92 + 0.1 * n) * (1 + 0.3 * eye) * (1 - oil) * (1 - 0.1 * lip) * (1 - 0.34 * b(0, -0.0595, 0.029, 0.0034));
     C.setXYZ(i, Math.min(1, C.getX(i) * v), C.getY(i) * v * (1 - 0.1 * red + 0.12 * lip) * (1 - 0.06 * eye), C.getZ(i) * v * (1 - 0.12 * red + 0.06 * lip) * (1 + 0.1 * oil)); }
 }
 /** 세 가닥으로 꼰 줄: 길을 따라 세 가닥이 서로를 감고 돈다 */
@@ -93,11 +90,11 @@ export function tarae(f: Forge, m: Mats): void {
     for (const q of cord(line, 0.0215, 17, 160)) f.part(q, rope, 'spine_03', undefined, 0.9); for (const u of [5, 7]) f.part(sweep([[line[u][0] - 0.012, line[u][1] - 0.007, line[u][2]], [line[u][0] + 0.012, line[u][1] + 0.007, line[u][2]]], [[0.0245, 0.0245]], { seg: 2 }), hide, 'spine_03'); }
 
   /* ── 얼굴과 머리 ── */
-  const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock: hair, brow, white, iris, pupil }, E, EK, { arch: 0.0002, rise: -0.001, thin: 0.9 }); tan(hd, E, EK);
+  const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock: hair, brow, white, iris, pupil }, E, EK, { arch: 0.0002, rise: -0.001, thin: 0.9 }); tan(hd, E, EK);
   { // 목과 가슴은 조각마다 면의 방향을 따로 셈해 맞닿은 데가 꺾여 보인다. 둘레의 방향을 고르게 섞어 한 살로 잇는다
     const Q = [...itemsOf(f).slice(flesh, flesh + nFlesh).map((q) => q.geo), hd], L: number[][] = [], hit: Array<[THREE.BufferAttribute, number]> = []; for (const q of Q) { const P = q.attributes.position, N = q.attributes.normal as THREE.BufferAttribute; for (let i = 0; i < P.count; i++) if (P.getY(i) < n.y + 0.035 && P.getY(i) > n.y - 0.16) { L.push([P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i)]); hit.push([N, i]); } }
     const v = new THREE.Vector3(); L.forEach((a, i) => { v.set(0, 0, 0); for (const b of L) { const d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < 0.0016 && a[3] * b[3] + a[4] * b[4] + a[5] * b[5] > -0.2) { const w = Math.exp(-d / 0.0004); v.x += b[3] * w; v.y += b[4] * w; v.z += b[5] * w; } } v.normalize(); hit[i][0].setXYZ(hit[i][1], v.x, v.y, v.z); }); } crease(hd, E, EK, LINES, 0.24); crease(hd, E, EK, SCAR, -0.45);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); fineBrows(f, hd, at, EK, [brow, deep], { n: 150, x0: 0.0112, x1: 0.05, y: (u) => 0.0168 + 0.003 * Math.sin(Math.min(1, u * 1.1) * 2.2) + 0.0006 * u, thick: 0.0023, len: 0.0078, r: 0.00042 });
+ 
   f.part(scalp(S, 0.004), hair, 'Head');
   // 짧게 친 뻣뻣한 머리: 정수리는 앞쪽으로 들려 서고, 옆과 뒤는 두피를 따라 아래로 눕는다
   const lock = (i: number, a: number, e: number, L: number, up: number, w: number, way: [number, number], lift = 0.0012) => { const p = S(a, e, lift), o = S(a, e, 0.06), N = new THREE.Vector3(o[0] - p[0], o[1] - p[1], o[2] - p[2]).normalize(), F = new THREE.Vector3(0.85, 0.15, 0.8), G = new THREE.Vector3(...S(a, e - 0.2, 0.0012)).sub(new THREE.Vector3(...p)).normalize(), D = F.addScaledVector(N, -F.dot(N)).normalize().multiplyScalar(way[0]).addScaledVector(G, way[1]), T = new THREE.Vector3().crossVectors(N, D).normalize(); D.addScaledVector(T, (rnd(i + 11) - 0.5) * 0.9).normalize(); const P0 = new THREE.Vector3(...p), q = (k: number, h: number): P3 => P0.clone().addScaledVector(D, k * L).addScaledVector(N, h * L).toArray() as P3; f.part(lockGeo([q(0, 0), q(0.3 * (1 - up) + 0.04, 0.34 * up + 0.03), q(0.66 * (1 - up) + 0.12, 0.66 * up + 0.04), q(0.96 * (1 - up) + 0.24 * up, 0.9 * up + 0.015)], w, { seg: 4, tip: 0.1, flat: 0.7, up: [N.x, N.y, N.z] }), rnd(i + 70) < 0.2 ? pale : rnd(i + 71) < 0.22 ? deep : hair, 'Head'); };

@@ -53,6 +53,7 @@ import { maren, marenMoves, marenShape } from './maren';
 import { rien, rienMoves, rienShape } from './rien';
 import { kaya, kayaMoves, kayaShape } from './kaya';
 import { tamar, tamarMoves, tamarShape } from './tamar';
+import { rahun, rahunMoves, rahunShape } from './rahun';
 import { muyoung, muyoungMoves, muyoungShape } from './muyoung';
 import { sigur, sigurMoves, sigurShape } from './sigur';
 import { marta, martaMoves, martaShape } from './marta';
@@ -275,6 +276,9 @@ export const DESIGNS: Record<string, Design> = {
   // 타마르: 곧게 선 하늘 배의 선장
   atam_hero: { frame: { sex: 'f', bones: { upperarm: [1.03, 1.06], lowerarm: [1.03, 1.06], thigh: [1.06, 1.03], calf: [1.08, 1.02], neck_01: [1.1, 0.98] } }, build: tamar, moves: tamarMoves, tall: 10.3,
     shape: tamarShape, hands: { r: 0.02, l: 'rest' }, habit: { hunch: 0, spread: -0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.2, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
+  // 라훈: 마르고 다리가 긴 전령. 흐트러진 머리에 구리 머리띠, 적갈색 목도리 두 가닥, 구리 견갑, 제 키보다 긴 창
+  arah_hero: { frame: {}, build: rahun, moves: rahunMoves, tall: 10.5,
+    shape: rahunShape, hands: { r: 0.018, l: 0.018 }, habit: { hunch: 0, spread: 0, arms: 0.04, run: [0.3, 0.1] }, stand: { calm: 'idle', breath: 0.8, shift: 0.5 } },
   adoh_hero: { frame: { sex: 'f', bones: { upperarm: [1.05, 1.04], lowerarm: [1.05, 1.04], thigh: [1.08, 1.0], calf: [1.1, 1.0], neck_01: [1.08, 0.96] } }, build: doha, moves: dohaMoves, tall: 10.3,
     shape: dohaShape, habit: { hunch: 0, spread: -0.03, arms: 0.05 }, stand: { calm: 'idle', breath: 0.5, shift: 0.2, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
   // 타래: 등에 감개를 진 구난꾼. 키는 조금 작고 어깨가 아주 넓다. 짐을 지고도 허리는 곧다
@@ -307,6 +311,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: dorShape, habit: { hunch: 0, spread: 0.1, arms: 0.12 }, hands: { r: 'fist', l: 'fist' }, stand: { calm: 'idle', breath: 0.25, shift: 0.1, pose: { spine_01: [-0.04, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.05, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
+for (const D of Object.values(DESIGNS)) D.moves.gaze = true;
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
 /** 몸무게에서 셈한 밀림: 키와 몸통·허벅지 굵기, 걸음의 묵직함(heft)이 클수록 덜 밀린다 (0.28~1.55) */
 export function giveOf(D: Design): number {

@@ -13,7 +13,8 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT, slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { browsOf, carve, comb, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type Crease, type P3 } from './lady';
+import { comb, crease, hairline, headOf, hump, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type Crease, type P3 } from './lady';
+import { mold } from './mold';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import { propLag } from './shade';
@@ -25,18 +26,14 @@ import type { Mats } from './velo';
 const TAU = PI * 2;
 export const magnaShape: Shape = { clavicle: [1.1, 1.08], neck_01: [0.98, 1.08], pelvis: [1, 1.1], spine_01: [0.98, 1.12], spine_02: [0.98, 1.1], spine_03: [1.0, 1.1, 1.08], upperarm: [1.0, 1.1], lowerarm: [1.0, 1.14], hand: [1.08, 1.12], thigh: [0.96, 1.1], calf: [0.97, 1.12], foot: [1.06, 1.1], Head: [1, 1.0] };
 /** 마흔 중반: 넓은 광대, 단단한 턱, 조금 처진 볼, 다문 입 */
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.42)(p, g, fr, lip * 0.8); smile(0.75)(p, g, fr, lip);
-  p.z += fr * (0.0026 * g(0.045, -0.02, 0.015, 0.01) + 0.0011 * g(0.03, -0.066, 0.011, 0.012) + 0.0012 * g(0, -0.018, 0.009, 0.018) + 0.001 * g(0, -0.09, 0.013, 0.009) - 0.0009 * g(0.045, -0.045, 0.01, 0.012));
-  p.y -= fr * (0.0011 * g(0.015, 0.02, 0.012, 0.008) + 0.0008 * g(0.0288, 0.0072, 0.015, 0.0045)); p.x *= 1 + 0.035 * ramp(-0.04, -0.075, p.y) * ramp(-0.125, -0.1, p.y) * fr;
-});
+const face = () => mold({ old: 0.42, 'cheek-bones-incr': 0.68, 'cheek-volume-decr': 0.34, 'head-square': 0.34, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0165, arch: 0.0035, th: 0.0029 }, lipK: 0.6 });
 const LINES: Crease[] = [
   { p: [[-0.032, 0.034], [-0.011, 0.0365], [0.01, 0.0358], [0.031, 0.034]], w: 0.0016, d: 0.0005 }, { p: [[0.0052, 0.01], [0.0066, 0.018], [0.0062, 0.026]], w: 0.0014, d: 0.0008, both: true }, { p: [[0.014, -0.014], [0.0225, -0.0205], [0.034, -0.0225], [0.043, -0.019]], w: 0.0015, d: 0.0006, both: true }, { p: [[0.0505, 0.0015], [0.058, 0.003], [0.0655, 0.0075]], w: 0.0011, d: 0.0006, both: true }, { p: [[0.05, -0.0035], [0.0575, -0.006], [0.065, -0.006]], w: 0.0011, d: 0.0006, both: true }, { p: [[0.0495, -0.0085], [0.056, -0.013], [0.061, -0.015]], w: 0.001, d: 0.0004, both: true }, { p: [[0.0165, -0.036], [0.0225, -0.045], [0.0285, -0.057]], w: 0.002, d: 0.0009, both: true }, { p: [[0.0265, -0.066], [0.0275, -0.075]], w: 0.0016, d: 0.0004, both: true },
   // 오른뺨의 긁힌 자국
   { p: [[-0.036, -0.0235], [-0.0475, -0.0185], [-0.059, -0.0165]], w: 0.0009, d: 0.0007 }, { p: [[-0.041, -0.0275], [-0.052, -0.0245]], w: 0.0008, d: 0.0005 }];
 /** 볕에 그을린 살: 볼과 코가 붉고, 고글이 닿던 눈가는 조금 옅다. 검댕이 군데군데 */
 function tan(q: THREE.BufferGeometry, at: P3, k: number): void {
-  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { if (A.getY(i) < at[1] - 0.145) { C.setXYZ(i, 0.25, 0.22, 0.18); continue; } const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = X) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.5 * b(0.044, -0.024, 0.02, 0.012) + 0.45 * b(0, -0.03, 0.011, 0.011), eye = 0.4 * b(0.03, 0.005, 0.02, 0.008) + 0.22 * b(0.027, -0.0165, 0.014, 0.005), lip = b(0, -0.063, 0.024, 0.0065), n = 0.5 + 0.5 * Math.sin(x * 118 + 1.7 * Math.sin(y * 83)) * Math.sin(y * 131 + 1.3 * Math.sin(x * 77)), soot = 0.34 * ramp(0.5, 0.72, n1(x * 60 + 4 * n1(y * 45, 3), 9)) * (b(-0.047, -0.026, 0.02, 0.011, x) + 0.55 * b(0.03, 0.036, 0.022, 0.008, x) + 0.5 * b(0.02, -0.085, 0.018, 0.01, x)), v = (0.92 + 0.1 * n) * (1 - 0.4 * eye) * (1 - soot);
+  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) { if (A.getY(i) < at[1] - 0.145) { C.setXYZ(i, 0.25, 0.22, 0.18); continue; } const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = X) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, red = 0.5 * b(0.044, -0.024, 0.02, 0.012) + 0.45 * b(0, -0.03, 0.011, 0.011), eye = 0.4 * b(0.03, 0.005, 0.02, 0.008) + 0.22 * b(0.027, -0.0165, 0.014, 0.005), lip = 0.25 * b(0, -0.063, 0.024, 0.0065), n = 0.5 + 0.5 * Math.sin(x * 118 + 1.7 * Math.sin(y * 83)) * Math.sin(y * 131 + 1.3 * Math.sin(x * 77)), soot = 0.34 * ramp(0.5, 0.72, n1(x * 60 + 4 * n1(y * 45, 3), 9)) * (b(-0.047, -0.026, 0.02, 0.011, x) + 0.55 * b(0.03, 0.036, 0.022, 0.008, x) + 0.5 * b(0.02, -0.085, 0.018, 0.01, x)), v = (0.92 + 0.1 * n) * (1 - 0.4 * eye) * (1 - soot);
     C.setXYZ(i, Math.min(1, C.getX(i) * v), C.getY(i) * v * (1 - 0.13 * red + 0.02 * lip) * (1 - 0.08 * eye), C.getZ(i) * v * (1 - 0.14 * red + 0.05 * lip)); }
 }
 const SCARF = 0xb07a22, RUST = 0x54382a;
@@ -88,7 +85,7 @@ export function magna(f: Forge, m: Mats): void {
 
   /* ── 얼굴·머리·고글 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock: hair, brow, white, iris, pupil }, E, EK, { arch: 0.0002, rise: -0.002, thin: 0.95, calm: -0.0006 }); tan(hd, E, EK); crease(hd, E, EK, LINES, 0.24);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); browsOf(f, hugOf(hd), at, [brow, brow, brow, grey], { n: 58, x0: 0.0105, x1: 0.05, y: (u) => 0.0124 + 0.0062 * Math.sin(Math.min(1, u * 1.1) * 2.1) + 0.0012 * u, thick: 0.0019, len: 0.0082, r: 0.00064, wild: 0.4 });
+ 
   f.part(scalp(S), hair, 'Head'); const knot: P3 = [0, 0.005, -0.186];
   // 뒤로 당겨 묶은 곱슬머리: 가닥마다 구불거리는 폭과 자리가 다르다
   const curl = (p: P3[], i: number, amp: number, freq: number): P3[] => { const C = new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))), N = Math.max(8, Math.round(freq * 4)), o = new THREE.Vector3(), t = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3(...S(0, 0, -0.08)); return Array.from({ length: N + 1 }, (_, j): P3 => { const u = j / N; C.getPoint(u, o); C.getTangent(u, t); a.copy(o).sub(c).normalize(); const s = t.clone().cross(a).normalize(), w = u * freq * TAU + rnd(i) * TAU, k = amp * ramp(0, 0.25, u); return [o.x + (s.x * Math.cos(w) + a.x * 0.5 * Math.sin(w)) * k, o.y + (s.y * Math.cos(w) + a.y * 0.5 * Math.sin(w)) * k, o.z + (s.z * Math.cos(w) + a.z * 0.5 * Math.sin(w)) * k]; }); };

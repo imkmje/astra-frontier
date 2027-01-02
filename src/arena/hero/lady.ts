@@ -7,6 +7,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { sweep } from './bits';
 import { faceOf, type FaceLook } from './face';
 import { GRIDA_FACE } from './faceData';
+import type { Face } from './mold';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 
 export type P3 = [number, number, number];
@@ -22,7 +23,7 @@ export const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THRE
 /* ───────────── 얼굴 ───────────── */
 /** 자리를 고치는 손: p 는 얼굴 자료의 점(오른쪽 절반), g 는 종 모양 봉우리, fr 는 얼굴 앞쪽일수록 1, lip 은 입술일수록 1, low 는 입술 사이 줄보다 아래면 1 */
 type Carver = (p: { x: number; y: number; z: number }, g: (cx: number, cy: number, u: number, v: number) => number, fr: number, lip: number, low?: number) => void;
-export function carve(fn: Carver, base = GRIDA_FACE): typeof GRIDA_FACE {
+export function carve(fn: Carver, base: Face = GRIDA_FACE): Face {
   const bin = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b = bin(base.pos), L = bin(base.lip), P = new Int16Array(b.buffer), st = base.step, p = { x: 0, y: 0, z: 0 };
   // 입술 사이에서는 위아래 점의 높이가 겹친다. 그물을 따라 윗입술과 아랫입술 가운데 어느 쪽에 더 가까운지로 가른다
   const Q = new Uint16Array(bin(base.quad).buffer), step = new Int16Array(P.length / 3).fill(-1), low = new Uint8Array(P.length / 3), near = new Map<number, number[]>(); for (let i = 0; i < Q.length; i += 4) for (let e = 0; e < 4; e++) { const u = Q[i + e], v = Q[i + (e + 1) % 4]; (near.get(u) ?? near.set(u, []).get(u)!).push(v); (near.get(v) ?? near.set(v, []).get(v)!).push(u); }
@@ -54,9 +55,9 @@ export const younger = (k: number): Carver => (p, g, fr) => {
 export const parted = (k: number, half = 0.021): Carver => (p, _g, fr, _lip, low) => { const u = Math.abs(p.x) / half; if (u > 1 || p.z < 0.012) return; const w = k * (1 - u * u) ** 0.8 * fr; p.y += low ? -w * mix(0.82, 0.12, ramp(-0.07, -0.095, p.y)) : w * 0.18 * ramp(-0.05, -0.058, p.y); };
 export interface Lady extends FaceLook { brow: Mat }
 /** 얼굴을 세우고 눈썹을 가늘고 높게 옮긴다. 머리카락은 빼고 맨머리로 둔다. 돌려주는 것은 살갗 조각 */
-export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
+export function headOf(f: Forge, D: Face, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
   const I = itemsOf(f), n = I.length; faceOf(f, D, { ...L, lock: L.brow }, at, k, [0, 0, -0.17]);
-  for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) + (o.calm ?? 0) * bell(0.012, 0.014, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
+  if (!D.look) for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) + (o.calm ?? 0) * bell(0.012, 0.014, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
   I.splice(n + 39);
   // 두피에 덮여 보이지 않는 살갗은 던다
   { const q = I[n].geo, A = q.attributes.position, keep: number[] = [], up = (j: number) => { const x = A.getX(j) - at[0], y = (A.getY(j) - at[1]) / k - 0.02, z = (A.getZ(j) - at[2]) / k + 0.066; return Math.atan2(y, Math.hypot(x / k, z)) > hairline(Math.atan2(x / k, z)) + 0.3; }; for (let j = 0; j < A.count; j += 3) if (!(up(j) && up(j + 1) && up(j + 2))) keep.push(j, j + 1, j + 2);
@@ -67,9 +68,8 @@ export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: numbe
 export function skullOf(at: P3, k: number): (a: number, e: number, lift: number) => P3 {
   return (a, e, lift) => { const c = Math.cos(e); return [at[0] + Math.sin(a) * c * (0.0785 + lift) * k, at[1] + (0.02 + Math.sin(e) * (0.0935 + lift)) * k, at[2] + (-0.066 + Math.cos(a) * c * (0.1025 + lift)) * k]; };
 }
-const LOCK: P2[] = [[1, 0], [0.52, 0.85], [0, 0.55], [-0.52, 0.85], [-1, 0], [0, -0.7]];
 /** 머리선: 둘레 a 마다의 높이 각. 이마는 높고 관자놀이에서 내려와 귀 위를 지나 목덜미로 */
-const LINE: P2[] = [[0, 0.6], [0.45, 0.55], [0.8, 0.36], [1.15, 0.14], [1.4, -0.04], [1.62, 0.12], [1.86, -0.12], [2.15, -0.55], [PI, -0.74]];
+const LINE: P2[] = [[0, 0.5], [0.45, 0.46], [0.8, 0.32], [1.15, 0.14], [1.4, -0.04], [1.62, 0.12], [1.86, -0.12], [2.15, -0.55], [PI, -0.74]];
 export const hairline = (a: number): number => { const x = Math.min(PI, Math.abs(a)); let i = 0; while (i < LINE.length - 2 && x > LINE[i + 1][0]) i++; const [p, q] = [LINE[i], LINE[i + 1]]; return mix(p[1], q[1], ramp(p[0], q[0], x) * 0.5 + (x - p[0]) / (q[0] - p[0]) * 0.5); };
 /** 두피: 머리선 위를 덮는 얇은 겉면 */
 export function scalp(S: ReturnType<typeof skullOf>, lift = 0.0032): THREE.BufferGeometry {
@@ -81,8 +81,21 @@ export function comb(S: ReturnType<typeof skullOf>, a0: number, e0: number, a1: 
   const U = (a: number, e: number) => new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)), p = U(a0, e0), q = U(a1, e1), o = new THREE.Vector3(Math.sin(a0) * 0.6, 1, -0.05 - 0.35 * Math.abs(Math.sin(a0))).normalize(), v = new THREE.Vector3();
   return Array.from({ length: n }, (_, i) => { const t = i / (n - 1); v.copy(p).multiplyScalar((1 - t) ** 2).addScaledVector(o, over * t * (1 - t)).addScaledVector(q, t * t).normalize(); return S(Math.atan2(v.x, v.z), Math.asin(v.y), base * ramp(0, 0.15, t) + puff * Math.sin(Math.min(1, t * 1.2) * PI * 0.8)); });
 }
-/** 머리카락 한 가닥 */
-export const lockGeo = (p: P3[], w: number, o: { seg?: number; up?: P3; tip?: number; flat?: number } = {}): THREE.BufferGeometry => { const h = w * (o.flat ?? 0.6), t = o.tip ?? 0.06; return sweep(p, [[w * 0.45, h * 0.35], [w, h], [w * 0.95, h * 0.95], [w * 0.7, h * 0.7], [w * t, h * t]], { seg: o.seg ?? 14, sec: LOCK, up: o.up, crease: 0.9 }); };
+/** 머리카락 한 가닥: 끝이 갈라지는 가는 올 여러 줄. 올마다 밝기와 길이가 조금씩 다르고, 많이 굽은 가닥일수록 잘게 나눈다. 법선은 한 덩이처럼 둥글게 눕혀 플라스틱처럼 번들거리지 않는다. hairs: 올의 수 */
+export function lockGeo(p: P3[], w: number, o: { seg?: number; up?: P3; tip?: number; flat?: number; hairs?: number } = {}): THREE.BufferGeometry {
+  const V = p.map((q) => new THREE.Vector3(...q)), C = new THREE.CatmullRomCurve3(V), h = w * (o.flat ?? 0.6), n = o.hairs ?? Math.min(10, Math.max(3, Math.round(w / 0.0013))), a = V[0], m = V[V.length >> 1], turn = V.slice(2).reduce((q, v, i) => q + v.clone().sub(V[i + 1]).angleTo(V[i + 1].clone().sub(V[i])), 0), seg = Math.min(12, Math.max(3, Math.ceil(turn / 0.24))), /* 따로 적지 않으면 머리 한가운데에서 바깥쪽을 본다 */ up = o.up ? new THREE.Vector3(...o.up) : new THREE.Vector3(m.x / 0.09, 0.45, (m.z - 0.01) / 0.1), pos: number[] = [], nor: number[] = [], col: number[] = [], t = new THREE.Vector3(), c = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), e = new THREE.Vector3(), s0 = (a.x * 7.3 + a.y * 3.1 + a.z * 5.7 + m.x * 2.3) * 977;
+  const size = (u: number) => mix(0.5, 1, ramp(0, 0.28, u)) * mix(1, 0.42, ramp(0.55, 1, u));
+  for (let j = 0; j < n; j++) {
+    const r = rnd(j * 3.7 + s0), r2 = rnd(j * 5.3 + s0 + 9), k = (j + 0.5) / n * 2 - 1, end = 1 - 0.2 * r, tone = 0.74 + 0.46 * r2, row: P3[][] = [];
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg * end; C.getPoint(u, c); C.getTangent(u, t); x.crossVectors(up, t).normalize(); y.crossVectors(t, x).normalize();
+      const q = size(u), d = (k + 0.22 * Math.sin(u * 5 + r * 6) * u + 0.3 * (r - 0.5)) * w * q, g = ((1 - k * k) * 0.55 + 0.45 + 0.3 * (r2 - 0.5)) * h * q, hw = w * 1.5 / n * (0.75 + 0.5 * r2) * ramp(0, 0.2, u + 0.03) * (i === seg ? 0.04 : mix(1, 0.5, ramp(0.5, 1, i / seg)));
+      c.addScaledVector(x, d).addScaledVector(y, g); e.copy(y).addScaledVector(x, k * 0.75 + 0.3 * (r - 0.5)).normalize(); row.push([[c.x + x.x * hw, c.y + x.y * hw, c.z + x.z * hw], [c.x - x.x * hw, c.y - x.y * hw, c.z - x.z * hw], e.toArray() as P3]);
+    }
+    for (let i = 0; i < seg; i++) { const A = row[i], B = row[i + 1], T = tone * mix(0.72, 1.12, i / seg); for (const [v, f] of [[A[0], A], [A[1], A], [B[0], B], [A[1], A], [B[1], B], [B[0], B]] as Array<[P3, P3[]]>) { pos.push(...v); nor.push(...f[2]); col.push(T, T, T); } }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return g;
+}
 /** 살갗에 가장 가까운 자리를 찾아 조금 띄운다 (흉터·그을음) */
 export function hugOf(geo: THREE.BufferGeometry): (p: P3, lift: number) => P3 {
   const A = geo.attributes.position, N = geo.attributes.normal;

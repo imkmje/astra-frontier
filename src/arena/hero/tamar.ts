@@ -10,11 +10,12 @@ import { ball, M, ring, soft, sweep, turn } from './bits';
 import { drape, n2 } from './echo';
 import { cover, fold } from './evan';
 import { RIB } from './face';
+import { mold } from './mold';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { OCT, slab } from './ironclad';
 import { Kit, PI, tuft } from './kit';
 import { lead, swing, trunk, type Beat, type Turn } from './limbs';
-import { bell, carve, comb, crease, fineBrows, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, smile, softNose, spot, stick, strap, womanly, younger, type Crease, type P3 } from './lady';
+import { bell, comb, crease, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, spot, stick, strap, type Crease, type P3 } from './lady';
 import { band, four, track } from './mantle';
 import { paint } from './paint';
 import type { Shape } from './physique';
@@ -27,13 +28,7 @@ const TAU = PI * 2, V = (p: P3 = [0, 0, 0]) => new THREE.Vector3(...p);
 export const tamarShape: Shape = { clavicle: [1.1, 1.02], neck_01: [1.06, 1.0], pelvis: [1, 1.02], spine_01: [1.02, 1.02], spine_02: [1.02, 1.02], spine_03: [1.03, 1.05, 1.02], upperarm: [1.03, 1.05], lowerarm: [1.04, 1.06], hand: [1.05, 1.06], thigh: [1.05, 1.03], calf: [1.06, 1.03], foot: [1.04, 1.04], Head: [0.99, 0.98] };
 
 /** 쉰 줄의 얼굴: 광대가 높고 턱이 단단하며, 입꼬리가 올라간 여유 있는 웃음 */
-const face = () => carve((p, g, fr, lip, low) => {
-  womanly(0.4)(p, g, fr, 0, low); smile(1)(p, g, fr, lip, low); younger(0.6)(p, g, fr, lip, low); softNose(0.95)(p, g, fr, lip, low);
-  p.z += fr * (low ? -0.0024 * g(0, -0.064, 0.024, 0.005) : 0.0016 * g(0, -0.0585, 0.022, 0.004)); // 아랫입술이 윗입술 앞으로 나와 뿌루퉁해 보이지 않게
-  p.z += fr * (0.002 * g(0.043, -0.021, 0.018, 0.012) + 0.0012 * g(0, -0.02, 0.008, 0.02) + 0.0012 * g(0.034, -0.07, 0.014, 0.013) + 0.001 * g(0, -0.09, 0.014, 0.01));
-  p.y += fr * 0.0007 * g(0.03, -0.0085, 0.014, 0.004); p.x *= 1 + 0.03 * ramp(-0.035, -0.075, p.y) * ramp(-0.125, -0.1, p.y);
-  const low2 = ramp(-0.095, -0.14, p.y), rear = ramp(-0.075, -0.11, p.z); p.x *= 1 - 0.14 * low2 - 0.16 * low2 * rear; p.z = mix(p.z, -0.075, (0.14 + 0.36 * rear) * low2); // 목 밑동이 옷깃 밖으로 벌어지지 않게
-});
+const face = () => mold({ old: 0.7, 'x-mouth-corner-puller': 0.4, 'cheek-bones-incr': 0.68, 'head-oval': 0.51, 'mouth-upperlip-volume-decr': 0.34, 'eye-scale-incr': 0.3 }, { lipK: 0.6, brow: { y: 0.019, arch: 0.004, th: 0.0021 } });
 /** 웃을 때 생기는 눈가와 입가의 옅은 줄만 둔다 */
 const LINES: Crease[] = [
   { p: [[0.0515, 0.0018], [0.0575, 0.0042], [0.0635, 0.0084]], w: 0.0011, d: 0.00025, both: true }, { p: [[0.0515, -0.002], [0.0585, -0.0034], [0.0645, -0.0028]], w: 0.0011, d: 0.00025, both: true },
@@ -94,7 +89,7 @@ export function tamar(f: Forge, m: Mats): void {
   /* ── 얼굴 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, S = skullOf(E, EK), at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK];
   const hd = headOf(f, face(), { skin, hair, lock: hair, brow, white, iris, pupil }, E, EK, { arch: 0.0004, rise: -0.0016, thin: 0.62, calm: 0.0012 }); sunned(hd, E, EK); crease(hd, E, EK, LINES, 0.12);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); fineBrows(f, hd, at, EK, [brow], { n: 150, x0: 0.0115, x1: 0.05, y: (u) => 0.0168 + 0.0056 * Math.sin(Math.min(1, u * 1.08) * 2.35) - 0.0012 * u, thick: 0.0023, r: 0.00046 });
+ 
 
   /* ── 머리: 이마에서 뒤로 빗어 넘긴 가는 결. 은회색이고, 두피도 같은 빛이라 결 사이가 검게 비지 않는다 ── */
   // 관자놀이는 얼굴 살이 머리통보다 넓다: 그 자리에서는 살갗 위로 올려 묻히지 않게 한다

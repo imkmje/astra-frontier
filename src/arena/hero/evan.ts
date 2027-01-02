@@ -3,6 +3,7 @@
  * 검은 전술 조끼를 입고, 총몸의 반이 갑각에 먹힌 군용 소총을 두 손으로 다룬다. 소총은 몸에 굽지 않고 따로 움직인다 (rifleGear).
  * 터져 나오는 결정은 crystal(). 두 손 무기를 쥐는 틀(Held)과 주름진 소매(cover)는 그리트와 함께 쓴다.
  */
+import { mold } from './mold';
 import { press } from './hew';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
@@ -10,9 +11,9 @@ import { ball, M, soft, spike, sweep, turn } from './bits';
 import { drape, n1, n2 } from './echo';
 import { faceOf } from './face';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
-import { bristles, manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { bristles, OCT, peel, slab, stubble } from './ironclad';
 import { Kit, PI } from './kit';
-import { bell, browsOf, carve, comb, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, spot, squat, stick, strap, type P3 } from './lady';
+import { bell, comb, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, spot, squat, stick, strap, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Live, type Look } from './paint';
 import type { Shape } from './physique';
@@ -38,11 +39,7 @@ export const fold = (at: number, len: number, k = 1) => (l: number, a: number): 
 
 /* ───────────── 얼굴 ───────────── */
 /** 서른 후반: 넓은 턱, 곧고 낮은 눈썹뼈, 마른 볼 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.0022 * g(0.028, 0.019, 0.022, 0.006) - 0.0016 * g(0.048, -0.045, 0.014, 0.018) + 0.0012 * g(0.05, -0.02, 0.014, 0.01) + 0.0014 * g(0, -0.092, 0.013, 0.01));
-  p.y -= fr * (0.0014 * g(0.02, 0.013, 0.014, 0.006) - 0.0006 * g(0.044, 0.004, 0.012, 0.008));
-  p.x *= 1 + 0.035 * ramp(-0.05, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-}, manFace());
+const face = () => mold({ male: 1, maleOld: 0, 'head-square': 0.6, 'cheek-bones-incr': 0.8, 'chin-cleft-incr': 0.8, 'nose-greek-incr': 0.7, 'mouth-lowerlip-volume-incr': 0.6, 'mouth-upperlip-volume-incr': 0.4, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0115, arch: 0.0045, th: 0.0034, n: 170, r: 0.0005 }, lipK: 0.5, lash: 0.8 }, { tall: 0.945, wide: 1.06, jaw: 1 });
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.06 + (z - 0.02) * 0.2 : z > -0.008 ? 0.028 + (z + 0.008) * 1.08 : z > -0.024 ? 0.028 + (z + 0.008) * 3.1 : z > -0.046 ? -0.02 : -0.02 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.086; return y + 0.006 * Math.exp(-(((Math.abs(x) - 0.048) / 0.012) ** 2)) * ramp(-0.012, 0.004, z); };
 /** 갑각이 살갗을 먹은 데 (0 보다 크면 덮였다). 이마에서는 가운데를 넘고, 콧날 옆을 타고 내려와 볼을 지나 턱 옆으로 빠진다. 눈은 비워 둔다 */
 const husk = (x: number, y: number, z: number): number => {
@@ -59,11 +56,11 @@ export function evan(f: Forge, m: Mats): void {
 
   /* 얼굴 */
   const fk = 1.13, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
-  const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
+  const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
   // 오른눈은 검붉은 흰자에 주황 눈동자
   for (const q of it.slice(fi)) { if (q.mat !== eyeW && q.mat !== iris) continue; q.geo.computeBoundingBox(); if (q.geo.boundingBox!.max.x < 0) q.mat = q.mat === iris ? ember : sore; }
   const cap = peel(Q, fa, fk, (x, y, z) => Math.min(y - line(x, z) + 0.0014 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), 0.01 - husk(x, y, z)), (h, _x, y) => ({ up: -0.0012 + 0.006 * ramp(0.002, 0.022, h) + 0.004 * ramp(0.05, 0.1, y), tone: 0.55 + 0.3 * ramp(0.02, 0.085, y), skin: 0 }), [16, 9, 5.5]);
-  weather(Q, fa, fk); { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, h = husk(x, y, z), k = ramp(-0.014, 0, h) * 0.75, e = ramp(-0.03, -0.006, h) * 0.25, fz = Math.max(0.62 * ramp(0, 0.85, stubble(x, y, z)), 0.85 * ramp(-0.012, 0.006, y - line(x, z))) * (0.86 + 0.28 * n2(x * 240, y * 240 + z * 130, 6)); C.setXYZ(i, C.getX(i) * (1 - k) * (1 - fz), C.getY(i) * (1 - k) * (1 - e) * (1 - fz * 0.95), C.getZ(i) * (1 - k) * (1 - e) * (1 - fz * 0.88)); } }
+   { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, h = husk(x, y, z), k = ramp(-0.014, 0, h) * 0.75, e = ramp(-0.03, -0.006, h) * 0.25, fz = Math.max(0.38 * ramp(0, 1, stubble(x, y, z)), 0.85 * ramp(-0.012, 0.006, y - line(x, z))) * (0.86 + 0.28 * n2(x * 240, y * 240 + z * 130, 6)); C.setXYZ(i, C.getX(i) * (1 - k) * (1 - fz), C.getY(i) * (1 - k) * (1 - e) * (1 - fz * 0.95), C.getZ(i) * (1 - k) * (1 - e) * (1 - fz * 0.88)); } }
   const hug = hugOf(Q); f.part(cap, hair, 'Head');
   // 갑각 껍질: 두 겹. 아래는 얇고 넓게 스미고, 위는 두껍게 골이 졌다
   const ridge = (x: number, y: number, z: number) => Math.abs(Math.sin((y * 0.55 - z * 0.75 + x * 0.25) * 150 + 2.4 * Math.sin(y * 34 + z * 20))) ** 0.55;
@@ -88,7 +85,7 @@ export function evan(f: Forge, m: Mats): void {
   for (let i = 0; i < 13; i++) { const e = mix(0.15, 1.35, i / 12), a = -1.75 + 0.25 * Math.sin(i * 2.1) + 0.35 * (i / 12), p = V(Z(a, e, 0.012)), o = p.clone().sub(V(Zc)).normalize(), L = 0.013 + 0.008 * rnd(i + 4), b = p.clone().addScaledVector(o, L * 0.55).add(V([0, 0.004, -0.007])), t = p.clone().addScaledVector(o, L).add(V([0, 0.006, -0.016])); f.part(spike([p.toArray() as P3, b.toArray() as P3, t.toArray() as P3], 0.0062 * (0.8 + 0.5 * rnd(i)), 0.7, 8), rind, 'Head'); }
 
   // 머리카락: 왼쪽 반. 앞은 짧게 세워 옆으로 넘기고, 옆과 뒤는 바짝 붙인다
-  const off = (p: P3[]): P3 => { const q = p[p.length >> 1]; return [q[0] - Zc[0], q[1] - Zc[1], q[2] - Zc[2]]; }, wisp = (p: P3[], r: number, o: Parameters<typeof lockGeo>[2]) => tiny((up, k) => lockGeo(p.map(up), r * k, { up: off(p), ...o }));
+  const off = (p: P3[]): P3 => { const q = p[p.length >> 1]; return [q[0] - Zc[0], q[1] - Zc[1], q[2] - Zc[2]]; }, wisp = (p: P3[], r: number, o: Parameters<typeof lockGeo>[2]) => tiny((up, k) => lockGeo(p.map(up), r * k, { hairs: 3, up: off(p), ...o }));
   for (let i = 0; i < 190; i++) { const a = mix(-0.3, 1.45, rnd(i)), e = mix(0.55, 1.45, rnd(i + 200) ** 0.9) - 0.16 * Math.abs(a), edge = ramp(0.95, 0.56, e), a1 = a + 0.3 + 0.35 * rnd(i + 70), e1 = Math.min(1.52, e + 0.18 + 0.16 * rnd(i + 50)); f.part(wisp(comb(Z, a, e, a1, e1, 0.006 + 0.01 * edge + 0.004 * rnd(i + 90), 0.18, 5, 0.0085), 0.0043 * (0.7 + 0.6 * rnd(i + 110)), { seg: 3, tip: 0.2, flat: 0.6 }), i % 4 === 1 ? lock : hair, 'Head'); }
   f.part(bristles(Q, fa, fk, 1500, (x, y, z) => (husk(x, y, z) > -0.003 ? 0 : bell(0.002, 0.011, y - line(x, z))), (x, _y, _z, r) => ({ len: 0.0042 * (0.7 + 0.6 * r), lay: [x * 3, -0.7, -0.8], w: 0.0012, c: 0.3 + 0.5 * r }), 4), lock, 'Head');
   // 이마로 흘러내린 앞머리 몇 가닥
@@ -97,7 +94,7 @@ export function evan(f: Forge, m: Mats): void {
   for (let i = 0; i < 150; i++) { const back = rnd(i + 470) < 0.24, a = back ? mix(-3.1, -2.3, rnd(i + 500)) : mix(1.12, 3.15, rnd(i + 500)), q = Math.abs(a), lo = q < 1.5 ? 0.36 : q < 1.95 ? 0.46 : -0.12, e = mix(lo, back ? 0.25 : 0.85, rnd(i + 530)); f.part(wisp(comb(Z, a, e, a + (back ? -0.16 : 0.16), e - 0.13, 0.0012 + 0.001 * rnd(i + 560), 0.05, 3, 0.0092), 0.0032 * (0.8 + 0.4 * rnd(i + 590)), { seg: 3, tip: 0.3, flat: 0.45 }), i % 3 === 1 ? lock : hair, 'Head'); }
   // 수염 올: 짧고 짙다. 갑각이 덮은 데는 나지 않는다
   f.part(bristles(Q, fa, fk, 3400, (x, y, z) => (husk(x, y, z) > -0.002 ? 0 : stubble(x, y, z) ** 1.4 * (1 + 0.8 * Math.exp(-((x / 0.034) ** 2)))), (x, y, _z, r) => ({ len: (0.0026 + 0.0016 * Math.exp(-((x / 0.03) ** 2) - ((y + 0.088) / 0.026) ** 2)) * (0.7 + 0.6 * r), lay: [x * 5, -1.1, 0.1], w: 0.0011, c: 0.35 + 0.6 * r }), 8), lock, 'Head');
-  { const from = itemsOf(f).length; browsOf(f, hug, at, [hair, lock], { n: 54, x0: 0.01, x1: 0.05, y: (u) => 0.0125 + 0.0062 * Math.sin(u * 2.35) - 0.0028 * u, thick: 0.0031, len: 0.0092, r: 0.0009 }); const l = itemsOf(f); for (let i = l.length - 1; i >= from; i--) { l[i].geo.computeBoundingBox(); if (l[i].geo.boundingBox!.max.x < 0) l.splice(i, 1); } }
+  { const from = itemsOf(f).length;  const l = itemsOf(f); for (let i = l.length - 1; i >= from; i--) { l[i].geo.computeBoundingBox(); if (l[i].geo.boundingBox!.max.x < 0) l.splice(i, 1); } }
 
   /* 목: 오른쪽은 갑각의 힘줄이 어깨까지 이어진다 */
   f.suit(skin, skin, 0.0005, (b, p) => b === 'neck_01' || (b === 'Head' && p.y < H.y + 0.01)); 

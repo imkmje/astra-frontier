@@ -10,7 +10,8 @@ import { drape, n2 } from './echo';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { Kit, PI } from './kit';
-import { carve, crease, fineBrows, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, softNose, squat, stick, strap, womanly, younger, type P3 } from './lady';
+import { crease, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, rnd, scalp, skullOf, squat, stick, strap, type P3 } from './lady';
+import { mold } from './mold';
 import { paint } from './paint';
 import type { Shape } from './physique';
 import { play, poleGear, REST } from './pole';
@@ -20,15 +21,12 @@ import type { Mats } from './velo';
 const TAU = PI * 2;
 export const dohaShape: Shape = { clavicle: [1.04, 0.98], neck_01: [1.1, 0.92], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.94], spine_03: [1.02, 0.99], upperarm: [1.04, 1.0], lowerarm: [1.05, 1.0], hand: [1.04, 1.0], thigh: [1.08, 1.0], calf: [1.1, 0.99], foot: [1.02, 1.0], Head: [0.98, 0.98] };
 /** 서른 줄 초반: 곧은 입, 또렷한 턱, 조금 마른 볼 */
-const face = () => carve((p, g, fr, lip, low) => {
-  womanly(0.8)(p, g, fr, lip * 0.35, low); younger(0.42)(p, g, fr, lip, low); softNose(0.7)(p, g, fr, lip, low);
-  p.z += fr * (0.0016 * g(0.044, -0.02, 0.015, 0.012) - 0.0012 * g(0.043, -0.05, 0.013, 0.016) - 0.0008 * lip); p.y -= fr * 0.0012 * g(0.0288, 0.008, 0.016, 0.005);
-});
+const face = () => mold({ asian: 0.85, 'x-mouth-corner-puller': 0.14, 'cheek-bones-incr': 0.34, 'head-oval': 0.51, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0178, arch: 0.003, th: 0.0025 } });
 /** 살결: 볕에 그은 볼과 콧등의 주근깨, 옅은 입술 */
 function sunburnt(q: THREE.BufferGeometry, at: P3, k: number): void {
   const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) {
     const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.05, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u) => Math.exp(-(((X - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on;
-    const warm = 0.6 * b(0.038, -0.024, 0.022, 0.014) + 0.5 * b(0, -0.02, 0.014, 0.012), dot = Math.max(0, Math.sin(x * 910 + 3 * Math.sin(y * 420)) * Math.sin(y * 870 + 2 * Math.sin(x * 510)) - 0.72) * 2.2 * (b(0.03, -0.016, 0.026, 0.012) + b(0, -0.012, 0.016, 0.01)), eye = 0.22 * b(0.0295, 0.008, 0.019, 0.007), lip = b(0, -0.064, 0.022, 0.0065);
+    const warm = 0.6 * b(0.038, -0.024, 0.022, 0.014) + 0.5 * b(0, -0.02, 0.014, 0.012), dot = Math.max(0, Math.sin(x * 910 + 3 * Math.sin(y * 420)) * Math.sin(y * 870 + 2 * Math.sin(x * 510)) - 0.72) * 2.2 * (b(0.03, -0.016, 0.026, 0.012) + b(0, -0.012, 0.016, 0.01)), eye = 0.22 * b(0.0295, 0.008, 0.019, 0.007), lip = 0.25 * b(0, -0.064, 0.022, 0.0065);
     C.setXYZ(i, C.getX(i) * (1 - 0.3 * eye - 0.18 * dot), C.getY(i) * (1 - 0.13 * warm - 0.36 * eye - 0.3 * dot - 0.07 * lip), C.getZ(i) * (1 - 0.14 * warm - 0.34 * eye - 0.36 * dot - 0.04 * lip));
   }
 }
@@ -61,17 +59,19 @@ export function doha(f: Forge, m: Mats): void {
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0002, rise: -0.0006, thin: 0.8 }), hug = hugOf(hd); sunburnt(hd, E, EK);
   // 콧대를 비스듬히 가로지르는 흉터와 볼의 옅은 자국: 둘레보다 밝다
   crease(hd, E, EK, [{ p: [[-0.024, -0.0125], [-0.01, -0.0075], [0.002, -0.0095], [0.015, -0.013], [0.028, -0.0205]], w: 0.0019, d: 0.0011 }, { p: [[0.034, -0.037], [0.043, -0.045]], w: 0.0014, d: 0.0007 }], -0.42);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); const ARCH = (u: number) => 0.0168 + 0.0042 * Math.sin(Math.min(1, u * 1.05) * 2.4) - 0.0012 * (1 - u); fineBrows(f, hd, at, EK, [brow], { n: 170, x0: 0.0118, x1: 0.052, y: ARCH, thick: 0.0024, r: 0.00046 });
+ 
 
   /* ── 머리: 가운데께 가르마에서 턱까지 들쭉날쭉 떨어진다. 왼쪽은 귀 뒤로 넘겼다 ── */
   f.part(scalp(S, 0.004), hair, 'Head');
   const fall = (s: number, a: number, e0: number, a0: number, low: number, w: number, lift: number, i: number, mat: THREE.Material) => { const p0 = S(s * a0, e0, 0.003), side = S(s * a, 0.05, lift), P: P3[] = [p0, S(s * mix(a0, a, 0.32), mix(e0, 0.72, 0.4), lift * 0.7), S(s * mix(a0, a, 0.72), 0.46, lift), side], y1 = E[1] + low * EK, out = 1 + 0.05 * rnd(i + 31);
-    for (const t of [0.35, 0.7, 1]) P.push([side[0] * mix(1, out * (t < 1 ? 1.0 : 0.93), t) + 0.004 * (rnd(i + 11) - 0.5), mix(side[1], y1, t), side[2] + 0.004 * (rnd(i + 21) - 0.5) + (a < 1.3 ? 0.006 * t : 0)]); f.part(lockGeo(P, w * (0.75 + 0.5 * rnd(i + 5)), { seg: 13, tip: 0.38, flat: 0.45 }), mat, 'Head'); };
+    for (const t of [0.35, 0.7, 1]) P.push([side[0] * mix(1, out * (t < 1 ? 1.0 : 0.93), t) + 0.004 * (rnd(i + 11) - 0.5), mix(side[1], y1, t), side[2] + 0.004 * (rnd(i + 21) - 0.5) + (a < 1.3 ? 0.006 * t : 0)]); f.part(lockGeo(P, w * (0.75 + 0.5 * rnd(i + 5)), { hairs: 7, tip: 0.38, flat: 0.45 }), mat, 'Head'); };
   for (const s of [1, -1]) for (let layer = 0; layer < 2; layer++) { const N = layer ? 22 : 30; for (let i = 0; i < N; i++) { const t = (i + 0.5) / N, k = i + layer * 60 + (s > 0 ? 0 : 200), tuck = s > 0, a = mix(tuck ? 1.62 : 1.2, 3.12, t), low = mix(-0.082, -0.1, t) - 0.026 * rnd(k) + 0.012 * layer; fall(s, a, mix(0.7, 1.42, t ** 0.7), mix(0.06, 0.5, t ** 1.6), low, 0.0135, 0.012 + 0.0085 * layer + 0.004 * rnd(k + 3), k, i % 5 === 2 ? lock : hair); } }
   // 왼쪽: 관자놀이에서 귀 위로 넘어가는 가닥
-  for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16, r = rnd(i + 300); f.part(lockGeo([S(0.05 + 0.05 * t, mix(0.66, 0.9, t), 0.003), S(0.5, mix(0.55, 0.72, t), 0.008), S(0.98, mix(0.3, 0.46, t), 0.0095), S(1.38, mix(0.1, 0.22, t), 0.012), S(1.74, mix(-0.06, 0.06, t) - 0.03 * r, 0.014), S(2.05, -0.36 - 0.1 * r, 0.013)], 0.0115 * (0.75 + 0.5 * r), { seg: 12, tip: 0.36, flat: 0.45 }), i % 4 === 1 ? lock : hair, 'Head'); }
+  for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16, r = rnd(i + 300); f.part(lockGeo([S(0.05 + 0.05 * t, mix(0.66, 0.9, t), 0.003), S(0.5, mix(0.55, 0.72, t), 0.008), S(0.98, mix(0.3, 0.46, t), 0.0095), S(1.38, mix(0.1, 0.22, t), 0.012), S(1.74, mix(-0.06, 0.06, t) - 0.03 * r, 0.014), S(2.05, -0.36 - 0.1 * r, 0.013)], 0.0115 * (0.75 + 0.5 * r), { hairs: 7, tip: 0.36, flat: 0.45 }), i % 4 === 1 ? lock : hair, 'Head'); }
   // 얼굴 곁으로 흘러내린 앞머리: 오른쪽이 길고 왼쪽은 몇 가닥만.
   for (const [s, x, y1, w, z] of [[-1, 0.069, -0.088, 0.0085, 0.006], [-1, 0.074, -0.104, 0.0095, -0.002], [-1, 0.0655, -0.058, 0.0055, 0.011], [-1, 0.077, -0.096, 0.0095, -0.011], [1, 0.0655, -0.05, 0.003, 0.004], [1, 0.0705, -0.082, 0.0036, -0.004]] as number[][]) f.part(lockGeo([at(s * 0.006, 0.094, -0.01), at(s * x * 0.55, 0.076, 0.012), at(s * x * 0.93, 0.045, 0.01 + z * 0.4), at(s * (x + 0.003), mix(0.03, y1, 0.35), z), at(s * (x + 0.002), mix(0.03, y1, 0.75), z + 0.002), at(s * (x - 0.004), y1, z + 0.006)].map((p, i): P3 => (i > 2 && x < 0.06 ? hug(p, 0.002) : p)), w, { seg: 15, tip: 0.12, flat: 0.5 }), hair, 'Head');
+  // 이마로 내려온 성근 앞머리: 가르마에서 갈라져 눈썹 언저리까지
+  for (let i = 0; i < 15; i++) { const t = (i + 0.5) / 15, r = rnd(i + 410), s = i < 9 ? -1 : 1, x = s < 0 ? mix(0.006, 0.05, t / 0.6) : mix(0.02, 0.056, (t - 0.6) / 0.4), low = mix(0.03, 0.006, Math.abs(x) / 0.05) + 0.012 * r; f.part(lockGeo([at(s * (0.004 + x * 0.25), 0.088, 0.004), at(s * (0.004 + x * 0.55), 0.079, 0.026), hug(at(s * x * 0.85, 0.056, 0.03), 0.0085), hug(at(s * x, mix(0.05, low, 0.6), 0.032), 0.0065), hug(at(s * (x + 0.004 * (r - 0.3)), low, 0.032), 0.004)], 0.0062 * (0.7 + 0.5 * r), { tip: 0.1, flat: 0.4, hairs: 5, up: [s * x * 9, 0.4, 1] }), i % 4 === 1 ? lock : hair, 'Head'); }
   // 가는 땋은 가닥 하나: 왼쪽 귀 뒤에서 턱 아래까지
   { const P = new THREE.CatmullRomCurve3([at(0.07, 0.05, -0.03), at(0.0815, 0.012, -0.036), at(0.0825, -0.04, -0.034), at(0.079, -0.095, -0.026), at(0.077, -0.142, -0.02)].map((p) => new THREE.Vector3(...p))), q = new THREE.Vector3(), d = new THREE.Vector3(); for (let i = 0; i < 24; i++) { const t = i / 23, w = i % 2 ? 1 : -1; P.getPoint(t, q); P.getTangent(t, d); const x = new THREE.Vector3(1, 0, 0).addScaledVector(d, -d.x).normalize(), z = x.clone().cross(d); f.part(ball(0.0042, 0.0062, 0.0036, 8), lock, 'Head', new THREE.Matrix4().makeBasis(x, d, z).setPosition(q.clone().addScaledVector(z, w * 0.0018)).multiply(M([0, 0, 0], [w * 0.55, 0, 0]))); }
     f.part(ring(0.0052, 0.0016, 14), edge, 'Head', M(at(0.077, -0.137, -0.0205), [PI / 2, 0, 0])); f.part(lockGeo([at(0.077, -0.14, -0.02), at(0.0765, -0.152, -0.019), at(0.077, -0.166, -0.02)], 0.0042, { seg: 5, tip: 0.1 }), hair, 'Head'); }

@@ -16,6 +16,7 @@ import { clearFate } from './fate';
 import { clearAnnal } from './annal';
 import { clearFront, dropRocks } from './front';
 import { clearRow } from './row';
+import { clearSurge } from './surge';
 import { clearBolt, dropRods } from './bolt';
 import { clearDusk } from './dusk';
 import { clearTow, pullStakes } from './tow';
@@ -55,7 +56,7 @@ export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Ma
 
 /** 공포·냉기·화상 따위를 모두 씻고, 그 영웅이 세워 둔 방벽과 포탑도 거둔다 */
 const calm = (a: ArenaState, u: UnitState): void => {
-  { const o = heroOf(a, u); if (o) { clearOrbit(a, o); clearRove(a, o); clearTrek(a, o); clearVigil(a, o); clearMuster(a, o); clearErrand(a, o); clearFate(a, o); clearHunt(a, o); clearBound(a, o); clearDusk(a, o); clearTow(a, o); pullStakes(a, o); clearGust(a, o); clearAnnal(a, o); clearFront(a, o); dropRocks(a, o); clearRow(a, o); clearBolt(a, o); dropRods(a, o); } unecho(a, u); wakeUp(a, u); }
+  { const o = heroOf(a, u); if (o) { clearOrbit(a, o); clearRove(a, o); clearTrek(a, o); clearVigil(a, o); clearMuster(a, o); clearErrand(a, o); clearFate(a, o); clearHunt(a, o); clearBound(a, o); clearDusk(a, o); clearTow(a, o); pullStakes(a, o); clearGust(a, o); clearAnnal(a, o); clearFront(a, o); dropRocks(a, o); clearRow(a, o); clearSurge(a, o); clearBolt(a, o); dropRods(a, o); } unecho(a, u); wakeUp(a, u); }
   soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); unblight(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); clearRelic(a, h); clearTide(a, h); } };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
 const spotOf = (a: ArenaState, h: HeroSt): Vec2 => here(DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)]);

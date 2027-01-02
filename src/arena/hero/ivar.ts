@@ -2,16 +2,16 @@
  * 이바르: 해가 석 달 뜨지 않는 해안의 등대수. 서리가 앉은 짧은 곱슬머리와 수염, 두꺼운 잿빛 털깃, 짙은 누비 외투 위에 닳은 흰 판을 덧댔다. 판 사이로 푸른 빛줄이 지난다.
  * 등대 렌즈를 단 긴 신호총을 두 손으로 쥐고, 등에는 불씨를 담은 등을 멨다.
  */
-import * as THREE from 'three';
+import { mold } from './mold';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { drape, n2 } from './echo';
 import { cover, fold } from './evan';
 import { faceOf } from './face';
 import { ramp, sym, type Forge, type P2 } from './forge';
-import { bristles, manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { beardTone, bristles, OCT, peel, slab, stubble } from './ironclad';
 import { gripOf, Kit, PI } from './kit';
-import { browsOf, carve, crease, hugOf, itemsOf, mix, rnd, spot, stick, strap, type P3 } from './lady';
+import { itemsOf, mix, rnd, spot, stick, strap, type P3 } from './lady';
 import { trunk } from './limbs';
 import { band } from './mantle';
 import type { Shape } from './physique';
@@ -22,36 +22,31 @@ const TAU = PI * 2;
 export const ivarShape: Shape = { clavicle: [1.1, 1.05], neck_01: [0.9, 1.12], pelvis: [1, 1.05], spine_01: [1, 1.08], spine_02: [1.01, 1.1], spine_03: [1.02, 1.1, 1.06], upperarm: [1.01, 1.1], lowerarm: [1.02, 1.12], hand: [1.08, 1.1], thigh: [0.99, 1.08], calf: [1, 1.1], foot: [1.05, 1.1], Head: [1, 1.01] };
 
 /** 예순 줄의 깊은 얼굴: 넓은 콧방울, 도톰한 입술, 무거운 눈두덩, 처진 볼 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.0026 * g(0.028, 0.02, 0.024, 0.006) + 0.0026 * g(0.046, -0.016, 0.014, 0.01) - 0.0014 * g(0.045, -0.05, 0.014, 0.016) + 0.0026 * g(0, -0.028, 0.012, 0.008) + 0.0022 * g(0.008, -0.064, 0.012, 0.005) + 0.0014 * g(0, -0.09, 0.015, 0.01));
-  p.x += Math.sign(p.x) * 0.0032 * g(0.012, -0.03, 0.01, 0.008) * fr; p.y -= fr * 0.0018 * g(0.024, 0.012, 0.018, 0.006); p.x *= 1 + 0.03 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-}, manFace());
+const face = () => mold({ male: 1, african: 0.75, maleOld: 0.45, 'head-oval': 0.4, 'nose-volume-incr': 0.3, 'x-mouth-corner-puller': 0.3 }, { brow: { y: 0.0145, arch: 0.0048, th: 0.0034, n: 150 }, lipK: 0.4, lash: 0.6, lift: 1.35 }, { tall: 0.945, wide: 1.09, jaw: 1 });
 /** 머리털이 난 선: 이마가 조금 벗어졌다 */
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.073 + (z - 0.02) * 0.2 : z > -0.01 ? 0.034 + (z + 0.01) * 1.3 : z > -0.03 ? -0.014 + (z + 0.03) * 2.4 : z > -0.046 ? -0.021 : -0.021 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.08; return y + 0.005 * Math.exp(-(((Math.abs(x) - 0.046) / 0.013) ** 2)) * ramp(0, 0.02, z); };
 
 export function ivar(f: Forge, m: Mats): void {
   const coat = m({ color: 0x232c36, kind: 'cloth', rough: 0.95, freq: 210, bump: 1.7 }), quilt = m({ color: 0x1a2129, kind: 'cloth', rough: 0.95, freq: 260, bump: 1.4 }), trou = m({ color: 0x272b31, kind: 'cloth', rough: 0.95, freq: 260, bump: 1.6 }), hide = m({ color: 0x3f342b, kind: 'hide', rough: 0.68, freq: 190, bump: 1 }), black = m({ color: 0x15171a, kind: 'cloth', rough: 0.85, freq: 420, bump: 1.4 }), boot = m({ color: 0x24211f, kind: 'hide', rough: 0.66, freq: 170, bump: 1 }), wool = m({ color: 0x8d8f92, kind: 'cloth', rough: 1, freq: 150, bump: 3 }), rime = m({ color: 0xdfeaf0, kind: 'cloth', rough: 0.8, freq: 160, bump: 1.6 });
   const plate = m({ color: 0xb4babd, kind: 'steel', metal: 0.12, rough: 0.55, freq: 46, bump: 0.8, chip: { color: 0x535c62, amt: 0.09, freq: 34 } }), seam = m({ color: 0x20262a, kind: 'steel', metal: 0.5, rough: 0.55, freq: 80, bump: 0.8 }), gun = m({ color: 0x39424a, kind: 'steel', metal: 0.8, rough: 0.4, freq: 60, bump: 0.9 }), brass = m({ color: 0xa8813f, kind: 'steel', metal: 1, rough: 0.34, freq: 40, bump: 0.5 }), light = m({ color: 0x3a9dff, kind: 'glow', glow: 1.7, pulse: 0.12 }), mint = m({ color: 0x6ff0bc, kind: 'glow', glow: 2.3, pulse: 0.18 }), lens = m({ color: 0xd8fff0, kind: 'glow', glow: 3.2, pulse: 0.15 }), glass = m({ color: 0x9fd8cc, kind: 'steel', metal: 0.2, rough: 0.12, freq: 12, bump: 0.2, coat: 1 });
-  const skin = m({ color: 0x5d3a29, kind: 'stone', rough: 0.5, freq: 180, bump: 0.45 }), grey = m({ color: 0x8d9093, kind: 'steel', metal: 0, rough: 0.75, freq: 160, bump: 0.8 }), dark = m({ color: 0x35302d, kind: 'steel', metal: 0, rough: 0.8, freq: 160, bump: 0.8 }), frost = m({ color: 0xdde6ea, kind: 'steel', metal: 0, rough: 0.7, freq: 160, bump: 0.6 }), eyeW = m({ color: 0xcfc9bf, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x3a2417, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x080808, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
+  const skin = m({ color: 0x76492f, kind: 'stone', rough: 0.5, freq: 180, bump: 0.45 }), grey = m({ color: 0x8d9093, kind: 'steel', metal: 0, rough: 0.75, freq: 160, bump: 0.8 }), dark = m({ color: 0x35302d, kind: 'steel', metal: 0, rough: 0.8, freq: 160, bump: 0.8 }), frost = m({ color: 0xdde6ea, kind: 'steel', metal: 0, rough: 0.7, freq: 160, bump: 0.6 }), eyeW = m({ color: 0xcfc9bf, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x3a2417, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x080808, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
   const g = f.fig, K = new Kit(f), B = K.body, k0 = K.k, w = B.mean / 0.133, H = g.at('Head'), n = g.at('neck_01'), AL = K.arm.len, FL = K.fore.len, TL = K.thigh.len, SL = K.shin.len;
   f.suit(coat, coat, 0.008, (b) => /spine|clav|upperarm|lowerarm/.test(b)); f.suit(trou, trou, 0.004, (b) => /pelvis|thigh|calf/.test(b)); f.suit(hide, hide, 0.004, (b) => /hand|_0[123]_/.test(b) && !/spine|neck/.test(b)); f.suit(skin, skin, 0.0005, (b, p) => b === 'neck_01' || (b === 'Head' && p.y < H.y + 0.012));
 
   /* ── 얼굴 · 서리 앉은 머리와 수염 ── */
-  const fk = 1.16, fa: P3 = [0, H.y + 0.112, H.z + 0.083], fi = f.mark(); faceOf(f, face(), { skin, hair: grey, lock: grey, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
-  weather(Q, fa, fk); crease(Q, fa, fk, [{ p: [[0.019, -0.026], [0.029, -0.038], [0.033, -0.054]], w: 0.0026, d: 0.0016, both: true }, { p: [[0.05, 0.002], [0.063, 0.007]], w: 0.0016, d: 0.001, both: true }, { p: [[0.05, -0.004], [0.062, -0.009]], w: 0.0015, d: 0.0009, both: true }, { p: [[-0.034, 0.044], [0, 0.041], [0.034, 0.044]], w: 0.0018, d: 0.0009 }, { p: [[-0.03, 0.056], [0, 0.054], [0.03, 0.056]], w: 0.0016, d: 0.0007 }], 0.25);
-  const hug = hugOf(Q), chin = (x: number, y: number) => Math.exp(-((x / 0.036) ** 2) - ((y + 0.09) / 0.026) ** 2), crop = (x: number, y: number, z: number) => y - line(x, z);
-  f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.12, (h, x, y) => ({ up: -0.001 + (0.004 + 0.006 * chin(x, y)) * ramp(0, 0.7, h), tone: 0.75, skin: ramp(0.55, 0.02, h) }), [0.66, 0.4, 0.28]), grey, 'Head');
+  const fk = 1.16, fa: P3 = [0, H.y + 0.112, H.z + 0.083], fi = f.mark(); faceOf(f, face(), { skin, hair: grey, lock: grey, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo;
+   
+  const chin = (x: number, y: number) => Math.exp(-((x / 0.036) ** 2) - ((y + 0.09) / 0.026) ** 2), crop = (x: number, y: number, z: number) => y - line(x, z);
+  beardTone(Q, fa, fk, [0.95, 1.1, 1.25], 0.6);
   f.part(bristles(Q, fa, fk, 3800, (x, y, z) => stubble(x, y, z) ** 0.9, (x, y, _z, r) => { const c = chin(x, y); return { len: (0.008 + 0.008 * c) * (0.7 + 0.6 * r), lay: [x * 7 + 0.9 * (r - 0.5), -0.9, 0.4], w: 0.0021, c: 0.5 + 0.9 * r }; }, 4), grey, 'Head');
   f.part(bristles(Q, fa, fk, 900, (x, y, z) => ramp(0.3, 0.85, stubble(x, y, z)) * (0.35 + chin(x, y)), (x, _y, _z, r) => ({ len: 0.01 + 0.007 * r, lay: [x * 8, -0.9, 0.5], w: 0.002, c: 0.7 + 0.5 * r }), 21), frost, 'Head');
   // 콧수염은 아직 검은 올이 섞였다
   f.part(bristles(Q, fa, fk, 500, (x, y) => Math.exp(-((x / 0.024) ** 2) - ((y + 0.05) / 0.006) ** 2), (x, _y, _z, r) => ({ len: 0.009 + 0.004 * r, lay: [x * 22, -1, 0.35], w: 0.0019, c: 0.6 + 0.8 * r }), 9), dark, 'Head');
-  f.part(peel(Q, fa, fk, (x, y, z) => crop(x, y, z) - 0.001, (h, x, y) => ({ up: 0.0085 * ramp(0, 0.02, h) + 0.005 * ramp(0.05, 0.1, y) + 0.0025 * Math.sin(x * 260 + y * 190) * Math.sin(y * 240 - x * 150), tone: 0.62, skin: ramp(0.012, 0, h) }), [0.66, 0.4, 0.28]), grey, 'Head');
-  // 곱슬한 짧은 머리: 짧고 굵은 올이 사방으로 말린다. 정수리일수록 희게 얼었다
-  f.part(bristles(Q, fa, fk, 5200, (x, y, z) => ramp(-0.001, 0.012, crop(x, y, z)), (x, y, z, r) => ({ len: 0.0135 * (0.7 + 0.6 * r), lay: [1.3 * Math.sin(x * 300 + z * 210 + r * 5), 0.4 + 0.9 * Math.sin(y * 280 + r * 4), 1.2 * Math.cos(z * 310 - x * 190 + r * 5)], w: 0.0026, c: 0.4 + 1.0 * r }), 3), grey, 'Head');
-  f.part(bristles(Q, fa, fk, 3000, (x, y, z) => ramp(0.02, 0.085, y + 0.012 * Math.sin(x * 90 + z * 70)) * ramp(0.001, 0.012, crop(x, y, z)), (x, y, z, r) => ({ len: 0.0155 + 0.004 * r, lay: [1.3 * Math.sin(x * 290 + z * 230 + r * 5), 0.6 + 0.8 * Math.sin(y * 270 + r * 4), 1.2 * Math.cos(z * 300 - x * 200 + r * 5)], w: 0.0024, c: 0.7 + 0.6 * r }), 14), frost, 'Head');
-  // 말린 머리 뭉치: 살갗에 박힌 작은 알들. 멀리서도 곱슬머리로 읽힌다
-  { const P = Q.attributes.position, N = Q.attributes.normal, I = Q.index, T = (I ? I.count : P.count) / 3, V = [0, 1, 2].map(() => new THREE.Vector3()), O = new THREE.Vector3(), W = new THREE.Vector3(); let made = 0; for (let i = 0; made < 620 && i < 16000; i++) { const f0 = Math.floor(rnd(i + 0.41) * T) * 3; V.forEach((v, q) => v.fromBufferAttribute(P, I ? I.getX(f0 + q) : f0 + q)); /* 넓은 면일수록 자주 고른다 */ W.crossVectors(V[1].clone().sub(V[0]), V[2].clone().sub(V[0])); if (W.length() < rnd(i + 0.77) * 4e-4) continue; let q0 = rnd(i + 0.13), q1 = rnd(i + 0.59); if (q0 + q1 > 1) { q0 = 1 - q0; q1 = 1 - q1; } O.copy(V[0]).multiplyScalar(1 - q0 - q1).addScaledVector(V[1], q0).addScaledVector(V[2], q1); const nj = I ? I.getX(f0) : f0, x = O.x / fk, y = (O.y - fa[1]) / fk, z = (O.z - fa[2]) / fk, top = crop(x, y, z) > 0.005, low = !top && stubble(x, y, z) > 0.55; if (!top && !(low && rnd(i + 0.2) < 0.45)) continue; made++; const s = (top ? 0.0105 : 0.006) * (0.75 + 0.5 * rnd(i + 7)), up = top ? 0.007 : 0.003; f.part(ball(s, s * 0.85, s, 6), rnd(i + 3) < (top ? 0.08 + 2 * Math.max(0, y) : 0.15) ? frost : grey, 'Head', M([O.x + N.getX(nj) * up, O.y + N.getY(nj) * up, O.z + N.getZ(nj) * up], [rnd(i) * 3, rnd(i + 1) * 3, 0]), 0.5 + 0.38 * rnd(i + 11)); } }
-  browsOf(f, hug, at, [grey, dark], { n: 60, x0: 0.01, x1: 0.052, y: (u) => 0.0125 + 0.007 * Math.sin(u * 2.3) - 0.002 * u, thick: 0.004, len: 0.0095, r: 0.0011 });
+  // 짧게 친 희끗한 곱슬머리: 이르마와 같은 법으로, 낮은 바탕 위에 잔 올을 촘촘히 심고 군데군데 서리 맞은 올을 섞는다
+  const wool2 = (x: number, y: number, z: number, d: number) => { const v = Math.sin(Math.floor(x * d + 0.8 * Math.sin(y * d * 0.9)) * 12.99 + Math.floor(y * d + 0.8 * Math.sin(z * d * 0.8)) * 78.23 + Math.floor(z * d + 0.8 * Math.sin(x * d * 1.1)) * 37.72) * 43758.5; return v - Math.floor(v); }, tall = (y: number) => ramp(0.03, 0.085, y);
+  const cap = peel(Q, fa, fk, (x, y, z) => crop(x, y, z) - 0.001, (h, x, y) => ({ up: (0.0015 + 0.0035 * tall(y)) * ramp(0, 0.014, h) + 0.0045 * tall(y) + 0.0012 * Math.sin(x * 330 + y * 240) * Math.sin(y * 310 - x * 190), tone: 0.64, skin: ramp(0.013, 0.001, h) }), [0.66, 0.4, 0.28]); f.part(cap, grey, 'Head');
+  const curl = (n: number, seed: number, d: number, w: number, len: number, from: number, white = false) => f.part(bristles(cap, fa, fk, n, (x, y, z) => ramp(from, from + 0.004, crop(x, y, z)), (x, y, z, r) => { const c = wool2(x, y, z, d), a = c * TAU * 3 + (r - 0.5) * 1.6; return { len: len * (0.65 + 0.35 * tall(y)) * (0.7 + 0.6 * r), lay: [1.5 * Math.sin(a), 1.5 * Math.cos(a), 1.5 * Math.sin(a * 1.7 + 1)], w, c: 0.58 + 0.5 * c + 0.3 * (r - 0.5) }; }, seed), white ? frost : grey, 'Head');
+  curl(7800, 3, 300, 0.0025, 0.0058, -0.003); curl(3000, 15, 480, 0.0019, 0.0072, 0); curl(1100, 27, 400, 0.0021, 0.0078, 0.004, true);
 
   /* ── 누비 외투와 털깃 ── */
   const T = trunk(f, [[0, 1.505, 0.1, 0.09, 0.1, -0.03], [0.1, 1.484, 0.15, 0.114, 0.134, -0.034], [0.22, 1.432, 0.202, 0.15, 0.17, -0.034], [0.4, 1.34, 0.212, 0.178, 0.184, -0.024], [0.6, 1.22, 0.202, 0.174, 0.172, -0.012], [0.8, 1.08, 0.195, 0.168, 0.162, -0.004], [1, 0.88, 0.222, 0.192, 0.194, -0.004]], (a, v) => 0.006 * Math.abs(Math.sin(v * 30)) * ramp(0.42, 0.55, v) + 0.002 * Math.sin(a * 13));

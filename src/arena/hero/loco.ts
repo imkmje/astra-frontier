@@ -1,10 +1,12 @@
 /** 로코: 궤도 기관사. 줄무늬 기관사 모자와 흰 콧수염, 그을린 가죽 앞치마와 멜빵, 가슴의 압력계, 등에 진 구리 보일러와 굴뚝·기적, 달군 석탄 삽 */
+import { mold } from './mold';
 import * as THREE from 'three';
 import { ball, chunk, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI } from './kit';
-import { faceOf, RIB } from './face';
-import { GRIDA_FACE } from './faceData';
+import { faceOf } from './face';
+import { beardTone, bristles } from './ironclad';
+import { hugOf, lockGeo, rnd } from './lady';
 import type { Mats } from './velo';
 import type { Act, Moves } from './actor';
 import type { Shape } from './physique';
@@ -30,18 +32,7 @@ function grime(q: THREE.BufferGeometry, k: number): void {
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.sin(x * 9.1 + y * 6.3 + 1.7) * Math.sin(z * 8.3 - y * 5.1 + 0.4), b = Math.sin(x * 27 + z * 19) * Math.sin(y * 23 + x * 7 + 2), c = Math.sin(x * 71 + y * 83) * Math.sin(z * 67 + y * 31), d = Math.max(0.3, 1 - k * (0.2 + 0.2 * a + 0.12 * b + 0.07 * c + 0.1 * ramp(0.5, 0, y))); C.setXYZ(i, C.getX(i) * d, C.getY(i) * d, C.getZ(i) * d); }
 }
 /** 로코의 얼굴: 그리다의 얼굴 자료를 베껴 예순 넘은 사내로 고친다 (원본은 건드리지 않는다). 굵은 코, 튀어나온 눈두덩, 눈밑과 볼의 처짐, 넓은 턱, 팔자 주름 */
-function oldFace(): typeof GRIDA_FACE {
-  const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, z: number, cx: number, cy: number, cz: number, r: number) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
-  for (let i = 0; i < P.length; i += 3) {
-    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const front = ramp(-0.03, 0, z), ax = ramp(0, 0.006, x);
-    const nose = g(x, y, z, 0, -0.03, 0.04, 0.02), brow = Math.exp(-(((y - 0.019) / 0.009) ** 2)) * ramp(0.003, 0.02, x) * ramp(0.075, 0.05, x) * front, bag = g(x, y, z, 0.03, -0.017, 0.02, 0.012), jowl = g(x, y, z, 0.046, -0.076, 0.0, 0.03), jaw = ramp(-0.04, -0.085, y) * ramp(-0.13, -0.1, y) * ramp(-0.08, -0.02, z), hollow = g(x, y, z, 0.056, -0.035, -0.005, 0.02);
-    const fx = 0.03 - 0.017, fy = -0.072 + 0.038, u = Math.min(1, Math.max(0, ((x - 0.017) * fx + (y + 0.038) * fy) / (fx * fx + fy * fy))), fold = Math.exp(-((Math.hypot(x - 0.017 - fx * u, y + 0.038 - fy * u) / 0.0045) ** 2)) * ramp(0, 0.012, z);
-    x = x * (1 + 0.5 * nose + 0.12 * jaw) + (0.007 * jowl - 0.003 * hollow) * ax; y -= 0.002 * nose + 0.0018 * brow + 0.003 * bag + 0.007 * jowl; z += 0.005 * nose + 0.005 * brow + 0.0022 * bag - 0.0032 * fold + 0.003 * jowl;
-    P[i] = Math.round(x / st); P[i + 1] = Math.round(y / st); P[i + 2] = Math.round(z / st);
-  }
-  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096));
-  return { ...GRIDA_FACE, pos: btoa(out) };
-}
+const oldFace = () => mold({ male: 1, maleOld: 1.2, 'nose-volume-incr': 0.9, 'nose-point-width-incr': 1, 'head-round': 0.5, 'cheek-bones-incr': 0.5, 'eye-bag-incr': 0.9 }, { brow: { y: 0.013, arch: 0.005, th: 0.0042, n: 160, r: 0.00055 }, lipK: 0.4, lash: 0.4, lift: 1.3 }, { tall: 0.945, wide: 1.09, jaw: 1 });
 /** 얼굴 살갗에 세월을 칠한다: 눈밑 그늘, 이마와 미간의 주름, 팔자 주름, 볕에 탄 붉은 기, 까칠한 턱, 검댕 자국 */
 function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   const P = q.attributes.position, C = q.attributes.color, e = (a: number, b: number) => Math.exp(-(a * a) - b * b);
@@ -62,7 +53,7 @@ export function loco(f: Forge, m: Mats): void {
   const copper = m({ color: 0xa05a32, kind: 'steel', metal: 1, rough: 0.5, freq: 40, bump: 2.2 }), brass = m({ color: 0xa9813f, kind: 'steel', metal: 1, rough: 0.48, freq: 60, bump: 1.8 }), iron = m({ color: 0x4a4541, kind: 'steel', metal: 0.85, rough: 0.46, freq: 36, bump: 2 }), dark = m({ color: 0x1d1b1a, kind: 'steel', metal: 0.8, rough: 0.55, freq: 60, bump: 1.2 }), rust = m({ color: 0x8a4a2c, kind: 'stone', metal: 0.5, rough: 0.66, freq: 58, bump: 2.4, crack: { freq: 8, w: 0.016, color: 0x000000, glow: 0, spread: 0.36, dark: 0.5 } }), soot = m({ color: 0x15120f, kind: 'stone', metal: 0.2, rough: 0.95, freq: 50, bump: 1.6 });
   const fire = m({ color: 0xff7a1e, kind: 'glow', glow: 3.4, pulse: 0.3 }), hot = m({ color: 0xffd58a, kind: 'glow', glow: 5, pulse: 0.2 }), ember = m({ color: 0x1a1719, kind: 'stone', rough: 0.5, metal: 0.3, freq: 30, bump: 2, crack: { freq: 11, w: 0.07, color: 0xff6a1e, glow: 2, spread: 0.4, dark: 0.6 } }), edge = m({ color: 0xc8541a, kind: 'stone', rough: 0.5, freq: 26, bump: 1.2, glow: 0.5, crack: { freq: 16, w: 0.2, color: 0xff8a1c, glow: 2.4, spread: 1, dark: 0.35 } });
   const hazard = m({ color: 0xd9a21e, kind: 'stone', metal: 0.3, rough: 0.6, freq: 64, bump: 1.6 }), red = m({ color: 0xa5261c, kind: 'stone', metal: 0.3, rough: 0.55, freq: 64, bump: 1.6 }), dial = m({ color: 0xe9dfc6, kind: 'steel', metal: 0, rough: 0.25, freq: 10, coat: 0.9 }), cap = m({ color: 0xa9afb6, kind: 'cloth', rough: 0.9, freq: 260, bump: 1.1 }), sack = m({ color: 0x77664a, kind: 'cloth', rough: 1, freq: 120, bump: 2.2 }), wood = m({ color: 0x6b4526, kind: 'hide', rough: 0.6, freq: 46, bump: 1.6 }), scarf = m({ color: 0x6a2b24, kind: 'cloth', rough: 0.9, freq: 240, bump: 1.2 });
-  const skin = m({ color: 0xa9623f, kind: 'stone', rough: 0.66, freq: 150, bump: 0.9 }), hair = m({ color: 0x847b68, kind: 'steel', metal: 0, rough: 0.8, freq: 140, bump: 0.9 }), lock = m({ color: 0x6f6757, kind: 'steel', metal: 0, rough: 0.7, freq: 140, bump: 0.7 }), eyeW = m({ color: 0xcfcabd, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x5b7f96, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0a0d12, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
+  const skin = m({ color: 0xb0785a, kind: 'stone', rough: 0.66, freq: 150, bump: 0.9 }), hair = m({ color: 0x847b68, kind: 'steel', metal: 0, rough: 0.8, freq: 140, bump: 0.9 }), lock = m({ color: 0x6f6757, kind: 'steel', metal: 0, rough: 0.7, freq: 140, bump: 0.7 }), eyeW = m({ color: 0xcfcabd, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x5b7f96, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0a0d12, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
   f.suit(shirt, shirt, 0.002, (b) => b !== 'Head'); f.suit(denim, denim, 0.008, (b) => /pelvis|thigh|calf/.test(b));
   const K = new Kit(f), g = f.fig, B = K.body, w = B.mean / 0.133, k0 = K.k, F = (p: Array<[number, number]>) => p.map(([a, b]): [number, number] => [a * w, b * k0]);
   const rivet = (b: string, at: P3, mat = brass, r = 0.0075) => f.part(ball(r, r, r * 0.8, 7), mat, b, at);
@@ -85,15 +76,15 @@ export function loco(f: Forge, m: Mats): void {
   // 목수건
   f.part(ring(0.072, 0.027, 30, PI * 2, 8).rotateX(PI / 2).scale(1, 0.8, 1.1), scarf, 'neck_01', M([0, n.y + 0.058, n.z + 0.022], [0.3, 0, 0])); f.part(ball(0.028, 0.024, 0.022, 12), scarf, 'spine_03', [0, n.y + 0.02, n.z + 0.118]); for (const s of [1, -1]) f.part(sweep([[0, n.y + 0.018, n.z + 0.12], [s * 0.022, n.y - 0.008, n.z + 0.134], [s * 0.034, n.y - 0.04, n.z + 0.14]], [[0.014, 0.008], [0.02, 0.007], [0.004, 0.003]], { seg: 10, up: [0, 0, 1] }), scarf, 'spine_03');
   // 얼굴: 볕과 불에 그을린 늙은 얼굴, 흰 머리와 짙은 눈썹, 팔자로 늘어진 흰 콧수염
-  const H = g.at('Head'), fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.088], X = M(fa, [0, 0, 0], fk), fx = (q: THREE.Matrix4) => X.clone().multiply(q), FI = M([0, 0, 0]);
-  const fi = f.mark(); faceOf(f, oldFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.03, -0.165]); weather(itemsOf(f)[fi].geo, fa, fk);
-  f.part(ball(0.013, 0.008, 0.009, 10), hair, 'Head', fx(M([0, -0.05, 0.043])));
-  for (const s of [1, -1]) { for (let i = 0; i < 7; i++) { const d = i * 0.003, e = (i % 3) * 0.003; f.part(sweep([[s * 0.003, -0.046 - d, 0.042 - d * 0.4], [s * 0.019, -0.049 - d, 0.041 - d * 0.5], [s * 0.035, -0.058 - d, 0.033 - d], [s * (0.046 + e), -0.076 - d * 1.4, 0.022 - d], [s * (0.049 + e), -0.094 - d * 2, 0.014 - d]], [[0.008, 0.007], [0.014, 0.011], [0.0145, 0.011], [0.0105, 0.008], [0.003, 0.003]], { seg: 16, sec: RIB }), i % 3 === 1 ? lock : hair, 'Head', fx(FI)); }
-    f.part(sweep([[s * 0.01, 0.0165, 0.0325], [s * 0.028, 0.0235, 0.031], [s * 0.046, 0.021, 0.024], [s * 0.057, 0.012, 0.013]], [[0.0018, 0.0018], [0.0034, 0.0028], [0.003, 0.0026], [0.001, 0.0012]], { seg: 12, sec: RIB }), hair, 'Head', fx(FI));
-    // 구레나룻
-    f.part(sweep([[s * 0.074, 0.03, -0.03], [s * 0.076, -0.005, -0.022], [s * 0.071, -0.04, -0.012], [s * 0.062, -0.062, 0]], [[0.007, 0.014], [0.01, 0.019], [0.009, 0.017], [0.003, 0.006]], { seg: 12, sec: RIB, up: [1, 0, 0] }), hair, 'Head', fx(FI)); }
+  const H = g.at('Head'), fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.088], X = M(fa, [0, 0, 0], fk), fx = (q: THREE.Matrix4) => X.clone().multiply(q);
+  const fi = f.mark(); faceOf(f, oldFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.03, -0.165]); { const it = itemsOf(f); it.splice(it.length - 55, 55); } weather(itemsOf(f)[fi].geo, fa, fk);
+  // 콧수염: 인중에서 갈라져 입가로 늘어진 가는 올. 구레나룻과 귀 뒤 머리도 올로 심는다
+  const Q = itemsOf(f)[fi].geo, hug = hugOf(Q), at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk]; beardTone(Q, fa, fk, [0.75, 0.8, 0.86], 0.4);
+  for (const s of [1, -1]) for (let i = 0; i < 90; i++) { const u = rnd(i + (s > 0 ? 0 : 500)), v = rnd(i + 60 + (s > 0 ? 0 : 500)), x = 0.002 + 0.027 * u, y = -0.0425 - 0.006 * v - 0.002 * u, L = 0.013 + 0.013 * u + 0.006 * rnd(i + 90), q = (dx: number, dy: number, l: number) => hug(at(s * (x + dx), y + dy, 0.03), l); f.part(lockGeo([q(0, 0.001, 0.0006), q(L * 0.5, -L * 0.3, 0.0072 - 0.002 * u), q(L * (0.95 - 0.35 * u), -L * (0.55 + 0.6 * u), 0.0036)], 0.0021 * (0.8 + 0.5 * rnd(i + 120)), { hairs: 5, flat: 0.7 }), i % 4 ? hair : lock, 'Head'); }
+  const side = (x: number, y: number, z: number) => Math.min(ramp(0.008, -0.01, z - 0.35 * Math.max(0, y)), ramp(-0.06 - 0.6 * Math.max(0, -z - 0.05), -0.03 - 0.6 * Math.max(0, -z - 0.05), y)) * (Math.abs(x) > 0.03 || z < -0.05 ? 1 : 0);
+  f.part(bristles(Q, fa, fk, 3600, side, (x, _y, _z, r) => ({ len: 0.015 + 0.014 * r, lay: [x * 4, -0.9, -0.6], w: 0.0023, c: 0.7 + 0.8 * r }), 5), hair, 'Head');
   // 줄무늬 기관사 모자: 띠 위로 부푼 통, 짧은 가죽 챙
-  const CX = fx(M([0, 0.052, -0.068], [-0.13, 0, 0])), stripe = (c: THREE.Vector3): P3 => { const a = Math.atan2(c.x, c.z) / (PI * 2) + 1, on2 = Math.floor(a * 60) % 2 === 0, low = c.y < 0.03 ? 0.82 : 1; const dirt = 0.78 + 0.22 * Math.sin(c.x * 61 + c.y * 47) * Math.sin(c.z * 53 + 1); return on2 ? [0.15 * low * dirt, 0.19 * low * dirt, 0.28 * low * dirt] : [0.5 * low * dirt, 0.51 * low * dirt, 0.52 * low * dirt]; };
+  const CX = fx(M([0, 0.058, -0.07], [-0.24, 0, 0])), stripe = (c: THREE.Vector3): P3 => { const a = Math.atan2(c.x, c.z) / (PI * 2) + 1, on2 = Math.floor(a * 60) % 2 === 0, low = c.y < 0.03 ? 0.82 : 1; const dirt = 0.78 + 0.22 * Math.sin(c.x * 61 + c.y * 47) * Math.sin(c.z * 53 + 1); return on2 ? [0.15 * low * dirt, 0.19 * low * dirt, 0.28 * low * dirt] : [0.5 * low * dirt, 0.51 * low * dirt, 0.52 * low * dirt]; };
   f.part(tint(turn([[0.109, -0.012], [0.113, 0], [0.114, 0.03], [0.119, 0.034], [0.134, 0.046], [0.137, 0.06], [0.123, 0.077], [0.075, 0.088], [0, 0.091]], 60, 1.2), stripe), cap, 'Head', CX.clone().multiply(M([0, 0, 0], [0, 0, 0], [0.84, 1, 1]))); f.part(ring(0.1145, 0.004, 60, PI * 2, 6).rotateX(PI / 2).scale(0.84, 1, 1), strap, 'Head', CX.clone().multiply(M([0, 0.03, 0]))); f.part(ball(0.011, 0.006, 0.011, 10), brass, 'Head', CX.clone().multiply(M([0, 0.092, 0])));
   f.part(sweep(Array.from({ length: 13 }, (_, i): P3 => { const a = -1.15 + i / 12 * 2.3; return [Math.sin(a) * 0.107, 0.002 - 0.012 * Math.cos(a) ** 2, Math.cos(a) * 0.13]; }), [[0.003, 0.002], [0.022, 0.003], [0.032, 0.003], [0.022, 0.003], [0.003, 0.002]], { seg: 28, up: [0, 1, 0] }), dark, 'Head', CX);
   // 등: 구리 보일러, 놋쇠 띠와 못, 화구 문, 나팔 굴뚝, 증기 돔, 기적

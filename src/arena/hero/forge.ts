@@ -46,7 +46,7 @@ export interface Plate {
   on: Axis; out: P2[]; mat: THREE.Material;
   th?: number; gap?: number; bev?: number;
   /** 테두리 띠: 폭과 더 솟은 높이 */
-  trim?: { w: number; h?: number; mat: THREE.Material };
+  trim?: { /** 이 높이 위로는 테를 두르지 않는다 */ upTo?: number; w: number; h?: number; mat: THREE.Material };
   grooves?: Groove[]; bulge?: (s: number, l: number, f: number) => number;
   /** 단단히 붙일 뼈 (없으면 축의 뼈들을 따라 휜다) */
   bone?: string; cell?: number; crease?: number;
@@ -89,6 +89,16 @@ export class Forge {
     const id = this.fig.id(bone); return { a: A, y, x: new THREE.Vector3().crossVectors(y, z), z, len, rad, mean, weigh: () => [[id, 1]] };
   }
 
+  /** 축의 꼭대기를 둥글게 덮는다. 판은 꼭대기에서 모서리가 죽어 구멍이 남으므로, 높이 from 의 겉면에서 기울기와 면의 방향이 그대로 이어지는 지붕을 얹는다. lift: 축에서 판 겉까지 */
+  crown(on: Axis, mat: THREE.Material, bone: string, from: number, lift: number): this {
+    const pos: number[] = [], rim: number[] = [], ix: number[] = [], U = 40, V = 8, d = 0.004, q = new THREE.Vector3();
+    const edge = Array.from({ length: U + 1 }, (_, i) => { const a = i / U * Math.PI * 2, r = on.rad(a, from), s = d * 2 / Math.max(1e-4, on.rad(a, from - d) - on.rad(a, from + d)), n = Math.hypot(1, s); return { a, s, n, r: r + lift, y: from }; }), top = edge.reduce((w, e) => w + e.y + e.s * e.r * 0.45, 0) / (U + 1);
+    // 둘레의 점마다 제 기울기로 떠나 가운데의 한 점에서 편평하게 만난다
+    for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) { const e = edge[i], k = 1 - j / V, k2 = k * k, H = top - e.y; pos.push(...q.copy(on.a).addScaledVector(on.y, e.y + H * (1 - k2) + (e.s * e.r / 2 - H) * (k2 - k2 * k2)).addScaledVector(on.x, Math.sin(e.a) * e.r * k).addScaledVector(on.z, Math.cos(e.a) * e.r * k).toArray()); if (!j) rim.push(...q.set(0, 0, 0).addScaledVector(on.y, 1 / e.n).addScaledVector(on.x, Math.sin(e.a) * e.s / e.n).addScaledVector(on.z, Math.cos(e.a) * e.s / e.n).toArray()); if (i < U && j < V) { const b = j * (U + 1) + i; ix.push(b, b + 1, b + U + 1, b + 1, b + U + 2, b + U + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i <= U; i++) N.setXYZ(i, rim[i * 3], rim[i * 3 + 1], rim[i * 3 + 2]); for (let j = 1; j <= V; j++) { const b = j * (U + 1), e = b + U; if (j === V) { for (let i = b; i <= e; i++) N.setXYZ(i, on.y.x, on.y.y, on.y.z); } else { q.set(N.getX(b) + N.getX(e), N.getY(b) + N.getY(e), N.getZ(b) + N.getZ(e)).normalize(); N.setXYZ(b, q.x, q.y, q.z); N.setXYZ(e, q.x, q.y, q.z); } }
+    return this.part(g.toNonIndexed(), mat, bone);
+  }
+
   /** 판 하나 */
   plate(o: Plate): this {
     const { on } = o, th = o.th ?? 0.012, bev = o.bev ?? Math.min(0.006, th * 0.6), gap = o.gap ?? 0.004, tw = o.trim?.w ?? 0, G = o.grooves ?? [];
@@ -107,7 +117,7 @@ export class Forge {
     const pos: number[] = [], col: number[] = [], lab: number[] = [], base: number[] = [];
     const put = (p: P2) => {
       const [s, l] = p, f = F(p), t = s / on.mean; let h = th * ramp(-bev * 0.4, bev, f), c = 0.42 + 0.58 * ramp(0, 0.03, f);
-      if (tw) { const k = 1 - ramp(tw, tw + bev * 0.8, f); h += (o.trim!.h ?? 0.004) * k * ramp(0, bev, f); if (k < 1) c *= 0.55 + 0.45 * ramp(tw, tw + 0.02, f); }
+      if (tw && l < (o.trim!.upTo ?? 9)) { const k = 1 - ramp(tw, tw + bev * 0.8, f); h += (o.trim!.h ?? 0.004) * k * ramp(0, bev, f); if (k < 1) c *= 0.55 + 0.45 * ramp(tw, tw + 0.02, f); }
       for (const q of G) { const d = Math.min(near(q.line, s, l), q.both ? near(q.line, -s, l) : Infinity), k = 1 - ramp(q.w, q.w + bev * 0.8, d); h -= q.d * k * ramp(0, bev, f); if (!q.mat) c *= 1 - 0.6 * k; }
       h += (o.bulge?.(s, l, f) ?? 0) * ramp(-0.002, 0.014, f);
       const r = on.rad(t, l) + gap + h, v = on.a.clone().addScaledVector(on.y, l).addScaledVector(on.x, Math.sin(t) * r).addScaledVector(on.z, Math.cos(t) * r);
@@ -115,7 +125,7 @@ export class Forge {
     };
     const seenAt = new Map<P2, number>(), put1 = (p: P2) => { const k = seenAt.get(p); if (k === undefined) { seenAt.set(p, base.length); put(p); return; } for (let i = 0; i < 3; i++) { pos.push(pos[k * 3 + i]); col.push(col[k * 3 + i]); } base.push(base[k]); };
     for (const t of tri) {
-      const c: P2 = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]; let k = tw && F(c) < tw + bev * 0.4 ? 1 : 0;
+      const c: P2 = [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]; let k = tw && c[1] < (o.trim!.upTo ?? 9) && F(c) < tw + bev * 0.4 ? 1 : 0;
       G.forEach((q, i) => { if (q.mat && Math.min(near(q.line, c[0], c[1]), q.both ? near(q.line, -c[0], c[1]) : Infinity) < q.w) k = 2 + i; });
       for (const p of t) put1(p); lab.push(k);
     }

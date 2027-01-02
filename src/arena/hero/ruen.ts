@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { ball, M, ring, soft, spike, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, move, PI, tuft } from './kit';
-import { GRIDA_FACE } from './faceData';
+import { faceOf } from './face';
+import { itemsOf } from './lady';
+import { beardTone, bristles, stubble } from './ironclad';
+import { mold } from './mold';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
 
@@ -23,38 +26,19 @@ function leafGeo(len: number, w: number, curl = 0.25, round = 0): THREE.BufferGe
 function petals(r: number, n = 5, cup = 0.5): THREE.BufferGeometry[] { return Array.from({ length: n }, (_, i) => leafGeo(r, r * 0.5, -cup, 1).applyMatrix4(M([0, 0, 0], [-0.25, i / n * PI * 2, 0]))); }
 
 interface HeadLook { skin: Mat; dark: Mat; gray: Mat; white: Mat; iris: Mat; pupil: Mat; vine: Mat }
-/** 민머리 사내의 얼굴: 다듬은 얼굴 자료를 턱이 넓고 눈두덩이 두꺼운 얼굴로 고치고, 짧은 수염을 심는다. at: 두 눈 가운데 */
+/** 쉰 줄의 온화한 얼굴 */
+const head = () => mold({ male: 1, african: 0.15, maleOld: 0.35, 'head-oval': 0.9, 'nose-width2-incr': 0.5, 'nose-volume-incr': 0.4, 'cheek-bones-incr': 0.5, 'chin-prominent-incr': 0.4, 'mouth-lowerlip-volume-incr': 0.5, 'x-mouth-corner-puller': 0.4 }, { brow: { y: 0.015, arch: 0.0055, th: 0.0036, n: 170, r: 0.0005 }, lipK: 0.45, lash: 0.6 }, { tall: 0.945, wide: 1.07, jaw: 1 });
+/** 민머리 사내의 머리: 얼굴과 짧은 수염, 살갗을 타고 오르는 덩굴. at: 두 눈 가운데 */
 function headOf(f: Forge, L: HeadLook, at: P3, k: number): void {
-  const D = GRIDA_FACE, half = new Int16Array(bytes(D.pos)), quad = new Uint16Array(bytes(D.quad)), lip = new Uint8Array(bytes(D.lip)), n = half.length / 3, P: number[] = [], back: number[] = [], ix: number[] = [];
+  const D = head(), half = new Int16Array(bytes(D.pos)), n = half.length / 3, P: number[] = [];
   for (let i = 0; i < n; i++) P.push(half[i * 3] * D.step, half[i * 3 + 1] * D.step, half[i * 3 + 2] * D.step);
-  for (let i = 0; i < n; i++) { if (Math.abs(P[i * 3]) < 2e-5) back.push(i); else { back.push(P.length / 3); P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); } }
-  for (let i = 0; i < quad.length; i += 4) { const [a, b, c, d] = [quad[i], quad[i + 1], quad[i + 2], quad[i + 3]]; ix.push(a, b, c, a, c, d); const [p, q, r, s] = [back[a], back[b], back[c], back[d]]; ix.push(p, r, q, p, s, r); }
-  const N = P.length / 3, lipOf = new Float32Array(N); let ly = 0, lw = 0; for (let i = 0; i < n; i++) { lipOf[i] = lipOf[back[i]] = lip[i] / 255; ly += P[i * 3 + 1] * lipOf[i]; lw += lipOf[i]; } ly /= lw || 1;
-  const g2 = (x: number, y: number, cx: number, cy: number, u: number, v: number) => Math.exp(-(((Math.abs(x) - cx) / u) ** 2) - (((y - cy) / v) ** 2));
-  // 사내 얼굴로: 턱은 넓고 길게, 눈두덩과 콧등은 두껍게, 볼은 꺼지게
-  for (let i = 0; i < N; i++) { const o = i * 3, x = P[o], y = P[o + 1], z = P[o + 2], fr = ramp(-0.05, 0.0, z), jaw = ramp(ly + 0.03, ly - 0.03, y) * ramp(-0.075, -0.02, z);
-    P[o] = x * (1 + 0.1 * jaw + 0.03 * ramp(-0.02, -0.07, z)); P[o + 1] = y - 0.007 * ramp(ly - 0.012, ly - 0.05, y) * fr;
-    P[o + 2] = z + fr * (0.0042 * jaw + 0.0036 * g2(x, y, 0.03, 0.017, 0.026, 0.007) + 0.003 * g2(x, y, 0, 0.012, 0.012, 0.012) + 0.0034 * g2(x, y, 0, ly + 0.036, 0.011, 0.02) - 0.0028 * g2(x, y, 0.04, ly + 0.012, 0.014, 0.02)); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(ix); geo.computeVertexNormals(); const nor = geo.attributes.normal.array as Float32Array;
-  // 수염 자리: 윗입술 위, 턱과 턱선. 귀 쪽으로 갈수록 옅다
-  const beard = (x: number, y: number, z: number): number => { const a = Math.abs(x), side = ramp(-0.062, -0.02, z), must = ramp(ly + 0.0225, ly + 0.012, y) * ramp(ly + 0.001, ly + 0.006, y) * ramp(0.034, 0.024, a), chin = ramp(ly - 0.004, ly - 0.014, y) * (1 - 0.55 * ramp(0.035, 0.07, a)), cheek = ramp(ly + 0.012, ly - 0.012, y) * ramp(0.026, 0.036, a) * ramp(ly + 0.034 - 0.3 * (0.09 - a), ly + 0.01 - 0.3 * (0.09 - a), y); return Math.min(1, Math.max(must, chin, cheek * 0.9)) * side * ramp(0.01, 0.045, z + 0.075 + 0.4 * a); };
-  const C: number[] = []; for (let i = 0; i < N; i++) { const [x, y, z] = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], front = ramp(-0.03, 0.01, z), r = front * (0.4 * g2(x, y, 0.036, -0.03, 0.018, 0.016) + 0.45 * g2(x, y, 0, ly + 0.03, 0.012, 0.01)), s = front * (0.42 * g2(x, y, 0.03, 0.002, 0.02, 0.011) + 0.3 * g2(x, y, 0.044, ly + 0.02, 0.014, 0.022)), m = lipOf[i], b = beard(x, y, z) * (1 - m), sun = 0.06 * ramp(0.03, 0.09, y); const bb = b ** 0.75; C.push((1 - s * 0.5 - m * 0.2 + sun) * (1 - 0.72 * bb), (1 - r * 0.2 - s * 0.72 - m * 0.42 + sun * 0.6) * (1 - 0.5 * bb), (1 - r * 0.22 - s * 0.7 - m * 0.4) * (1 - 0.12 * bb)); }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  const X = M(at, [0, 0, 0], k), put = (q: THREE.BufferGeometry, m: Mat, d?: THREE.Matrix4) => f.part(q, m, 'Head', d ? X.clone().multiply(d) : X); put(geo, L.skin);
-  const [ex, ey, ez, er] = D.eye; for (const s of [1, -1]) { const E = () => M([s * ex, ey, ez], [0.05, s * 0.02, 0]); put(ball(er * 0.985, er * 0.985, er * 0.985, 22), L.white, E()); put(new THREE.SphereGeometry(er * 1.004, 22, 6, 0, PI * 2, 0, 0.4).rotateX(PI / 2), L.iris, E()); put(new THREE.SphereGeometry(er * 1.012, 16, 4, 0, PI * 2, 0, 0.16).rotateX(PI / 2), L.pupil, E()); }
-  // 앞에서 본 자리의 겉면
-  const tri: number[] = []; for (let i = 0; i < ix.length; i += 3) if (nor[ix[i] * 3 + 2] > 0 && P[ix[i] * 3 + 2] > -0.05 && Math.abs(P[ix[i] * 3 + 1] - 0.015) < 0.03) tri.push(ix[i], ix[i + 1], ix[i + 2]);
-  const front = (x: number, y: number, lift: number): P3 => { let z = -0.05; for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [tri[i] * 3, tri[i + 1] * 3, tri[i + 2] * 3], d = (P[b + 1] - P[c + 1]) * (P[a] - P[c]) + (P[c] - P[b]) * (P[a + 1] - P[c + 1]); if (Math.abs(d) < 1e-12) continue; const u = ((P[b + 1] - P[c + 1]) * (x - P[c]) + (P[c] - P[b]) * (y - P[c + 1])) / d, v = ((P[c + 1] - P[a + 1]) * (x - P[c]) + (P[a] - P[c]) * (y - P[c + 1])) / d; if (u >= 0 && v >= 0 && u + v <= 1) z = Math.max(z, u * P[a + 2] + v * P[b + 2] + (1 - u - v) * P[c + 2]); } return [x, y, z + lift]; };
-  // 털의 법선을 살갗 쪽으로 눕힌다: 가장자리에 편 색 테두리 빛이 맺히지 않는다
-  const calm = (q: THREE.BufferGeometry, nx: number, ny: number): THREE.BufferGeometry => { if (!q.attributes.normal) q.computeVertexNormals(); const A = q.attributes.normal as THREE.BufferAttribute, l = Math.hypot(nx, ny, 1); for (let i = 0; i < A.count; i++) A.setXYZ(i, nx / l, ny / l, 1 / l); return q; };
-  // 눈썹: 굵고 낮게 내려앉은 털
-  for (const s of [1, -1]) for (let i = 0; i < 18; i++) { const t = i / 17, x = 0.011 + t * 0.04, y = 0.0135 + 0.006 * Math.sin(t * 2.3) - 0.004 * t; put(calm(sweep([front(s * x, y - 0.0024, 0.0003), front(s * (x + 0.0035), y + 0.0006, 0.0011), front(s * (x + 0.0075), y + 0.0002, 0.0002)], [[0.0013, 0.0008], [0.0015, 0.0009], [0.0003, 0.0003]], { seg: 5 }), s * 0.25, 0.15), i % 4 === 2 ? L.gray : L.dark); }
-  // 수염: 겉면에 짧은 털을 심는다. 턱 끝으로 갈수록 길고, 군데군데 희다
-  const pick: Array<[number, number, number, number]> = []; let sum = 0; const a3 = new THREE.Vector3(), b3 = new THREE.Vector3(), c3 = new THREE.Vector3();
-  for (let i = 0; i < ix.length; i += 3) { const [a, b, c] = [ix[i], ix[i + 1], ix[i + 2]]; a3.fromArray(P, a * 3); b3.fromArray(P, b * 3); c3.fromArray(P, c * 3); const cx = (a3.x + b3.x + c3.x) / 3, cy = (a3.y + b3.y + c3.y) / 3, cz = (a3.z + b3.z + c3.z) / 3, w = beard(cx, cy, cz) * (1 - Math.max(lipOf[a], lipOf[b], lipOf[c])); if (w < 0.12) continue; const area = b3.sub(a3).cross(c3.sub(a3)).length() * w; sum += area; pick.push([a, b, c, sum]); }
-  const hairs = (cnt: number, seed: number, m: Mat) => { const roots: number[] = [], q0 = tuft(cnt, (_i, r) => { const q = r() * sum; let lo = 0, hi = pick.length - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (pick[md][3] < q) lo = md + 1; else hi = md; } const [a, b, c] = pick[lo]; let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v, p: P3 = [0, 0, 0], nn: P3 = [0, 0, 0]; for (let e = 0; e < 3; e++) { p[e] = P[a * 3 + e] * u + P[b * 3 + e] * v + P[c * 3 + e] * w; nn[e] = nor[a * 3 + e] * u + nor[b * 3 + e] * v + nor[c * 3 + e] * w; }
-    const low = ramp(ly, ly - 0.05, p[1]), must = p[1] > ly + 0.003 ? 1 : 0; { const ax = nn[0] * 0.6, ay = Math.max(nn[1], 0) + 0.2, az = Math.max(nn[2], 0.45), al = Math.hypot(ax, ay, az); roots.push(ax / al, ay / al, az / al); } return { p: [p[0] - nn[0] * 0.001, p[1] - nn[1] * 0.001, p[2] - nn[2] * 0.001], d: [nn[0] * 0.75 + Math.sign(p[0]) * 0.35 * must + (r() - 0.5) * 0.3, nn[1] * 0.5 - 0.75 + 0.35 * must, nn[2] * 0.75 + 0.2 * low], len: 0.0035 + 0.0045 * low + r() * 0.0025, r: 0.001 + r() * 0.0004 }; }, seed), A = q0.attributes.normal as THREE.BufferAttribute, per = A.count / cnt; for (let i = 0; i < A.count; i++) { const o = Math.floor(i / per) * 3; A.setXYZ(i, roots[o], roots[o + 1], roots[o + 2]); } put(q0, m); };
-  if (pick.length) { hairs(2100, 11, L.dark); hairs(800, 29, L.gray); }
+  for (let i = 0; i < n; i++) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
+  const N = P.length / 3, X = M(at, [0, 0, 0], k), put = (q: THREE.BufferGeometry, m: Mat) => f.part(q, m, 'Head', X);
+  const fi = f.mark(); faceOf(f, D, { ...L, hair: L.dark, lock: L.dark }, at, k, [0, -0.02, -0.165]); const it = itemsOf(f), Q = it[fi].geo; it.splice(it.length - 55, 55);
+  // 수염: 살갗에서 떠낸 바탕 위에 짧은 털을 심는다. 턱 끝으로 갈수록 길고, 군데군데 희다
+  const chin = (x: number, y: number) => Math.exp(-((x / 0.034) ** 2) - ((y + 0.09) / 0.026) ** 2);
+  beardTone(Q, at, k, [0.42, 0.44, 0.48], 0.6);
+  for (const [n, seed, m] of [[2500, 11, L.dark], [1000, 29, L.gray]] as const) f.part(bristles(Q, at, k, n, (x, y, z) => stubble(x, y, z) ** 0.9 * (seed > 20 ? 0.3 + chin(x, y) : 1), (x, y, _z, r) => ({ len: (0.0045 + 0.005 * chin(x, y)) * (0.7 + 0.6 * r), lay: [x * 7, -1, 0.3], w: 0.0019, c: 0.7 + 0.6 * r }), seed), m, 'Head');
   // 공생체의 가는 덩굴: 목깃에서 왼쪽 귀 뒤를 지나 정수리 쪽으로 기어오른다
   const c0 = new THREE.Vector3(0, 0.02, -0.065), dirs = Array.from({ length: N }, (_, i) => new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(c0)), len = dirs.map((d) => d.length()); dirs.forEach((d) => d.normalize());
   const on = (d: THREE.Vector3, lift: number): P3 => { const best: Array<[number, number]> = []; for (let i = 0; i < N; i++) { const q = d.dot(dirs[i]); if (best.length < 4 || q > best[3][0]) { best.push([q, len[i]]); best.sort((u, v) => v[0] - u[0]); if (best.length > 4) best.pop(); } } let w = 0, r = 0; for (const [q, l] of best) { const e = 1 / (1.00001 - q); w += e; r += l * e; } return c0.clone().addScaledVector(d, r / w + lift).toArray() as P3; };

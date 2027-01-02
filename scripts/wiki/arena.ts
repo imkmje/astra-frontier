@@ -6,6 +6,7 @@ import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
 import { AHEAD, ASK, COME, ROCK, STAND, TRADE } from '../../src/arena/front';
+import { DASH as GALLOP, JAVELIN, PACE, THUNDER } from '../../src/arena/surge';
 import { LOG, ROD, SKY, SURGE } from '../../src/arena/bolt';
 import { FURROW, WALKGATE, SHOULDER, BESIDE, STOMP } from '../../src/arena/row';
 import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../../src/arena/tow';
@@ -128,6 +129,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `줄과 성문은 적을 조금씩 밉니다. 바위에 걸린 적은 옆으로 미끄러지고, 그래도 막히면 그 자리에 남습니다.`,
     `이랑은 솟는 순간에만 피해를 줍니다. 그 뒤에 밟은 적은 ${pc(FURROW.slow)} 느려지기만 합니다.`,
     `성문의 폭은 ${WALKGATE.half * 2}이고, 싸움터 끝에 닿으면 그 앞에서 멈추어 닫힙니다. 걷기 시작한 성문은 도르가 쓰러져도 끝까지 갑니다.`,
+  ]],
+  rahun: ['달리는 기세와 벼락', [
+    `제 발로 걸은 거리 ${PACE.per}마다 기세가 하나씩 ${PACE.most}까지 쌓이고, 하나마다 공격력이 ${pc(PACE.atk)} 오릅니다. 밀리거나 끌려가거나 뛰어넘은 거리는 세지 않습니다.`,
+    `멈춘 뒤 ${PACE.keep}초까지는 그대로이고, 그다음부터 ${PACE.drop}초마다 하나씩 식습니다. 묶이거나 발이 묶이면 기다리지 않고 바로 식습니다. 쓰러지면 모두 사라집니다.`,
+    `가득 찬 기세의 번개는 평타에 맞은 적에게서 반경 ${PACE.r} 안의 다른 적 하나에게 튑니다. 영웅에게 먼저 가고 건물에는 튀지 않습니다. 곁에 다른 적이 없으면 쓰지 않고 아껴 둡니다.`,
+    `투창은 ${JAVELIN.late}초 뒤에 손을 떠나 1초에 ${JAVELIN.fly}만큼 날아갑니다. 던지기 전에 묶이면 나가지 않습니다.`,
+    `번개 걸음이 땅에 남긴 번개는 건물에도 피해를 줍니다. 느려짐은 길에서 나오면 곧 풀립니다.`,
+    `질주하는 동안에는 몸끼리 막히지 않습니다. 몸에서 ${GALLOP.near} 안을 지나면 스친 것으로 칩니다. 쓴 지 ${GALLOP.wait}초 뒤부터 다시 눌러 벼락을 칠 수 있습니다. 번개 ${GALLOP.most}개를 모두 모은 벼락은 스친 피해의 ${Math.round((GALLOP.base + GALLOP.bolt * GALLOP.most) * 100)}%입니다. 대기 시간은 질주를 시작한 때부터 셉니다. 달리다가 쓰러지면 벼락은 치지 않습니다.`,
+    `벼락이 되어 가로지르는 길의 너비는 ${THUNDER.half * 2}입니다. 덜 맞은 적과 영웅을 먼저 꿰고, 몸은 처음부터 고른 자리에 있는 것으로 칩니다. 고른 자리의 반경 ${THUNDER.r} 밖으로는 나가지 않습니다.`,
   ]],
   calix: ['적 익히기', [
     `기록은 적 영웅마다 따로 ${LEARN.full}줄까지 쌓입니다. 반경 ${LEARN.sight} 안에서 스킬을 쓰는 것을 보면 ${LEARN.art}줄, 궁극기는 ${LEARN.ult}줄입니다. 한 적에게서 ${LEARN.gap}초에 한 번만 셉니다. 수풀 속이라 보이지 않으면 적지 못합니다.`,

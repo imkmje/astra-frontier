@@ -9,7 +9,8 @@ import { drape } from './echo';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { carve, headOf, hump, itemsOf, mix, smile, softNose, squat, womanly, type P3 } from './lady';
+import { headOf, hump, itemsOf, mix, squat, type P3 } from './lady';
+import { mold } from './mold';
 import { lead, swing, trunk, type Beat, type Turn } from './limbs';
 import { paint, type Live } from './paint';
 import type { Shape } from './physique';
@@ -42,6 +43,9 @@ export const around = (A: Axis, th0: number, r = 0.1, flip = false): Ray => (u, 
 /** 두건의 높이마다 앞이 벌어진 반각 */
 const OPEN: P2[] = [[0, 0], [0.175, 0], [0.195, 0.3], [0.235, 0.56], [0.31, 0.8], [0.42, 0.98], [0.56, 1.06], [0.68, 1.02], [0.8, 0.86], [0.9, 0.7], [1, 0.6]];
 const open = (v: number): number => { let i = 0; while (i < OPEN.length - 2 && v > OPEN[i + 1][0]) i++; const [p, q] = [OPEN[i], OPEN[i + 1]], k = Math.min(1, Math.max(0, (v - p[0]) / (q[0] - p[0]))); return mix(p[1], q[1], mix(k, k * k * (3 - 2 * k), 0.5)); };
+/** 얼굴: 콧등이 곧고 갸름한 석상 */
+const face = () => mold({ 'nose-greek-incr': 1.02, 'head-oval': 0.51, 'x-mouth-corner-puller': 0.1, 'nose-width3-decr': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'eye-scale-incr': 0.45 });
+
 export function calix(f: Forge, m: Mats): void {
   const stone = m({ color: 0x716857, kind: 'stone', rough: 0.94, freq: 46, bump: 2.0, chip: { color: 0x5f5748, amt: 0.1, freq: 9 } }), pale = m({ color: 0x9a8e76, kind: 'stone', rough: 0.9, freq: 60, bump: 1.4, chip: { color: 0x8d8779, amt: 0.08, freq: 10 } }), deep = m({ color: 0x3c372e, kind: 'stone', rough: 1, freq: 50, bump: 1.6 }), skin = m({ color: 0xae9f86, kind: 'stone', rough: 0.84, freq: 150, bump: 0.8 });
   const gold = m({ color: 0xb4883e, kind: 'steel', metal: 0.75, rough: 0.42, freq: 60, bump: 1 }), ink = m({ color: 0xffa630, kind: 'glow', glow: 1.45 }), white = m({ color: 0xc9bfa9, kind: 'stone', rough: 0.45, freq: 40, bump: 0.2 }), iris = m({ color: 0xb27c2c, kind: 'glow', glow: 0.75 }), pupil = m({ color: 0x1d1812, kind: 'stone', rough: 0.4, freq: 20, bump: 0 });
@@ -50,7 +54,7 @@ export function calix(f: Forge, m: Mats): void {
 
   /* ── 얼굴: 길고 고른 돌 얼굴. 눈만 호박빛으로 살아 있다 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13;
-  const hd = headOf(f, carve((p, G, fr, lip, low) => { womanly(0.55)(p, G, fr, lip, low); softNose(0.8)(p, G, fr, lip, low); smile(0.45)(p, G, fr, lip, low); }), { skin, hair: skin, lock: skin, brow: skin, white, iris, pupil }, E, EK); I.splice(I.length - 30, 30); { const C = hd.attributes.color; for (let i = 0; i < C.count; i++) { const q = C.getX(i) * 0.55 + C.getY(i) * 0.2 + 0.25; C.setXYZ(i, q, q, q); } }
+  const hd = headOf(f, face(), { skin, hair: skin, lock: skin, brow: skin, white, iris, pupil }, E, EK); I.splice(I.length - 30, 30); { const C = hd.attributes.color; for (let i = 0; i < C.count; i++) { const q = C.getX(i) * 0.55 + C.getY(i) * 0.2 + 0.25; C.setXYZ(i, q, q, q); } }
   const front: Ray = (u, v) => [V([u, E[1] + v, E[2] + 0.3]), V([0, 0, -1])];
   { const L: Array<[P2, P2]> = []; for (const [i, y] of [0.041, 0.054, 0.067].entries()) L.push(...line(-0.05 + i * 0.006, 0.05 - i * 0.006, 0, 0.0085, i + 3).map(([a, b]): [P2, P2] => [[a[0], a[1] + y - a[0] ** 2 * 3], [b[0], b[1] + y - b[0] ** 2 * 3]])); for (let i = 0; i < 4; i++) { L.push(...line(0.042 - i * 0.003, 0.082, -0.03 - i * 0.0135, 0.0075, i + 20)); if (i < 3) L.push(...line(-0.082, -0.05 + i * 0.002, -0.034 - i * 0.0135, 0.0075, i + 31)); } engrave(f, [hd], ink, front, L, 0.00125, 0.0007); }
   // 목과 앞가슴: 목을 따라 오르는 줄

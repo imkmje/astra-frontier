@@ -9,7 +9,7 @@ import { pace, type Feel } from './nerve';
 import type { Act, Moves } from './actor';
 import { ball, M, soft, spike, sweep } from './bits';
 import { faceOf } from './face';
-import { GRIDA_FACE } from './faceData';
+import { mold } from './mold';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { Kit, PI } from './kit';
 import { paint, type Look } from './paint';
@@ -37,15 +37,7 @@ function stand(at: P3, out: P3, tip: P3, lift = 0): THREE.Matrix4 { const z = ne
 const HEX: P2[] = Array.from({ length: 6 }, (_, i): P2 => [Math.cos(i / 6 * PI * 2), Math.sin(i / 6 * PI * 2)]);
 
 /** 마흔쯤의 엄한 얼굴: 턱을 조금 각지게, 눈썹뼈를 내리고 볼을 살짝 꺼뜨린다 */
-function sternFace(): typeof GRIDA_FACE {
-  const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, cx: number, cy: number, u: number, v: number) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2)), ex = GRIDA_FACE.eye[0];
-  for (let i = 0; i < P.length; i += 3) {
-    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const f = ramp(-0.05, 0, z), jaw = g(x, y, 0.05, -0.075, 0.02, 0.018) * ramp(-0.09, -0.03, z);
-    x *= 1 + 0.008 * jaw; y -= f * (0.001 * g(x, y, ex + 0.002, 0.011, 0.018, 0.007) + 0.0008 * g(x, y, 0.0235, -0.061, 0.009, 0.007)); z += f * (0.0012 * g(x, y, 0.024, 0.02, 0.022, 0.007) + 0.0032 * g(x, y, 0.048, -0.019, 0.014, 0.01) - 0.002 * g(x, y, 0.045, -0.047, 0.013, 0.016) + 0.0014 * g(x, y, 0, -0.088, 0.014, 0.01));
-    P[i] = Math.round(x / st); P[i + 1] = Math.round(y / st); P[i + 2] = Math.round(z / st);
-  }
-  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...GRIDA_FACE, pos: btoa(out) };
-}
+const face = () => mold({ old: 0.18, 'cheek-bones-incr': 0.68, 'head-square': 0.42, 'chin-width-incr': 0.17, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'nose-width3-decr': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'eye-scale-incr': 0.45 }, { brow: { y: 0.017, th: 0.0031, n: 150, arch: 0.0038 } });
 
 /* ───────────── 몸 ───────────── */
 export function selin(f: Forge, m: Mats): void {
@@ -82,7 +74,7 @@ export function selin(f: Forge, m: Mats): void {
       const A = neck(0.114, 0.7), bar = (t: number, l: number, w: number, h: number, z: number) => f.part(soft(w, h, 0.006, 0.002), glow, 'neck_01', M(on(A, t, l, 0.0105), [-0.25, t, z])); bar(s * 0.78, 0.066, 0.02, 0.0065, s * 0.35); bar(s * 1.6, 0.09, 0.024, 0.0055, s * 0.05); } f.part(soft(0.0085, 0.024, 0.008, 0.003), glow, 'spine_03', M(on(neck(0.121, 0.5), 0, 0.01, 0.0125), [-0.25, 0, 0])); }
 
   // 얼굴과 왼쪽 목 · 턱 · 뺨을 타고 오르는 핏줄
-  const E: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.13; faceOf(f, sternFace(), { skin, hair, lock, white, iris, pupil }, E, EK, [0, 0.03, -0.16]); { const L = itemsOf(f); L.splice(L.length - 54, 54); }
+  const E: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.13; faceOf(f, face(), { skin, hair, lock, white, iris, pupil }, E, EK, [0, 0.03, -0.16]); { const L = itemsOf(f); L.splice(L.length - 54, 54); }
   { // 살갗 위에 얹는 빛줄: 얼굴 자료의 가장 가까운 겉점을 찾아 살짝 띄운다
     const L = itemsOf(f).filter((q) => q.mat === skin), geo = L[L.length - 1].geo, A = geo.attributes.position, hug = (p: P3, lift: number): P3 => { let w = 0, x = 0, y = 0, z = 0; const nx = geo.attributes.normal; let ax = 0, ay = 0, az = 0; for (let i = 0; i < A.count; i++) { const d = (A.getX(i) - p[0]) ** 2 + (A.getY(i) - p[1]) ** 2 + (A.getZ(i) - p[2]) ** 2; if (d > 0.0009) continue; const e = Math.exp(-d / 3e-5); w += e; x += A.getX(i) * e; y += A.getY(i) * e; z += A.getZ(i) * e; ax += nx.getX(i) * e; ay += nx.getY(i) * e; az += nx.getZ(i) * e; } if (w < 1e-7) return p; const l = Math.hypot(ax, ay, az) || 1; return [x / w + ax / l * lift, y / w + ay / l * lift, z / w + az / l * lift]; };
     const e = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], up = (pts: P3[], r: number) => { const C = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))); const N = pts.length * 4; f.part(sweep(Array.from({ length: N + 1 }, (_, i) => { const p = C.getPoint(i / N); p.x += 0.0012 * Math.sin(i * 1.9 + r * 900); p.y += 0.0011 * Math.sin(i * 1.3 + 2); return hug(p.toArray() as P3, r * 0.35); }), [[r, r], [r * 0.95, r * 0.95], [r * 0.7, r * 0.7], [r * 0.25, r * 0.25]], { seg: N + 2, sec: HEX }), vein, 'Head'); };

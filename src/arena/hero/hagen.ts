@@ -2,6 +2,7 @@
  * 하겐: 신병 훈련소의 늙은 교관. 챙이 반듯한 교관 모자, 바짝 깎은 흰머리와 짙은 잿빛 콧수염, 약장을 단 짙은 올리브빛 제복.
  * 오른손에 진압봉, 목에 호각을 걸었다. 등을 곧게 펴고 뒤꿈치로 땅을 찍으며 걷는다.
  */
+import { mold } from './mold';
 import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -9,9 +10,9 @@ import { drape, n2 } from './echo';
 import { cover, fold } from './evan';
 import { faceOf } from './face';
 import { ramp, type Forge } from './forge';
-import { bristles, manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { beardTone, bristles, OCT, slab } from './ironclad';
 import { gripOf, Kit, PI } from './kit';
-import { browsOf, carve, crease, hugOf, itemsOf, lockGeo, mix, rnd, spot, stick, type P3 } from './lady';
+import { hugOf, itemsOf, lockGeo, mix, rnd, spot, stick, type P3 } from './lady';
 import { trunk } from './limbs';
 import { band } from './mantle';
 import type { Shape } from './physique';
@@ -23,10 +24,7 @@ const TAU = PI * 2;
 export const hagenShape: Shape = { clavicle: [1.08, 1.02], neck_01: [0.92, 1.1], pelvis: [1, 1.04], spine_01: [1, 1.06], spine_02: [1.01, 1.08], spine_03: [1.02, 1.08, 1.05], upperarm: [1.01, 1.08], lowerarm: [1.01, 1.1], hand: [1.08, 1.1], thigh: [1, 1.06], calf: [1, 1.08], foot: [1.02, 1.06], Head: [1, 1.01] };
 
 /** 예순 줄의 매서운 얼굴: 모난 턱, 꺼진 볼, 낮게 깔린 눈썹뼈, 굳게 다문 입 */
-const face = () => carve((p, g, fr) => {
-  p.z += fr * (0.003 * g(0.028, 0.02, 0.024, 0.006) - 0.0026 * g(0.045, -0.048, 0.014, 0.018) + 0.002 * g(0.05, -0.02, 0.014, 0.01) + 0.0022 * g(0, -0.02, 0.008, 0.016) + 0.002 * g(0, -0.092, 0.015, 0.01));
-  p.y -= fr * (0.002 * g(0.022, 0.012, 0.018, 0.006) + 0.0018 * g(0.024, -0.064, 0.008, 0.008)); p.x *= 1 + 0.05 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
-}, manFace());
+const face = () => mold({ male: 1, maleOld: 1.15, 'head-rectangular': 0.7, 'cheek-volume-decr': 0.8, 'cheek-bones-incr': 0.6, 'nose-hump-incr': 0.9, 'chin-width-incr': 0.4, 'eyebrows-trans-down': 0.3 }, { brow: { y: 0.012, arch: 0.005, th: 0.0036, n: 150, r: 0.00055 }, lipK: 0.35, lash: 0.4, lift: 2.1 }, { tall: 0.945, wide: 1.07, jaw: 1 });
 
 export function hagen(f: Forge, m: Mats): void {
   const coat = m({ color: 0x575a3a, kind: 'cloth', rough: 0.92, freq: 230, bump: 1.5 }), yoke = m({ color: 0x424629, kind: 'cloth', rough: 0.92, freq: 230, bump: 1.4 }), trou = m({ color: 0x43452f, kind: 'cloth', rough: 0.94, freq: 240, bump: 1.4 }), felt = m({ color: 0x35361f, kind: 'cloth', rough: 0.95, freq: 330, bump: 1.1 }), hide = m({ color: 0x33241a, kind: 'hide', rough: 0.5, freq: 170, bump: 0.8 }), boot = m({ color: 0x17140f, kind: 'hide', rough: 0.36, freq: 150, bump: 0.7, coat: 0.5 }), glove = m({ color: 0x3a2b20, kind: 'hide', rough: 0.62, freq: 200, bump: 0.9 });
@@ -36,20 +34,19 @@ export function hagen(f: Forge, m: Mats): void {
   f.suit(coat, coat, 0.006, (b) => /spine|clav|upperarm|lowerarm/.test(b)); f.suit(trou, trou, 0.004, (b) => /pelvis|thigh|calf/.test(b)); f.suit(glove, glove, 0.003, (b) => /hand|_0[123]_/.test(b) && !/spine|neck/.test(b)); f.suit(skin, skin, 0.0005, (b, p) => b === 'neck_01' || (b === 'Head' && p.y < H.y + 0.012));
 
   /* ── 얼굴 ── */
-  const fk = 1.15, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock: grey, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
-  weather(Q, fa, fk);
-  crease(Q, fa, fk, [{ p: [[0.017, -0.024], [0.027, -0.036], [0.032, -0.056]], w: 0.0026, d: 0.0018, both: true }, { p: [[0.05, 0.002], [0.063, 0.008]], w: 0.0016, d: 0.0011, both: true }, { p: [[0.05, -0.004], [0.062, -0.009]], w: 0.0015, d: 0.001, both: true }, { p: [[0.004, 0.012], [0.0055, 0.026]], w: 0.0016, d: 0.0012, both: true }, { p: [[-0.034, 0.042], [0, 0.039], [0.034, 0.042]], w: 0.0018, d: 0.0009 }, { p: [[0.036, -0.066], [0.038, -0.082]], w: 0.002, d: 0.001, both: true }], 0.28);
+  const fk = 1.15, fa: P3 = [0, H.y + 0.112, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock: grey, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]); const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
+  
+  
   const hug = hugOf(Q);
   // 바짝 깎은 옆머리와 뒷머리 (정수리는 모자가 덮는다), 거뭇한 턱
   const side = (x: number, y: number, z: number) => Math.min(ramp(0.004, -0.012, z - 0.35 * Math.max(0, y)), ramp(-0.03 - 0.6 * Math.max(0, -z - 0.05), -0.012 - 0.6 * Math.max(0, -z - 0.05), y)) * (Math.abs(x) > 0.03 || z < -0.05 ? 1 : 0);
   f.part(bristles(Q, fa, fk, 3600, side, (x, _y, _z, r) => ({ len: 0.008 + 0.005 * r, lay: [x * 3, -0.9, -0.7], w: 0.002, c: 0.6 + 0.8 * r }), 5), hair, 'Head');
-  f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.3, (h) => ({ up: 0.0002 * ramp(0, 0.5, h), tone: 0.8, skin: 0.62 + 0.38 * ramp(0.5, 0, h) }), [1.75, 0.95, 0.65]), grey, 'Head');
+  beardTone(Q, fa, fk, [0.7, 0.74, 0.8], 0.4);
   // 콧수염: 인중에서 갈라져 입꼬리 아래로 빗어 내린 굵은 올
   for (const s of [1, -1]) for (let i = 0; i < 74; i++) { const u = rnd(i + (s > 0 ? 0 : 500)), v = rnd(i + 60 + (s > 0 ? 0 : 500)), x = 0.002 + 0.026 * u, y = -0.0425 - 0.006 * v - 0.003 * u, L = 0.013 + 0.006 * rnd(i + 90), q = (dx: number, dy: number, l: number) => hug(at(s * (x + dx), y + dy, 0.03), l); f.part(lockGeo([q(0, 0.001, 0.0006), q(L * 0.5, -L * 0.28, 0.0062 - 0.002 * u), q(L * 0.95, -L * (0.62 + 0.4 * u), 0.0034)], 0.0021 * (0.8 + 0.5 * rnd(i + 120)), { seg: 4, tip: 0.25, flat: 0.7 }), i % 3 ? hair : grey, 'Head'); }
-  browsOf(f, hug, at, [grey, hair], { n: 64, x0: 0.009, x1: 0.052, y: (u) => 0.0098 + 0.0078 * Math.sin(u * 2.1) - 0.0015 * u, thick: 0.0042, len: 0.0105, r: 0.0011, wild: 1.3 });
 
   /* ── 교관 모자: 네 군데를 눌러 세운 꼭대기, 넓고 반듯한 챙, 가죽 띠와 놋쇠 단추 ── */
-  { const y0 = H.y + 0.176, z0 = H.z - 0.006, tilt = 0.05, U = 44, W = 12, pos: number[] = [], ix: number[] = [];
+  { const y0 = H.y + 0.182, z0 = H.z - 0.006, tilt = -0.11, U = 44, W = 12, pos: number[] = [], ix: number[] = [];
     for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) { const a = i / U * TAU, v = j / W, up = Math.min(1, v / 0.78), top = Math.max(0, (v - 0.78) / 0.22), dent = Math.max(0, Math.cos((a - PI / 4) * 4)) ** 2 * ramp(0.28, 0.85, up), r = mix(0.124, 0.092, up ** 1.5) * (1 - 0.24 * dent) * Math.sqrt(Math.max(0, 1 - top * top)), y = 0.152 * up + 0.022 * Math.sin(top * PI / 2) - 0.008 * dent * top; pos.push(Math.sin(a) * r * 0.95, y0 + y - tilt * Math.cos(a) * r, z0 + Math.cos(a) * r * 1.1); }
     for (let j = 0; j < W; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + U + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(ix); q.computeVertexNormals(); f.part(q, felt, 'Head');
     const X = M([0, y0, z0], [tilt, 0, 0], [0.95, 1, 1.08]); f.part(turn([[0.1, 0.006], [0.15, 0.004], [0.2, 0.007], [0.222, 0.012], [0.225, 0.008], [0.222, 0.003], [0.2, -0.002], [0.15, -0.006], [0.1, -0.006]], 60, 0.9), felt, 'Head', X); f.part(ring(0.2235, 0.0036, 60, TAU, 6).rotateX(PI / 2), yoke, 'Head', X.clone().multiply(M([0, 0.0085, 0])));

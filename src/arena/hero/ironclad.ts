@@ -1,4 +1,5 @@
 /** 아이언클레드: 공성 포병 사령관. 짧게 깎은 희끗한 머리와 흉터, 겹쳐 두른 닳은 강철판, 푸른 빛줄기가 든 높은 목깃, 등에 접혀 있다 어깨 위로 서는 곡사포 */
+import { mold } from './mold';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ball, M, ring, soft, sweep, turn } from './bits';
@@ -44,6 +45,8 @@ export function manFace(): typeof GRIDA_FACE {
   // 입술의 붉은 기를 줄인다
   const lip = Uint8Array.from(atob(GRIDA_FACE.lip), (c) => c.charCodeAt(0) * 0.3); return { ...GRIDA_FACE, pos: str(b), lip: str(lip) };
 }
+/** 아이언클래드: 쉰 줄의 다부진 사내 */
+const ironFace = () => mold({ male: 1, maleOld: 0.5, 'head-rectangular': 0.7, 'chin-width-incr': 0.4, 'chin-cleft-incr': 0.6, 'cheek-volume-decr': 0.4, 'nose-hump-incr': 0.5, 'nose-greek-incr': 0.3, 'eye-height2-decr': 0.3, 'x-mouth-corner-puller': 0.25 }, { brow: { y: 0.0125, arch: 0.003, th: 0.0031, n: 150 }, lipK: 0.4, lash: 0.5 }, { tall: 0.945, wide: 1.07, jaw: 1 });
 /** 살갗에 세월을 칠한다: 이마와 미간의 주름, 눈밑 그늘, 볼의 붉은 기 */
 export function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   const P = q.attributes.position, C = q.attributes.color, e = (a: number, b: number) => Math.exp(-(a * a) - b * b);
@@ -58,10 +61,10 @@ export function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   }
 }
 /** 수염이 난 짙기 0~1: 구레나룻에서 턱선을 따라 콧수염까지 */
-export const stubble = (sx: number, y: number, z: number): number => { const x = Math.abs(sx), e = (a: number, b: number) => Math.exp(-(a * a) - b * b), low = ramp(-0.041, -0.055, y - 0.55 * Math.max(0, x - 0.026)), side = ramp(0.052, 0.064, x) * ramp(0.03, 0.0, y) * ramp(-0.055, -0.04, z), lips = 1 - e(x / 0.025, (y + 0.0645) / 0.0072); return Math.min(1, Math.max(low * ramp(-0.07, -0.045, z), side)) * lips * ramp(-0.122, -0.106, y); };
-/** 턱수염: 살갗에서 수염 난 데만 떠내어 부풀린다. 턱끝과 구레나룻은 희다 */
-function beard(q: THREE.BufferGeometry, at: P3, k: number): THREE.BufferGeometry {
-  return peel(q, at, k, (x, y, z) => stubble(x, y, z) - 0.12, (h, x, y) => { const wh = 0.8 * Math.exp(-((x / 0.022) ** 2) - ((y + 0.092) / 0.018) ** 2) + 0.35 * ramp(0.035, 0.055, Math.abs(x)); return { up: -0.001 + 0.0034 * ramp(0, 0.7, h), tone: 0.85 + 0.75 * wh, skin: ramp(0.75, 0.04, h) }; });
+export const stubble = (sx: number, y: number, z: number): number => { const x = Math.abs(sx), e = (a: number, b: number) => Math.exp(-(a * a) - b * b), low = ramp(-0.041, -0.055, y - 0.55 * Math.max(0, x - 0.026)), side = ramp(0.052, 0.064, x) * ramp(0.03, 0.0, y) * ramp(-0.055, -0.04, z), lips = 1 - Math.min(1, 1.5 * e(x / 0.031, (y + 0.0625) / 0.0095)); return Math.min(1, Math.max(low * ramp(-0.07, -0.045, z), side)) * lips * ramp(-0.122, -0.106, y); };
+/** 수염 난 자리의 살갗을 옅게 물들인다. 가장자리는 뺨으로 서서히 풀린다. tint: 살빛에 곱하는 빛깔, most: 가장 짙은 데의 짙기 */
+export function beardTone(q: THREE.BufferGeometry, at: P3, k: number, tint: P3, most: number): void {
+  const P = q.attributes.position, C = q.attributes.color; for (let i = 0; i < P.count; i++) { const e = most * ramp(0, 1, stubble(P.getX(i) / k, (P.getY(i) - at[1]) / k, (P.getZ(i) - at[2]) / k)); C.setXYZ(i, C.getX(i) * (1 - e + e * tint[0]), C.getY(i) * (1 - e + e * tint[1]), C.getZ(i) * (1 - e + e * tint[2])); }
 }
 /** 머리선의 높이: 이마 양 귀퉁이는 물러났고, 귀 앞으로 구레나룻이 내려온다 */
 const hairline = (x: number, z: number): number => { const y = z > 0.02 ? 0.063 + (z - 0.02) * 0.3 : z > -0.008 ? 0.03 + (z + 0.008) * 1.18 : z > -0.024 ? 0.03 + (z + 0.008) * 3.1 : z > -0.046 ? -0.02 : -0.02 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.086; return y + 0.013 * Math.exp(-(((Math.abs(x) - 0.047) / 0.013) ** 2)) * ramp(-0.012, 0.004, z); };
@@ -84,7 +87,7 @@ export function bristles(q: THREE.BufferGeometry, at: P3, k: number, n: number, 
   const P = q.attributes.position, N = q.attributes.normal, sum: number[] = [], id: number[] = [], pos: number[] = [], nor: number[] = [], col: number[] = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), nn = new THREE.Vector3(), d = new THREE.Vector3(), x = new THREE.Vector3(); let total = 0;
   for (let i = 0; i < P.count; i += 3) { A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1); C.fromBufferAttribute(P, i + 2); d.copy(A).add(B).add(C).multiplyScalar(1 / 3); const w = Math.max(0, dens(d.x / k, (d.y - at[1]) / k, (d.z - at[2]) / k)); if (w <= 0) continue; total += w * B.sub(A).cross(C.sub(A)).length(); sum.push(total); id.push(i); }
   for (let j = 0; j < n && total > 0; j++) { const t = rnd(j * 1.37 + seed) * total; let a = 0, b = sum.length - 1; while (a < b) { const m = (a + b) >> 1; if (sum[m] < t) a = m + 1; else b = m; } const i = id[a]; let u = rnd(j * 2.11 + seed + 5), v = rnd(j * 3.7 + seed + 9); if (u + v > 1) { u = 1 - u; v = 1 - v; } const mixv = (g: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, o: THREE.Vector3) => o.set(...([0, 1, 2].map((c) => g.getComponent(i, c) * (1 - u - v) + g.getComponent(i + 1, c) * u + g.getComponent(i + 2, c) * v) as P3));
-    mixv(P, A); mixv(N, nn).normalize(); const r = rnd(j + seed * 3.3), L = look(A.x / k, (A.y - at[1]) / k, (A.z - at[2]) / k, r); d.set(...L.lay).addScaledVector(nn, 0.75).add(x.set(rnd(j + 0.3) - 0.5, rnd(j + 0.6) - 0.5, rnd(j + 0.9) - 0.5).multiplyScalar(0.7)); const up = d.dot(nn); if (up < 0.25) d.addScaledVector(nn, 0.25 - up); d.normalize(); x.crossVectors(d, nn).normalize().multiplyScalar(L.w * k / 2); A.addScaledVector(nn, -0.0003); C.copy(A).addScaledVector(d, L.len * k); pos.push(A.x - x.x, A.y - x.y, A.z - x.z, A.x + x.x, A.y + x.y, A.z + x.z, C.x, C.y, C.z); for (let e = 0; e < 3; e++) { nor.push(nn.x, nn.y, nn.z); const c = L.c * (e < 2 ? 0.8 : 1.15); col.push(c, c, c); } }
+    mixv(P, A); mixv(N, nn).normalize(); const r = rnd(j + seed * 3.3), L = look(A.x / k, (A.y - at[1]) / k, (A.z - at[2]) / k, r); { /* 코밑 털은 윗입술 위에서 멈춘다 */ const y = (A.y - at[1]) / k; if (y > -0.058 && y < -0.036 && Math.abs(A.x / k) < 0.03 && A.z > at[2]) L.len = Math.min(L.len, Math.max(0.002, y + 0.0565)); } d.set(...L.lay).addScaledVector(nn, 0.75).add(x.set(rnd(j + 0.3) - 0.5, rnd(j + 0.6) - 0.5, rnd(j + 0.9) - 0.5).multiplyScalar(0.7)); const up = d.dot(nn); if (up < 0.25) d.addScaledVector(nn, 0.25 - up); d.normalize(); x.crossVectors(d, nn).normalize().multiplyScalar(L.w * k / 2); A.addScaledVector(nn, -0.0003); C.copy(A).addScaledVector(d, L.len * k); pos.push(A.x - x.x, A.y - x.y, A.z - x.z, A.x + x.x, A.y + x.y, A.z + x.z, C.x, C.y, C.z); for (let e = 0; e < 3; e++) { nor.push(nn.x, nn.y, nn.z); const c = L.c * (e < 2 ? 0.8 : 1.15); col.push(c, c, c); } }
   const g = new THREE.BufferGeometry(); for (const [m, o] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(m, new THREE.Float32BufferAttribute(o, 3)); return g;
 }
 
@@ -127,12 +130,11 @@ export function ironclad(f: Forge, m: Mats): void {
   f.plate({ on: up, mat: dark, bone: 'spine_03', th: 0.022, gap: -0.004, cell: 0.02, trim: { w: 0.006, h: 0.006, mat: steel }, out: A([[2.0, -0.01], [2.05, 0.13], [PI - 0.45, 0.145], [PI + 0.45, 0.145], [PI * 2 - 2.05, 0.13], [PI * 2 - 2.0, -0.01]]) });
 
   // 얼굴
-  const fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.082], fi = f.mark(); faceOf(f, manFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
+  const fk = 1.13, fa: P3 = [0, H.y + 0.108, H.z + 0.082], fi = f.mark(); faceOf(f, ironFace(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
   // 빗어 넘긴 머리 가닥·머리 가죽·눈썹은 떼고 짧은 머리와 낮은 일자 눈썹을 새로 얹는다
-  const it = itemsOf(f); it.splice(it.length - 85, 85); const cut = buzz(it[fi].geo, fa, fk); f.part(beard(it[fi].geo, fa, fk), hair, 'Head'); weather(it[fi].geo, fa, fk); f.part(cut, hair, 'Head');
+  const it = itemsOf(f); it.splice(it.length - 55, 55); const cut = buzz(it[fi].geo, fa, fk); beardTone(it[fi].geo, fa, fk, [0.42, 0.44, 0.48], 0.62); f.part(bristles(it[fi].geo, fa, fk, 4200, (x, y, z) => stubble(x, y, z) ** 1.3, (x, y, _z, r) => ({ len: 0.003 * (0.7 + 0.6 * r), lay: [x * 5, -1.1, 0.1], w: 0.0013, c: r < 0.3 + 0.4 * Math.exp(-((x / 0.026) ** 2) - ((y + 0.09) / 0.02) ** 2) ? 2.6 : 1 }), 8), hair, 'Head'); f.part(cut, hair, 'Head');
   // 뺨의 흉터 (초상화와 같은 쪽)
   const fp = it[fi].geo.attributes.position, skinAt = (x: number, y: number): P3 => { const X = x * fk, Y = fa[1] + y * fk; let z = -1; for (let i = 0; i < fp.count; i += 3) { const ax = fp.getX(i), ay = fp.getY(i); if (Math.abs(ax - X) > 0.02 || Math.abs(ay - Y) > 0.02) continue; const bx = fp.getX(i + 1), by = fp.getY(i + 1), cx = fp.getX(i + 2), cy = fp.getY(i + 2), d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-14) continue; const u = ((by - cy) * (X - cx) + (cx - bx) * (Y - cy)) / d, v = ((cy - ay) * (X - cx) + (ax - cx) * (Y - cy)) / d; if (u >= -0.01 && v >= -0.01 && u + v <= 1.01) z = Math.max(z, u * fp.getZ(i) + v * fp.getZ(i + 1) + (1 - u - v) * fp.getZ(i + 2)); } return [X, Y, z + 0.0002]; };
-  for (const s of [1, -1]) for (let i = 0; i < 26; i++) { const u = i / 25, x = 0.0125 + u * 0.034, y = 0.0135 + 0.0062 * Math.sin(u * 2.5) - 0.0015 * u + ((i * 7) % 5 - 2) * 0.0006, q = (dx: number, dy: number, up: number): P3 => { const p = skinAt(s * (x + dx), y + dy); return [p[0], p[1], p[2] + up]; }; f.part(sweep([q(0, -0.001, 0), q(0.0045, 0.0006, 0.0009), q(0.009, 0.0008, 0)], [[0.0008, 0.0006], [0.0013, 0.0009], [0.0002, 0.0002]], { seg: 4, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] }), i % 3 ? lock : hair, 'Head'); }
   f.part(sweep([[-0.031, -0.021], [-0.036, -0.029], [-0.041, -0.036], [-0.045, -0.045], [-0.05, -0.055]].map(([x, y]) => skinAt(x, y)), [[0.0004, 0.0004], [0.0017, 0.0009], [0.0014, 0.0009], [0.0018, 0.0009], [0.0004, 0.0004]], { seg: 16, up: [0, 0, 1] }), scar, 'Head');
 
   // 등: 가운데 동력통, 왼쪽 포탄통, 오른쪽 대포 받침 (대포는 gear 가 단다)

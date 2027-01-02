@@ -8,7 +8,8 @@ import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
-import { bell, carve, hairline, headOf, hugOf, hump, itemsOf, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type P3 } from './lady';
+import { bell, hairline, headOf, hugOf, hump, itemsOf, mix, rnd, scalp, skullOf, spot, squat, stick, strap, type P3 } from './lady';
+import { mold } from './mold';
 import type { Prop } from './logan';
 import type { Shape } from './physique';
 import { Arms, flashOf, kick, once, Pace, tiny, tone } from './props';
@@ -16,7 +17,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 햇볕에 그은 얼굴: 갸름하고 턱이 단단하다. 눈가에 잔주름, 한쪽 입꼬리에 걸린 옅은 웃음 */
-const face = () => carve((p, g, fr, lip) => { womanly(0.85)(p, g, fr, lip); smile(1.0)(p, g, fr, lip); p.z += fr * (0.0016 * g(0.038, -0.03, 0.014, 0.012) + 0.001 * g(0, -0.092, 0.014, 0.01) - 0.0009 * g(0.028, -0.052, 0.008, 0.016)); p.x *= 1 - 0.02 * ramp(-0.04, -0.09, p.y); });
+const face = () => mold({ old: 0.28, 'x-mouth-corner-puller': 0.42, 'cheek-bones-incr': 0.68, 'head-oval': 0.68, 'chin-width-decr': 0.34, 'mouth-scale-horiz-incr': 0.15, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0195, arch: 0.005, th: 0.0021 } });
 export const morganShape: Shape = { clavicle: [1.04, 1.02], neck_01: [1.02, 1.0], pelvis: [1, 1.0], spine_01: [1, 0.98], spine_02: [1.01, 1.0], spine_03: [1.0, 1.04, 1.02], upperarm: [1.02, 1.02], lowerarm: [1.03, 1.04], hand: [1.02, 1.03], thigh: [1.05, 1.0], calf: [1.06, 1.0], foot: [1.02, 1.02], Head: [1, 0.98] };
 
 /** 총의 앞은 손가락이 뻗는 쪽(-x), 위는 엄지 쪽(+z). 총구까지의 거리와 높이 */
