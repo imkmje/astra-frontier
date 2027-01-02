@@ -381,6 +381,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   iv_warden: 0.839, iv_signal: 1.2, iv_beacon: 1.885,   // 5.109 이바르 (보폭 ÷ 딛는 비율 · 바퀴는 한 바퀴)
   rh_hero: 1.59, rh_hero_dash: 6.4, rh_runner: 1.345, rh_thrower: 1.333, rh_kite: 4,   // 5.192 라훈 (질주는 워낙 빨라 눈으로 맞춘 값)
   ms_hero: 0.9, ms_small: 0.6, ms_slinger: 0.8, ms_lamp: 0.5,   // 5.195 모스
+  ed_wheel: 1.571, ed_dozer: 0.373, ed_walker: 0.806,   // 6.1 에딕트 (바퀴 둘레 · 무한궤도 판 두 칸 · 보폭 ÷ 딛는 비율)
   cx_stele: 0.769, cx_ray: 0.935, cx_tower: 0.743,   // 5.194 칼릭스
   dr_shield: 0.697, dr_pike: 0.968, dr_gate: 0.969,   // 5.193 도르
   ir_warder: 0.933, ir_gunner: 1.241, ir_cannon: 2.89,   // 5.191 이르마

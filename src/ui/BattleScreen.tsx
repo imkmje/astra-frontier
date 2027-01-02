@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { ACT_LABEL, AIM_LABEL, WRIT_ACTS, WRIT_AIMS, setWrit, writOf, writOpen, writStack, writWait } from '../engine/writ'
 import { swapsLeft } from '../engine/swap';
 import { castArmedNote, castIdle } from '../engine/castReady';
 import { doctrineText } from './doctrineText';
@@ -659,6 +660,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${josa(SHIP_LABEL[shipPickOf(s)], '은/는')} 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
+            : mech?.type === 'writ' ? '명령문은 위쪽 띠의 단추로 고릅니다'
             : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
             : mech?.type === 'forge' ? '벼릴 내 병력을 바로 눌러야 합니다. 별 조각이 모자라면 벼릴 수 없습니다 (n 단계 값은 10 × n)'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
@@ -764,7 +766,32 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>건설 취소</button>
         </div>
-      ) : aimingMechanic && mech.type === 'tempo' ? (
+      ) : aimingMechanic && mech.type === 'writ' ? (() => {
+        /* 6.1 에딕트 명령문: 누구를 · 어떻게. 누르는 즉시 바뀌고, 3초 안에는 이어서 더 고칠 수 있다 (땅은 누르지 않는다) */
+        const w = writOf(s), open = writOpen(s), st = writStack(s, mech, 'player'), doc = s.loadout.doctrineId, k = doc === 'ed_docBoth' ? 0.6 : 1, pc = (v: number) => `${Math.round(v * k * 100)}%`;
+        const note = { shoot: `사거리 +${pc(mech.shoot)}`, guard: `피해 -${pc(mech.guard)}`, chase: `이동 +${pc(mech.chase)}`, near: '눈앞의 적', big: '체력 많은 적', hurt: '쓰러질 적' } as const;
+        const pick = (r: ReturnType<typeof setWrit>) => { if (!r.ok && r.reason === 'charge') setToast(`명령문은 ${Math.ceil(writWait(s))}초 뒤에 바꿀 수 있습니다`); rerender(); };
+        const btn = (key: keyof typeof note, label: string, on: boolean, act: () => void) => (
+          <button key={key} className="cbtn cut" disabled={!open && !on} aria-pressed={on}
+            style={{ minWidth: 0, minHeight: 48, flex: '1 1 0', padding: '4px 2px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, opacity: open || on ? 1 : 0.45, boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }} onClick={act}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: on ? 'var(--accent)' : undefined }}>{label}</span>
+            <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{note[key]}</span>
+          </button>
+        );
+        return (
+          <div className="cut" data-writ style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <b style={{ color: 'var(--accent)' }}>{AIM_LABEL[w.aim]}을 {w.acts.map((a) => ACT_LABEL[a]).join(' · ')}</b>
+              <span className="tnum" style={{ color: 'var(--ink-dim)', flex: 1 }}>{!open ? `${Math.ceil(writWait(s))}초 뒤에 바꿀 수 있습니다` : st.max > 0 ? `지켜서 쌓인 공격력 +${Math.round(st.now * 100)}% (바꾸면 다시 쌓입니다)` : '바꿀 때마다 공격이 빨라집니다'}</span>
+              <button className="cbtn cut" style={{ minWidth: 80, minHeight: 48 }} onClick={() => setAimingSlot(null)}>닫기</button>
+            </span>
+            <span style={{ display: 'flex', gap: 14 }}>
+              <span style={{ display: 'flex', gap: 6, flex: '1 1 0' }}>{WRIT_AIMS.map((a) => btn(a, AIM_LABEL[a], w.aim === a, () => pick(setWrit(s, { aim: a }))))}</span>
+              <span style={{ display: 'flex', gap: 6, flex: '1 1 0' }}>{WRIT_ACTS.map((a) => btn(a, ACT_LABEL[a], w.acts.includes(a), () => pick(setWrit(s, { act: a }))))}</span>
+            </span>
+          </div>
+        );
+      })() : aimingMechanic && mech.type === 'tempo' ? (
         /* 5.32 토니카 악장 바꾸기: 알레그로 · 아다지오 · 포르티시모 중 하나를 누른다 (땅은 누르지 않는다) */
         <div className="cut" style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
           <span style={{ minWidth: 0 }}>

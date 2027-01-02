@@ -144,6 +144,8 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'placeSwap':
       return s.mechanic.charge < 1 ? { key: 'ms-charge', now: false, title: '모스의 고유 장치: 자리 바꾸기', text: '모스 곁의 아군은 덜 다칩니다. 막대가 차면 위험한 아군과 모스의 자리를 맞바꿀 수 있습니다' }
         : { key: 'ms-ready', now: true, title: '자리를 바꿔 보세요', text: '[자리 바꾸기]를 누른 뒤 적에게 맞고 있는 아군을 누르세요. 모스가 대신 서면서 주변의 적을 기절시킵니다' };
+    case 'writ':
+      return { key: 'ed-ready', now: s.time > 40, title: '에딕트의 고유 장치: 명령문', text: '그대로 두어도 공격력이 쌓입니다. 밀릴 때는 [명령문]을 눌러 「막는다」로, 큰 적이 오면 「큰 적」으로 바꾸세요. 바꾸면 쌓인 공격력은 처음부터입니다' };
     case 'study':
       return s.mechanic.charge < 1 ? { key: 'cx-charge', now: false, title: '칼릭스의 고유 장치: 적 익히기', text: '적의 종류를 익혀 두면 칼릭스의 병력이 그 종류에게 더 강해집니다. 막대가 차면 알려 드립니다' }
         : { key: 'cx-ready', now: true, title: '적을 익혀 보세요', text: '[적 익히기]를 누른 뒤 가장 많이 몰려오는 적을 누르세요. 세 종류까지 기억합니다' };

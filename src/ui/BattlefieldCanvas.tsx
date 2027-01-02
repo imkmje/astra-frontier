@@ -228,7 +228,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
         // 고유 장치 조준: 반경 미리보기 + 놓을 수 있는 곳인지 색으로
         const w = toWorld(screen);
         const mm = mechanicOf(loop.state);
-        if (mm?.type === 'tempo') { loop.overlay.aim = null; return; } // 5.32 악장 바꾸기는 위쪽 띠에서 고른다: 땅에 원을 그리지 않는다
+        if (mm?.type === 'tempo' || mm?.type === 'writ') { loop.overlay.aim = null; return; } // 5.32 악장 바꾸기는 위쪽 띠에서 고른다: 땅에 원을 그리지 않는다
         if (mm?.type === 'avalanche') {
           // 5.35 눈사태: 굴러갈 길 (손가락에 가장 가까운 내 병력 앞 → 손가락 쪽, 최대 거리까지)
           const from = launchFrom(loop.state, loop.ctx, w, 'player');
@@ -425,7 +425,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
       // 조준 → 발동
       if (aimRef.current !== null) {
         // 5.32 악장 고르기 띠가 열린 채 땅을 누르면 조용히 닫는다
-        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'tempo') { cbRef.current.onAimDone('cast'); return; }
+        if (aimRef.current === MECHANIC_SLOT && (mechanicOf(loop.state)?.type === 'tempo' || mechanicOf(loop.state)?.type === 'writ')) { cbRef.current.onAimDone('cast'); return; }
         const aim = loop.overlay.aim;
         if (!aim || !aim.valid) { cbRef.current.onAimDone('fail'); return; }
         const defId = defenseAt(aimRef.current, loop.state);

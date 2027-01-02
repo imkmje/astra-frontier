@@ -112,6 +112,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { pruneWrit, updateWrit } from './writ';
 import { callStudy, studyValid, updateStudy } from './study';
 import { swapValid, updateBoulders, updateSwap, useSwap } from './swap';
 import { callPhalanx, phalanxValid, updateStone } from './phalanx';
@@ -450,7 +451,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'stars') { const r = useStar(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'garden') { const r = useSeed(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
-  if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
+  if (m.type === 'tempo' || m.type === 'writ') return { ok: false, reason: 'noTarget' };
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
   if (m.type === 'riftTrap' && st.riftExitMode) {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -1244,6 +1245,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'boltRod') recharge(m.recharge);
     if (m.type === 'boltDash') updateDash(s, ctx, m, dt, who);
     if (m.type === 'placeSwap') updateSwap(s, ctx, m, dt, who);
+    if (m.type === 'writ') updateWrit(s, m, who);
     if (m.type === 'study') recharge(m.recharge);
     if (m.type === 'phalanx' && !s.phalanxes?.some((p) => p.who === who)) recharge(m.recharge);
     if (m.type === 'windCall') recharge(m.recharge);
@@ -1324,6 +1326,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStorm(s, ctx, dt);
   updateStone(s, ctx, dt);
   updateStudy(s);
+  pruneWrit(s);
   updateBoulders(s);
   updateSpores(s, ctx, dt);
   updateSmokes(s);
