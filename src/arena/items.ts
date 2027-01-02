@@ -180,6 +180,7 @@ export const BUILD: Record<HeroKey, string[]> = {
   calix: ['titanheart', 'marchgear', 'bulwark', 'thornmail', 'hourglass', 'boiler'],
   mos: ['titanheart', 'marchgear', 'bulwark', 'secondheart', 'redoath', 'thornmail'],
   dor: ['titanheart', 'marchgear', 'bulwark', 'boiler', 'thornmail', 'redoath'],
+  rahun: ['gale', 'chaser', 'starblade', 'piercer', 'bulwark', 'bloodsaw'],
   doha: ['starblade', 'gale', 'piercer', 'titanheart', 'redoath', 'chaser'],
   nubi: ['hourglass', 'insignia', 'lifecross', 'amplifier', 'frostcore', 'wellspring'],
   rael: ['amplifier', 'gale', 'hourglass', 'piercer', 'capacitor', 'secondheart'],

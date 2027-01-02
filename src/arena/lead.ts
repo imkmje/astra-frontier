@@ -6,6 +6,7 @@
 export const USUAL = 0.25, MOST = 0.9;
 /** 어디에 쓰든 걸리는 시간이 같은 것 */
 export const SAME: Readonly<Record<string, number>> = {
+  boltstep: 0, thunderbody: 0.23,
   rockthrow: 0.47, callwind: 0.3, groundstake: 0.25, haulall: 0.6, harpoonrain: 0.5, rubbing: 0.5, gatewalk: 0.9,
   charge: 0, phase: 0, scatter: 0, bloodhunt: 0, foldway: 0, slipcard: 0, unibeam: 0.03, furnace: 0.03, playhand: 0.13, swarmlings: 0.33, analyze: 0.33, fold: 0.37,
   round: 0.37, objection: 0.37, rewound: 0.37, web: 0.37, dirge: 0.37, cutrift: 0.37, chop: 0.37, liftup: 0.37, auroraveil: 0.37, doorbash: 0.4, echoburst: 0.4,
@@ -19,7 +20,7 @@ export const SAME: Readonly<Record<string, number>> = {
 };
 /** 날아가는 것: 사거리의 40% 와 90% 에 선 적에게 닿기까지 */
 export const FLIES: Readonly<Record<string, readonly [number, number]>> = {
-  plowground: [0.45, 0.63], wave: [0.17, 0.37], throw: [0.13, 0.33], slash: [0.13, 0.33], palm: [0.13, 0.27], icevolley: [0.13, 0.27], flare: [0.1, 0.23], avalanche: [0.37, 0.9], snowwall: [0.67, 0.9], rend: [0.13, 0.27], runaway: [0.5, 0.9], spear: [0.1, 0.23], strafe: [0.5, 0.73], soulcall: [0.67, 0.9], bigwave: [0.23, 0.47], focusfire: [0.2, 0.8], lampsweep: [0.63, 0.7], mirrorcharge: [0.07, 0.23], annotate: [0.33, 0.6],
+  javelin: [0.23, 0.4], plowground: [0.45, 0.63], wave: [0.17, 0.37], throw: [0.13, 0.33], slash: [0.13, 0.33], palm: [0.13, 0.27], icevolley: [0.13, 0.27], flare: [0.1, 0.23], avalanche: [0.37, 0.9], snowwall: [0.67, 0.9], rend: [0.13, 0.27], runaway: [0.5, 0.9], spear: [0.1, 0.23], strafe: [0.5, 0.73], soulcall: [0.67, 0.9], bigwave: [0.23, 0.47], focusfire: [0.2, 0.8], lampsweep: [0.63, 0.7], mirrorcharge: [0.07, 0.23], annotate: [0.33, 0.6],
 };
 /** 스킬 id 를 사거리의 k 만큼 떨어진 적에게 쓸 때 내다볼 시간(초) */
 export function leadOf(id: string, k: number): number {

@@ -7,6 +7,7 @@
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 타마르의 바람길·정전기·작살·폭풍 벽 규칙은 gust.ts 에 있다.
  * 도르의 줄 맞춰 서기와 발 구르기·어깨 맞대기·이랑 갈기·성문 규칙은 row.ts 에 있다.
+ * 라훈의 달리는 기세와 투창·번개 걸음·질주·벼락 규칙은 surge.ts 에 있다.
  * 칼릭스의 적 익히기와 탁본·주석·돌판·천 년의 기록 규칙은 annal.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
@@ -20,7 +21,7 @@
  * 모스의 대신 받기와 바위·자리 바꾸기·도발·모두의 앞에 규칙은 front.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'mos' | 'dor';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'mos' | 'dor' | 'rahun';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -873,6 +874,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'shoulderline', use: 'line', icon: 'mech_dor', name: '어깨 맞대기', desc: '곁의 우리 병사 여섯까지 좌우로 줄을 세워 3초 동안 고른 쪽으로 나아가며 앞의 적을 밀어냅니다. 밀린 적은 한 번 피해를 입습니다. 병사가 많을수록 줄이 넓습니다. 그동안 도르와 줄의 병사는 피해를 25% 덜 입습니다. 괴수와 거수, 포탑, 본진은 밀리지 않습니다. 도르가 묶이거나 밀려나면 멈추고, 0.5초 동안 반대쪽으로 움직여도 멈춥니다. 나아가는 동안에도 다른 스킬은 쓸 수 있습니다.', aim: 'dir', range: 336, size: 180, cd: 14, dmg: 80 },
       { id: 'plowground', icon: 'dr_furrow', name: '이랑 갈기', desc: '0.35초 뒤 고른 쪽으로 땅이 길게 솟아 적에게 피해를 주고 0.85초 동안 띄웁니다. 솟은 땅은 5초 동안 남아 위에 선 적을 30% 느리게 합니다.', aim: 'dir', range: 320, size: 92, cd: 9.5, dmg: 140 },
       { id: 'gatewalk', use: 'mass', icon: 'ult_dor', name: '성문이 걷는다', desc: '0.7초 뒤 앞에서 거대한 돌 성문이 솟아 3초 동안 620을 걸어가며 앞의 적을 밀어냅니다. 다 걸으면 문이 닫히며 반경 160 안의 적에게 큰 피해를 주고 1초 동안 묶습니다. 옆으로 비켜난 적은 밀리지 않고, 괴수와 거수, 포탑, 본진은 밀리지 않습니다.', aim: 'dir', range: 620, size: 210, cd: 78, dmg: 360 },
+    ],
+  },
+  rahun: {
+    key: 'rahun', unitId: 'arah_hero', born: { style: 'tracer', speed: 0 }, name: '라훈', role: '멈추지 않는 창', cls: 'hunter', color: '#5fc8ff',
+    blurb: '배와 배 사이를 뛰어다니는 급하고 밝은 젊은 전령. 달릴수록 강하지만 몸이 약합니다. 「달리는 기세」: 90만큼 걸을 때마다 기세가 하나씩 여덟까지 쌓이고, 하나마다 공격력이 3% 오릅니다. 1.5초 넘게 멈추면 0.5초마다 하나씩 식고, 묶이거나 발이 묶이면 바로 식기 시작합니다. 가득 차면 다음 평타에서 번개가 반경 200 안의 다른 적 하나에게 튀어 공격력의 50%만큼 피해를 줍니다. 가득 찬 채로 90을 더 걸으면 다시 튑니다.',
+    melee: true, hp: 1060, hpUp: 112, atk: 58, atkUp: 5.7, armor: 29, armorUp: 3.6, speed: 136, range: 98, atkCd: 0.72, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'javelin', icon: 'rh_javelin', name: '투창', desc: '번개를 두른 창을 던져 길 위의 적을 모두 꿰뚫고 2초 동안 30% 느리게 합니다. 영웅을 맞히면 기세가 가득 찹니다.', aim: 'dir', range: 420, size: 50, cd: 8, dmg: 118 },
+      { id: 'boltstep', use: 'dash', icon: 'rh_step', name: '번개 걸음', desc: '고른 자리까지 한 걸음에 내달리며 길 위의 적에게 피해를 줍니다. 지나온 길에는 3초 동안 번개가 남아, 그 위의 적은 0.5초마다 처음 피해의 25%를 입고 25% 느려집니다. 발이 묶이면 쓸 수 없습니다.', aim: 'point', range: 330, size: 60, cd: 11, dmg: 88 },
+      { id: 'galedash', use: 'buff', icon: 'mech_rahun', name: '질주', desc: '3.5초 동안 이동 속도가 55% 빨라지고 적에게 막히지 않습니다. 스친 적은 피해를 입고 번개가 하나 쌓입니다. 번개는 여덟까지 쌓이고, 같은 적은 0.8초에 한 번만 셉니다. 다시 누르거나 시간이 다 되면 멈추면서 벼락이 쳐, 반경 150 안의 적에게 스친 피해의 160%를 주고 0.6초 동안 묶습니다. 번개 하나마다 벼락이 스친 피해의 45%씩 세집니다. 달리는 동안에도 평타와 다른 스킬을 쓸 수 있습니다.', aim: 'self', range: 150, size: 150, cd: 15, dmg: 36 },
+      { id: 'thunderbody', use: 'mass', icon: 'ult_rahun', name: '벼락이 되어', desc: '번개로 흩어져 고른 자리의 반경 300 안에 있는 적 사이를 0.16초마다 열두 번 가로지르며 피해를 줍니다. 그동안 공격받지 않습니다. 맞은 적은 잠깐씩 묶이며, 한 적이 묶이는 시간은 모두 더해 1초까지입니다. 같은 적이 네 번째부터 입는 피해는 절반입니다. 끝나면 고른 자리에 내려앉아 반경 170 안의 적에게 한 번 피해의 2.4배를 줍니다. 질주하다가 쓰면 떠나는 자리에 벼락이 먼저 칩니다.', aim: 'point', range: 420, size: 300, cd: 82, dmg: 42, hits: 13 },
     ],
   },
 };
