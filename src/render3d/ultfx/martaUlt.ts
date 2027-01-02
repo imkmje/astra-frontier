@@ -108,7 +108,7 @@ export function makeMartaUlt(): UltVfx {
     group, kick: 0,
     update(state: BattleState, ctx: VfxCtx): void {
       const t = state.time, dt = clock.step(t);
-      const walls = state.walls ?? [];
+      const walls = state.walls?.filter((w) => !w.free) ?? []; // 요람의 격벽은 yoramUlt 가 그린다
       const runs = (state.ultRuns ?? []).filter((r): r is Run => r.kind === 'eleventh');
       for (const w of live) if (!walls.includes(w)) gone.push({ w, at: t });
       for (const w of walls) if (!live.includes(w) && !w.thrown) vfx.kick = Math.max(vfx.kick, 0.35);

@@ -4,6 +4,7 @@
  */
 import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
+import { coldOf } from '../engine/coldRoom';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
 import { axeSet } from '../engine/axes';
@@ -144,6 +145,12 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'placeSwap':
       return s.mechanic.charge < 1 ? { key: 'ms-charge', now: false, title: '모스의 고유 장치: 자리 바꾸기', text: '모스 곁의 아군은 덜 다칩니다. 막대가 차면 위험한 아군과 모스의 자리를 맞바꿀 수 있습니다' }
         : { key: 'ms-ready', now: true, title: '자리를 바꿔 보세요', text: '[자리 바꾸기]를 누른 뒤 적에게 맞고 있는 아군을 누르세요. 모스가 대신 서면서 주변의 적을 기절시킵니다' };
+    case 'coldRoom': {
+      const n = coldOf(s).beds.length;
+      return !n ? { key: 'yr-empty', now: false, title: '요람의 고유 장치: 냉동실', text: '쓰러질 만큼 맞은 병력이 얼음 침대에 담깁니다. 잃은 것이 아니니 걱정하지 마세요. 깨울 수 있게 되면 알려 드립니다' }
+        : s.mechanic.charge < 1 ? { key: 'yr-charge', now: false, title: `침대에 ${n}기가 자고 있습니다`, text: '막대가 차면 한꺼번에 깨울 수 있습니다. 많이 모일수록 깨어날 때 공격력이 크게 늘어납니다' }
+        : { key: 'yr-ready', now: true, title: '병력을 깨워 보세요', text: '[냉동실]을 누른 뒤 아군 주변을 누르세요. 자고 있던 병력이 그곳에서 모두 깨어납니다' };
+    }
     case 'mimic':
       return s.mechanic.charge < 1 ? { key: 'an-charge', now: false, title: '아나포라의 고유 장치: 따라 하기', text: '전장에서 마지막에 쓰인 스킬을 듣고 기억합니다. 부관의 스킬도 듣습니다. 막대가 차면 알려 드립니다' }
         : { key: 'an-ready', now: true, title: '따라 해 보세요', text: '버튼에 보이는 스킬이 지금 기억한 스킬입니다. [따라 하기]를 누른 뒤 쓸 곳을 누르세요. 에테르가 들지 않습니다' };

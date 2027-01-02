@@ -2,6 +2,7 @@
  * 5.100 헛쓰지 않게: 지금 써도 아무 일도 없는 스킬은 쓰지 않는다 (에테르와 대기 시간이 그대로 남는다).
  * 스킬의 모든 효과가 헛돌 때만 막는다. 하나라도 할 일이 있으면 쓴다.
  */
+import { calledUnits } from './coldRoom';
 import { underTarget } from './writ';
 import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
@@ -30,6 +31,8 @@ function idleWhy(s: BattleState, e: Effect): string | null {
       return ballsOf(s, 'player').some((b) => b.reach >= 0) ? null : '굴러가는 눈덩이가 없습니다';
     case 'settle':
       return settleReady(s, 'player', e.min) ? null : `천칭 접시가 덜 찼습니다 (${Math.round(e.min * 100)}% 부터)`;
+    case 'callName':
+      return calledUnits(s, 1).length ? null : '다친 병력이 없습니다';
     case 'huskBurst':
       return (s.husks ?? []).some((h) => h.who === 'player') ? null : '터뜨릴 허물이 없습니다';
     case 'nerveSpur':

@@ -113,6 +113,7 @@ import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
 import { mimicDir, mimicFrom, mimicRecharge, mimicShape, lastHeard, pruneMimic, updateMimic, useMimic } from './mimic';
+import { coldOf, coldRecharge, coldValid, pruneCold, updateCold, useColdRoom } from './coldRoom';
 import { pruneWrit, updateWrit } from './writ';
 import { callStudy, studyValid, updateStudy } from './study';
 import { swapValid, updateBoulders, updateSwap, useSwap } from './swap';
@@ -241,6 +242,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'stars') return 60;
   if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
   if (m?.type === 'mimic') { const t = mimicShape(s, who); return t.type === 'point' ? t.previewRadius : t.type === 'line' ? t.width / 2 : 120; }
+  if (m?.type === 'coldRoom') return 30 + 30 * Math.sqrt(Math.max(1, coldOf(s, who).beds.length));
   if (m?.type === 'phalanx') return m.gather;
   if (m?.type === 'boltRod') return m.gather;
   if (m?.type === 'windCall') return tmDocOf(s, who) === 'eye' ? EYE.radius : m.width / 2;
@@ -342,6 +344,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
   if (m?.type === 'boltRod') return rodValid(s, ctx, pos, who);
   if (m?.type === 'mimic') return st.charge >= 1;
+  if (m?.type === 'coldRoom') return coldValid(s, m, pos, who);
   if (m?.type === 'phalanx') return phalanxValid(s, pos, who);
   if (m?.type === 'study') return studyValid(s, pos, who);
   if (m?.type === 'placeSwap') return swapValid(s, pos, who);
@@ -445,6 +448,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'placeSwap') { const r = useSwap(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'study') { const r = callStudy(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'mimic') { const r = useMimic(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'coldRoom') { const r = useColdRoom(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'phalanx') { const r = callPhalanx(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1188,7 +1192,7 @@ export function rechargeSeconds(s: BattleState, who: MechanicOwner = 'player'): 
     : m.type === 'eclipse' ? noxRechargeMul(s, who) : m.type === 'hostTakeover' ? hostRechargeMul(s, who) : m.type === 'bulkhead' ? bulkRecharge(s, who)
     : m.type === 'phaseShift' ? jnRechargeMul(s, who) : m.type === 'mirror' ? 1 / ccRechargeMul(s, who) : m.type === 'phaseDash' ? ionRechargeMul(s, who)
     : m.type === 'phaseGate' ? vlRechargeMul(s, who) : m.type === 'solarLens' ? lensRechargeMul(s, who) : m.type === 'reassemble' ? grtRechargeMul(s, who)
-    : m.type === 'mimic' ? mimicRecharge(s, m, who) / base
+    : m.type === 'mimic' ? mimicRecharge(s, m, who) / base : m.type === 'coldRoom' ? coldRecharge(s, m, who) / base
     : m.type === 'maskDance' ? maskRecharge(s, m, who) / base : m.type === 'deadeye' ? deadeyeRecharge(s, m, who) / base
     : m.type === 'soulHarvest' && chaDocOf(s, who) === 'pour' ? POUR_RECHARGE : 1;
   return base * doc / mechChargeMul(s, who);
@@ -1254,6 +1258,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'placeSwap') updateSwap(s, ctx, m, dt, who);
     if (m.type === 'writ') updateWrit(s, m, who);
     if (m.type === 'mimic') { recharge(mimicRecharge(s, m, who)); updateMimic(s, who); }
+    if (m.type === 'coldRoom') { recharge(coldRecharge(s, m, who)); updateCold(s, who, dt); }
     if (m.type === 'study') recharge(m.recharge);
     if (m.type === 'phalanx' && !s.phalanxes?.some((p) => p.who === who)) recharge(m.recharge);
     if (m.type === 'windCall') recharge(m.recharge);
@@ -1335,6 +1340,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStone(s, ctx, dt);
   updateStudy(s);
   pruneWrit(s);
+  pruneCold(s);
   pruneMimic(s, ctx);
   updateBoulders(s);
   updateSpores(s, ctx, dt);

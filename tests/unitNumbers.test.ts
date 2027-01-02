@@ -14,6 +14,7 @@ const KNOWN: Record<string, number[]> = {
   '현무암 거수': [210], // vents.ts 화구 반경 + 50
   '나무꾼 시구르': [20, 35], // axes.ts BARE
   '빈 종루': [14, 75, 1.2], // mimic.ts 되울리는 피해·반경·간격
+  '돌봄 기계': [412], // 요람호 승무원 수
 };
 const numbers = (o: unknown, out: number[] = []): number[] => {
   if (typeof o === 'number') out.push(o);

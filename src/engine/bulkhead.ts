@@ -62,7 +62,7 @@ const isBoss = (u: UnitState) => tagsOf(u).includes('boss');
 const passes = (u: UnitState) => { const t = tagsOf(u); return t.includes('boss') || t.includes('structure') || t.includes('train') || u.stats.moveSpeed <= 0 || t.includes('air'); };
 
 /** 지금 서 있거나 밀고 나가는 이 쪽의 벽 */
-export const wallOf = (s: BattleState, who: MechanicOwner = 'player'): BulkWall | undefined => s.walls?.find((w) => w.who === who);
+export const wallOf = (s: BattleState, who: MechanicOwner = 'player'): BulkWall | undefined => s.walls?.find((w) => w.who === who && !w.free);
 /** 충전 배율 (교리) */
 export const bulkRecharge = (s: BattleState, who: MechanicOwner): number => { const d = mtaDocOf(s, who); return d === 'quick' ? QUICK_RECHARGE : d === 'bare' ? BARE.recharge : 1; };
 /** 화면·미리 보기에 쓰는 벽 폭 */
@@ -173,7 +173,7 @@ export function pushDamage(s: BattleState, m: BulkMech, w: BulkWall): number {
 export function wallBetween(s: BattleState, a: Vec2, b: Vec2): { wall: BulkWall; at: Vec2 } | null {
   if (!s.walls?.length) return null;
   for (const w of s.walls) {
-    if (w.thrown || w.push) continue;
+    if (w.thrown || w.push || (w.free && (w.hp ?? 0) <= 0)) continue;
     const p = local(w, a), q = local(w, b);
     if (p.f <= 0 || q.f >= 0) continue;
     const t = p.f / (p.f - q.f);
@@ -186,6 +186,7 @@ export function wallBetween(s: BattleState, a: Vec2, b: Vec2): { wall: BulkWall;
 /** 벽이 막아 낸 피해를 적는다 */
 export function wallTook(s: BattleState, w: BulkWall, dmg: number, at: Vec2): void {
   w.blocked += dmg;
+  if (w.free) { w.hp = (w.hp ?? 0) - dmg; if (w.hp <= 0) w.until = Math.min(w.until, s.time); }
   const st = mstate(s, w.who);
   st.wallBlocked = (st.wallBlocked ?? 0) + dmg;
   w.hitAt = s.time;
@@ -226,8 +227,22 @@ export function updateWalls(s: BattleState, ctx: BattleCtx): void {
   s.walls = keep.length ? keep : undefined;
 }
 
+/** 걷는 적을 벽 앞에 세운다 */
+function holdLine(s: BattleState, ctx: BattleCtx, w: BulkWall): void {
+  const nav = navOf(ctx.mission);
+  for (const e of s.units) {
+    if (e.side !== 'enemy' || e.hp <= 0 || passes(e)) continue;
+    const p = local(w, e.pos), gap = e.radius + THICK;
+    if (p.f >= gap || p.f < -THICK || Math.abs(p.l) > w.half + e.radius * 0.5) continue;
+    const to = { x: e.pos.x + Math.cos(w.dir) * (gap - p.f), y: e.pos.y + Math.sin(w.dir) * (gap - p.f) };
+    if (nav && blockedAt(nav, to)) continue;
+    e.pos = to;
+  }
+}
+
 function stepStand(s: BattleState, ctx: BattleCtx, w: BulkWall): boolean {
   const h = s.units.find((u) => u.uid === w.uid && u.hp > 0);
+  if (w.free) { holdLine(s, ctx, w); return s.time < w.until; } // 6.3 비상 격벽 (요람): 혼자 서 있다
   if (!h) return false; // 마르타가 쓰러지면 벽도 넘어간다
   // 벽을 붙들고 선다: 움직이지 못하지만 앞의 적은 친다
   const at = { x: w.pos.x - Math.cos(w.dir) * (h.radius + 6), y: w.pos.y - Math.sin(w.dir) * (h.radius + 6) };
@@ -241,15 +256,7 @@ function stepStand(s: BattleState, ctx: BattleCtx, w: BulkWall): boolean {
       u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * HOLD_MEND);
     }
   }
-  const nav = navOf(ctx.mission);
-  for (const e of s.units) {
-    if (e.side !== 'enemy' || e.hp <= 0 || passes(e)) continue;
-    const p = local(w, e.pos), gap = e.radius + THICK;
-    if (p.f >= gap || p.f < -THICK || Math.abs(p.l) > w.half + e.radius * 0.5) continue;
-    const to = { x: e.pos.x + Math.cos(w.dir) * (gap - p.f), y: e.pos.y + Math.sin(w.dir) * (gap - p.f) };
-    if (nav && blockedAt(nav, to)) continue;
-    e.pos = to;
-  }
+  holdLine(s, ctx, w);
   if (s.time < w.until) return true;
   if (mtaDocOf(s, w.who) === 'hold') { emit(s, 'debris', w.pos, '#7d8890', { count: 12, speed: 80, life: 0.7, size: 3 }); return false; }
   return pushWall(s, w.who) || true;

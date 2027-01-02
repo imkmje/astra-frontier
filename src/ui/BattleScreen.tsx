@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { coldOf } from '../engine/coldRoom';
 import { heardName, lastHeard, mimicPower } from '../engine/mimic';
 import { ACT_LABEL, AIM_LABEL, WRIT_ACTS, WRIT_AIMS, setWrit, writOf, writOpen, writStack, writWait } from '../engine/writ'
 import { swapsLeft } from '../engine/swap';
@@ -661,6 +662,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${josa(SHIP_LABEL[shipPickOf(s)], '은/는')} 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
+            : mech?.type === 'coldRoom' ? '아군 병력에서 500 안쪽에만 깨울 수 있습니다'
             : mech?.type === 'mimic' ? (s.mechanic.charge < 1 ? '아직 목소리가 모이지 않았습니다' : '지도 안쪽을 누르세요')
             : mech?.type === 'writ' ? '명령문은 위쪽 띠의 단추로 고릅니다'
             : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
@@ -897,6 +899,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'boltRod' ? '피뢰침을 세울 땅을 누르세요. 원 안에서 튄 번개를 모아 벼락을 부릅니다'
                 : mech.type === 'placeSwap' ? '자리를 바꿀 아군을 누르세요. 모스가 그 자리에 서며 주변의 적을 기절시킵니다'
                 : mech.type === 'study' ? '익힐 적을 누르세요. 그 종류에게 더 강해지고, 둘레의 같은 종류가 잠깐 멈칫합니다'
+                : mech.type === 'coldRoom' ? `병력을 깨울 곳을 누르세요 (아군 주변). 잠든 ${coldOf(s).beds.length}기가 한꺼번에 깨어납니다`
                 : mech.type === 'mimic' ? `「${heardName(lastHeard(s))}」을 따라 할 곳을 누르세요 (세기 ${Math.round(mimicPower(s, mech, 'player') * 100)}%). 에테르는 들지 않습니다`
                 : mech.type === 'phalanx' ? '밀고 나갈 쪽을 누르세요. 가까운 병력이 줄지어 서서 그쪽으로 적을 밀어냅니다'
                 : mech.type === 'windCall' ? '바람을 보낼 쪽을 누르세요. 가장 가까운 내 병력에게서 그쪽으로 바람길이 열립니다'

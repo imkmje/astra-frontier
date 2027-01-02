@@ -109,7 +109,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['coolant', 'treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -279,6 +279,8 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
       }
     }
     if (kinds.has('heal') || kinds.has('cocoonWrap')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    const cn = sk.effects.find((e) => e.kind === 'callName'); // 6.3 이름 부르기 (요람): 크게 다친 병력이 부를 수만큼 있을 때
+    if (cn?.kind === 'callName') return mine.filter((u) => u.hp < u.stats.maxHp * 0.55).length >= cn.count ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     // 5.23 신경 자극 (실라): 실로 이어진 병력이 다섯 넘게 맞붙었을 때
     // 5.32 돌림노래 (토니카): 맞붙은 병력이 넷 이상이고 아직 준비되지 않았을 때 (다음 스킬이 한 번 더 울린다)
     // 5.35 눈사태 경보 · 급속 동결 (그리다): 굴릴 눈덩이와 굴러갈 길에 적이 넉넉할 때 · 굴러가는 눈덩이에 적이 말렸거나 몰렸을 때
@@ -387,6 +389,13 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
       return { pos: { x: c.pos.x - Math.cos(dir) * back, y: c.pos.y - Math.sin(dir) * back }, dir };
     }
     return { pos: c.pos, dir: 0 };
+  }
+
+  // 6.3 비상 격벽 (요람): 맞붙은 아군 무리에서 가장 가까운 적 쪽으로 조금 앞
+  if (kinds.has('hatch')) {
+    const c = densest(engaged(mine, foes), 130); if (!c || c.score < 4 || !foes.length) return null;
+    const f = nearest(foes.map((e) => e.pos), c.pos), d = Math.hypot(f.x - c.pos.x, f.y - c.pos.y) || 1, k = Math.min(55, d * 0.5);
+    return { pos: { x: c.pos.x + (f.x - c.pos.x) / d * k, y: c.pos.y + (f.y - c.pos.y) / d * k }, dir: 0 };
   }
 
   // 방벽·범위 버프·범위 회복: 교전 중인 아군 무리 한가운데

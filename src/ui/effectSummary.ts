@@ -82,6 +82,9 @@ function effectText(e: Effect): string {
     case 'comeHere': return `${e.sec}초 도발 · 모스 받는 피해 -${Math.round(e.guard * 100)}%`;
     case 'boulder': return `피해 ${e.damage} · 기절 ${e.stun}초 · 가림 ${e.sec}초`;
     case 'gatherUp': return `아군을 데려오고 ${Math.round(e.heal * 100)}% 회복`;
+    case 'coolant': return `피해 ${e.damage} · 느려짐 ${Math.round(e.slow * 100)}% ${e.sec}초`;
+    case 'hatch': return `적과 공격을 막는 벽 · 체력 ${e.hp} · ${e.sec}초`;
+    case 'callName': return `가장 다친 아군 ${e.count}기 ${Math.round(e.heal * 100)}% 회복`;
     case 'shoutOut': return `피해 ${e.damage} · ${e.delay}초 뒤 ${e.echo} 더`;
     case 'stillness': return `공격하지 못함 ${e.sec}초 · 보스는 느려짐 ${Math.round(e.bossSlow * 100)}%`;
     case 'giveBack': return `받은 피해의 ${Math.round(e.share * 100)}%를 돌려줌 ${e.sec}초`;

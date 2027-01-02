@@ -581,6 +581,10 @@ export type Effect =
   | { kind: 'shoutOut'; radius: number; damage: number; echo: number; delay: number }
   | { kind: 'stillness'; radius: number; sec: number; bossSlow: number }
   | { kind: 'giveBack'; radius: number; sec: number; share: number }
+  /** 6.3 냉각수 · 비상 격벽 · 이름 부르기 (요람) */
+  | { kind: 'coolant'; radius: number; damage: number; slow: number; sec: number }
+  | { kind: 'hatch'; half: number; hp: number; sec: number }
+  | { kind: 'callName'; count: number; heal: number }
   /** 6.1 밑줄 · 예외 조항 · 다시 읽기 (에딕트) */
   | { kind: 'underline'; pick: number; vuln: number; boss: number; sec: number }
   | { kind: 'exempt'; radius: number; sec: number; heal: number }
@@ -833,6 +837,7 @@ export type UltRun =
   /** 5.195 모두의 앞에 (모스): until 까지 모든 아군의 피해를 uid 가 take 비율로 대신 받고(bank 에 모은다), 끝날 때 radius 안에 give 만큼 돌려준다 */
   | { kind: 'beforeAll'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; take: number; give: number; min: number; radius: number; bank: number }
   | { kind: 'valleyChoir'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; gap: number; power: number; spread: number; heard: HeardSkill[] }
+  | { kind: 'allRise'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; n: number; guests: number; guard: number; cut: number; stay: number; open: boolean }
   | { kind: 'lastLine'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; attack: number }
   | { kind: 'openBook'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; vuln: number; slow: number; repay: number; repayBoss: number; kinds: string[] }
   | { kind: 'gateWalk'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; steps: number; shutAt?: number }
@@ -967,6 +972,8 @@ export type UltSpecial =
   | { kind: 'beforeAll'; duration: number; heal: number; take: number; give: number; min: number; radius: number }
   /** 6.2 골짜기의 합창 (아나포라): 들은 서로 다른 스킬 count 개가 누른 곳 둘레(spread)에서 gap 초마다 세기 power 로 */
   | { kind: 'valleyChoir'; count: number; gap: number; power: number; spread: number }
+  /** 6.3 전원 기상 (요람): 침대를 count 개까지 경비기로 채워 모두 깨운다. guard 초 동안 덜 맞고(cut), 채운 경비기는 stay 초 뒤 돌아간다 */
+  | { kind: 'allRise'; count: number; guard: number; cut: number; stay: number }
   /** 6.1 마지막 줄을 지운다 (에딕트): duration 초 동안 「어떻게」 셋이 모두 걸리고 쌓인 공격력이 최대가 된다 */
   | { kind: 'lastLine'; duration: number; attack: number; heal: number }
   | { kind: 'openBook'; duration: number; vuln: number; slow: number; repay: number; repayBoss: number }
@@ -1236,6 +1243,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'placeSwap'; recharge: number; pickRadius: number; radius: number; damage: number; stun: number; heal: number; name: string; description: string }
   /** 6.2 따라 하기 (아나포라): 마지막에 쓰인 스킬을 누른 곳에서 세기 power 로 다시 */
   | { type: 'mimic'; recharge: number; power: number; name: string; description: string }
+  /** 6.3 냉동실 (요람): 쓰러질 병력이 침대 beds 개에 담긴다. 깨우면 체력 hp, 함께 깨어난 수마다 공격력 boost(최대 boostMax) boostSec 초. 깨어난 병력은 again 초 동안 다시 담기지 않는다 */
+  | { type: 'coldRoom'; recharge: number; beds: number; reach: number; hp: number; boost: number; boostMax: number; boostSec: number; again: number; name: string; description: string }
   /** 6.1 명령문 (에딕트): 바꾼 뒤 recharge 초 동안 못 바꾼다. shoot 사거리 · guard 덜 맞음 · chase 이동 · haste 공격 간격. every 초 지킬 때마다 공격력 +step, max 까지 */
   | { type: 'writ'; recharge: number; shoot: number; guard: number; chase: number; haste: number; every: number; step: number; max: number; name: string; description: string }
   | { type: 'study'; recharge: number; pickRadius: number; slots: number; give: number; guard: number; gasp: number; stun: number; name: string; description: string }
@@ -2646,6 +2655,9 @@ export interface UnitState {
   giveBack?: { until: number; share: number };
   tollAt?: number;
   answerFxAt?: number;
+  /** 6.3 요람: 이때까지 다시 침대에 담기지 않는다 · 등불이 마지막으로 고친 때(그림용) */
+  coldUntil?: number;
+  lampAt?: number;
   /** 6.1 에딕트 「예외 조항」 (그림용) */
   exemptUntil?: number;
   noted?: { until: number; amt: number; main?: boolean };
@@ -2858,6 +2870,9 @@ export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number;
 export interface HeardSkill { skillId: Id; effects: Effect[]; scale: number; by: 'player' | 'allyAI'; shape: SkillTargeting }
 export interface MimicState { heard: HeardSkill[]; n: number; until: number; mods?: StatModifier[] }
 export interface MimicFx { kind: 'hear' | 'sing' | 'choir' | 'count' | 'shout' | 'echo' | 'still' | 'guard' | 'answer' | 'toll' | 'again'; x: number; y: number; tx?: number; ty?: number; at: number; r: number; sec?: number; uid?: number; who?: 'player' | 'allyAI' }
+/** 6.3 냉동실 (요람): 침대에 누운 병력 · 야간 순찰 교리의 공격력 */
+export interface ColdState { beds: Array<{ unitId: Id; at: number }>; night?: StatModifier[]; nightN?: number }
+export interface ColdFx { kind: 'sleep' | 'wake' | 'bell' | 'coolant' | 'name'; x: number; y: number; at: number; r: number; sec?: number; uid?: number }
 /** 6.1 명령문 (에딕트) */
 export type WritAim = 'near' | 'big' | 'hurt';
 export type WritAct = 'shoot' | 'guard' | 'chase';
@@ -2999,6 +3014,9 @@ export interface BattleState {
   mimicQueue?: Array<{ at: number; who: 'player' | 'allyAI'; heard: HeardSkill; x: number; y: number; power: number }>;
   ringQueue?: Array<{ at: number; side: Side; x: number; y: number; r: number; damage: number; siege: number; uid: number }>;
   mimicFx?: MimicFx[];
+  /** 6.3 요람: 냉동실 · 그림 */
+  coldRoom?: { player?: ColdState; allyAI?: ColdState };
+  coldFx?: ColdFx[];
   writ?: { player?: WritState; allyAI?: WritState };
   underline?: { uid: number; until: number; from: number };
   writFx?: WritFx[];
@@ -3595,5 +3613,9 @@ export interface BulkWall {
   push?: { at: number; moved: number; hit: number[] };
   /** 떼어 낸 문짝 교리: 던진 문짝 (막지 않는다) */
   thrown?: boolean;
+  /** 6.3 비상 격벽 (요람): 붙든 사람 없이 서고, 막은 만큼 체력이 준다 */
+  free?: true;
+  hp?: number;
+  maxHp?: number;
   shook?: boolean;
 }

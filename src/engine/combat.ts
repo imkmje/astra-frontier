@@ -15,6 +15,7 @@ import { auroraMul } from './aurora';
 import { takeVolt, voltArc, voltImpact } from './storm';
 import { wallBack } from './phalanx';
 import { answerHit, ringAgain } from './mimic';
+import { coldCatch } from './coldRoom';
 import { studyMul, studyOnKill } from './study';
 import { standIn } from './swap';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
@@ -247,6 +248,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp - dmg <= 0 && (u.forgeTier ?? 0) > 0 && !u.forgeRevived && forgeCore(s, u)) return;
   // 5.107 마지막 점호 · 전원 차렷 (하겐): 한 번은 버틴다
   if (u.hp - dmg <= 0 && (u.rank || u.rollCall !== undefined) && standFast(s, u)) return;
+  if (s.coldRoom && u.side === 'player' && u.hp - dmg <= 0 && !(u.stats.revive && !u.revived) && coldCatch(s, u)) return; // 6.3 냉동실 (요람): 쓰러지는 대신 얼음 침대에
   // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 그 자리에서 다시 일어선다
   if (u.hp - dmg <= 0 && u.stats.revive && !u.revived) {
     u.revived = true;

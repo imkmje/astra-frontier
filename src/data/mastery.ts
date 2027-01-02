@@ -238,6 +238,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 도착', describe: (n) => `자리를 바꾼 모스가 주변에 주는 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, damage: m.damage * (1 + 0.04 * n) } : m) },
   },
+  yoram: {
+    troops: { name: '오래 쓴 선체', describe: (n) => `요람의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['yr_guard', 'yr_keeper', 'yr_nurse', 'yr_hangar'] } }] },
+    command: { name: '익숙한 아침', describe: (n) => `냉동실 충전 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'coldRoom' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '따뜻한 침대', describe: (n) => `깨어날 때 체력 +${pct(0.01 * n)}`,
+      mechanic: (m, n) => (m.type === 'coldRoom' ? { ...m, hp: m.hp + 0.01 * n } : m) },
+  },
   anaphora: {
     troops: { name: '굵어진 메아리', describe: (n) => `아나포라의 병력 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['an_answer', 'an_belfry', 'an_valley'] } }] },

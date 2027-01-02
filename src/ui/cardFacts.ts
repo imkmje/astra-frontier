@@ -68,6 +68,9 @@ function effectFacts(e: Effect, scale: number): Array<[label: string, value: str
     case 'comeHere': return [['반경', n0(e.radius)], ['지속', `${e.sec}초`]];
     case 'boulder': return [['피해', k(e.damage)], ['반경', n0(e.radius)]];
     case 'gatherUp': return [['회복', `${Math.round(e.heal * 100)}%`], ['반경', n0(e.radius)]];
+    case 'coolant': return [['피해', n0(e.damage)], ['느려짐', `${Math.round(e.slow * 100)}% ${e.sec}초`]];
+    case 'hatch': return [['벽 체력', n0(e.hp)], ['지속', `${e.sec}초`]];
+    case 'callName': return [['회복', `${Math.round(e.heal * 100)}%`], ['인원', `${e.count}기`]];
     case 'shoutOut': return [['피해', `${n0(e.damage)}+${n0(e.echo)}`], ['반경', n0(e.radius)]];
     case 'stillness': return [['공격 못 함', `${e.sec}초`], ['반경', n0(e.radius)]];
     case 'giveBack': return [['돌려주는 피해', `${Math.round(e.share * 100)}%`], ['지속', `${e.sec}초`]];
