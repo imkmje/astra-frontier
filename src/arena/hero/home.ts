@@ -57,6 +57,7 @@ import { Cord, HOME_UP, hookGeo, TARAE_ID, taraeHome } from './tarae';
 import { calixHome, steleParts } from './calix';
 import { mosHome, postGeo } from './mos';
 import { tamarHome } from './tamar';
+import { irmaHome, standRod } from './irma';
 import { letheHome } from './lethe';
 import { rahunHome } from './rahun';
 import { dorHome, radishGeo } from './dor';
@@ -754,6 +755,21 @@ export const HOMES: Record<string, Home> = {
       const pool = mesh(g, pond(1.35, 0.1), fading(light(0xffb648, 0.55, 1.4)), [0, Y, 0]), ray = mesh(g, beam(0.6, 0.85, 3), beamMat(0xffcf7a, 0.42, 1.1));
       return (t, B) => { const end = S(4.95, 5.6, t); for (const q of row) { q.s.position.y = -0.9 + 0.78 * S(q.at - 0.55, q.at, t) - 0.9 * end; q.s.visible = t > q.at - 0.56 && end < 0.99; (q.lit.material as THREE.MeshBasicMaterial).opacity = S(q.at + 0.1, q.at + 0.5, t) * (1 - end); if (B.hit(q.at - 0.3)) B.puff('smoke', [Math.sin(q.s.parent!.rotation.y), 0.05, Math.cos(q.s.parent!.rotation.y)], 0.3); }
         size(pool, S(1.0, 3.2, t) * (1 - end)); size(ray, S(3.6, 4.4, t) * (1 - end), S(3.6, 4.4, t) * (1 - end)); if (t > 1.2 && t < 5 && B.tick(t > 3.6 ? 10 : 4)) { const a = rnd(t * 7) * 6.3, r = 0.35 + 0.6 * rnd(t * 5); B.puff('spark', [Math.cos(a) * r, 0.2 + rnd(t * 3) * 1.6, Math.sin(a) * r], 0.2); } };
+    },
+  },
+  /* 이르마: 일지에 때를 적는 동안 곁에 세운 피뢰침의 고리가 하나씩 켜진다. 다 켜지자 손을 들고, 떨어진 벼락이 그를 데려간다 */
+  airm_hero: {
+    turn: -1.45, act: irmaHome,
+    body: (t) => ({ flash: 2.6 * S(4.3, 4.62, t), melt: S(4.58, 4.95, t) }),
+    build: (g) => {
+      const HI = 1.14, rod = kid(g, [-0.47, 0, 0.08]), stand = mesh(rod, standRod(), solid(0xffffff, 0.38, 0.55, { vertexColors: true, side: THREE.DoubleSide })), rings = Array.from({ length: 6 }, (_, i) => ({ o: mesh(rod, ring(0.068 * HI, 0.021 * HI, 24).rotateX(PI / 2), solid(0xb87a4c, 0.4, 0.6), [0, HI * (0.3 + 0.083 * i), 0]), lit: mesh(rod, ring(0.068 * HI, 0.024 * HI, 24).rotateX(PI / 2), light(0x5f96ff, 1, 1.9), [0, HI * (0.3 + 0.083 * i), 0]), at: 1.0 + i * 0.5 })); stand.scale.setScalar(HI);
+      const pool = mesh(g, pond(0.72, 0.1), fading(light(0x5f8dff, 0.5, 1.3)), [0, Y * 2, 0]), ray = mesh(g, beam(0.3, 0.4, 4.4), beamMat(0x8fb4ff, 0.6, 1.4)), jag = (seed: number, w: number): THREE.BufferGeometry => { const at = (i: number) => { const q = i / 11, k = Math.sin(PI * q) ** 0.6; return new THREE.Vector3((rnd(i + seed) - 0.5) * 0.5 * k, 4.4 * (1 - q), (rnd(i + seed + 40) - 0.5) * 0.3 * k - 0.5 * (1 - q)); }, path = new THREE.CurvePath<THREE.Vector3>(); for (let i = 0; i < 11; i++) path.add(new THREE.LineCurve3(at(i), at(i + 1))); return new THREE.TubeGeometry(path, 88, w * 0.8, 6); }, bolts = [3, 17, 31].map((q, i) => mesh(g, jag(q, 0.028 - 0.007 * i), light(i ? 0x6f9bff : 0xdfeaff, 1, 3))), wave = mesh(g, ring(0.5, 0.012, 56).rotateX(PI / 2), light(0x8fb4ff, 0.9, 2));
+      return (t, B) => {
+        const up = S(0.15, 0.5, t), end = S(4.9, 5.5, t), hit = t - 4.5; rod.position.y = -1.2 * (1 - up) - 1.25 * end; rod.visible = up > 0.01 && end < 0.99;
+        for (const q of rings) { const k = S(q.at, q.at + 0.12, t); size(q.lit, k * (1 + 0.5 * bellAt(q.at + 0.1, 0.1, t))); q.o.visible = k < 0.5; if (B.hit(q.at)) for (let i = 0; i < 3; i++) B.puff('spark', [-0.47 + 0.12 * Math.cos(i * 2), HI * (0.3 + 0.083 * rings.indexOf(q)), 0.08 + 0.12 * Math.sin(i * 2)], 0.2); }
+        size(pool, S(0.8, 3.6, t) * (1 - end)); const on = hit > -0.06 ? Math.max(0, 1 - Math.abs(hit - 0.12) / 0.34) : 0; size(ray, on * 1.1, hit > -0.06 && hit < 0.6 ? 1 : 0, on * 1.1); bolts.forEach((o, i) => { o.visible = hit > -0.04 && hit < 0.42 && Math.floor(t * 30 + i) % 3 !== 2; o.rotation.y = Math.floor(t * 24) * 1.9 + i; (o.material as THREE.MeshBasicMaterial).opacity = 1 - S(0.12, 0.42, hit); }); size(wave, hit > 0 && hit < 0.6 ? 0.3 + 1.3 * S(0, 0.5, hit) : 0); wave.position.y = 0.06; (wave.material as THREE.MeshBasicMaterial).opacity = 1 - S(0.15, 0.6, hit);
+        if (B.hit(0.4)) for (let i = 0; i < 4; i++) B.puff('smoke', [-0.47 + Math.cos(i * 1.6) * 0.16, 0.04, 0.08 + Math.sin(i * 1.6) * 0.16], 0.25); if (B.hit(4.5)) for (let i = 0; i < 8; i++) B.puff(i % 2 ? 'spark' : 'smoke', [Math.cos(i * 0.8) * 0.25, 0.06 + 0.07 * i, Math.sin(i * 0.8) * 0.25], 0.4); if (t > 3.4 && t < 4.5 && B.tick(8)) B.puff('spark', [0.2 + 0.06 * rnd(t * 9), 1.14, 0.1], 0.2);
+      };
     },
   },
   /* 타마르: 하늘에 손을 들면 구름을 헤치고 줄사다리가 내려온다. 가로대에 발을 걸고 잡자 배가 사다리째 끌어 올린다 */

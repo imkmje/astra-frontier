@@ -25,7 +25,7 @@ import { useAwake } from './awake';
 import { Shop } from './Shop';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
-import { readArenaLogs } from './record';
+import { readArenaLogs, syncArena } from './record';
 import { Keeper, dropRun, openRun } from './resume';
 import { quitRun } from './gatekeep';
 import { daySeed, enter, loadRun, mineIs, newRun, planNow, reopen, saveRun, startOf, today, type GateRun } from './gates';
@@ -39,6 +39,8 @@ import { Stick, Pad, TopBar, Mini, Allies, Signals, Errand, Siege, Me, Low, Note
 import { Turn, useTurned } from './Turn';
 import { Menu } from './PauseMenu';
 import { Result, type Next } from './Result';
+import { offStart } from './offline';
+import { syncLook } from './syncnote';
 import { noteField, notePlace, noteStop, stopText } from './crash';
 import { DiaryCopy } from './DiaryCopy';
 
@@ -85,6 +87,8 @@ function Arena() {
   const [game, setGame] = useState<Game | null>(null);
   // 사파리는 터치 듣는 곳이 있어야 손가락으로 누른 단추에 눌림 모양(:active)을 보여 준다
   useEffect(() => { const f = () => {}; document.addEventListener('touchstart', f, { passive: true }); return () => document.removeEventListener('touchstart', f); }, []);
+  // 오프라인으로 받아 둔 것이 있으면 새 판인지 보고, 인터넷이 돌아오면 밀린 전적을 맞춘다
+  useEffect(() => { void offStart(); const f = () => { void offStart(); if (syncLook().fail) void syncArena(); }; window.addEventListener('online', f); return () => window.removeEventListener('online', f); }, []);
   // 하던 판은 적어 둔 영웅·전장·규칙으로 연다. 고르기 화면에서 골라 둔 것은 그대로 둔다
   const back = (): boolean => { const r = openRun(); if (!r) return false; const { hero, level, map, rule } = r.head; setHero(hero); setGame({ hero, level, map, rule, practice: false, run: { a: r.a, id: r.head.id } }); setRound((n) => n + 1); return true; };
   // 관문 돌파: 관문에 들어가고, 하던 관문을 잇고, 새 도전을 시작한다

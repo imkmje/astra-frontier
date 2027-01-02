@@ -12,6 +12,7 @@ import { unitById } from '../data/roster';
 import { wallFacing } from './bulkhead';
 import { damageArea, dist2, type BattleCtx } from './combat';
 import { addTakenBuff, keyedBuff } from './fear';
+import { vanish } from './gone';
 import { addShake, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
@@ -62,7 +63,7 @@ export function coldCatch(s: BattleState, u: UnitState): boolean {
   const st = coldOf(s, who); if (st.beds.length >= bedCount(s, m, who)) return false;
   st.beds.push({ unitId: u.defId, at: s.time });
   push(s, { kind: 'sleep', x: u.pos.x, y: u.pos.y, at: s.time, r: u.radius }); sound(s, 'shotShard', u.pos);
-  u.hp = 0; // 쓰러진 것이 아니라 실려 간 것 (손실 규칙도 잔해도 없다)
+  vanish(s, u); // 쓰러진 것이 아니라 실려 간 것 (손실 규칙도 잔해도 없다)
   return true;
 }
 

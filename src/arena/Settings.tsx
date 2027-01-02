@@ -1,4 +1,4 @@
-/** 설정 한 벌: 화면, 소리, 도움, 기록. 첫 화면의 설정 창과 멈춤 창의 「설정」이 똑같이 쓴다. 한쪽에만 항목을 더하지 않는다 */
+/** 설정 한 벌: 화면, 소리, 도움, 오프라인, 기록. 첫 화면의 설정 창과 멈춤 창의 「설정」이 똑같이 쓴다. 한쪽에만 항목을 더하지 않는다 */
 import { useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import { BuySetting, CoachSetting, GradeSetting } from './GradeBits';
@@ -8,6 +8,7 @@ import { wantsHome } from './home';
 import { mouseAim, setMouseAim } from './pc';
 import { readArenaLogs } from './record';
 import { SIGHTS, saveSight, savedSight, type Sight } from './sight';
+import { OfflineRow } from './OfflineRow';
 import { SyncRow } from './SyncBox';
 import { setUltCut, ultCut } from './ultcut';
 import type { ArenaView } from './view';
@@ -56,6 +57,7 @@ export function Settings({ pc, view, onGuide, onSync }: { /** 마우스와 자�
       <div>
         <Group name="도움"><GradeSetting h={h} /><BuySetting h={h} /><CoachSetting /><GuideSwitch onSet={onGuide} />{pc && <AimSwitch />}</Group>
       </div>
+      <Group name="오프라인 플레이" wide><OfflineRow /></Group>
       <Group name="기록" wide><SyncRow onDone={onSync} /></Group>
     </div>
   );

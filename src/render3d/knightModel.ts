@@ -381,6 +381,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   iv_warden: 0.839, iv_signal: 1.2, iv_beacon: 1.885,   // 5.109 이바르 (보폭 ÷ 딛는 비율 · 바퀴는 한 바퀴)
   rh_hero: 1.59, rh_hero_dash: 6.4, rh_runner: 1.345, rh_thrower: 1.333, rh_kite: 4,   // 5.192 라훈 (질주는 워낙 빨라 눈으로 맞춘 값)
   ms_hero: 0.9, ms_small: 0.6, ms_slinger: 0.8, ms_lamp: 0.5,   // 5.195 모스
+  pl_cup: 0.793, pl_jar: 0.733, pl_gate: 0.42, pl_cupBig: 1, pl_jarBig: 0.875, pl_sea: 1.2,   // 7.0 플루비아
   vc_armor: 0.833, vc_lancer: 0.897, vc_bearer: 0.875,   // 6.4 바칸트 (보폭 ÷ 딛는 비율)
   yr_guard: 0.833, yr_keeper: 0.656, yr_hangar: 0.806,   // 6.3 요람 (보폭 ÷ 딛는 비율)
   an_belfry: 0.581, an_valley: 0.677,   // 6.2 아나포라 (보폭 ÷ 딛는 비율)

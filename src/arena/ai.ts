@@ -45,6 +45,8 @@ import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pend
 import { ANNALS } from './annal';
 import { FRONTS } from './front';
 import { dodgeFront, frontAim, steerFront, unfallen } from './frontai';
+import { BOLTS } from './bolt';
+import { boltAim, boltSweep, dodgeBolt, rodside, steerBolt } from './boltai';
 import { ROWS } from './row';
 import { SURGES } from './surge';
 import { dodgeSurge, steerSurge, surgeAim } from './surgeai';
@@ -218,6 +220,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (h.def.key === 'mos') steerFront(a, h, skillOf(a, h).team);
   if (h.def.key === 'dor') steerRow(a, h);
   if (h.def.key === 'rahun') steerSurge(a, h);
+  if (h.def.key === 'irma') steerBolt(a, h);
   if (h.def.key === 'meridia') turnHand(a, h); else if (h.def.key === 'nubi') sendMail(a, h);
   // 비아토르: 세워 둔 이정표가 가까우면 마저 걸어가 닿는다
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
@@ -464,6 +467,11 @@ function decide(a: ArenaState, h: HeroSt): void {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeFront(a, h, u, p); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 이르마의 벼락이 떨어질 표시와 터질 피뢰침
+  for (const p of a.bolts) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeBolt(a, h, u, p); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   // 도르가 구를 땅과 솟을 이랑, 밀고 오는 줄과 성문
   for (const p of a.rows) {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeRow(a, h, u, p); if (ang === null) continue;
@@ -537,7 +545,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   // 적이 제 포탑 아래에 있어도, 내 사거리 끝에서 치면 포탑이 닿지 않는 자리인가 (멀리서 치는 영웅)
   const edge = (t: UnitState): Vec2 | null => { const d = dist(t.pos, u.pos) || 1, k = Math.max(0, d - (u.stats.attackRange + t.radius + u.radius - 8)) / d, p = { x: u.pos.x + (t.pos.x - u.pos.x) * k, y: u.pos.y + (t.pos.y - u.pos.y) * k }; return enemyTowerAt(a, h, p, u.radius + 14) ? null : p; };
   // 손발이 맞을수록 우리 편이 이미 노리는 적을 함께 노린다
-  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0) + (okAt(f.u.pos) ? 0 : 200) + (unfallen(a, f.h) ? 900 : 0);
+  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0) + (okAt(f.u.pos) ? 0 : 200) + (unfallen(a, f.h) ? 900 : 0) - (rodside(a, h, f.u.pos) ? 180 : 0);
   const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6) || K.team >= MATES.team && !!edge(f.u))).sort((p, q) => want(p) - want(q))[0];
   const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : post ? (post.end < DEFEND.last ? DEFEND.bold : DEFEND.back) : 1) * (b.time - (br.bold ?? -9) < 1 ? 0.95 : 1.05) || !!finish || !!a.gate && dauntless(a, h);
   if (prey) useSkills(a, h, u, near, false);
@@ -604,7 +612,7 @@ function decide(a: ArenaState, h: HeroSt): void {
     const k = kindOf(a, m), weed = k === 'plant'; // 적이 심은 식물도 뽑는다 (병사보다는 나중에)
     if ((!soldier(k) && !weed) || !seen(a, side, m)) continue;
     const dd = dist(m.pos, u.pos); if (dd > (weed ? 300 : 380) || !okAt(m.pos) || hold !== null && m.pos.x * dir > hold + 260) continue;
-    const s = dd + m.hp * 0.6 + (weed ? 260 : 0); if (s < score) { score = s; best = m; }
+    const s = dd + m.hp * 0.6 + (weed ? 260 : 0) - (rodside(a, h, m.pos) ? 120 : 0); if (s < score) { score = s; best = m; }
   }
   if (best) {
     h.attack = true; h.focus = best.uid;
@@ -757,7 +765,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   // 도하: 거수에게는 줄을 걸고 내리찍는다
   if (h.def.key === 'doha' && CAMPS[br.hunt].kind === 'giant' && a.b.time >= br.castAt && canCast(a, h, 3) && dist(best.pos, u.pos) < h.def.skills[3].range * 0.8 && cast(a, h, 3, best.pos)) br.castAt = a.b.time + 1.2;
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'galedash' || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
+    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'galedash' || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'discharge' || s.id === 'boltrod' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (s.id === 'axe' && h.rove.axe || s.id === 'liftup' || s.id === 'lullaby') continue; // 되부르기는 think 가 정한다. 괴수는 뜨지 않는다
     if (s.id === 'echodouble' && canSwap(a, h)) continue; // 남겨 둔 분신과 자리를 바꿀 까닭이 없다
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
@@ -1025,6 +1033,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'raisestake') { if (t.d > s.range + s.size * 0.4 || !fleeing && staked(a, t.u)) continue; at = lead(a, t.u, STAKE.late, K.miss); }
     else if (ANNALS.has(s.id)) { const q = annalAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 칼릭스 (annalai.ts)
     else if (FRONTS.has(s.id)) { const q = frontAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 모스 (frontai.ts)
+    else if (BOLTS.has(s.id)) { const q = boltAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 이르마 (boltai.ts)
     else if (ROWS.has(s.id)) { const q = rowAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 도르 (rowai.ts)
     else if (SURGES.has(s.id)) { const q = surgeAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 라훈 (surgeai.ts)
     else if (TOWS.has(s.id)) { const q = towAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 타래 (towai.ts)
@@ -1102,6 +1111,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = skillNow(a, h, i);
+    if (BOLTS.has(s.id)) { const q = canCast(a, h, i) ? boltSweep(a, h, u, s) : null; if (q && cast(a, h, i, q)) { br.castAt = b.time + 1.2 + rand(b) * 1.2; return; } continue; }
     if (!canCast(a, h, i) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' && s.id !== 'doorbash' && s.id !== 'crater' && s.id !== 'sundial' || s.id === 'crater' && canBlow(a, h) || s.id === 'sundial' && canPoint(a, h) || s.id === 'sendflock' || s.id === 'sneezedust' || s.use === 'buff' || s.id === 'palm' || s.id === 'bulkhead' || s.id === 'deadeye' || s.id === 'axe' && h.rove.axe || s.id === 'liftup' && canThrow(a, h) || s.id === 'standback') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
     if (s.id === 'crystalchain') { const l = mob.filter((m) => dist(m.pos, u.pos) < s.range && blightOf(a, m) > 1); if (l.length < 3 || l.reduce((x, m) => x + blightOf(a, m), 0) < 9) continue; } // 결정은 쌓인 것이 있어야 터진다
     if (s.id === 'echodouble' && canSwap(a, h)) continue;

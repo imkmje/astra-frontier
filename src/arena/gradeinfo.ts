@@ -20,6 +20,7 @@ import { DIAL, FLARE, FLOCK, MAIL, POD, REPLY, SNEEZE, WIND } from './errand';
 import { COMET, DICE, FACE, FALLING, SHIFT as SLIDE, STAKE } from './fate';
 import { AHEAD, COME, ROCK, TRADE } from './front';
 import { MEMO, SHELF, SLAB, TOME } from './annal';
+import { CALL, ROD, SKY, SURGE } from './bolt';
 import { FURROW, SHOULDER, STOMP, WALKGATE } from './row';
 import { DASH, JAVELIN, STRIDE } from './surge';
 import { HAUL, STAKE as PEG } from './tow';
@@ -87,6 +88,7 @@ export const GROWS: Record<string, Grow[]> = {
   partstone: [{ k: 's', label: '넘은 자를 묶는 시간', v: STONE.stun }],
   cliffhook: [drag(HOOK.slowFor)], polevault: [{ k: 'p', label: '다음 평타에 더 실리는 힘', v: VAULT.more }, { k: 's', label: '힘이 남는 시간', v: VAULT.sec }], beasthunt: [drag(HUNT.bind)],
   groundstake: [{ k: 's', label: '말뚝이 서 있는 시간', v: PEG.sec }, drag(PEG.slowFor)], haulall: [hold(HAUL.stun), { k: 's', label: '보호막이 남는 시간', v: HAUL.wrap }],
+  boltrod: [{ k: 's', label: '피뢰침이 서 있는 시간', v: ROD.sec }, hold(ROD.stun)], boltcall: [hold(CALL.stun)], discharge: [hold(SURGE.stun)], skypick: [{ k: 's', label: '벼락 하나가 묶는 시간', v: SKY.stun }],
   rockthrow: [hold(ROCK.stun), { k: 's', label: '바위가 남는 시간', v: ROCK.sec }], standin: [mend(TRADE.heal), hold(TRADE.stun)], comeon: [{ k: 's', label: '도발 시간', v: COME.sec }], infront: [last(AHEAD.sec), hold(AHEAD.stun)],
   mirrorcharge: [drag(RAM.slowFor), { k: 's', label: '노을 때 묶는 시간', v: RAM.stun }], dusksweep: [{ k: 'p', label: '영웅 하나마다 회복(최대 체력)', v: SWEEP.mend }], lastlight: [many('보호막', (h) => h.def.skills[2].dmg * skillMul(h)), last(WRAP.sec)], sunset: [drag(SUNSET.slowFor)],
   callwind: [last(LANE.sec)], harpoonrain: [hold(RAIN.stun)], opensail: [many('보호막', (h) => (SAIL.flat + SAIL.up * powLv(h)) * ease(h) * gearMul(h)), last(SAIL.sec)], stormfront: [hold(FRONT.stun), { k: 's', label: '우리 편이 빨라지는 시간', v: FRONT.sec }],

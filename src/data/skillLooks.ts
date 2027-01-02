@@ -17,7 +17,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
   grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', riko: 'scrap', kaya: 'scrap', igna: 'flame',
   helia: 'solar', nox: 'solar', velo: 'solar', fornax: 'solar', meridia: 'solar', vacant: 'solar',
   rien: 'echo', echo: 'echo', charon: 'echo', oyeon: 'echo', tonica: 'echo', anaphora: 'echo', lethe: 'echo', muyoung: 'echo', teres: 'spore',
-  borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', sigur: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
+  borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', sigur: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water', pluvia: 'water',
   odra: 'spore', kshir: 'spore', ursha: 'water', kecht: 'spore',
   exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar', rael: 'solar', viator: 'solar',
   velken: 'flame', dor: 'quake', calix: 'quake', mos: 'quake',

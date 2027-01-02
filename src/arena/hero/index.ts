@@ -76,6 +76,7 @@ import { vesper, vesperMoves, vesperShape } from './vesper';
 import { lethe, letheMoves, letheShape } from './lethe';
 import { mos, mosMoves, mosShape } from './mos';
 import { dor, dorMoves, dorShape } from './dor';
+import { irma, irmaMoves, irmaShape } from './irma';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -303,6 +304,9 @@ export const DESIGNS: Record<string, Design> = {
   amos_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.04, 1.14], hand: [1.08, 1.1], thigh: [1.0, 1.1], calf: [1.0, 1.1], neck_01: [0.96, 1.1] } }, build: mos, moves: mosMoves, tall: 14,
     shape: mosShape, habit: { hunch: 0, spread: 0.1, arms: 0.14 }, hands: { r: 'fist', l: 0.02 }, stand: { calm: 'idle', breath: 0.3, shift: 0.15, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.04, 0, 0], Head: [0.04, 0, 0] } } },
   // 도르: 키보다 너비가 먼저 보이는 네모난 돌 농부. 빈손으로 곧게 서서 한 걸음씩 무겁게 걷는다
+  // 이르마: 곧게 선 마른 노학자
+  airm_hero: { frame: { bones: { upperarm: [1.03, 1.02], lowerarm: [1.03, 1.02], neck_01: [1.02, 1.0], thigh: [1.03, 1.0], calf: [1.05, 1.0] } }, build: irma, moves: irmaMoves, tall: 11,
+    shape: irmaShape, hands: { r: 0.02, l: 'rest' }, habit: { hunch: 0, spread: -0.02, arms: 0.05 }, stand: { calm: 'idle', breath: 0.55, shift: 0.15, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.08, 0, 0] } } },
   ador_hero: { frame: { bones: { upperarm: [1, 1.1], lowerarm: [1.02, 1.1], hand: [1.06, 1.08], thigh: [1, 1.08], calf: [1, 1.08], neck_01: [1, 1.1] } }, build: dor, moves: dorMoves, tall: 12.3,
     shape: dorShape, habit: { hunch: 0, spread: 0.1, arms: 0.12 }, hands: { r: 'fist', l: 'fist' }, stand: { calm: 'idle', breath: 0.25, shift: 0.1, pose: { spine_01: [-0.04, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.05, 0, 0], Head: [0.05, 0, 0] } } },
 };

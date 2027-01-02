@@ -7,6 +7,7 @@ import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
 import { AHEAD, ASK, COME, ROCK, STAND, TRADE } from '../../src/arena/front';
 import { DASH as GALLOP, JAVELIN, PACE, THUNDER } from '../../src/arena/surge';
+import { LOG, ROD, SKY, SURGE } from '../../src/arena/bolt';
 import { FURROW, WALKGATE, SHOULDER, BESIDE, STOMP } from '../../src/arena/row';
 import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../../src/arena/tow';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
@@ -110,6 +111,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `돛의 보호막은 이미 더 두꺼운 보호막이 있으면 덮어쓰지 않습니다.`,
     `폭풍 벽은 1초에 ${FRONT.speed}만큼 나아갑니다. 같은 적을 두 번 밀지 않습니다. 벼락은 벽에서 앞뒤로 ${FRONT.near} 안의 적에게만 칩니다.`,
     '쓰러지면 쌓은 정전기를 잃습니다. 타마르가 쓰러지면 불러 둔 바람길과 회오리, 폭풍 벽도 함께 멎습니다.',
+  ]],
+  irma: ['피뢰침과 벼락 기록', [
+    `벼락 기록은 벼락을 맞은 다음부터 ${LOG.sec}초 동안 적용됩니다. 처음 맞는 벼락의 피해는 늘지 않고, 다시 맞으면 시간이 처음부터 돌아갑니다. 늘어나는 몫은 ${pc(LOG.more)}이고 겹치지 않습니다.`,
+    `평타 한 번에 반경 ${ROD.r} 안의 피뢰침마다 번개가 하나씩 모입니다. 두 피뢰침의 반경에 함께 든 적을 치면 둘 다 모입니다. 포탑과 본진을 쳐도 모입니다.`,
+    `다 모인 피뢰침은 둘레에 고를 적이 있을 때까지 기다립니다. 영웅을 먼저 고르고, 없으면 적이 많이 모인 쪽의 병사나 괴수를 고릅니다. 건물은 고르지 않습니다.`,
+    `피뢰침이 부른 벼락과 방전은 번개를 모으지 않습니다.`,
+    `방전은 피뢰침을 걷지 않습니다. 번개 ${ROD.full}을 모두 쓰면 피해가 ${pc(SURGE.each * ROD.full)} 늘어납니다.`,
+    `궁극기는 한 영웅을 ${SKY.most}번까지 고릅니다. 고를 영웅이 둘 이상이면 같은 영웅을 잇달아 고르지 않습니다. 벼락은 표시 안에 몸의 가운데가 들어 있어야 맞습니다.`,
+    `이르마가 쓰러져도 세워 둔 피뢰침과 이미 예고된 벼락은 남습니다. 남은 피뢰침은 번개가 차 있으면 벼락을 부릅니다.`,
   ]],
   dor: ['줄 맞춰 서기', [
     `반경 ${BESIDE.r} 안에 선 우리 병사와 영웅을 셉니다. 하나마다 받는 피해가 ${pc(BESIDE.cut)}씩, ${BESIDE.most}까지 셉니다. 포탑과 본진은 세지 않습니다.`,

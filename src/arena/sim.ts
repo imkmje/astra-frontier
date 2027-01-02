@@ -60,7 +60,7 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-const TOWER = { hp: 3750, atk: 200, cd: 0.95, range: 255, body: 26 };
+export const TOWER = { hp: 3750, atk: 200, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
 export const TOWERS = [TOWER, { ...TOWER, hp: 3950, atk: 215 }, { ...TOWER, hp: 4400, atk: 240, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
@@ -81,7 +81,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.ult = undefined;
   const a = { b, ctx, rule: setup.practice ? 'std' : setup.gate ? 'gate' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
     orbits: [],
-    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], tows: [], gusts: [], annals: [], fronts: [], rows: [], surges: [],
+    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], tows: [], gusts: [], annals: [], fronts: [], rows: [], surges: [], bolts: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 적은 우리 편(skip)을 뽑지 않는다: 같은 얼굴이 양쪽에 서면 헷갈린다.
   // 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다

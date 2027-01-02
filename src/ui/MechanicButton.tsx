@@ -72,6 +72,7 @@ import { wayCharges } from '../engine/pilgrim';
 import { msDocOf, swapsLeft } from '../engine/swap';
 import { notesOf, studyPower } from '../engine/study';
 import { phalanxOf } from '../engine/phalanx';
+import { BIG_OF, GREAT, isBig, MERGE, plDocOf } from '../engine/pour';
 import { freeArmors, vcDocOf, wornAttack, wornCount } from '../engine/wear';
 import { bedCount, coldOf, wakeBoost, wakeHp } from '../engine/coldRoom';
 import { heardName, lastHeard, mimicPower } from '../engine/mimic';
@@ -730,6 +731,14 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     sub = !h ? '모스 회복 중' : back ? `${Math.max(0, back.at - s.time).toFixed(1)}초 뒤 돌아옴` : ready ? '바꿀 아군 고르기' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => { if (!h) { onToast('모스가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다'); return; } if (!ready) { onToast(`모스가 자세를 고치는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'pour') {
+    // 7.0 나눠 담기: 작은 몸과 큰 몸의 수
+    const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), small = mine.filter((u) => BIG_OF[u.defId] && u.expireAt === undefined).length, big = mine.filter(isBig).length;
+    title = m.name;
+    ready = s.mechanic.charge >= 1 && small + big > 0;
+    fill = s.mechanic.charge;
+    sub = s.mechanic.charge < 1 ? `${Math.ceil((1 - s.mechanic.charge) * (rechargeSeconds(s) ?? m.recharge))}초` : `작은 몸 ${small} · 큰 몸 ${big}`;
+    onClick = () => { if (!small && !big) { onToast('합칠 병력이 없습니다. 잔이나 물동이를 생산하세요'); return; } if (!ready) { onToast(`물이 가라앉는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'wear') {
     // 6.4 입혀 주기: 남은 빈 갑옷과 입은 병력 수
     const free = freeArmors(s, 'player').length, on = wornCount(s), guard = vcDocOf(s, 'player') === 'hollow';
@@ -1118,6 +1127,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'placeSwap' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 아군을 누르세요. 거리에 상관없이 모스와 그 아군이 자리를 맞바꿉니다. 모스가 도착한 자리 주변(${Math.round(m.radius)})의 적은 ${Math.round(m.damage)} 피해를 받고 ${m.stun}초 동안 기절합니다. 빠져나온 아군은 체력을 ${Math.round(m.heal * 100)}% 되찾습니다. 건물이나 움직이지 못하는 병력과는 바꿀 수 없습니다`
     : m.type === 'writ' ? `버튼에 적힌 문장이 지금 명령입니다. 누르면 화면 위쪽에 「누구를」 셋과 「어떻게」 셋이 나오고, 고르는 즉시 모든 병력이 따릅니다. 처음 바꾼 뒤 3초 안에는 이어서 더 고칠 수 있고, 그다음에는 ${Math.round(m.recharge)}초(교리에 따라 다름) 동안 바꿀 수 없습니다. 손대지 않아도 같은 문장을 지키는 동안 공격력이 계속 쌓입니다. 땅을 누르면 띠가 닫힙니다.`
     : m.type === 'study' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 적을 누르세요. 그 적과 같은 종류에게 칼릭스의 병력이 ${Math.round(m.give * 100)}% 더 큰 피해를 주고, 받는 피해는 ${Math.round(m.guard * 100)}% 줄어듭니다. ${m.slots}종류까지 기억하고, 더 익히면 가장 오래된 것을 잊습니다. 익히는 순간 둘레(${m.gasp})의 같은 종류가 ${m.stun}초 동안 멈칫하므로, 이미 익힌 종류가 몰려들 때 다시 눌러도 좋습니다. 보스에게는 절반만 통합니다`
+    : m.type === 'pour' ? `버튼을 누른 뒤 잔이나 물동이를 누르세요. 주변(220)의 같은 병력 ${plDocOf(s, 'player') === 'great' ? GREAT.count : MERGE}기가 큰 몸 하나로 합쳐집니다. 큰 몸을 누르면 다시 나뉘고 3초 동안 40% 빨라집니다. 적이 많으면 합쳐서 여럿을 함께 치고, 큰 몸이 많이 다치면 나누세요. ${Math.round((rechargeSeconds(s) ?? m.recharge) * 10) / 10}초마다 쓸 수 있습니다`
     : m.type === 'wear' ? (vcDocOf(s, 'player') === 'hollow' ? `버튼을 누른 뒤 아군 하나를 누르세요. 가까운 빈 갑옷(${m.reach} 안) 셋이 그 곁으로 달려가고, 5초 동안 받는 피해가 30% 줄어듭니다. ${Math.round((rechargeSeconds(s) ?? m.recharge) * 10) / 10}초마다 쓸 수 있습니다` : `버튼을 누른 뒤 아군 하나를 누르세요. 가까운 빈 갑옷(${m.reach} 안)이 달려가 감싸고, 입은 병력의 공격력이 ${Math.round(wornAttack(s, m, 'player') * 100)}% 늘어납니다. 갑옷의 체력이 먼저 닳고, 갑옷을 부순 공격도 안의 병력에게는 닿지 않습니다. 입은 병력을 다시 누르면 갑옷이 내려 남은 체력으로 따로 싸웁니다. 몸이 약하고 공격이 센 병력에게 입히는 것이 가장 좋습니다`)
     : m.type === 'coldRoom' ? `버튼의 숫자가 지금 침대에 누운 병력입니다. 막대가 다 차면(${Math.round(rechargeSeconds(s) ?? m.recharge)}초) 버튼을 누른 뒤 아군 주변(${m.reach})을 누르세요. 모두 체력 ${Math.round(wakeHp(s, m, 'player') * 100)}%로 깨어나고, ${m.boostSec}초 동안 공격력이 ${Math.round(wakeBoost(s, m, 'player', coldOf(s).beds.length) * 100)}% 늘어납니다(지금 누운 수 기준). 침대 ${bedCount(s, m, 'player')}개가 다 차면 그다음 병력은 담기지 않고 쓰러지니, 막대가 차면 오래 아끼지 마세요. 분신과 시간이 정해진 소환물은 담기지 않습니다`
     : m.type === 'mimic' ? `버튼에 보이는 그림과 이름이 지금 기억한 스킬입니다. 막대가 다 차면(${Math.round(rechargeSeconds(s) ?? m.recharge)}초) 버튼을 누른 뒤 쓸 곳을 누르세요. 아직 들은 스킬이 없으면 「외침」을 따라 합니다. 새 스킬이 쓰이면 기억이 바뀌니, 따라 하고 싶은 스킬이 나온 바로 뒤에 누르는 편이 좋습니다.`

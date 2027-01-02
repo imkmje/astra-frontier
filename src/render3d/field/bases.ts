@@ -10,6 +10,7 @@ import { lit, mesh } from '../frontierModels';
 import { gateRing, phaseColumn } from '../originModels';
 import { coil, jar, sailCloth, stormMats } from '../stormKit';
 import { stoneMats } from '../stoneKit';
+import { drop, farVessel, lathe, shard, waterMats } from '../waterKit';
 import { fieldRng } from './shared';
 
 export interface BaseKit { root: THREE.Group; live?: THREE.Group; pose?(t: number): void }
@@ -376,7 +377,39 @@ function stormBase(root: THREE.Group): BaseKit {
   return { root, live, pose: (t) => { for (const [f, o] of [[f1, 0], [f2, 1.7]] as const) f.forEach((q, i) => { q.rotation.y = (i ? 0.32 : 0.2) * Math.sin(t * 3.2 - i * 0.9 + o); }); halo.rotation.set(Math.sin(t * 1.3) * 0.5, t, Math.cos(t * 1.1) * 0.5); halo.scale.setScalar(1 + Math.sin(t * 5) * 0.08); } };
 }
 
-const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase, 폭풍: stormBase, 파수: shrineBase };
+/* ═════════ 물결: 그릇에 담아 온 바다 ═════════ */
+function tideBase(root: THREE.Group): BaseKit {
+  const m = waterMats(), r = fieldRng(47), sand = std(0xb9ab8e, 0.96), stone = std(0x8f8b80, 0.9, 0, true), tile = std(0xd9d2c2, 0.55);
+  root.add(mesh(plate(blob(45, 37, r, 0.014), 0.05, 0.5, 0.4), stone), mesh(plate(blob(42, 34, r, 0.014), 0.42, 0.4), sand));
+  // 마당: 도자기 조각을 깐 길과 군데군데 고인 물
+  for (let i = 0; i < 60; i++) { const x = (r() - 0.5) * 38, z = (r() - 0.5) * 30, o = mesh(new THREE.CircleGeometry(0.95 + r() * 0.5, 5 + Math.floor(r() * 3)).rotateX(-Math.PI / 2), r() < 0.14 ? m.cobalt : tile, x, 0.48 + i * 0.002, z); o.rotation.y = r() * 6; root.add(o); }
+  for (const [x, z, a, b] of [[13, -8, 5.2, 4.4], [-14.5, 10, 4.6, 3.6], [-16, -11, 2.8, 2.4], [14, 12.5, 2.6, 1.9]] as const) { root.add(mesh(cyl(1, 1.06, 0.3, 26).scale(a + 0.5, 1, b + 0.5), tile, x, 0.5, z), mesh(new THREE.CircleGeometry(1, 26).rotateX(-Math.PI / 2).scale(a, 1, b), m.water, x, 0.71, z)); }
+  // 본전: 반쯤 묻힌 큰 항아리. 배에 문이 있고 목에서 물이 넘쳐 아래 사발로 떨어진다
+  const hq = add(root, -7, 0.4, -5); hq.add(mesh(cyl(7.4, 7.9, 0.9, 30), tile, 0, 0.45, 0), mesh(hoop(7.45, 0.2, 28, 3), m.cobalt, 0, 0.9, 0), mesh(new THREE.CircleGeometry(6.9, 30).rotateX(-Math.PI / 2), m.water, 0, 1.02, 0));
+  hq.add(mesh(lathe([[3.9, 0.6], [5.2, 2.2], [5.9, 4.6], [5.6, 7], [4.1, 9.2], [2.7, 10.4], [2.5, 11.6], [3.3, 12.8], [2.8, 12.8], [2.1, 11.6]], 22), m.glaze)); for (const [y, q, t] of [[2.6, 5.4, 0.2], [4.6, 5.94, 0.14], [7.2, 5.52, 0.2], [12.75, 3.1, 0.26]] as const) hq.add(mesh(hoop(q, t, 24, 3), m.cobalt, 0, y, 0)); for (const y of [10.2, 10.6, 11]) hq.add(mesh(hoop(2.86 - (y - 10.2) * 0.3, 0.22, 16, 3), m.rope, 0, y, 0));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; hq.add(mesh(new THREE.SphereGeometry(0.46, 6, 4).scale(0.5, 1.25, 1).rotateY(-a), m.cobalt, Math.cos(a) * 5.86, 5.9, Math.sin(a) * 5.86)); }
+  hq.add(mesh(new THREE.SphereGeometry(2.5, 16, 4, 0, TAU, 0, Math.PI / 2).scale(1, 0.42, 1), m.water, 0, 12.3, 0)); for (let i = 0; i < 6; i++) { const a = 0.7 + i * 1.05; limb(hq, V(Math.cos(a) * 3, 12.7, Math.sin(a) * 3), V(Math.cos(a) * 5.3, 8.4, Math.sin(a) * 5.3), 0.32, 0.26, m.water, 6); limb(hq, V(Math.cos(a) * 5.3, 8.4, Math.sin(a) * 5.3), V(Math.cos(a) * 6.3, 1, Math.sin(a) * 6.3), 0.26, 0.34, m.water, 6); hq.add(mesh(new THREE.SphereGeometry(0.62, 7, 3).scale(1, 0.5, 1), m.foam, Math.cos(a) * 6.3, 1, Math.sin(a) * 6.3)); }
+  const door = add(hq, 5.3, 0.9, 0); door.add(mesh(box(1.3, 3.5, 0.5), m.glaze2, 0, 1.75, -1.25), mesh(box(1.3, 3.5, 0.5), m.glaze2, 0, 1.75, 1.25), mesh(box(1.5, 0.5, 3.3), m.cobalt, 0, 3.7, 0), lit(box(0.3, 3.1, 1.9), ember(0xffc27a, 0.8), 0.35, 1.6, 0)); for (let i = 0; i < 3; i++) hq.add(mesh(box(1, 0.5 - i * 0.14, 3.6), tile, 6.9 + i * 0.95, 0.75 - i * 0.2, 0));
+  // 깨진 자리를 금으로 때운 줄
+  for (const [a, y0] of [[0.9, 7.6], [2.6, 5.4], [-0.9, 6.6]] as const) { let p = V(Math.cos(a) * 5.55, y0, Math.sin(a) * 5.55); for (let i = 1; i < 5; i++) { const b = a + (i % 2 ? 0.1 : -0.04), y = y0 - i * 0.95, q = 5.55 + Math.sin(i) * 0.12 + (y < 3 ? -0.5 : 0.32), n = V(Math.cos(b) * q, y, Math.sin(b) * q); limb(hq, p, n, 0.09, 0.07, m.crack, 3); p = n; } }
+  // 가마: 그릇을 굽는 흙 둥근지붕, 아궁이 불빛과 굴뚝, 앞에 늘어놓은 새 그릇
+  const kiln = add(root, 13.4, 0.42, 3.2, -0.3); kiln.position.set(-15.4, 0.42, 2.6); kiln.add(mesh(new THREE.SphereGeometry(2.7, 16, 6, 0, TAU, 0, Math.PI / 2).scale(1.15, 0.95, 1), m.clay, 0, 0, 0), mesh(cyl(0.55, 0.75, 2.6, 10), m.clay2, -1.6, 3, 0), mesh(hoop(3, 0.24, 16, 3), m.clay2, 0, 0.16, 0), mesh(cyl(1.05, 1.05, 0.6, 14).rotateZ(Math.PI / 2), m.clay2, 2.72, 0.95, 0), lit(cyl(0.78, 0.78, 0.66, 14).rotateZ(Math.PI / 2), ember(0xff9a48, 1.1), 2.76, 0.95, 0));
+  for (let i = 0; i < 6; i++) farVessel(kiln, m, 4.2 + (i % 3) * 1.2, 0, -1.3 + Math.floor(i / 3) * 1.5, 0.5, 0.66, 'cup', i % 3 ? 'glaze' : 'clay', i % 2 === 0);
+  // 물을 나눠 담은 항아리 줄
+  for (const [x, z, q, h, c] of [[2.6, -13, 1.5, 3, 0], [5.6, -13.6, 1.2, 2.4, 1], [0, -13.4, 1.1, 2.2, 1], [18, -1.6, 1.1, 2.3, 0], [17.6, -14, 1.6, 3.2, 1], [8.4, -12.8, 0.9, 1.8, 0], [-3, 13.4, 1.2, 2.4, 1], [-5.4, 13.8, 0.9, 1.8, 0]] as const) farVessel(root, m, x, 0.44, z, q, h, 'jar', c ? 'clay' : 'glaze', true, 10);
+  // 못 가운데의 사발 셋
+  const well = add(root, 13, 0.6, -8); farVessel(well, m, 0, 0, 0, 2.5, 1.5, 'cup', 'glaze', true, 20); farVessel(well, m, 0, 1.5, 0, 1.5, 1.1, 'cup', 'clay', true, 16); farVessel(well, m, 0, 2.6, 0, 0.8, 0.8, 'cup', 'glaze', true, 10); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; limb(well, V(Math.cos(a) * 1.5, 2.6, Math.sin(a) * 1.5), V(Math.cos(a) * 1.9, 1.3, Math.sin(a) * 1.9), 0.12, 0.1, m.water, 4); limb(well, V(Math.cos(a) * 2.5, 1.5, Math.sin(a) * 2.5), V(Math.cos(a) * 2.9, 0, Math.sin(a) * 2.9), 0.15, 0.12, m.water, 4); }
+  // 마당 자리: 물결 무늬 둥근 접시
+  const pad = add(root, 4.5, 0.46, 8.6); pad.add(mesh(cyl(4.9, 5.1, 0.24, 30), m.glaze, 0, 0.12, 0), mesh(hoop(4.6, 0.16, 24, 3), m.cobalt, 0, 0.26, 0), mesh(hoop(3.1, 0.1, 20, 3), m.cobalt, 0, 0.26, 0), mesh(hoop(1.6, 0.1, 14, 3), m.cobalt, 0, 0.26, 0), lit(cyl(0.6, 0.6, 0.1, 16), m.core, 0, 0.27, 0));
+  // 담: 물을 채운 도자기 담장과 사이의 단지, 밧줄
+  around(4.2, (x, z, a, i) => { const g = add(root, x, 0.2, z, a); g.add(mesh(box(4.1, 1.2, 0.95), i % 2 ? m.glaze : m.glaze2, 0, 0.7, 0), mesh(box(4.14, 0.2, 1.02), m.cobalt, 0, 1.2, 0), mesh(new THREE.CylinderGeometry(0.34, 0.34, 3.9, 6, 1, true).rotateZ(Math.PI / 2), m.water, 0, 1.4, 0)); farVessel(g, m, 2.1, 0.1, 0, 0.68, 2.2, i % 2 ? 'jar' : 'cup', i % 2 ? 'clay' : 'glaze'); });
+  const gate = add(root, 20.6, 0.2, 4); for (const s of [-1, 1]) { gate.add(mesh(lathe([[1, 0], [1.1, 0.3], [0.7, 0.8], [0.66, 3.9], [0.95, 4.5], [0.95, 4.9]], 12), m.glaze, 0, 0, s * 3)); for (const y of [0.9, 2.4, 3.8]) gate.add(mesh(hoop(0.72, 0.1, 12, 3), m.cobalt, 0, y, s * 3)); farVessel(gate, m, 0, 4.8, s * 3, 0.85, 0.9, 'cup'); } for (let i = 0; i < 8; i++) { const q = (k: number) => V(0, 5.5 + Math.sin((k / 8) * Math.PI) * 1.7, -3 + (k / 8) * 6); limb(gate, q(i), q(i + 1), 0.3, 0.3, m.water, 6); gate.add(mesh(new THREE.SphereGeometry(0.31, 6, 3), m.water, 0, q(i + 1).y, q(i + 1).z)); }
+  // 움직이는 것: 항아리 위에 뜬 큰 물방울과 그 둘레를 도는 도자기 조각
+  const live = new THREE.Group(); live.position.set(-7, 15.4, -5); root.add(live); const big = mesh(drop(1.5, 3.6, 14), m.water, 0, -0.9, 0); live.add(big, lit(new THREE.SphereGeometry(0.6, 12, 9), m.core, 0, 0.6, 0)); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU, o = shard(m, 1, 1.4, 0.14); o.position.set(Math.cos(a) * 2.9, 0.4 + Math.sin(i * 2.1) * 0.5, Math.sin(a) * 2.9); o.rotation.set(0.2, -a, 0.2, 'YXZ'); live.add(o); }
+  return { root, live, pose: (t) => { live.rotation.y = t * 0.3; live.position.y = 15.4 + Math.sin(t * 1.1) * 0.35; const q = 1 + Math.sin(t * 2.2) * 0.05; big.scale.set(q, 2 - q, q); } };
+}
+
+const BUILD: Partial<Record<Origin, (root: THREE.Group) => BaseKit>> = { 공생: bioBase, 서리: frostBase, 고철: scrapBase, 위상: phaseBase, 잔향: echoBase, 심층: deepBase, 천인: celestialBase, 항성: solarBase, 폭풍: stormBase, 파수: shrineBase, 물결: tideBase };
 export const BASE_ORIGINS = Object.keys(BUILD) as Origin[];
 
 /** 그 기원의 본기지. 강철이나 모르는 기원이면 null (전부터 쓰던 군사 기지를 세운다) */

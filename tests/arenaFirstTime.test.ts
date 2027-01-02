@@ -13,7 +13,7 @@ import { bodyOf, deathReport, look, ourRounds, recall } from '../src/arena/rules
 import { alikes } from '../src/arena/shoptalk';
 import { ITEMS, itemById } from '../src/arena/items';
 import { inView } from '../src/arena/shy';
-import { createArena, stepArena } from '../src/arena/sim';
+import { TOWER, createArena, stepArena } from '../src/arena/sim';
 import { SIGNALS, SIGNAL_KEYS } from '../src/arena/signals';
 import { Skirter, sidle } from '../src/arena/skirt';
 import { blockedAt, navOf } from '../src/engine/nav';
@@ -93,6 +93,7 @@ describe('처음에 좋은 영웅', () => {
   it('병과마다 하나씩 여섯이고, 모두 원작 사령관이다', () => {
     expect(FIRST_KEYS.length).toBe(CLASS_KEYS.length); for (const c of CLASS_KEYS) { expect(HEROES[FIRSTS[c].hero].cls, c).toBe(c); expect(originalOf(FIRSTS[c].hero)).toBeUndefined(); }
   });
+  it('포탑보다 멀리서 평타를 치는 영웅은 없다 (맞지 않고 포탑을 부수지 못한다)', () => { for (const k of HERO_KEYS) expect(HEROES[k].range, k).toBeLessThanOrEqual(TOWER.range); });
   it('까닭에 적은 말이 실제와 맞다', () => {
     const self = (k: HeroKey) => HEROES[k].skills.filter((s) => s.aim === 'self').length; expect(FIRSTS.vanguard.why).toContain('넷 가운데 셋'); expect(self('fornax')).toBe(3); expect(HEROES.logan.skills.filter((_, i) => i === 1 || i === 3).every((x) => x.aim === 'self')).toBe(true); expect(HEROES.logan.blurb).toContain('자신과 반경 200 안의 우리 영웅이 받는 피해');
     expect(HERO_KEYS.filter((k) => HEROES[k].hp > HEROES.bran.hp).every((k) => HEROES[k].cls === 'bulwark')).toBe(true); expect(HEROES.charon.skills[3].aim).toBe('self');
