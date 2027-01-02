@@ -168,6 +168,7 @@
 /* 칼릭스의 기록: 적마다 얼굴과 여덟 줄. 다 익힌 적은 줄이 모두 금빛이고 얼굴이 밝다 */
 .ar-annal { gap: 14px; } .ar-annal.ar-annal li { grid-template-columns: 32px 38px; grid-template-rows: 18px 16px; column-gap: 7px; align-items: center; min-width: 0; } .ar-annal.ar-annal img { grid-row: 1 / 3; width: 32px; height: 34px; object-fit: cover; object-position: 50% 18%; filter: brightness(0.7); }
 .ar-annal i { display: grid; grid-template-columns: repeat(4, 8px); gap: 2px; } .ar-annal u { height: 8px; background: rgba(185, 199, 226, 0.2); } .ar-annal u.x { background: var(--coin); } .ar-annal .fresh u.x { background: #fff; } .ar-annal .on { color: var(--coin); font-weight: 700; } .ar-annal.ar-annal .on img { filter: none; } .ar-annal .away { opacity: 0.55; }
+.ar-row.ar-row li { grid-template-columns: auto auto; grid-template-rows: 18px 16px; column-gap: 9px; align-items: center; min-width: 0; } .ar-row i { grid-row: 1 / 3; display: grid; grid-template-columns: repeat(5, 9px); gap: 3px; } .ar-row u { height: 26px; border-radius: 4px 4px 1px 1px; background: rgba(185, 199, 226, 0.2); } .ar-row u.x { background: #7fc4a8; } .ar-row .fresh u.x { background: #fff; } .ar-row .on span { color: #9fe0c4; font-weight: 700; } .ar-row em { font-style: normal; font-size: 11px; opacity: 0.8; } .ar-row .away { opacity: 0.7; }
 .ar-low { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(200, 40, 22, 0.62) 96%); transition: opacity 0.2s; }
 
 /* 상점 */

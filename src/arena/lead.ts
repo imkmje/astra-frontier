@@ -6,7 +6,7 @@
 export const USUAL = 0.25, MOST = 0.9;
 /** 어디에 쓰든 걸리는 시간이 같은 것 */
 export const SAME: Readonly<Record<string, number>> = {
-  callwind: 0.3, groundstake: 0.25, haulall: 0.6, harpoonrain: 0.5, rubbing: 0.5,
+  callwind: 0.3, groundstake: 0.25, haulall: 0.6, harpoonrain: 0.5, rubbing: 0.5, plowground: 0.35, gatewalk: 0.7,
   charge: 0, phase: 0, scatter: 0, bloodhunt: 0, foldway: 0, slipcard: 0, unibeam: 0.03, furnace: 0.03, playhand: 0.13, swarmlings: 0.33, analyze: 0.33, fold: 0.37,
   round: 0.37, objection: 0.37, rewound: 0.37, web: 0.37, dirge: 0.37, cutrift: 0.37, chop: 0.37, liftup: 0.37, auroraveil: 0.37, doorbash: 0.4, echoburst: 0.4,
   staffdown: 0.4, pressdown: 0.4, hushword: 0.4, leap: 0.43, dive: 0.43, chains: 0.43, rest: 0.43, vinenet: 0.43, quake: 0.43, thawbreath: 0.43, verdict: 0.47, twinlance: 0.2,

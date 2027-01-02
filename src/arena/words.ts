@@ -11,6 +11,7 @@ import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH } from './orbit';
 import { BOUNTY, FIST, MASK, RINGS, VERVE } from './rove';
 import { LEARN, MEMO } from './annal';
+import { SHOULDER, BESIDE } from './row';
 import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { LINE, RING as WALL, STONE } from './bound';
@@ -98,6 +99,8 @@ export const WORDS: Array<[string, string]> = [
   ['노을 가득', `베스페르의 노을이 가득 찼습니다. 다음 보통 스킬 하나가 더 크고 거친 모습으로 나갑니다. 싸움이 ${GLOW.calm}초 멎으면 노을은 천천히 집니다.`],
   ['마지막 빛', `베스페르가 나눠 준 빛의 보호막을 둘렀습니다. 끝나거나 깨지면 곁의 적에게 터지고, 남은 보호막의 ${pct(WRAP.back)}는 체력이 됩니다.`],
   ['간파', `적 칼릭스가 이 영웅의 기록 ${LEARN.full}줄을 다 적었습니다. 칼릭스가 이 적에게 피해를 ${pct(LEARN.more)} 더 주고 ${pct(LEARN.less)} 덜 입습니다. 칼릭스가 쓰러지면 기록이 반으로 줄어 풀립니다.`],
+  ['줄 맞춤', `도르의 반경 ${BESIDE.r} 안에 같은 편 병사나 영웅이 ${BESIDE.mend} 이상 서 있습니다. 도르는 하나마다 피해를 ${pct(BESIDE.cut)}씩 ${pct(BESIDE.cut * BESIDE.most)}까지 덜 입고, ${BESIDE.every}초마다 최대 체력의 ${pct(BESIDE.heal)}를 회복합니다.`],
+  ['어깨 맞대기', `도르가 병사들과 줄을 지어 ${SHOULDER.sec}초 동안 앞의 적을 밀어내며 나아갑니다. 그동안 도르와 줄의 병사는 피해를 ${pct(SHOULDER.cut)} 덜 입습니다.`],
   ['주석', `칼릭스의 글자 띠가 감겨 주는 피해가 ${pct(MEMO.weak)} 줄어듭니다. 이미 간파한 적이면 스킬을 쓰는 순간 띠가 죄어 피해를 입고 ${MEMO.stun}초 동안 묶입니다.`],
   ['정전기', `타마르가 있는 편의 영웅이 걸으면 쌓입니다. 「정전기 가득」이 뜨면 다음 평타에서 번개가 곁의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 내 영웅은 얼마나 찼는지도 보입니다.`],
   ['순풍', `타마르의 바람길에서 바람을 등지고 걷고 있습니다. 이동 속도가 ${pct(WIND.speed)} 빨라집니다.`],

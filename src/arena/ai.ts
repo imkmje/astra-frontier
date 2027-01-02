@@ -43,6 +43,8 @@ import { TOWS, pegAhead } from './tow';
 import { dodgeTow, steerTow, towAim } from './towai';
 import { LINE, PUSH, RING, STONE, crossedBy, duelOf, endsOf, lineOf, meets, pending, postAhead, standing as bounded, type Bound } from './bound';
 import { ANNALS } from './annal';
+import { ROWS } from './row';
+import { dodgeRow, rowAim, steerRow } from './rowai';
 import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
 import { DEFEND, defend, standAt, wayBack } from './defend';
@@ -209,6 +211,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (close(330) || l > 2 && h.attack && (h.muster.medals > 1 || close(620))) cast(a, h, 2, u.pos);
   }
   if (a.tows.length || h.def.key === 'tarae') steerTow(a, h, skillOf(a, h));
+  if (h.def.key === 'dor') steerRow(a, h);
   if (h.def.key === 'meridia') turnHand(a, h); else if (h.def.key === 'nubi') sendMail(a, h);
   // 비아토르: 세워 둔 이정표가 가까우면 마저 걸어가 닿는다
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
@@ -448,6 +451,11 @@ function decide(a: ArenaState, h: HeroSt): void {
   // 칼릭스의 돌판이 떨어질 자리와 빛기둥, 날아오는 글자 띠
   for (const p of a.annals) {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeAnnal(a, h, u, p); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
+  // 도르가 구를 땅과 솟을 이랑, 밀고 오는 줄과 성문
+  for (const p of a.rows) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeRow(a, h, u, p); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
   // 타마르의 작살이 쏟아질 자리와 회오리, 다가오는 폭풍 벽
@@ -1000,6 +1008,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'slipcard') { if (fleeing || t.d < 60 || t.d > s.range + 130 || u.hp / u.stats.maxHp < 0.4 || enemyTowerAt(a, h, t.u.pos, 0) && thin > 0.3 || near.filter((f) => dist(f.u.pos, t.u.pos) < 280).length > pals(a, h, u, 480).length + (thin < 0.5 || staked(a, t.u) ? 1 : 0)) continue; at = toward(Math.max(0.25, Math.min(s.range, t.d - 70) / t.d)); }
     else if (s.id === 'raisestake') { if (t.d > s.range + s.size * 0.4 || !fleeing && staked(a, t.u)) continue; at = lead(a, t.u, STAKE.late, K.miss); }
     else if (ANNALS.has(s.id)) { const q = annalAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 칼릭스 (annalai.ts)
+    else if (ROWS.has(s.id)) { const q = rowAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 도르 (rowai.ts)
     else if (TOWS.has(s.id)) { const q = towAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 타래 (towai.ts)
     else if (DUSKS.has(s.id)) { const q = duskAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 베스페르 (duskai.ts)
     // 도하: 찌르기는 창끝이 닿게, 갈고리는 이길 만한 싸움에 끼어들 때, 넘기는 붙은 적의 옆으로, 사냥은 끝낼 만하거나 함께 싸울 때

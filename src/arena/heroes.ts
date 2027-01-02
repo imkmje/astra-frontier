@@ -6,6 +6,7 @@
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 타마르의 바람길·정전기·작살·폭풍 벽 규칙은 gust.ts 에 있다.
+ * 도르의 줄 맞춰 서기와 발 구르기·어깨 맞대기·이랑 갈기·성문 규칙은 row.ts 에 있다.
  * 칼릭스의 적 익히기와 탁본·주석·돌판·천 년의 기록 규칙은 annal.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
  * 벨켄·레테의 화구·화산과 자장가·잠·이어진 꿈 규칙은 vigil.ts 에 있다.
@@ -18,7 +19,7 @@
  * 타래도 아레나 오리지널이다. 신상과 이야기는 originals/tarae.ts, 줄과 말뚝의 규칙은 tow.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'dor';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -849,6 +850,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'ironswing', use: 'close', icon: 'tar_swing', name: '쇠뭉치 돌리기', desc: '0.3초 뒤 줄 끝의 쇠뭉치를 크게 돌려 반경 135 안의 적에게 피해를 주고 60만큼 밀쳐 냅니다. 줄에 걸린 적은 밀려나지 않고 피해를 30% 더 입습니다.', aim: 'self', range: 135, size: 135, cd: 8, dmg: 195 },
       { id: 'groundstake', icon: 'tar_stake', name: '말뚝 박기', desc: '0.25초 뒤 고른 자리에 5초 동안 말뚝을 박아 반경 90 안의 적에게 피해를 주고 1.2초 동안 30% 느리게 합니다. 줄이 이어져 있으면 말뚝에 옮겨 매고, 줄 걸기를 곧바로 다시 쓸 수 있습니다. 말뚝에 매인 적은 말뚝에서 170 밖으로 걸어 나가지 못하고, 매인 우리 영웅은 말뚝에서 170 안에 있으면 피해를 12% 덜 입습니다. 적 영웅이 말뚝을 네 번 치면 뽑힙니다.', aim: 'point', range: 200, size: 90, cd: 12, dmg: 160 },
       { id: 'haulall', use: 'mass', icon: 'ult_tarae', name: '모두 끌어내기', desc: '0.6초 뒤 고른 자리의 반경 200 안에 있는 모든 영웅에게 줄을 겁니다. 3초 동안 적 영웅은 타래의 앞으로, 우리 영웅은 등 뒤로 끌려옵니다. 끝나는 순간 줄을 감아, 끌려온 적은 피해를 입고 0.8초 동안 묶이며 끌려온 우리 영웅은 4초 동안 최대 체력의 10%만큼 보호막을 얻습니다. 타래가 묶이거나 밀려나면 줄이 모두 풀립니다.', aim: 'point', range: 420, size: 200, cd: 86, dmg: 340 },
+    ],
+  },
+  dor: {
+    key: 'dor', unitId: 'ador_hero', born: { style: 'tracer', speed: 0 }, name: '도르', role: '대열장', cls: 'bulwark', color: '#7fc4a8',
+    blurb: '줄 맞추기를 좋아하고 무를 기르는 돌 농부. 곁에 우리 편이 있어야 강하고, 혼자면 약합니다. 「줄 맞춰 서기」: 반경 160 안에 있는 우리 병사와 영웅 하나마다 받는 피해가 2%씩, 10%까지 줄어듭니다. 둘 이상이면 1초마다 최대 체력의 0.8%를 회복합니다. 병사를 불러내지 않고 길을 걷는 우리 병사와 함께 싸우니, 병사들 곁을 떠나지 마세요.',
+    melee: true, hp: 1780, hpUp: 188, atk: 95, atkUp: 8.6, armor: 45, armorUp: 4.8, speed: 108, range: 80, atkCd: 1.15, lifesteal: 0, splash: 0, body: 15,
+    skills: [
+      { id: 'rowstomp', use: 'close', icon: 'dr_stomp', name: '발 구르기', desc: '0.35초 뒤 땅을 굴러 반경 150 안의 적에게 피해를 주고 2초 동안 30% 느리게 합니다. 줄에 선 우리 편도 함께 발을 굴러, 하나마다 피해가 12%씩 늘어 45%까지 오릅니다.', aim: 'self', range: 150, size: 150, cd: 8, dmg: 120 },
+      { id: 'shoulderline', use: 'line', icon: 'mech_dor', name: '어깨 맞대기', desc: '곁의 우리 병사 여섯까지 좌우로 줄을 세워 3초 동안 고른 쪽으로 나아가며 앞의 적을 밀어냅니다. 병사가 많을수록 줄이 넓습니다. 그동안 도르와 줄의 병사는 피해를 25% 덜 입습니다. 괴수와 거수, 포탑, 본진은 밀리지 않습니다. 도르가 묶이거나 밀려나면 멈춥니다. 나아가는 동안에도 다른 스킬은 쓸 수 있습니다.', aim: 'dir', range: 336, size: 180, cd: 14, dmg: 0 },
+      { id: 'plowground', icon: 'dr_furrow', name: '이랑 갈기', desc: '0.35초 뒤 고른 쪽으로 땅이 길게 솟아 적에게 피해를 주고 0.6초 동안 띄웁니다. 솟은 땅은 5초 동안 남아 위에 선 적을 30% 느리게 합니다.', aim: 'dir', range: 320, size: 92, cd: 12, dmg: 115 },
+      { id: 'gatewalk', use: 'mass', icon: 'ult_dor', name: '성문이 걷는다', desc: '0.7초 뒤 앞에서 거대한 돌 성문이 솟아 3초 동안 620을 걸어가며 앞의 적을 밀어냅니다. 다 걸으면 문이 닫히며 반경 160 안의 적에게 큰 피해를 주고 1초 동안 묶습니다. 옆으로 비켜난 적은 밀리지 않고, 괴수와 거수, 포탑, 본진은 밀리지 않습니다.', aim: 'dir', range: 620, size: 210, cd: 88, dmg: 300 },
     ],
   },
 };
