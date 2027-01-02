@@ -513,9 +513,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   veil: {
     key: 'veil', unitId: 'vel_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '베일', role: '위상 도약 사령관', cls: 'hunter', color: '#7ff0ff',
     blurb: '공간을 접어 다니는 전 항로 측량사. 「위상 회피」: 7초마다 적 영웅의 다음 평타 한 번이 몸을 지나쳐 빗나갑니다.',
-    melee: false, hp: 1015, hpUp: 111, atk: 82, atkUp: 8.1, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 985, hpUp: 108, atk: 82, atkUp: 8.1, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 162 },
+      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 156 },
       { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 피해를 입습니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 53, hits: 5 },
       { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아오고 관문은 닫힙니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
       { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 안에 있거나 들어온 적은 피해를 입고 바깥으로 200만큼 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 160, hits: 2 },
@@ -656,7 +656,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   muyoung: {
     key: 'muyoung', unitId: 'mu_hero', name: '무영', role: '탈춤꾼', cls: 'support', color: '#e8574a',
     blurb: '장터를 돌던 놀이패의 우두머리였던 넋. 탈 셋을 번갈아 쓰며 능청스럽게 판을 벌입니다. 「신명」: 탈을 바꿀 때마다 신명이 한 겹 쌓여 공격 속도가 6%, 이동 속도가 3% 빨라집니다. 다섯 겹까지 쌓이고, 10초 동안 탈을 바꾸지 않으면 모두 식습니다.',
-    melee: true, hp: 1435, hpUp: 156, atk: 84, atkUp: 8, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1490, hpUp: 162, atk: 87, atkUp: 8.3, armor: 38, armorUp: 4.2, speed: 124, range: 78, atkCd: 1.02, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'mask', use: 'aid', icon: 'mech_muyoung', name: '탈 바꾸기', desc: '붉은 탈, 검은 탈, 흰 탈 차례로 바꿔 씁니다. 쓴 탈은 반경 240 안의 우리 영웅에게 힘을 줍니다. 붉은 탈은 공격력을 12% 올리고, 검은 탈은 받는 피해를 10% 줄이고, 흰 탈은 1초마다 최대 체력의 0.8%를 회복시킵니다. 바꾸는 순간 새 탈이 한 번 울립니다. 붉은 탈은 둘레의 적에게 피해를 주고, 검은 탈은 적을 0.5초 동안 묶고, 흰 탈은 우리 영웅의 체력을 5% 회복시킵니다.', aim: 'self', range: 170, size: 170, cd: 6, dmg: 82 },
       { id: 'whirl', use: 'close', icon: 'mu_whirl', name: '맴돌기', desc: '2.5초 동안 돌며 둘레의 적을 다섯 번 칩니다. 도는 동안 걸을 수 있고 이동 속도가 15% 빨라지며 받는 피해가 20% 줄어듭니다. 평타는 치지 않습니다.', aim: 'self', range: 130, size: 130, cd: 11, dmg: 38, hits: 5 },
