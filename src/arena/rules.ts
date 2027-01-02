@@ -1253,8 +1253,8 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number, want: number | null
     const bed = plantsOf(a, h).filter((v) => near(v.pos)).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
     if (hurtOne || bed || !(s.dmg > 0 && s.id === 'thawbreath')) return { ...(hurtOne ?? bed ?? u).pos }; // 린네아의 숨결은 적도 다치게 하니, 고칠 이가 없으면 적을 노린다
   }
-  // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다
-  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')) && !(!h.ai && s.use === 'dash' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
+  // 지반 붕락은 내 몸이 그 한가운데로 솟는다: 건물을 세면 포탑 밑으로 끌려 들어가므로 세지 않는다. 이르마의 피뢰침도 넓어서 건물까지 담으려다 병사와 포탑 사이에 선다
+  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e) && !(s.id === 'collapse' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')) && !(s.id === 'boltrod' && ['tower', 'core', 'husk'].includes(kindOf(a, e))) && !(!h.ai && s.use === 'dash' && (kindOf(a, e) === 'tower' || kindOf(a, e) === 'core')))
     .map((e) => ({ e, k: leadOf(s.id, dist(e.pos, u.pos) / Math.max(1, s.range)) })).map(({ e, k }) => ({ x: e.pos.x + e.vel.x * k, y: e.pos.y + e.vel.y * k, r: e.radius, w: worthOf(a, h, u, e, want), u: e }));
   // 스틱을 밀며 누른 이동 스킬: 달아나는 쪽이면 그리로 간다. 뒤의 적에게 되돌아 뛰어들지 않는다
   if (along && stick && s.use === 'dash') {
