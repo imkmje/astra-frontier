@@ -879,7 +879,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rahun: {
     key: 'rahun', unitId: 'arah_hero', born: { style: 'tracer', speed: 0 }, name: '라훈', role: '멈추지 않는 창', cls: 'hunter', color: '#5fc8ff',
     blurb: '배와 배 사이를 뛰어다니는 급하고 밝은 젊은 전령. 달릴수록 강하지만 몸이 약합니다. 「달리는 기세」: 90만큼 걸을 때마다 기세가 하나씩 여덟까지 쌓이고, 하나마다 공격력이 3% 오릅니다. 1.5초 넘게 멈추면 0.5초마다 하나씩 식고, 묶이거나 발이 묶이면 바로 식기 시작합니다. 가득 차면 다음 평타에서 번개가 반경 200 안의 다른 적 하나에게 튀어 공격력의 50%만큼 피해를 줍니다. 가득 찬 채로 90을 더 걸으면 다시 튑니다.',
-    melee: true, hp: 1060, hpUp: 112, atk: 58, atkUp: 5.7, armor: 29, armorUp: 3.6, speed: 136, range: 98, atkCd: 0.72, lifesteal: 0, splash: 0, body: 10,
+    melee: true, hp: 1180, hpUp: 124, atk: 58, atkUp: 5.7, armor: 33, armorUp: 4, speed: 136, range: 98, atkCd: 0.72, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'javelin', icon: 'rh_javelin', name: '투창', desc: '번개를 두른 창을 던져 길 위의 적을 모두 꿰뚫고 2초 동안 30% 느리게 합니다. 영웅을 맞히면 기세가 가득 찹니다.', aim: 'dir', range: 420, size: 50, cd: 8, dmg: 118 },
       { id: 'boltstep', use: 'dash', icon: 'rh_step', name: '번개 걸음', desc: '고른 자리까지 한 걸음에 내달리며 길 위의 적에게 피해를 줍니다. 지나온 길에는 3초 동안 번개가 남아, 그 위의 적은 0.5초마다 처음 피해의 25%를 입고 25% 느려집니다. 발이 묶이면 쓸 수 없습니다.', aim: 'point', range: 330, size: 60, cd: 11, dmg: 88 },
