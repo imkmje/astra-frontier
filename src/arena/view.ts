@@ -766,7 +766,7 @@ export class ArenaView {
     const eye = this.siege ? this.work : this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
     if (!this.aim || !u) return;
     const A = this.a, h = A.heroes[0], s = skillNow(A, h, this.aim.slot), ok = canCast(A, h, this.aim.slot) && !this.aim.cancel;
-    if (this.circle(u.pos, s.range)) this.ink('rgba(240,234,218,0.8)', 2.5, 'rgba(255,255,255,0.045)');
+    if (s.id !== 'discharge' && this.circle(u.pos, s.range)) this.ink('rgba(240,234,218,0.8)', 2.5, 'rgba(255,255,255,0.045)');
     const to = s.aim === 'self' ? u.pos : this.aimPoint()!, w = Math.atan2(to.y - u.pos.y, to.x - u.pos.x), c = Math.cos(w), n = Math.sin(w), k = s.size / 2, r = s.range, half = s.size * Math.PI / 180;
     // 지금 겨눈 모양에 닿는 적
     // 아레: 겨눈 쪽을 가로막는 선과, 나와 고른 자리 가운데에 솟을 둥근 벽

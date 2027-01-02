@@ -23,7 +23,7 @@ const FOE = 0xff5a44, VOLT = 0x5f8dff, PALE = 0x9ad8ff, HOT = 0xf2f6ff, DUST = 0
 const TALL = 12.5, RUNG = (i: number) => 0.3 + 0.083 * i;
 
 const veil = (c: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, fog: false });
-const murk = (hard = 0.5) => dye(new THREE.RingGeometry(0.02, 1, 48, 6).rotateX(-PI / 2), (x, _y, z) => [1, 1, 1, 1 - S(hard, 1, Math.hypot(x, z))]);
+const murk = (hard = 0.5, seg = 48, deep = 6) => dye(new THREE.RingGeometry(0.02, 1, seg, deep).rotateX(-PI / 2), (x, _y, z) => [1, 1, 1, 1 - S(hard, 1, Math.hypot(x, z))]);
 const teeth = () => { const n = 40, P: number[] = [], C: number[] = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2; P.push(Math.cos(a), 0, Math.sin(a), Math.cos(b), 0, Math.sin(b), Math.cos(m) * 0.9, 0, Math.sin(m) * 0.9); C.push(1, 1, 1, 1, 1, 1, 0.2, 0.2, 0.2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
 /** 피뢰침에 끼운 고리 하나 (지름이 키의 0.16) */
 const coil = () => paintAll([[0xffffff, new THREE.TorusGeometry(0.068, 0.021, 7, 22).rotateX(PI / 2)]]);
@@ -41,8 +41,8 @@ export class IrmaFx {
     const k = <T extends { dispose(): void }>(g: T): T => { this.own.push(g); return g; }, flat = (add = false) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, fog: false, ...(add ? { blending: THREE.AdditiveBlending } : {}) }), many = (g: THREE.BufferGeometry, m: THREE.Material, n: number, o: number) => { const c = k(new Crowd(g, m, this.lite ? Math.ceil(n * 0.6) : n, o)); this.root.add(c.mesh); this.crowds.push(c); return c; };
     this.st.world.add(this.root); const metal = (glow: number, q: number) => new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.55, vertexColors: true, side: THREE.DoubleSide, emissive: glow, emissiveIntensity: q });
     const G = {
-      murk: k(murk()), pall: k(murk(0.15)), hoop: k(hoop(0.14)), rim: k(hoop(0.05)), line: k(hoop(0.022)), teeth: k(teeth()),
-      mist: many(new THREE.PlaneGeometry(2, 2), spray(), 180, 9), glow: many(soot(), flat(true), 160, 11), spark: many(streak(), flat(true), 900, 12), rock: many(rubble(), new THREE.MeshStandardMaterial({ roughness: 0.92 }), 60, 0),
+      murk: k(murk()), pall: k(murk(0.72, this.lite ? 72 : 112, this.lite ? 20 : 34)), hoop: k(hoop(0.14)), rim: k(hoop(0.05)), line: k(hoop(0.022)), teeth: k(teeth()),
+      mist: many(new THREE.PlaneGeometry(2, 2), spray(), 180, 9), glow: many(soot(), flat(true), 160, 11), flare: many(soot(), Object.assign(flat(true), { depthTest: false }), 40, 13), spark: many(streak(), flat(true), 900, 12), rock: many(rubble(), new THREE.MeshStandardMaterial({ roughness: 0.92 }), 60, 0),
       rod: many(standRod(), metal(0x4a2c18, 0.7), 10, 0), coil: many(coil(), metal(0x3a2214, 0.6), 60, 0), lit: many(coil(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), 60, 0),
     };
     G.rod.mesh.castShadow = !this.lite; return G;
@@ -54,15 +54,17 @@ export class IrmaFx {
   /** 층: 0 어두운 바탕 · 1 바깥 테 · 2 우리는 안쪽 테, 적은 톱니 · 3 좁아지거나 퍼지는 고리 */
   private ring(side: Side, pos: { x: number; y: number }, r: number, c: number): Decal { const G = this.G, q = this.hue(side, c); return layDecal(this.root, this.st, pos, r, 0.16, [[G.murk, veil(0x0a0e1c)], [G.rim, light(q, 0, 2.6)], [side === 'player' ? G.rim : G.teeth, light(q, 0, 2.4)], [G.hoop, light(q, 0, 2.8)]]); }
   private seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, c: number): void {
-    const l = Math.hypot(bx - ax, by - ay, bz - az); if (l < 0.01 || w < 0.02) return; V1.set(bx - ax, by - ay, bz - az).normalize(); V4.crossVectors(EYE, V1); if (V4.lengthSq() < 1e-4) V4.set(1, 0, 0); V4.normalize(); V2.crossVectors(V1, V4); X1.makeBasis(V1, V4, V2); E1.setFromRotationMatrix(X1); this.G.spark.put((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, l, w, 1, E1.x, E1.y, E1.z, c);
+    const l = Math.hypot(bx - ax, by - ay, bz - az); if (l < 0.01 || w < 0.07) return; V1.set(bx - ax, by - ay, bz - az).normalize(); V4.crossVectors(EYE, V1); if (V4.lengthSq() < 1e-4) V4.set(1, 0, 0); V4.normalize(); V2.crossVectors(V1, V4); X1.makeBasis(V1, V4, V2); E1.setFromRotationMatrix(X1); this.G.spark.put((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, l, w, 1, E1.x, E1.y, E1.z, c);
   }
   private puff(x: number, y: number, z: number, s: number, k: number, c: number, spin = 0): void { if (k > 0.02) this.G.mist.put(x, y, z, s, s * 0.88, k, LEAN, 0, spin, c); }
   private orb(x: number, y: number, z: number, s: number, c: number): void { this.G.glow.put(x, y, z, s, s, 1, LEAN, 0, 0, c); }
+  /** 큰 빛덩이: 땅에 반듯하게 잘리지 않도록 깊이를 보지 않는다 */
+  private flare(x: number, y: number, z: number, s: number, c: number): void { if (s > 0.05) this.G.flare.put(x, y, z, s, s, 1, LEAN, 0, 0, c); }
   /** 이어지는 마디: 줄의 끝이 옅어 사이가 뜨므로 앞뒤로 조금씩 겹친다 */
   private link(a: P3, b: P3, w: number, c: number): void { const k = 0.3, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; this.seg(a[0] - d[0] * k, a[1] - d[1] * k, a[2] - d[2] * k, b[0] + d[0] * 0.1, b[1] + d[1] * 0.1, b[2] + d[2] * 0.1, w, c); }
   /** 꺾인 번개 한 줄. seed 가 바뀌면 모양이 바뀐다 */
   private volt(a: P3, b: P3, n: number, wild: number, w: number, c: number, seed: number): void {
-    let p = a; for (let i = 1; i <= n; i++) { const t = i / n, j = i === n ? 0 : wild * Math.sin(PI * t) ** 0.5, q: P3 = [mix(a[0], b[0], t) + (rnd(seed + i * 3) - 0.5) * 2 * j, mix(a[1], b[1], t) + (rnd(seed + i * 3 + 1) - 0.5) * 2 * j, mix(a[2], b[2], t) + (rnd(seed + i * 3 + 2) - 0.5) * 2 * j]; this.link(p, q, w * 2.4, c); this.link(p, q, w * 0.8, HOT); if (i % 3 === 1 && i < n) this.seg(...q, q[0] + (rnd(seed + i) - 0.5) * wild * 3, q[1] - rnd(seed + i + 9) * wild * 1.6, q[2] + (rnd(seed + i + 4) - 0.5) * wild * 3, w * 0.9, c); p = q; }
+    if (w < 0.09) return; let p = a; for (let i = 1; i <= n; i++) { const t = i / n, j = i === n ? 0 : wild * Math.sin(PI * t) ** 0.5, q: P3 = [mix(a[0], b[0], t) + (rnd(seed + i * 3) - 0.5) * 2 * j, mix(a[1], b[1], t) + (rnd(seed + i * 3 + 1) - 0.5) * 2 * j, mix(a[2], b[2], t) + (rnd(seed + i * 3 + 2) - 0.5) * 2 * j]; this.link(p, q, w * 2.4, c); this.link(p, q, w * 0.8, HOT); if (i % 3 === 1 && i < n) this.seg(...q, q[0] + (rnd(seed + i) - 0.5) * wild * 3, q[1] - rnd(seed + i + 9) * wild * 1.6, q[2] + (rnd(seed + i + 4) - 0.5) * wild * 3, w * 0.9, c); p = q; }
   }
   /** 먼지와 불티, 튀는 돌 */
   private burst(x: number, y: number, z: number, R: number, t: number, n: number, seed: number, c: number, stones = false): void {
@@ -70,7 +72,7 @@ export class IrmaFx {
     for (let i = 0; i < n; i++) { const w = i * TAU / n + rnd(i + seed), d = R * (0.2 + 0.7 * e * (0.7 + 0.4 * rnd(i + 2))); this.puff(x + Math.cos(w) * d, y + 1 + 4 * t * rnd(i + 4), z + Math.sin(w) * d, R * (0.16 + 0.2 * e) * (0.7 + 0.6 * rnd(i)), 0.5 * (1 - S(0.12, 0.9, t)), DUST, i); }
     if (t < 0.5) for (let i = 0; i < n * 2; i++) { const w = i * 2.4 + seed, sp = R * (0.9 + 1.5 * rnd(i + seed)), u = 14 + 18 * rnd(i + 5), X = x + Math.cos(w) * sp * t, Y = y + 0.6 + u * t - 34 * t * t, Z = z + Math.sin(w) * sp * t, q = 0.06; this.seg(X, Y, Z, X + Math.cos(w) * sp * q, Y + (u - 68 * t) * q, Z + Math.sin(w) * sp * q, 0.55 * (1 - t / 0.5), i % 3 ? c : HOT); }
     if (stones) for (let i = 0; i < n; i++) { const w = i * 2.4 + seed + 1, sp = R * (0.7 + 0.9 * rnd(i + 3)), Y = (16 + 18 * rnd(i + 9)) * t - 38 * t * t; if (Y < -1) continue; const s = (0.5 + 0.6 * rnd(i + 6)) * (1 - S(0.7, 1, t)); this.G.rock.put(x + Math.cos(w) * sp * t, y + Y, z + Math.sin(w) * sp * t, s, s, s, t * 6 + i, t * 4, i, 0x7b766b); }
-    const b = 1 - S(0, 0.24, t); if (b > 0) { this.orb(x, y + 2, z, R * 0.9 * b, c); this.orb(x, y + 2, z, R * 0.4 * b, HOT); }
+    const b = 1 - S(0, 0.24, t); if (b > 0) { this.flare(x, y + 2, z, R * 0.9 * b, c); this.flare(x, y + 2, z, R * 0.35 * b, HOT); }
   }
 
   update(a: ArenaState, real: number): void {
@@ -122,7 +124,7 @@ export class IrmaFx {
       }
       if (!p.n) { d.on(0, 0); d.on(1, 0); d.on(2, 0); d.on(3, 0); return; } const k = 1 - S(0.1, 0.36, t); d.on(0, 0.72 * (1 - S(0.4, 1, t)), 0.86); d.on(1, 0.9 * (1 - S(0.05, 0.4, t))); d.on(2, 0); d.on(3, 1 - S(0.06, 0.42, t), 0.2 + 0.95 * S(0, 0.34, t));
       this.burst(x, y, z, Math.max(4, R * 0.75), t, this.lite ? 5 : p.from === 'call' ? 10 : 7, p.id, c, p.from !== 'sky');
-      if (k > 0) { for (const j of this.lite ? [0] : p.from === 'call' ? [0, 1, 2] : [0, 1]) this.volt([x - 6 + 7 * j, y + 50, z - 9], [x + (j ? (rnd(p.id + j) - 0.5) * R : 0), y + 0.6, z + (j ? (rnd(p.id + j + 5) - 0.5) * R : 0)], 10, 2.5, (j ? 0.45 : 1.25) * k * big, c, beat + j * 31); this.orb(x, y + 50, z - 9, 9 * k * big, c); }
+      if (k > 0) { for (const j of this.lite ? [0] : p.from === 'call' ? [0, 1, 2] : [0, 1]) this.volt([x - 6 + 7 * j, y + 50, z - 9], [x + (j ? (rnd(p.id + j) - 0.5) * R : 0), y + 0.6, z + (j ? (rnd(p.id + j + 5) - 0.5) * R : 0)], 10, 2.5, (j ? 0.45 : 1.25) * k * big, c, beat + j * 31); this.flare(x, y + 50, z - 9, 9 * k * big, c); }
       if (t < 0.34) for (let i = 0; i < 6; i++) { const w = i / 6 * TAU + p.id, r = R * (0.3 + 1.0 * S(0, 0.3, t)); this.volt([x + Math.cos(w) * r * 0.4, y + 0.7, z + Math.sin(w) * r * 0.4], [x + Math.cos(w + 0.25) * r, y + 0.7, z + Math.sin(w + 0.25) * r], 3, 0.8, 0.3 * (1 - t / 0.34), c, beat + i * 9); }
     } };
   }
@@ -133,9 +135,9 @@ export class IrmaFx {
     return { live: true, dispose: () => { for (const o of L) o.d.dispose(); }, draw: (now, real) => {
       const t = now - p.at, w = C01((now - p.born) / SURGE.late), beat = Math.floor(real * 24) + p.id; for (const { s, q: [x, y, z], d } of L) {
         const m = 0.7 + 0.6 * s.n / ROD.full, n = Math.round((this.lite ? 5 : 7) + s.n * (this.lite ? 0.5 : 1));
-        if (t < 0) { d.on(0, 0.5 * w); d.on(1, 0.9 * w); d.on(2, 0.7 * w, own ? 0.96 : 1); d.on(3, w, 1 - 0.8 * w); this.orb(x, y + 9, z, (4 + 5 * w) * m, c); for (let i = 0; i < n; i++) { const a = i / n * TAU + p.id, r = R * (1 - 0.85 * w); this.seg(x + Math.cos(a) * (r + 4), y + 1, z + Math.sin(a) * (r + 4), x + Math.cos(a) * r, y + 1.5, z + Math.sin(a) * r, 0.9, c); } continue; }
+        if (t < 0) { d.on(0, 0.5 * w); d.on(1, 0.9 * w); d.on(2, 0.7 * w, own ? 0.96 : 1); d.on(3, w, 1 - 0.8 * w); this.flare(x, y + 9, z, (3 + 4 * w) * m, c); for (let i = 0; i < n; i++) { const a = i / n * TAU + p.id, r = R * (1 - 0.85 * w); this.seg(x + Math.cos(a) * (r + 4), y + 1, z + Math.sin(a) * (r + 4), x + Math.cos(a) * r, y + 1.5, z + Math.sin(a) * r, 0.9, c); } continue; }
         const k = 1 - S(0.1, 0.42, t), g = 1 - (1 - C01(t / 0.24)) ** 3; d.on(0, 0.6 * (1 - S(0.35, 0.95, t))); d.on(1, 1 - S(0.15, 0.6, t)); d.on(2, 0.7 * (1 - S(0.1, 0.45, t)), own ? 0.96 : 1); d.on(3, 1 - S(0.1, 0.5, t), Math.max(0.06, g));
-        if (k > 0) { for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(i + p.id) * 0.6, r = R * g * (0.82 + 0.2 * rnd(i + 3)); this.volt([x, y + 8 * (1 - g) + 1.2, z], [x + Math.cos(a) * r, y + 1, z + Math.sin(a) * r], this.lite ? 4 : 6, 1.5, (0.5 + 0.12 * s.n) * k * (i % 2 ? 0.7 : 1), c, beat + i * 17); } this.volt([x, y + 2, z], [x, y + 26 * m, z - 3], 5, 1.4, 0.8 * k * m, c, beat + 5); this.orb(x, y + 5, z, 16 * m * k, c); this.orb(x, y + 5, z, 7 * m * k, HOT); }
+        if (k > 0) { for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(i + p.id) * 0.6, r = R * g * (0.82 + 0.2 * rnd(i + 3)); this.volt([x, y + 8 * (1 - g) + 1.2, z], [x + Math.cos(a) * r, y + 1, z + Math.sin(a) * r], this.lite ? 4 : 6, 1.5, (0.5 + 0.12 * s.n) * k * (i % 2 ? 0.7 : 1), c, beat + i * 17); } this.volt([x, y + 2, z], [x, y + 26 * m, z - 3], 5, 1.4, 0.8 * k * m, c, beat + 5); this.flare(x, y + 4, z, 12 * m * k, c); this.flare(x, y + 4, z, 4.5 * m * k, HOT); }
         this.burst(x, y, z, 7.5 * m, t, this.lite ? 5 : 9, p.id + s.n, c, true);
       }
     } };
@@ -143,12 +145,12 @@ export class IrmaFx {
 
   /** 하늘이 고른 자리: 둘레에 먹구름 그늘이 내려앉고 가장자리에서 번개가 번쩍인다. 이르마에게서 하늘로 한 줄기가 오른다 */
   private sky(p: Bolt): Show {
-    const own = p.side === 'player', c = own ? VOLT : FOE, G = this.G, U = this.st.unit, d = layDecal(this.root, this.st, p.pos, SKY.r, 0.14, [[G.pall, veil(own ? 0x060a18 : 0x14060a)], [G.line, light(c, 0, 2.2)]]);
+    const own = p.side === 'player', c = own ? VOLT : FOE, G = this.G, U = this.st.unit, d = layDecal(this.root, this.st, p.pos, SKY.r, 0.3, [[G.pall, veil(own ? 0x060a18 : 0x14060a)], [G.line, light(c, 0, 2.2)]]);
     return { live: true, dispose: () => d.dispose(), draw: (now, real) => {
-      const end = 1 - S(0, 0.7, now - (p.gone || p.until)), k = S(0, SKY.dark, now - p.born) * end, [x, y, z] = this.at(p.pos.x, p.pos.y, 0), R = SKY.r * U; d.move(p.pos); d.on(0, 0.52 * k); d.on(1, 0.6 * k, 0.4 + 0.6 * S(0, SKY.dark, now - p.born)); if (k < 0.02) return;
-      const n = this.lite ? 12 : 22; for (let i = 0; i < n; i++) { const w = i / n * TAU + real * 0.05, r = R * (0.9 + 0.12 * rnd(i)), s = 8 + 5 * rnd(i + 4); this.puff(x + Math.cos(w) * r, y + 5 + 7 * rnd(i + 8), z + Math.sin(w) * r, s, 0.55 * k, own ? CLOUD : 0x3c2a2e, i + real * 0.1); } // 가장자리를 두른 구름. 가운데는 가리지 않는다
-      const e = now - p.hitAt, beat = Math.floor(real * 6) + p.id; if (rnd(beat) > 0.45) { const w = rnd(beat + 1) * TAU, v = w + 0.25; this.volt([x + Math.cos(w) * R * 0.95, y + 12, z + Math.sin(w) * R * 0.95], [x + Math.cos(v) * R * 0.95, y + 3, z + Math.sin(v) * R * 0.95], 4, 1.8, 0.4 * k, c, beat); this.orb(x + Math.cos(w) * R * 0.95, y + 10, z + Math.sin(w) * R * 0.95, 12 * k, c); }
-      const t = now - p.at, up = 1 - S(0.05, 0.5, t); if (t > -0.06 && up > 0) { this.volt([x - 2, y + 17, z], [x - 4, y + 58, z - 12], 9, 2.2, 1.1 * up, c, Math.floor(real * 24)); this.orb(x - 2, y + 17, z, 9 * up, c); } if (e < 0.2 && !p.gone) this.orb(x, y + 12, z, 5 * (1 - e / 0.2), PALE);
+      const end = 1 - S(0, 0.7, now - (p.gone || p.until)), k = S(0, SKY.dark, now - p.born) * end, [x, y, z] = this.at(p.pos.x, p.pos.y, 0), R = SKY.r * U; d.move(p.pos); d.on(0, 0.64 * k); d.on(1, 0.6 * k, 0.4 + 0.6 * S(0, SKY.dark, now - p.born)); if (k < 0.02) return;
+      const n = this.lite ? 18 : 40; for (let i = 0; i < n; i++) { const w = i / n * TAU + real * 0.05, r = R * (0.9 + 0.12 * rnd(i)), s = 9 + 6 * rnd(i + 4); this.puff(x + Math.cos(w) * r, y + 5 + 7 * rnd(i + 8), z + Math.sin(w) * r, s, 0.78 * k, own ? CLOUD : 0x3c2a2e, i + real * 0.1); } // 가장자리를 두른 구름. 가운데는 가리지 않는다
+      const e = now - p.hitAt, beat = Math.floor(real * 6) + p.id; if (rnd(beat) > 0.45) { const w = rnd(beat + 1) * TAU, v = w + 0.25; this.volt([x + Math.cos(w) * R * 0.95, y + 12, z + Math.sin(w) * R * 0.95], [x + Math.cos(v) * R * 0.95, y + 3, z + Math.sin(v) * R * 0.95], 4, 1.8, 0.4 * k, c, beat); this.flare(x + Math.cos(w) * R * 0.95, y + 11, z + Math.sin(w) * R * 0.95, 6.5 * k, c); }
+      const t = now - p.at, up = 1 - S(0.05, 0.5, t); if (t > -0.06 && up > 0) { this.volt([x - 2, y + 17, z], [x - 4, y + 58, z - 12], 9, 2.2, 1.1 * up, c, Math.floor(real * 24)); this.flare(x - 2, y + 17, z, 8 * up, c); } if (e < 0.2 && !p.gone) this.orb(x, y + 12, z, 5 * (1 - e / 0.2), PALE);
     } };
   }
   dispose(): void { for (const s of this.shows.values()) s.dispose(); this.shows.clear(); for (const o of this.own) o.dispose(); this.own = []; this.crowds = []; this.kit = null; this.root.removeFromParent(); }
