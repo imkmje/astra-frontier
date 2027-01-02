@@ -1201,7 +1201,7 @@ export function leap(a: ArenaState, u: UnitState, to: Vec2): Vec2 {
 
 export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h);
-  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !locked(a, h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u)) && !(h.def.skills[i].id === 'awardmedal' && !h.muster.medals) && fateReady(a, h, h.def.skills[i].id);
+  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !locked(a, h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u)) && !(h.def.skills[i].id === 'awardmedal' && !h.muster.medals) && fateReady(a, h, h.def.skills[i].id) && !frontNo(a, h, h.def.skills[i]) && !rowNo(a, u, h.def.skills[i]);
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */

@@ -78,7 +78,7 @@ export const lineCut = (a: ArenaState, h: HeroSt): number => (h.def.key !== 'dor
 /** 발 구르기가 세지는 몫 */
 export const stompUp = (n: number): number => Math.min(STOMP.most, n * STOMP.each);
 /** 지금 못 쓰는 까닭 (쓸 수 있으면 빈 글) */
-export const rowNo = (a: ArenaState, u: UnitState, s: ArenaSkill): string => (s.id === 'shoulderline' && rooted(a, u) ? '발이 묶임' : '');
+export const rowNo = (a: ArenaState, u: UnitState, s: ArenaSkill): string => (s.id === 'shoulderline' && rooted(a, u) ? '발이 묶여 나아갈 수 없습니다' : '');
 /** 이랑이 지금까지 솟은 길이 */
 export const furrowAt = (a: ArenaState, p: Row): number => Math.max(0, Math.min(p.r, (a.b.time - p.at) * FURROW.fly));
 

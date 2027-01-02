@@ -235,6 +235,7 @@ describe('아레나', () => {
       const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!, s = h.def.skills[n];
       expect(existsSync(`src/assets/icons/${s.icon}.webp`), s.icon).toBe(true);
       h.level = 10; h.muster.medals = 1; h.fate.hand = ['blade', 'bomb']; me.pos = { x: 1250, y: 500 }; foe.pos = { x: 1310, y: 500 }; me.stats.maxHp = me.hp = 9000; foe.stats.maxHp = foe.hp = 9000; look(a); if (s.id === 'starshift') { cast(a, h, 0, foe.pos); run(a, 0.5); } // 옮길 별이 있어야 쓴다
+      if (s.id === 'standin') bodyOf(a, a.heroes[1])!.pos = { x: 1300, y: 550 }; // 자리를 바꿀 우리 영웅이 있어야 쓴다
       expect(cast(a, h, n, foe.pos), `${k} ${s.id}`).toBe(true); expect(cast(a, h, n, foe.pos)).toBe(false);
       run(a, 6);
       if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);

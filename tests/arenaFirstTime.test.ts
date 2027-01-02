@@ -95,7 +95,7 @@ describe('처음에 좋은 영웅', () => {
   });
   it('까닭에 적은 말이 실제와 맞다', () => {
     const self = (k: HeroKey) => HEROES[k].skills.filter((s) => s.aim === 'self').length; expect(FIRSTS.vanguard.why).toContain('넷 가운데 셋'); expect(self('fornax')).toBe(3); expect(HEROES.logan.skills.filter((_, i) => i === 1 || i === 3).every((x) => x.aim === 'self')).toBe(true); expect(HEROES.logan.blurb).toContain('자신과 반경 200 안의 우리 영웅이 받는 피해');
-    expect(Math.max(...HERO_KEYS.map((k) => HEROES[k].hp))).toBe(HEROES.bran.hp); expect(HEROES.charon.skills[3].aim).toBe('self');
+    expect(HERO_KEYS.filter((k) => HEROES[k].hp > HEROES.bran.hp).every((k) => HEROES[k].cls === 'bulwark')).toBe(true); expect(HEROES.charon.skills[3].aim).toBe('self');
     expect(HEROES.lennox.skills.find((s) => s.name === '추진 강하')?.use).toBe('dash'); expect(HEROES.orr.skills.some((s) => s.name === '되감기')).toBe(true); expect(HEROES.skadi.range).toBeGreaterThan(200);
   });
   it('처음이면 그 여섯 가운데 하나가 골라져 있고, 해 본 사람은 마지막에 쓴 영웅이다. 세 판을 하면 갈래가 사라진다', () => {

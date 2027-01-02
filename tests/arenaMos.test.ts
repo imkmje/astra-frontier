@@ -42,20 +42,20 @@ describe('모스: 자료', () => {
 });
 
 describe('앞에 선 이', () => {
-  it('곁의 우리 영웅이 입을 피해의 20%를 가져가고, 모스는 그 60%만 입는다. 170 밖에서는 가져가지 않는다', () => {
+  it('곁의 우리 영웅이 입을 피해의 20%를 가져가고, 모스는 그 절반만 입는다. 170 밖에서는 가져가지 않는다', () => {
     const { a, h, u, m } = duo(), hp = m.hp, mine = u.hp; const all = under(200, G); expect(pure(a, m, 200)).toBeCloseTo(all * 0.8, 3); expect(hp - m.hp).toBeCloseTo(all * 0.8, 3); expect(mine - u.hp).toBeCloseTo(all * STAND.share * STAND.bear, 3); expect(h.front.to).toBe(1);
     m.pos = { x: u.pos.x - STAND.r - 30, y: u.pos.y }; m.hp = m.stats.maxHp; expect(pure(a, m, 200)).toBeCloseTo(under(200, G), 3);
   });
-  it('모스 자신의 피해는 줄지 않고, 체력이 15% 아래면 멈춘다. 대신 받다가 쓰러지지도 않는다', () => {
-    const { a, u, m } = duo(); expect(pure(a, u, 100)).toBeCloseTo(under(100, S), 3); u.hp = u.stats.maxHp * 0.14; expect(pure(a, m, 200)).toBeCloseTo(under(200, G), 3);
-    u.hp = u.stats.maxHp * 0.16; m.stats.maxHp = m.hp = 1e5; pure(a, m, 9e4); expect(u.hp).toBe(1); expect(bodyOf(a, a.heroes[0])).toBeTruthy();
+  it('모스 자신의 피해는 줄지 않고, 체력이 30% 아래면 멈춘다. 대신 받다가 쓰러지지도 않는다', () => {
+    const { a, u, m } = duo(); expect(pure(a, u, 100)).toBeCloseTo(under(100, S), 3); u.hp = u.stats.maxHp * (STAND.keep - 0.01); expect(pure(a, m, 200)).toBeCloseTo(under(200, G), 3);
+    u.hp = u.stats.maxHp * (STAND.keep + 0.01); m.stats.maxHp = m.hp = 1e5; pure(a, m, 9e4); expect(u.hp).toBe(1); expect(bodyOf(a, a.heroes[0])).toBeTruthy();
   });
   it('모스가 둘이거나 방벽이 둘이어도 한 번씩만 나누고, 준 피해의 합이 처음보다 늘지 않는다', () => {
     for (const other of ['mos', 'marta', 'grit'] as HeroKey[]) { // 체력이 반 아래라 병과의 나눠 받기도 함께 걸린다
       const { a, u, m, m2 } = duo('mos', 'orr', other); m2.pos = { x: m.pos.x, y: m.pos.y + 60 }; m.hp = m.stats.maxHp * 0.4; const was = [u.hp, m.hp, m2.hp]; pure(a, m, 150); const lost = [u.hp, m.hp, m2.hp].map((v, i) => was[i] - v);
       expect(lost[1], other).toBeGreaterThan(0); expect(lost[1], other).toBeLessThanOrEqual(120.001); expect(lost[0] + lost[1] + lost[2], other).toBeLessThanOrEqual(150.001);
     }
-    const two = duo('mos', 'mos'), hp = [two.u.hp, two.m.hp]; pure(two.a, two.m, 200); const all = under(200, G + S); expect(hp[1] - two.m.hp).toBeCloseTo(all * 0.8, 3); expect(hp[0] - two.u.hp).toBeCloseTo(all * 0.12, 3); // 대신 받은 모스의 것을 다른 모스가 또 받지 않는다
+    const two = duo('mos', 'mos'), hp = [two.u.hp, two.m.hp]; pure(two.a, two.m, 200); const all = under(200, G + S); expect(hp[1] - two.m.hp).toBeCloseTo(all * 0.8, 3); expect(hp[0] - two.u.hp).toBeCloseTo(all * STAND.share * STAND.bear, 3); // 대신 받은 모스의 것을 다른 모스가 또 받지 않는다
   });
   it('균열의 피해는 대신 받지 않고, 가시 갑옷이 있어도 되돌림이 돌지 않는다', () => {
     const { a, u, m, h, mate } = duo(); const hp = u.hp; hurt(a, m, 100, { hero: null, uid: null, burn: true } as never); expect(u.hp).toBe(hp);
@@ -128,7 +128,7 @@ describe('이리 와', () => {
 
 describe('모두의 앞에', () => {
   it('반경 600 안의 우리 영웅이 입을 피해의 절반을 가져가고, 그동안 모스는 쓰러지지 않는다', () => {
-    const { a, h, u, m } = duo(); cast(a, h, 3, u.pos); run(a, 0.1); m.pos = { x: u.pos.x - 560, y: u.pos.y }; expect(frontWord(a, m)).toBe('모스가 앞에'); expect(frontWord(a, u)).toBe('쓰러지지 않음'); const hp = u.hp; expect(pure(a, m, 200)).toBeCloseTo(100, 3); expect(hp - u.hp).toBeCloseTo(60, 3);
+    const { a, h, u, m } = duo(); cast(a, h, 3, u.pos); run(a, 0.1); m.pos = { x: u.pos.x - 560, y: u.pos.y }; expect(frontWord(a, m)).toBe('모스가 앞에'); expect(frontWord(a, u)).toBe('쓰러지지 않음'); const hp = u.hp; expect(pure(a, m, 200)).toBeCloseTo(100, 3); expect(hp - u.hp).toBeCloseTo(200 * AHEAD.share * STAND.bear, 3);
     pure(a, u, 1e6); expect(u.hp).toBe(1); m.hp = m.stats.maxHp; expect(pure(a, m, 200)).toBeCloseTo(100, 3); expect(u.hp).toBe(1); m.pos = { x: u.pos.x - 700, y: u.pos.y }; expect(pure(a, m, 200)).toBeCloseTo(200, 3);
     run(a, 5.1); expect(aheadOf(a, h)).toBeNull(); pure(a, u, 1e6); expect(h.uid).toBeNull();
   });
