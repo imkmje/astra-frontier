@@ -13,6 +13,7 @@ import { BOUNTY, FIST, MASK, RINGS, VERVE } from './rove';
 import { LEARN, MEMO } from './annal';
 import { AHEAD, COME, ROCK } from './front';
 import { SHOULDER, BESIDE } from './row';
+import { LOG, ROD } from './bolt';
 import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { LINE, RING as WALL, STONE } from './bound';
@@ -99,6 +100,8 @@ export const WORDS: Array<[string, string]> = [
   ['결투장의 벽', `아레가 세우는 둥근 벽입니다. ${WALL.sec}초 뒤 저절로 걷힙니다. 갇힌 쪽도 밖의 동료도 기둥을 칠 수 있고, 기둥 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 뛰어서 나가도 걷힙니다.`],
   ['노을 가득', `베스페르의 노을이 가득 찼습니다. 다음 보통 스킬 하나가 더 크고 거친 모습으로 나갑니다. 싸움이 ${GLOW.calm}초 멎으면 노을은 천천히 집니다.`],
   ['마지막 빛', `베스페르가 나눠 준 빛의 보호막을 둘렀습니다. 끝나거나 깨지면 곁의 적에게 터지고, 남은 보호막의 ${pct(WRAP.back)}는 체력이 됩니다.`],
+  ['벼락 기록', `이르마의 벼락에 맞았습니다. ${LOG.sec}초 동안 그 이르마에게 입는 피해가 ${pct(LOG.more)} 늘어납니다. 다시 맞으면 시간이 처음부터 돌아갑니다.`],
+  ['모인 번개', `이르마의 피뢰침에 켜진 불의 수입니다. 이르마가 반경 ${ROD.r} 안의 적을 평타로 칠 때마다 하나씩 모이고, ${ROD.full}이 차면 벼락이 떨어집니다.`],
   ['모스가 앞에', `우리 편 모스의 「모두의 앞에」 안에 있습니다. ${AHEAD.sec}초 동안 입을 피해의 ${pct(AHEAD.share)}를 모스가 대신 받습니다.`],
   ['쓰러지지 않음', `모스가 「모두의 앞에」를 쓰고 있습니다. 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 끝날 때 반경 ${AHEAD.blast} 안의 적에게 피해를 돌려주고 ${AHEAD.stun}초 동안 묶습니다.`],
   ['바위 곁', `우리 편 모스가 던진 바위의 반경 ${ROCK.r} 안에 있습니다. 받는 피해가 ${pct(ROCK.cut)} 줄어듭니다.`],

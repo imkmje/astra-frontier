@@ -100,5 +100,5 @@ export function fromText(text: string): ArenaState {
   if (fresh.b.missionId !== a.b.missionId) throw new Error('다른 전장이다');
   // 하겐·이바르, 메리디아·누비, 라엘·리코, 도하, 아레, 베스페르, 타마르가 들어오기 전에 적은 판에는 그 칸이 없다
   for (const h of a.heroes) { h.muster ??= newMuster(); h.errand ??= newErrand(); h.fate ??= newFate(); h.hunt ??= newHunt(); h.dusk ??= newDusk(); h.tow ??= newTow(); h.gust ??= newGust(); h.annal ??= newAnnal(); h.front ??= newFront(); h.row ??= newRow(); h.writ ??= newWrit(); h.trait ??= newTrait(); }
-  return { ...a, musters: a.musters ?? [], errands: a.errands ?? [], fates: a.fates ?? [], hunts: a.hunts ?? [], bounds: a.bounds ?? [], dusks: a.dusks ?? [], tows: a.tows ?? [], gusts: a.gusts ?? [], annals: a.annals ?? [], fronts: a.fronts ?? [], rows: a.rows ?? [], ctx: fresh.ctx };
+  return { ...a, musters: a.musters ?? [], errands: a.errands ?? [], fates: a.fates ?? [], hunts: a.hunts ?? [], bounds: a.bounds ?? [], dusks: a.dusks ?? [], tows: a.tows ?? [], gusts: a.gusts ?? [], annals: a.annals ?? [], fronts: a.fronts ?? [], rows: a.rows ?? [], bolts: a.bolts ?? [], ctx: fresh.ctx };
 }
