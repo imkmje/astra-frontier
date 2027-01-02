@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { writTarget } from './writ';
 import { waveFrom } from './waveFrom';
 import { musterSpot } from './muster';
 import { updateBaseGuard } from './baseGuard';
@@ -1212,7 +1213,7 @@ function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, st
   // 5.14 울림 말뚝: 사거리 안에 적이 없으면 말뚝 곁의 조금 더 먼 적을 노린다 (테레스)
   // 세라프 「후방 타격」 교리: 비행 병력은 사거리 긴 적을 먼저 노린다
   const rear = u.controller === 'player' && s.loadout.doctrineId === 'sr_docCombined' ? rearTarget(s, u, range) : null;
-  const e = rear ?? findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null)
+  const e = rear ?? (s.writ || s.underline ? writTarget(s, u, range) : null) /* 6.1 명령문 · 밑줄 (에딕트) */ ?? findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null)
     ?? (u.siegeState === 'sieged' ? findSpottedEnemy(s, u, range) : null); // 아이언클레드 「관측 사격」 교리
   u.targetUid = e?.uid ?? null;
   u.targetPointId = null;

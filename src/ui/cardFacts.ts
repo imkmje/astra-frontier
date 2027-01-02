@@ -68,6 +68,9 @@ function effectFacts(e: Effect, scale: number): Array<[label: string, value: str
     case 'comeHere': return [['반경', n0(e.radius)], ['지속', `${e.sec}초`]];
     case 'boulder': return [['피해', k(e.damage)], ['반경', n0(e.radius)]];
     case 'gatherUp': return [['회복', `${Math.round(e.heal * 100)}%`], ['반경', n0(e.radius)]];
+    case 'underline': return [['받는 피해', `+${Math.round(e.vuln * 100)}%`], ['지속', `${e.sec}초`]];
+    case 'exempt': return [['피해 없음', `${e.sec}초`], ['반경', n0(e.radius)]];
+    case 'reread': return [['명령문 효과', `${e.mul}배`], ['지속', `${e.sec}초`]];
     case 'rubbing': return [['피해', `${k(e.damage)} · 익힌 적 ${k(e.known)}`], ['반경', n0(e.radius)]];
     case 'notate': return [['받는 피해', `+${Math.round(e.vuln * 100)}%`], ['같은 종류', n0(e.spread)]];
     case 'slabs': return [['보호막', `${Math.round(e.shield * 100)}%`], ['반경', n0(e.radius)]];

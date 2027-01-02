@@ -575,6 +575,10 @@ export type Effect =
   /** 5.193 도르: 자리 안 병력의 발 구르기 · 길게 솟는 이랑 · 쉬며 회복 */
   | { kind: 'stomp'; radius: number; reach: number; damage: number; per: number; slow: number; sec: number }
   | { kind: 'furrow'; length: number; half: number; damage: number; lift: number; slow: number; sec: number }
+  /** 6.1 밑줄 · 예외 조항 · 다시 읽기 (에딕트) */
+  | { kind: 'underline'; pick: number; vuln: number; boss: number; sec: number }
+  | { kind: 'exempt'; radius: number; sec: number; heal: number }
+  | { kind: 'reread'; sec: number; mul: number }
   /** 5.194 탁본 · 주석 달기 · 옛 기록 펼치기 (칼릭스) */
   /** 5.195 모스: 둘레의 적이 sec 초 모스만 노리게 · 바위를 던지고 남은 바위가 guard 만큼 가려 주기 · 누른 곳의 아군을 모스 곁으로 */
   | { kind: 'comeHere'; radius: number; sec: number; guard: number }
@@ -822,6 +826,7 @@ export type UltRun =
   /** 5.193 성문이 걷는다 (도르): rise 초 동안 솟고, reach 만큼 걸으며 밀고, 끝에서 닫히며 slam */
   /** 5.195 모두의 앞에 (모스): until 까지 모든 아군의 피해를 uid 가 take 비율로 대신 받고(bank 에 모은다), 끝날 때 radius 안에 give 만큼 돌려준다 */
   | { kind: 'beforeAll'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; take: number; give: number; min: number; radius: number; bank: number }
+  | { kind: 'lastLine'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; attack: number }
   | { kind: 'openBook'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; vuln: number; slow: number; repay: number; repayBoss: number; kinds: string[] }
   | { kind: 'gateWalk'; who: 'player' | 'allyAI'; x: number; y: number; ang: number; gone: number; reach: number; half: number; start: number; until: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; steps: number; shutAt?: number }
   | { kind: 'skyPick'; who: 'player' | 'allyAI'; start: number; until: number; next: number; every: number; left: number; damage: number; blast: number; stun: number; last: number[]; n: number }
@@ -953,6 +958,8 @@ export type UltSpecial =
   | { kind: 'twelveCross'; count: number; every: number; radius: number; width: number; damage: number; stun: number; end: number; endRadius: number }
   /** 5.194 천 년의 기록 (칼릭스): duration 초 동안 익힌 종류 모두 받는 피해 +vuln, 끝날 때 그동안 받은 피해의 repay 만큼 한 번 더 */
   | { kind: 'beforeAll'; duration: number; heal: number; take: number; give: number; min: number; radius: number }
+  /** 6.1 마지막 줄을 지운다 (에딕트): duration 초 동안 「어떻게」 셋이 모두 걸리고 쌓인 공격력이 최대가 된다 */
+  | { kind: 'lastLine'; duration: number; attack: number; heal: number }
   | { kind: 'openBook'; duration: number; vuln: number; slow: number; repay: number; repayBoss: number }
   | { kind: 'gateWalk'; reach: number; width: number; rise: number; speed: number; dps: number; slam: number; stun: number; blast: number; shut: number }
   | { kind: 'skyPick'; count: number; every: number; damage: number; blast: number; stun: number }
@@ -1218,6 +1225,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.194 적 익히기 (칼릭스): 누른 적(pickRadius)의 종류를 slots 까지 기억한다. 주는 피해 +give, 받는 피해 -guard. 읽는 순간 gasp 안의 같은 종류가 stun 초 멈칫 */
   /** 5.195 자리 바꾸기 (모스): 누른 곳(pickRadius) 곁의 아군과 자리를 맞바꾼다. 도착한 둘레(radius)의 적은 damage 와 기절 stun 초, 아군은 최대 체력의 heal 만큼 회복 */
   | { type: 'placeSwap'; recharge: number; pickRadius: number; radius: number; damage: number; stun: number; heal: number; name: string; description: string }
+  /** 6.1 명령문 (에딕트): 바꾼 뒤 recharge 초 동안 못 바꾼다. shoot 사거리 · guard 덜 맞음 · chase 이동 · haste 공격 간격. every 초 지킬 때마다 공격력 +step, max 까지 */
+  | { type: 'writ'; recharge: number; shoot: number; guard: number; chase: number; haste: number; every: number; step: number; max: number; name: string; description: string }
   | { type: 'study'; recharge: number; pickRadius: number; slots: number; give: number; guard: number; gasp: number; stun: number; name: string; description: string }
   | { type: 'windCall'; recharge: number; maxDistance: number; length: number; width: number; duration: number; speed: number; slow: number; name: string; description: string }
   | { type: 'aurora'; recharge: number; maxCharges: number; maxDistance: number; length: number; duration: number; boost: number; guard: number; damage: number; freeze: number; name: string; description: string }
@@ -2622,6 +2631,8 @@ export interface UnitState {
   /** 은신 병종이 쏜 뒤 드러나 있는 시각 */
   exposedUntil?: number;
   /** 5.194 칼릭스: 주석(받는 피해가 는다) · 펼친 책이 도는 동안 받은 피해 · 도는 돌판 · 이어 읽기로 맞는 중 */
+  /** 6.1 에딕트 「예외 조항」 (그림용) */
+  exemptUntil?: number;
   noted?: { until: number; amt: number; main?: boolean };
   /** 5.195 모스가 대신 맞은 줄을 마지막으로 그린 때 */
   stoodAt?: number;
@@ -2828,6 +2839,11 @@ export interface BoltRod { id: number; who: 'player' | 'allyAI'; x: number; y: n
 export interface Phalanx { id: number; who: 'player' | 'allyAI'; x: number; y: number; ang: number; at: number; goAt: number; backAt: number; until: number; gone: number; slots: Array<{ uid: number; f: number; l: number }>; half: number; doc?: 'wide' | 'wall' | 'plough'; hit: Record<number, number>; pushed: number }
 /** 5.193 파수대 그림: 줄에 드는 병력 · 발 구르기 · 새참 · 성문이 닫힘 */
 export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number; y: number; at: number; r: number; uid?: number; ang?: number }
+/** 6.1 명령문 (에딕트) */
+export type WritAim = 'near' | 'big' | 'hurt';
+export type WritAct = 'shoot' | 'guard' | 'chase';
+export interface WritState { aim: WritAim; acts: WritAct[]; since: number; lockUntil: number; editUntil: number; /** 궁극기 뒤로 쌓인 값이 가득 남아 있다 */ kept: number; full?: boolean; sig?: string; mods?: StatModifier[]; boostUntil?: number; boost?: number; hurryUntil?: number }
+export interface WritFx { kind: 'write' | 'full' | 'line' | 'seal' | 'reread'; x: number; y: number; at: number; r: number; uid?: number; who?: 'player' | 'allyAI' }
 /** 5.194 익힌 적 (칼릭스): 종류(오래된 것부터) · 종류마다 쓰러뜨린 수 · 잊은 수 */
 export interface StudyNotes { kinds: string[]; kills: Record<string, number>; forgot: number; at?: number }
 export interface SwapFx { kind: 'swap' | 'land' | 'come' | 'rock' | 'gather' | 'take' | 'give'; x: number; y: number; x2?: number; y2?: number; at: number; r: number; uid?: number }
@@ -2959,6 +2975,9 @@ export interface BattleState {
   dashes?: BoltDash[];
   /** 5.193 도르: 밀고 나가는 줄 · 솟은 이랑 · 짧게 남는 그림(계산에는 쓰지 않는다) */
   phalanxes?: Phalanx[];
+  writ?: { player?: WritState; allyAI?: WritState };
+  underline?: { uid: number; until: number; from: number };
+  writFx?: WritFx[];
   study?: { player?: StudyNotes; allyAI?: StudyNotes };
   /** 5.195 모스: 연출 기록 · 던져서 남은 바위 */
   swapFx?: SwapFx[];

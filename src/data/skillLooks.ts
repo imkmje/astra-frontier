@@ -11,7 +11,7 @@ import { commanders } from './roster';
 export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 'spore' | 'scrap' | 'tech' | 'quake';
 
 const BY_COMMANDER: Record<string, SkillLook> = {
-  valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech', hagen: 'tech', marta: 'tech', tamar: 'tech', irma: 'tech', rahun: 'tech',
+  valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech', hagen: 'tech', marta: 'tech', tamar: 'tech', edict: 'tech', irma: 'tech', rahun: 'tech',
   selin: 'spore', arche: 'spore', vespa: 'spore', evan: 'spore', silla: 'spore', ruen: 'spore', nubi: 'spore',
   veil: 'rift', orr: 'rift', ion: 'rift', miro: 'rift', nadir: 'rift', janu: 'rift',
   grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', riko: 'scrap', kaya: 'scrap', igna: 'flame',

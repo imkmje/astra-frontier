@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { boltStep, goodNews, javelin } from './dash';
 import { furrow, snack, stomp } from './phalanx';
+import { exempt, reread, underline } from './writ';
 import { notate, rubbing, slabs } from './study';
 import { boulder, comeHere, gatherUp } from './swap';
 import { boltCall, boltWard, rodBurst } from './rod';
@@ -438,6 +439,14 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (e.kind === 'boulder') boulder(s, ctx, fx.pos, e, mos, fx.scale);
       else if (mos && e.kind === 'comeHere') comeHere(s, mos, e);
       else if (mos && e.kind === 'gatherUp') gatherUp(s, ctx, fx.pos, e, mos, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'underline': case 'exempt': case 'reread': {
+      // 6.1 밑줄 · 예외 조항 · 다시 읽기 (에딕트)
+      if (e.kind === 'underline') underline(s, fx.pos, e, fx.scale);
+      else if (e.kind === 'exempt') exempt(s, fx.pos, e, fx.scale);
+      else reread(s, e, fx.owner ?? 'player', fx.scale);
       fx.done = true;
       return;
     }

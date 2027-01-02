@@ -2,6 +2,7 @@
  * 5.100 헛쓰지 않게: 지금 써도 아무 일도 없는 스킬은 쓰지 않는다 (에테르와 대기 시간이 그대로 남는다).
  * 스킬의 모든 효과가 헛돌 때만 막는다. 하나라도 할 일이 있으면 쓴다.
  */
+import { underTarget } from './writ';
 import { unitById } from '../data/roster';
 import { settleReady } from './aurea';
 import { ballsOf } from './avalanche';
@@ -83,6 +84,8 @@ export function castIdle(s: BattleState, skill: SkillDef): string | null {
 
 /** 5.157 누른 자리 때문에 헛쓰는가: 일제 사격은 포대가 닿는 곳이어야 한다 */
 export function castMiss(s: BattleState, skill: SkillDef, at: Vec2): string | null {
+  const ul = skill.effects.find((e) => e.kind === 'underline'); // 6.1 밑줄: 곁에 적이 있어야 한다
+  if (ul?.kind === 'underline') return underTarget(s, at, ul.pick) ? null : '밑줄 그을 적이 없습니다. 적 가까이를 고르세요';
   const v = skill.effects.find((e) => e.kind === 'siegeVolley');
   if (v?.kind !== 'siegeVolley' || skill.effects.length > 1) return null;
   const reach = s.units.some((u) => u.side === 'player' && u.hp > 0 && u.siegeState === 'sieged' && dist2(u.pos, at) <= (u.stats.attackRange * v.rangeMul) ** 2);

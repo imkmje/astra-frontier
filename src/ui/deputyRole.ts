@@ -24,7 +24,7 @@ const BY_KIND: Partial<Record<Effect['kind'], DeputyRole[]>> = {
   hotKettle: ['guard', 'boost'],
   notate: ['hit', 'boost'],
   boulder: ['hit', 'hold'],
-  drillOrder: ['boost'], spawnUnits: ['boost'], grantResource: ['boost'], ruSeed: ['boost'], mirrorPlace: ['boost'], mark: ['boost'],
+  drillOrder: ['boost'], spawnUnits: ['boost'], grantResource: ['boost'], ruSeed: ['boost'], mirrorPlace: ['boost'], mark: ['boost'], underline: ['boost'],
 };
 
 export function deputyRoles(skill: SkillDef): DeputyRole[] {

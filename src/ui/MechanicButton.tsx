@@ -24,6 +24,7 @@
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
  */
+import { ACT_LABEL, AIM_LABEL, writOf, writOpen, writRecharge, writStack, writWait } from '../engine/writ';
 import { endDot } from './endDot';
 import { doctrineNote } from './doctrineText';
 import type { CSSProperties } from 'react';
@@ -725,6 +726,14 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     sub = !h ? '모스 회복 중' : back ? `${Math.max(0, back.at - s.time).toFixed(1)}초 뒤 돌아옴` : ready ? '바꿀 아군 고르기' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => { if (!h) { onToast('모스가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다'); return; } if (!ready) { onToast(`모스가 자세를 고치는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'writ') {
+    // 6.1 명령문: 단추에 지금 문장이 그대로 적힌다. 막대는 지켜서 쌓인 공격력(다 쌓이면 가득), 바꿀 수 없을 때는 남은 대기
+    const w = writOf(s), st = writStack(s, m, 'player'), wait = writWait(s), open = writOpen(s);
+    title = `${AIM_LABEL[w.aim]} ${w.acts.map((a) => ACT_LABEL[a]).join('·')}`;
+    ready = open;
+    fill = st.max > 0 ? st.now / st.max : 1 - wait / writRecharge(s, m, 'player');
+    sub = `${st.max > 0 ? `공격력 +${Math.round(st.now * 100)}%` : (w.hurryUntil ?? 0) > s.time ? '공격 속도 +30%' : '바꾸면 빨라짐'}${open ? '' : ` · ${Math.ceil(wait)}초`}`;
+    onClick = onAim;
   } else if (m.type === 'study') {
     // 5.194 칼릭스 적 익히기: 기억한 종류 수 + 다음에 익힐 때까지의 막대
     const n = notesOf(s, 'player')?.kinds.length ?? 0, max = studyPower(s, m, 'player').slots;
@@ -1078,6 +1087,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'boltDash' ? `막대가 다 차면(${Math.round(m.recharge)}초) 누르세요. 조준 없이 바로 달립니다. 라훈이 ${m.duration}초 동안 가까운 적 사이를 저절로 내달리며 스친 적마다 ${Math.round(m.graze)} 피해를 줍니다. 달리는 중에 다시 누르면 멈추면서 주변(${m.stopRadius})에 벼락이 터집니다. 많이 스칠수록 벼락이 셉니다. 적 한가운데를 지날 때 멈추세요`
     : m.type === 'boltRod' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 싸움터 가까운 땅을 누르세요. 피뢰침은 둘레(${m.gather})에서 아군의 번개가 옮겨붙을 때마다 하나씩 모읍니다. ${m.full}개가 모이면 ${m.reach} 안에서 적이 가장 뭉친 곳에 벼락이 떨어져 ${Math.round(m.damage)} 피해를 줍니다. ${m.max}개까지 세울 수 있고, 더 세우면 가장 오래된 것이 걷힙니다. 싸움터가 옮겨 가면 새로 세우세요`
     : m.type === 'placeSwap' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 아군을 누르세요. 거리에 상관없이 모스와 그 아군이 자리를 맞바꿉니다. 모스가 도착한 자리 주변(${Math.round(m.radius)})의 적은 ${Math.round(m.damage)} 피해를 받고 ${m.stun}초 동안 기절합니다. 빠져나온 아군은 체력을 ${Math.round(m.heal * 100)}% 되찾습니다. 건물이나 움직이지 못하는 병력과는 바꿀 수 없습니다`
+    : m.type === 'writ' ? `버튼에 적힌 문장이 지금 명령입니다. 누르면 화면 위쪽에 「누구를」 셋과 「어떻게」 셋이 나오고, 고르는 즉시 모든 병력이 따릅니다. 처음 바꾼 뒤 3초 안에는 이어서 더 고칠 수 있고, 그다음에는 ${Math.round(m.recharge)}초(교리에 따라 다름) 동안 바꿀 수 없습니다. 손대지 않아도 같은 문장을 지키는 동안 공격력이 계속 쌓입니다. 땅을 누르면 띠가 닫힙니다.`
     : m.type === 'study' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 적을 누르세요. 그 적과 같은 종류에게 칼릭스의 병력이 ${Math.round(m.give * 100)}% 더 큰 피해를 주고, 받는 피해는 ${Math.round(m.guard * 100)}% 줄어듭니다. ${m.slots}종류까지 기억하고, 더 익히면 가장 오래된 것을 잊습니다. 익히는 순간 둘레(${m.gasp})의 같은 종류가 ${m.stun}초 동안 멈칫하므로, 이미 익힌 종류가 몰려들 때 다시 눌러도 좋습니다. 보스에게는 절반만 통합니다`
     : m.type === 'phalanx' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 병력 둘레(${m.gather})의 병력이 ${m.max}기까지 줄지어 서서, 누른 쪽으로 ${m.duration}초 동안 적을 밀며 나아갑니다. 밀리는 적은 초당 ${Math.round(m.dps)} 피해를 받습니다. 줄에 선 병력은 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 병력을 모아 둔 뒤 쓰면 줄이 넓어집니다`
     : m.type === 'windCall' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 내 병력에게서 누른 쪽으로 폭 ${m.width}, 길이 ${m.length}의 바람길이 ${m.duration}초 동안 열립니다. 바람길 안의 아군은 ${Math.round(m.speed * 100)}% 빠르게 달리고 전기가 두 배로 쌓이며, 적은 ${Math.round(m.slow * 100)}% 느려집니다. 전기가 가득 찬 병력의 다음 공격은 곁의 적 둘에게 번개로 옮겨붙습니다. 후퇴할 때 뒤쪽으로 열어도 좋습니다`
