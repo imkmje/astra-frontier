@@ -16,6 +16,7 @@ import { MAP_H, MAP_W } from './map';
 import { away } from './phase';
 import { isRisen } from './risen';
 import { blast, bodyOf, d2, dist, fill, guarded, hurt, inSky, isTroop, kindOf, living, preyOf, slow, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { vigor } from './grade';
 import { aloft } from './trek';
 
 /** 줄 맞춰 서기: 곁으로 치는 거리 · 하나마다 덜 입는 피해 · 셈에 드는 수의 끝 · 체력이 차기 시작하는 수 · 1초마다 차는 몫(최대 체력) */
@@ -104,7 +105,7 @@ export function useRow(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, _
   switch (sk.id) {
     case 'rowstomp': make(a, h, 'stomp', u.pos, sk.size, D, u.facing, STOMP.late, 0.05); if (!marchOf(a, h)) hold(STOMP.late + 0.1); return;
     case 'shoulderline': {
-      for (const o of a.rows) if (o.kind === 'march' && o.hero === h.id && going(a, o)) o.gone = now; const p = make(a, h, 'march', u.pos, 0, 0, dir, SHOULDER.late, SHOULDER.sec);
+      for (const o of a.rows) if (o.kind === 'march' && o.hero === h.id && going(a, o)) o.gone = now; const p = make(a, h, 'march', u.pos, 0, 0, dir, SHOULDER.late, SHOULDER.sec * vigor());
       // 선 자리에서 왼쪽·오른쪽 차례를 정해야 병사끼리 엇갈리지 않는다
       const side = (t: UnitState) => (t.pos.y - u.pos.y) * Math.cos(dir) - (t.pos.x - u.pos.x) * Math.sin(dir), men = beside(a, h, u).filter((t) => isTroop(kindOf(a, t)) && !isRisen(a.info.get(t.uid)) && !stunned(a, t) && !inLine(a, t)).slice(0, SHOULDER.most).sort((m, n) => side(m) - side(n) || m.uid - n.uid);
       p.uids = men.map((t) => t.uid); p.half = Math.min(SHOULDER.wide, SHOULDER.half + men.length * SHOULDER.gap / 2); p.n = men.length; h.holdUntil = p.until; return;
