@@ -73,6 +73,7 @@ import { doha, dohaMoves, dohaShape } from './doha';
 import { tarae, taraeHabit, TARAE_ID, taraeMoves, taraeShape } from './tarae';
 import { vesper, vesperMoves, vesperShape } from './vesper';
 import { lethe, letheMoves, letheShape } from './lethe';
+import { mos, mosMoves, mosShape } from './mos';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -293,6 +294,9 @@ export const DESIGNS: Record<string, Design> = {
   // 레테: 밤 간호사의 넋. 가늘고 긴 몸이 흰 옷과 면사포에 싸여 떠 있다
   alt_hero: { frame: { sex: 'f', hand: 'open', bones: { upperarm: [1.03, 0.94], lowerarm: [1.05, 0.92], neck_01: [1.12, 0.9] } }, build: lethe, moves: letheMoves, tall: 11,
     shape: letheShape, hands: { r: 'open', l: 'open' }, stand: { calm: 'idle', breath: 0.6, shift: 0 } },
+  // 모스: 문짝을 든 둥글고 큰 돌 파수꾼. 곧게 서고 묵직하게 걷는다
+  amos_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.04, 1.14], hand: [1.08, 1.1], thigh: [1.0, 1.1], calf: [1.0, 1.1], neck_01: [0.96, 1.1] } }, build: mos, moves: mosMoves, tall: 14,
+    shape: mosShape, habit: { hunch: 0, spread: 0.1, arms: 0.14 }, hands: { r: 'fist', l: 0.02 }, stand: { calm: 'idle', breath: 0.3, shift: 0.15, pose: { spine_01: [-0.03, 0, 0], spine_02: [-0.05, 0, 0], spine_03: [-0.04, 0, 0], Head: [0.04, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

@@ -23,9 +23,9 @@ const TAU = PI * 2, V = (p: P3 = [0, 0, 0]) => new THREE.Vector3(...p);
 export const calixShape: Shape = { clavicle: [1.2, 1.12], neck_01: [1.16, 1.08], pelvis: [1, 1.12], spine_01: [1, 1.14], spine_02: [1.02, 1.17], spine_03: [1.03, 1.2, 1.14], upperarm: [1.03, 1.17], lowerarm: [1.05, 1.2], hand: [1.12, 1.16], thigh: [1.04, 1.16], calf: [1.06, 1.18], foot: [1.08, 1.14], Head: [0.97, 0.93] };
 
 /* ───────────── 새긴 글자 ───────────── */
-type Ray = (u: number, v: number) => [THREE.Vector3, THREE.Vector3];
+export type Ray = (u: number, v: number) => [THREE.Vector3, THREE.Vector3];
 /** 이미 지은 면에 금을 새긴다: 자리마다 빛줄기를 쏘아 처음 닿은 면에 가는 띠를 눕히고, 그 면이 따르는 뼈를 그대로 따른다 */
-function engrave(f: Forge, src: THREE.BufferGeometry[], mat: THREE.Material, ray: Ray, L: Array<[P2, P2]>, wide = 0.0032, lift = 0.0012): void {
+export function engrave(f: Forge, src: THREE.BufferGeometry[], mat: THREE.Material, ray: Ray, L: Array<[P2, P2]>, wide = 0.0032, lift = 0.0012): void {
   const T = src.map((g) => ({ P: g.attributes.position.array as Float32Array, g })), e1 = V(), e2 = V(), q = V(), s = V(), r = V(), a = V();
   const hit = (u: number, v: number) => { const [o, d] = ray(u, v); d.normalize(); let far = 1e9, at: { p: THREE.Vector3; n: THREE.Vector3; g: THREE.BufferGeometry; i: number } | null = null;
     for (const { P, g } of T) for (let i = 0; i < P.length; i += 9) { e1.set(P[i + 3] - P[i], P[i + 4] - P[i + 1], P[i + 5] - P[i + 2]); e2.set(P[i + 6] - P[i], P[i + 7] - P[i + 1], P[i + 8] - P[i + 2]); q.crossVectors(d, e2); const det = e1.dot(q); if (det < 1e-12) continue; s.set(o.x - P[i], o.y - P[i + 1], o.z - P[i + 2]); const b = s.dot(q) / det; if (b < 0 || b > 1) continue; r.crossVectors(s, e1); const c = d.dot(r) / det; if (c < 0 || b + c > 1) continue; const t = e2.dot(r) / det; if (t > 0 && t < far) { far = t; at = { p: o.clone().addScaledVector(d, t), n: e1.clone().cross(e2).normalize(), g, i: i / 3 }; } }
@@ -36,7 +36,7 @@ function engrave(f: Forge, src: THREE.BufferGeometry[], mat: THREE.Material, ray
   f['add'](g, mat, (i) => { const [h, j] = from[i], I = h.attributes.skinIndex.array, W = h.attributes.skinWeight.array; return [0, 1, 2, 3].filter((c) => W[j * 4 + c]).map((c): [number, number] => [I[j * 4 + c], W[j * 4 + c] / 255]); });
 }
 /** 축을 도는 면을 밖에서 안으로 본다: u 는 둘레를 따라간 길이(m), v 는 축 자리 */
-const around = (A: Axis, th0: number, r = 0.1, flip = false): Ray => (u, v) => { const t = th0 + (flip ? -u : u) / r, n = A.x.clone().multiplyScalar(Math.sin(t)).addScaledVector(A.z, Math.cos(t)); return [A.a.clone().addScaledVector(A.y, v).addScaledVector(n, 0.5), n.negate()]; };
+export const around = (A: Axis, th0: number, r = 0.1, flip = false): Ray => (u, v) => { const t = th0 + (flip ? -u : u) / r, n = A.x.clone().multiplyScalar(Math.sin(t)).addScaledVector(A.z, Math.cos(t)); return [A.a.clone().addScaledVector(A.y, v).addScaledVector(n, 0.5), n.negate()]; };
 
 /* ───────────── 몸 ───────────── */
 /** 두건의 높이마다 앞이 벌어진 반각 */
