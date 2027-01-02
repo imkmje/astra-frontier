@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LEARN, MEMO, SHELF, SLAB, TOME, annalWord, bandOn, clearAnnal, jot, learned, studyAll, tomeOf } from '../src/arena/annal';
 import { rooted } from '../src/arena/links';
-import { bodyOf, cast, give, hurt, seen, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena } from './calmArena';
+import { bodyOf, cast, hurt, seen, stunned, type ArenaState } from '../src/arena/rules';
+import { createArena, grown } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 import { SKILL_SOUND } from '../src/arena/audio';
@@ -17,7 +17,7 @@ import { WORDS } from '../src/arena/words';
 const near = (x: number, y: number, e = 0.02) => expect(Math.abs(x - y), `${x} ≈ ${y}`).toBeLessThan(Math.abs(y) * e + 0.5);
 function duel(foe = 'velo') {
   const a = createArena({ hero: 'calix', seed: 7, map: 'glacia', teams: { player: ['calix', 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } } as never) as ArenaState; a.nextWave = 1e9;
-  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; give(a, o, 9999, 0); } for (let i = 0; i < 10; i++) stepArena(a);
+  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; grown(a, o); } for (let i = 0; i < 10; i++) stepArena(a);
   const h = a.heroes[0], f = a.heroes[3], u = bodyOf(a, h)!, v = bodyOf(a, f)!; u.pos = { x: 1200, y: 700 }; v.pos = { x: 1330, y: 700 };
   for (const o of a.heroes) { const b = bodyOf(a, o)!; b.stats.maxHp = b.hp = 1e6; b.cooldown = 1e9; if (o !== h && o !== f) b.pos = { x: o.side === 'player' ? 300 : 2200, y: 700 + o.id * 20 }; }
   const run = (s: number) => { for (let i = 0; i < Math.round(s * 30); i++) { stepArena(a); u.cooldown = v.cooldown = 1e9; } };

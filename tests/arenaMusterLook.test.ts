@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import * as THREE from 'three';
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
@@ -5,14 +6,14 @@ import { HEROES } from '../src/arena/heroes';
 import { HOMES } from '../src/arena/hero/home';
 import { DESIGNS } from '../src/arena/hero/index';
 import { MusterFx } from '../src/arena/musterfx';
-import { bodyOf, cast, give } from '../src/arena/rules';
+import { bodyOf, cast } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 하겐·이바르의 모형·동작·효과 */
 const NEW = ['hagen', 'ivar'] as const;
 const stage = (lite = false) => { const world = new THREE.Group(); return { world, fx: new MusterFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite) }; };
 const match = (me: (typeof NEW)[number]) => {
-  const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); a.nextWave = 1e9; for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; } for (const h of a.heroes) give(a, h, 9999, 0);
+  const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); a.nextWave = 1e9; for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; } for (const h of a.heroes) grown(a, h);
   for (let i = 0; i < 20; i++) stepArena(a); return a;
 };
 

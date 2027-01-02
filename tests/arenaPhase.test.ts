@@ -1,9 +1,10 @@
+import { grown } from './calmArena';
 import { describe, expect, it } from 'vitest';
 import { HEROES } from '../src/arena/heroes';
 import { CORE_POS } from '../src/arena/map';
 import { BEYOND, FOLD, LAYER, MARCH, REFUGE, SIEGE, SLIP, TRAP, away, marching, sieged } from '../src/arena/phase';
 import { marksOf, trapShown } from '../src/arena/phasefx';
-import { addUnit, bodyOf, canCast, cast, give, guarded, heroArmor, heroAtk, hurt, kindOf, strike, stunned, type ArenaState } from '../src/arena/rules';
+import { addUnit, bodyOf, canCast, cast, guarded, heroArmor, heroAtk, hurt, kindOf, strike, stunned, type ArenaState } from '../src/arena/rules';
 import { fxOf } from '../src/arena/grade';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -13,7 +14,7 @@ const duo = (me: 'janu' | 'ironclad' | 'miro') => {
   const a = createArena({ hero: me, seed: 9, teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2);
   for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; } a.nextWave = 1e9;
   a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core', 'beast'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; give(a, h, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; grown(a, h); run(a, 0.1);
   const u = bodyOf(a, h)!; u.pos = { x: 1500, y: 900 }; h.past = [];
   const foes = a.heroes.slice(3), v = bodyOf(a, foes[0])!; v.pos = { x: 1600, y: 900 }; for (const [n, e] of foes.slice(1).entries()) bodyOf(a, e)!.pos = { x: 2400, y: 700 + n * 200 }; bodyOf(a, a.heroes[1])!.pos = { x: 1200, y: 600 }; bodyOf(a, a.heroes[2])!.pos = { x: 1200, y: 1200 };
   for (const e of a.heroes) if (e !== h) { e.cds = [99, 99, 99, 99]; bodyOf(a, e)!.cooldown = 99; } u.cooldown = 99; run(a, 0.2); u.cooldown = 0;

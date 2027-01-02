@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SKILL_SOUND } from '../src/arena/audio';
@@ -9,7 +10,7 @@ import { JET_FROM, JET_TO, SPRING_AT, TORRENT_AT, WAVE_FROM, WAVE_TO } from '../
 import { clearPath, openSpot } from '../src/arena/links';
 import { MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, bodyOf, cast, dist, give, hurt, kindOf, slow, strike, stun, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, bodyOf, cast, dist, hurt, kindOf, slow, strike, stun, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 import { BEAT, BREATH, FIELD, JAIL, JET, LEDGER, LUMP, POLE, RAMPART, SANCTUM, SPRING, THAW, TIDES, TUG, WAVE, WHIRL, clearTide } from '../src/arena/tide';
 import { TideFx, tideWord } from '../src/arena/tidefx';
@@ -21,7 +22,7 @@ const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec - 1e-6; 
 const duo = (me: (typeof NEW)[number], foe = 'halvar', extra: Partial<Parameters<typeof createArena>[0]> = {}) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } as never, ...extra }); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) give(a, o, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) grown(a, o); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.stats.attackRange = 1; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s }; u.stats.attackRange = 1;
   const mates = [at(1, s.x - 900, s.y), at(2, s.x - 900, s.y + 150)], v = at(3, s.x + 70, s.y), far = [at(4, s.x + 900, s.y), at(5, s.x + 900, s.y + 150)];

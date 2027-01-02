@@ -7,10 +7,10 @@ import { RULE_KEYS } from '../src/arena/modes';
 import { BURSTING, CHOIR, DOUBLE, ECHO, GUNS, SALVO, SHOCK, SHROUD, SUPPLY, WATCH, canSwap, doubleOf, echoOf, mended, resound } from '../src/arena/orbit';
 import { orbitWord } from '../src/arena/orbitfx';
 import { toDummies } from '../src/arena/practice';
-import { TROOP_CUT, addUnit, bodyOf, canCast, cast, cdOf, dist, give, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { TROOP_CUT, addUnit, bodyOf, canCast, cast, cdOf, dist, hurt, kindOf, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { BURST_AT, CHOIR_AT, HUSH_AT, SPLIT_AT } from '../src/arena/hero/rien';
 import { FIRE_AT, HAIL_AT, MARK_AT, SEND_AT, SHELL_AT, THUMP_AT } from '../src/arena/hero/aster';
-import { createArena } from './calmArena';
+import { createArena, grown } from './calmArena';
 import { CLASS_RULE } from '../src/arena/classes';
 import { stepArena } from '../src/arena/sim';
 
@@ -21,7 +21,7 @@ const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec - 1e-6; 
 const duo = (me: (typeof NEW)[number], foe = 'halvar', extra: Partial<Parameters<typeof createArena>[0]> = {}) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } as never, ...extra }); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) give(a, o, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) grown(a, o); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.stats.attackRange = 1; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s }; u.stats.attackRange = 1; u.facing = u.turretAngle = 0;
   const mates = [at(1, s.x - 900, s.y), at(2, s.x - 900, s.y + 150)], v = at(3, s.x + 70, s.y), far = [at(4, s.x + 900, s.y), at(5, s.x + 900, s.y + 150)];

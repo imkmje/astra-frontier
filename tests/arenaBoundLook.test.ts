@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import * as THREE from 'three';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +7,7 @@ import { RING } from '../src/arena/bound';
 import { HOMES } from '../src/arena/hero/home';
 import { DESIGNS } from '../src/arena/hero/index';
 import { HEROES } from '../src/arena/heroes';
-import { bodyOf, cast, give } from '../src/arena/rules';
+import { bodyOf, cast } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 아레의 모형·동작·귀환·효과 */
@@ -30,7 +31,7 @@ describe('아레의 겉모습', () => {
     let real = 0; const kinds = new Set<string>(), broke = new Set<boolean>();
     for (const own of [true, false]) for (const lite of [false, true]) {
       const world = new THREE.Group(), fx = new BoundFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite), a = createArena({ hero: own ? 'arae' : 'velo', seed: 9, map: 'glacia', teams: { player: [own ? 'arae' : 'velo', 'orr', 'lennox'], enemy: [own ? 'halvar' : 'arae', 'orr', 'velo'] } } as never); a.nextWave = 1e9;
-      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; give(a, o, 9999, 0); } for (let i = 0; i < 20; i++) stepArena(a);
+      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; grown(a, o); } for (let i = 0; i < 20; i++) stepArena(a);
       const h = a.heroes[own ? 0 : 3], u = bodyOf(a, h)!, o = a.heroes[own ? 3 : 0], foe = bodyOf(a, o)!, home = { ...bodyOf(a, a.heroes[0])!.pos }, rest = () => world.children[0]?.children.filter((x) => !(x as THREE.InstancedMesh).isInstancedMesh).length ?? 0; u.pos = { ...home }; fx.update(a, real); const base = rest(); foe.stats.maxHp = foe.hp = 1e7; foe.cooldown = 1e9;
       const sane = () => world.traverse((x) => { if (![...x.position.toArray(), ...x.quaternion.toArray(), ...x.scale.toArray()].every(Number.isFinite)) throw new Error(x.type); const q = x as THREE.InstancedMesh; if (q.isInstancedMesh) for (let i = 0; i < q.count * 16; i++) if (!Number.isFinite(q.instanceMatrix.array[i])) throw new Error('흐트러진 자리'); });
       const run = (n: number) => { for (let j = 0; j < n; j++) { stepArena(a); for (const p of a.bounds) { kinds.add(p.kind); if (p.kind === 'ring' && p.gone) broke.add(p.broke); } if (j % 3 === 0) fx.update(a, real += 0.1); if (j % 11 === 0) sane(); } };

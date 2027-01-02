@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import * as THREE from 'three';
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
@@ -9,14 +10,14 @@ import { REVEL_AT, SWAP_AT, TOSS_AT, WHIRL_SEC } from '../src/arena/hero/muyoung
 import { CUTS } from '../src/arena/hero/sigur';
 import { EYE, LASSO, NOON, REVEL, TOSS, TREE, TURN, WHIRLING } from '../src/arena/rove';
 import { RoveFx } from '../src/arena/rovefx';
-import { bodyOf, cast, give } from '../src/arena/rules';
+import { bodyOf, cast } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 카야·무영·시구르의 모형·동작·효과 (1.5.0) */
 const NEW = ['kaya', 'muyoung', 'sigur'] as const;
 const stage = (lite = false) => { const world = new THREE.Group(); return { world, fx: new RoveFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite) }; };
 const match = (me: (typeof NEW)[number], foe: string = 'halvar') => {
-  const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } } as never); a.nextWave = 1e9; for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; } for (const h of a.heroes) give(a, h, 9999, 0);
+  const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } } as never); a.nextWave = 1e9; for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; } for (const h of a.heroes) grown(a, h);
   for (let i = 0; i < 20; i++) stepArena(a); return a;
 };
 

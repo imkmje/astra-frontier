@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import * as THREE from 'three';
 import { existsSync, readFileSync, statSync } from 'fs';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,7 @@ import { DESIGNS } from '../src/arena/hero/index';
 import { gain, TROPHIES } from '../src/arena/hunt';
 import { HuntFx } from '../src/arena/huntfx';
 import { ORIGINALS } from '../src/arena/originals';
-import { bodyOf, cast, give } from '../src/arena/rules';
+import { bodyOf, cast } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 도하의 모형·동작·귀환·효과와, 아레나 오리지널이 갖춰야 할 그림 */
@@ -26,7 +27,7 @@ describe('도하의 겉모습', () => {
     let real = 0; const kinds = new Set<string>();
     for (const all of [false, true]) for (const lite of [false, true]) {
       const world = new THREE.Group(), fx = new HuntFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite), a = createArena({ hero: 'doha', seed: 9, map: 'glacia', teams: { player: ['doha', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); a.nextWave = 1e9;
-      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; give(a, o, 9999, 0); } for (let i = 0; i < 20; i++) stepArena(a);
+      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; grown(a, o); } for (let i = 0; i < 20; i++) stepArena(a);
       const h = a.heroes[0], u = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!, home = { ...u.pos }, rest = () => world.children[0]?.children.filter((o) => !(o as THREE.InstancedMesh).isInstancedMesh).length ?? 0; if (all) for (const k of TROPHIES) expect(gain(a, h, k)).toBe(true); fx.update(a, real); const base = rest(); foe.stats.maxHp = foe.hp = 1e7; foe.cooldown = 1e9;
       const sane = () => world.traverse((o) => { if (![...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].every(Number.isFinite)) throw new Error(o.type); const q = o as THREE.InstancedMesh; if (q.isInstancedMesh) for (let i = 0; i < q.count * 16; i++) if (!Number.isFinite(q.instanceMatrix.array[i])) throw new Error('흐트러진 자리'); });
       const run = (n: number) => { for (let j = 0; j < n; j++) { stepArena(a); for (const p of a.hunts) kinds.add(p.kind); if (j % 3 === 0) fx.update(a, real += 0.1); if (j % 11 === 0) sane(); } };

@@ -1,4 +1,5 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
+import { grown } from './calmArena';
 import { CUE_SOUND, SKILL_SOUND } from '../src/arena/audio';
 import { BLASTS, FIN, Finale, RINGS, paceOf, ringOf, shakeOf, shardAt } from '../src/arena/finale';
 import { CUT, CUT_LAG, UltCuts, pullOf, slowOf } from '../src/arena/ultcut';
@@ -42,7 +43,7 @@ const idle = (a: ArenaState) => { for (const h of a.heroes) { h.ai = false; h.mo
 const dist2 = (p: { x: number; y: number }, q: { x: number; y: number }) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
 const from = (hero: number, uid: number | null) => ({ hero, uid });
 /** 나와 적 셋을 가운데에 가까이 세운 판 */
-const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); for (const q of a.heroes) q.lastHit = 1e9; run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
+const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); for (const q of a.heroes) q.lastHit = 1e9; run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { grown(a, h); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
 
 describe('아레나', () => {
   it('맞은 티: 스킬만 따로 표시하고, 이어진 피해는 뜸을 두며, 레벨과 처치를 크게 알린다', () => {
@@ -780,7 +781,7 @@ describe('아레나', () => {
     // 전장에 올리기: 내 것·우리 편·보이는 적에게 붙고, 안 보이는 적에게는 붙지 않는다
     const a = createArena({ hero: 'velo', seed: 5, teams: { player: ['velo', 'helia', 'selin'], enemy: ['nox', 'ruen', 'kshir'] } } as never), world = new THREE.Scene(); let puffs = 0;
     while (a.b.time < 6) stepArena(a);
-    for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; give(a, h, 1e4, 0); h.cds = [0, 0, 0, 0]; }
+    for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; grown(a, h); h.cds = [0, 0, 0, 0]; }
     a.heroes.forEach((h, i) => { const u = bodyOf(a, h)!; u.pos = { x: 1500 + (i < 3 ? 0 : 200), y: 420 + (i % 3) * 90 }; });
     const far = bodyOf(a, a.heroes[5])!; far.pos = { x: 3300, y: 500 }; look(a);
     const f = new UltFx({ world, unit: 0.1, heightAt: () => 0, puff: (_k, x, y, z, k) => { puffs++; expect(Number.isFinite(x + y + z + k)).toBe(true); } }, false);
@@ -844,7 +845,7 @@ describe('아레나', () => {
     go(1.6); expect(g.did('walk')).toBe(true);
     h.cs = 1; h.cds[0] = 3; go(); expect(g.did('fight') && g.did('skill')).toBe(true); // 안내보다 먼저 해 본 것
     for (let k = 0; k < 4 && g.now?.id !== 'level'; k++) go(1.6); expect(g.now?.id).toBe('level');
-    give(a, h, 9999, 0); go(); go(1.6); h.cds[3] = 50; go(); expect(g.did('level')).toBe(true);
+    grown(a, h); go(); go(1.6); h.cds[3] = 50; go(); expect(g.did('level')).toBe(true);
     // 귀환해야 끝난다. 걸어서 본진에 들어간 것은 치지 않는다
     expect(g.over).toBe(false); u().pos = { x: 900, y: 500 }; go(); h.recallAt = a.b.time + 9; g.tick(a); u().pos = { x: 300, y: 500 }; g.tick(a); expect(g.recalled).toBe(true); g.tick(a); for (let k = 0; k < 14 && g.now?.id !== 'grade'; k++) go(1.6); expect(g.now?.id).toBe('grade'); upgrade(a, h, 0); go(); expect(g.did('grade')).toBe(true); // 강화할 수 있으면 한 번 해 보게 한다
     for (let k = 0; k < 14 && !g.over; k++) go(1.6); expect(g.over).toBe(true);

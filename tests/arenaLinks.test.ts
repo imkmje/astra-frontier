@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import { describe, expect, it } from 'vitest';
 import { HEROES } from '../src/arena/heroes';
 import { AIR, CARRIER, CLIMB, COCOON, COLLAPSE, DEN, DIG, DRONE, KNOT, MOUTH, STRAFE, THREAD, WEB, WORM, airReady, airborne, cocoonOf, mouthsOf, openSpot, rooted, syncing, threadsOf, tunnelAim, wayHome, wovenOf } from '../src/arena/links';
@@ -16,7 +17,7 @@ const duo = (me: 'silla' | 'seraph' | 'odra', extra: Partial<Parameters<typeof c
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'bran', 'velo'] }, ...extra }); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9;
   a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } give(a, h, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } grown(a, h); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.stats.attackRange = 1; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s };
   const mates = [at(1, s.x - 700, s.y), at(2, s.x - 700, s.y + 150)], v = at(3, s.x + 100, s.y); at(4, s.x + 900, s.y); at(5, s.x + 900, s.y + 150);
@@ -137,7 +138,7 @@ describe('세 영웅 함께', () => {
   });
   it('연습 판에서 모든 스킬이 되풀이해 나가고 오류가 없다', () => {
     for (const me of ['silla', 'seraph', 'odra'] as const) {
-      const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); give(a, h, 9999, 0); a.drill!.free = true; let n = 0;
+      const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); grown(a, h); a.drill!.free = true; let n = 0;
       for (let k = 0; k < 40; k++) { const u = bodyOf(a, h)!, i = k % 4; if (cast(a, h, i, autoAim(a, h, i))) n++; run(a, 0.7); if (k === 20 && !inSky(a, u)) u.pos = { x: 900, y: 500 }; }
       expect(n, me).toBeGreaterThan(24); expect(a.mouths.filter((m) => !m.big).length).toBeLessThanOrEqual(MOUTH.max);
     }

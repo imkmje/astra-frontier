@@ -11,8 +11,8 @@ import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { toDummies } from '../src/arena/practice';
 import { AXE, BOUNTY, CHOP, EYE, FACES, FIST, LASSO, MASK, NOON, REVEL, RINGS, SMOKE, TIMBER, TOSS, TREE, TURN, VERVE, WHIRLING, barehand, canRecall, planted, roveWord, verveOf, wanted } from '../src/arena/rove';
-import { addUnit, bodyOf, canCast, cast, dist, give, hurt, inReach, kindOf, slow, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
-import { createArena } from './calmArena';
+import { addUnit, bodyOf, canCast, cast, dist, hurt, inReach, kindOf, slow, stun, stunned, strike, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { createArena, grown } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 import { pack, unpack } from '../src/arena/snapshot';
 
@@ -23,7 +23,7 @@ const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec - 1e-6; 
 const duo = (me: HeroKey, foe: HeroKey = 'halvar', extra: Partial<Parameters<typeof createArena>[0]> = {}) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] }, ...extra } as never); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) give(a, o, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) grown(a, o); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.cooldown = 1e9; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s }; u.cooldown = 1e9; u.facing = u.turretAngle = 0;
   const mates = [at(1, s.x - 900, s.y), at(2, s.x - 900, s.y + 150)], v = at(3, s.x + 70, s.y), far = [at(4, s.x + 900, s.y), at(5, s.x + 900, s.y + 150)];

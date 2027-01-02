@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { HEROES } from '../src/arena/heroes';
 import { MAP_H } from '../src/arena/map';
 import { stepArena } from '../src/arena/sim';
-import { bodyOf, cast, dist, give, hurt, kindOf, look, type ArenaState } from '../src/arena/rules';
+import { bodyOf, cast, dist, hurt, kindOf, look, type ArenaState } from '../src/arena/rules';
 import { traitNow } from '../src/arena/trait';
 import { LANCE, WRIT, countOn, drifting, sentenced, sentencedBy, writWord } from '../src/arena/writ';
-import { createArena } from './calmArena';
+import { createArena, grown } from './calmArena';
 
 const BIG = 1e5, run = (a: ArenaState, sec: number) => { const to = a.b.time + sec - 1e-6; while (a.b.time < to && !a.winner) stepArena(a); };
 /** 엑스마키나 앞에 적 둘(가까운 v, 먼 w). 스스로 움직이거나 치지 않는다 */
 const duo = () => {
   const a = createArena({ hero: 'exmachina', seed: 9, map: 'glacia', teams: { player: ['exmachina', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; give(a, o, 9999, 0); o.rushUntil = 0; } run(a, 0.1);
+  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; grown(a, o); o.rushUntil = 0; } run(a, 0.1);
   const at = (n: number, x: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y: MAP_H / 2 }; v.cooldown = 1e9; v.stats.maxHp = v.hp = BIG; a.info.get(v.uid)!.armor = 0; return v; };
   const X = 1950, u = at(0, X), v = at(3, X + 150), w = at(4, X + 190); at(1, X - 900); at(2, X - 900); at(5, X + 900); look(a);
   const h = a.heroes[0], hit = (t: typeof v, basic = true) => hurt(a, t, 100, { hero: 0, uid: u.uid, basic }); return { a, h, u, v, w, hit };

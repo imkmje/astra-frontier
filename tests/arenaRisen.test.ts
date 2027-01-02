@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createArena } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 import { CAMPS, laneY, type MapId } from '../src/arena/map';
-import { BEASTS, bodyOf, give, guarded, hurt, kindOf, look, respawnSec, stun, topLevel, xpNeed, type ArenaState } from '../src/arena/rules';
+import { BEASTS, CATCH, bodyOf, catchUp, give, guarded, hurt, kindOf, look, respawnSec, stun, topLevel, xpNeed, type ArenaState } from '../src/arena/rules';
 import { GATE_LEVEL, MAX_LEVEL } from '../src/arena/heroes';
 import { RISE, isRisen, willRise } from '../src/arena/risen';
 import { push } from '../src/arena/moves';
@@ -55,6 +55,11 @@ describe('일어서는 거수', () => {
 });
 
 describe('긴 판의 레벨', () => {
+  it('앞선 영웅보다 두 레벨 넘게 뒤지면 경험치를 더 얻는다. 한 레벨 차이와 관문에는 없다', () => {
+    const a = createArena({ hero: 'velo', seed: 1 } as never), [h, o] = a.heroes; expect(catchUp(a, h)).toBe(1); o.level = 2; expect(catchUp(a, h)).toBe(1); o.level = 4; expect(catchUp(a, h)).toBeCloseTo(1 + 2 * CATCH.per); expect(catchUp(a, o)).toBe(1);
+    give(a, h, 100, 0); expect(h.xp).toBeCloseTo(100 * (1 + 2 * CATCH.per)); o.level = 15; expect(catchUp(a, h)).toBe(1 + CATCH.most);
+    const r = newRun('bran', 'normal', 12), g = createArena({ hero: r.hero, seed: 5, gate: startOf(r), teams: { player: [r.hero, ...r.mates], enemy: planNow(r).foes } } as never); g.heroes[0].level = 1; g.heroes[3].level = 9; expect(catchUp(g, g.heroes[0])).toBe(1);
+  });
   it('10레벨까지는 예전과 같은 경험치가 들고, 그 뒤로는 더 든다. 되살아나는 시간은 크게 늘지 않는다', () => {
     for (let l = 1; l < 10; l++) expect(xpNeed(l)).toBe(80 + 44 * l); for (let l = 10; l < MAX_LEVEL; l++) expect(xpNeed(l)).toBeGreaterThan(xpNeed(l - 1) + 44);
     expect(respawnSec(10, 900)).toBe(28); expect(respawnSec(15, 900)).toBeLessThanOrEqual(31);

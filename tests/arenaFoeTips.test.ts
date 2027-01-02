@@ -16,7 +16,7 @@ import { EVADE } from '../src/arena/outpost';
 import { passiveOf } from '../src/arena/passive';
 import { BLIGHT } from '../src/arena/relic';
 import { PROOF, bodyOf, cast, give, hurt, kindOf, stun } from '../src/arena/rules';
-import { createArena } from './calmArena';
+import { createArena, grown } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 import { STEPS } from '../src/arena/trek';
 
@@ -29,7 +29,7 @@ function scene(k: HeroKey, i: number, at: number, then?: 'stun' | 'die', gap = 7
   const a = createArena({ hero: k, seed: 9, map: 'glacia', teams: { player: [k, 'velo', 'lennox'], enemy: ['halvar', 'orr', 'bran'] } });
   const run = (sec: number) => { const to = a.b.time + sec - 1e-6; while (a.b.time < to) stepArena(a); };
   run(0.2); a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; give(a, o, 9999, 0); } run(0.1);
+  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; grown(a, o); } run(0.1);
   const h = a.heroes[0], u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos), v = bodyOf(a, a.heroes[3])!;
   for (const [n, o] of a.heroes.entries()) { const w = bodyOf(a, o)!; w.stats.attackRange = 1; w.pos = n === 0 ? { ...s } : n === 3 ? { x: s.x + gap, y: s.y } : { x: s.x + (n < 3 ? -900 : 900), y: s.y + n * 40 }; }
   for (const o of a.heroes) { o.rushUntil = 0; o.boosts = []; } run(0.12); h.cds.fill(0);

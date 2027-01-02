@@ -1,3 +1,4 @@
+import { grown } from './calmArena';
 import { readFileSync } from 'fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ import { DESIGNS, tailor } from '../src/arena/hero/index';
 import { readRig } from '../src/arena/hero/rig';
 import { setGlow } from '../src/arena/dusk';
 import { DuskFx } from '../src/arena/duskfx';
-import { bodyOf, cast, give } from '../src/arena/rules';
+import { bodyOf, cast } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
 /** 베스페르의 모형·동작·귀환·효과. 초상은 arenaHuntLook 이 오리지널을 모두 함께 본다 */
@@ -40,7 +41,7 @@ describe('베스페르의 겉모습', () => {
     let real = 0; const kinds = new Set<string>();
     for (const all of [false, true]) for (const lite of [false, true]) {
       const world = new THREE.Group(), fx = new DuskFx({ world, unit: 0.1, heightAt: () => 0 } as never, lite), a = createArena({ hero: 'vesper', seed: 9, map: 'glacia', teams: { player: ['vesper', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); a.nextWave = 1e9;
-      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; give(a, o, 9999, 0); } for (let i = 0; i < 20; i++) stepArena(a);
+      for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; grown(a, o); } for (let i = 0; i < 20; i++) stepArena(a);
       const h = a.heroes[0], u = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!, home = { ...u.pos }, rest = () => world.children[0]?.children.filter((o) => !(o as THREE.InstancedMesh).isInstancedMesh).length ?? 0; fx.update(a, real); const base = rest(); foe.stats.maxHp = foe.hp = 1e7; foe.cooldown = 1e9;
       const sane = () => world.traverse((o) => { if (![...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()].every(Number.isFinite)) throw new Error(o.type); const q = o as THREE.InstancedMesh; if (q.isInstancedMesh) for (let i = 0; i < q.count * 16; i++) if (!Number.isFinite(q.instanceMatrix.array[i])) throw new Error('흐트러진 자리'); });
       const run = (n: number) => { for (let j = 0; j < n; j++) { stepArena(a); for (const p of a.dusks) kinds.add(p.kind); if (j % 3 === 0) fx.update(a, real += 0.1); if (j % 11 === 0) sane(); } };

@@ -1,8 +1,9 @@
+import { grown } from './calmArena';
 import { describe, expect, it } from 'vitest';
 import { REST } from '../src/arena/diary';
 import type { HeroKey } from '../src/arena/heroes';
 import { FOUNTAIN_R, HAVEN_BLOCKS, HAVEN_POS, MAPS, MAP_W, enterMap, type MapId } from '../src/arena/map';
-import { bodyOf, cast, dist, give, hurt, kindOf, recall, type ArenaState } from '../src/arena/rules';
+import { bodyOf, cast, dist, hurt, kindOf, recall, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 
@@ -11,7 +12,7 @@ const from = (hero: number | null, uid: number | null) => ({ hero, uid });
 /** 영웅만 남겨 서로 떨어뜨려 두고 아무도 스스로 움직이지 않는다 */
 const field = (me: HeroKey, foe: HeroKey = 'halvar', mates: HeroKey[] = ['velo', 'lennox']) => {
   const a = createArena({ hero: me, seed: 9, map: 'horizon', teams: { player: [me, ...mates], enemy: [foe, 'bran', 'ion'] } }); run(a, 0.2); a.nextWave = 1e9;
-  for (const h of a.heroes) { h.ai = false; give(a, h, 1e4, 0); } a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!));
+  for (const h of a.heroes) { h.ai = false; grown(a, h); } a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!));
   a.heroes.forEach((h, i) => { const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -1200 : i === 3 ? 60 : 900), y: 420 + (i % 3) * 60 }; u.hp = u.stats.maxHp; }); run(a, 0.05); return a;
 };
 const freeze = (a: ArenaState) => { const f = bodyOf(a, a.heroes[3])!, u = bodyOf(a, a.heroes[0])!, x = u.pos.x; u.pos.x = f.pos.x - 180; expect(cast(a, a.heroes[0], 3, f.pos)).toBe(true); const s = a.info.get(f.uid)!.still!; expect(s).toBeTruthy();

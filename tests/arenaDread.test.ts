@@ -10,9 +10,9 @@ import { BURST } from '../src/arena/hero/selin';
 import { clearPath, cocoonOf, openSpot } from '../src/arena/links';
 import { ARENA_MISSION, MAP_H, MAP_IDS, enterMap } from '../src/arena/map';
 import { toDummies } from '../src/arena/practice';
-import { addUnit, autoAim, bodyOf, canCast, cast, classOn, give, hurt, kindOf, recall, strike, tend, stun, type ArenaState, type HeroSt } from '../src/arena/rules';
+import { addUnit, autoAim, bodyOf, canCast, cast, classOn, hurt, kindOf, recall, strike, tend, stun, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { fxOf } from '../src/arena/grade';
-import { createArena } from './calmArena';
+import { createArena, grown } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 
 /** 오연·헬리아·셀린 (0.29.0) */
@@ -22,7 +22,7 @@ const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec - 1e-6; 
 const duo = (me: (typeof NEW)[number], extra: Partial<Parameters<typeof createArena>[0]> = {}) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: ['halvar', 'bran', 'velo'] }, ...extra }); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } give(a, h, 9999, 0); run(a, 0.1);
+  const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } grown(a, h); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.stats.attackRange = 1; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s }; u.stats.attackRange = 1;
   const mates = [at(1, s.x - 700, s.y), at(2, s.x - 700, s.y + 150)], v = at(3, s.x + 100, s.y); at(4, s.x + 900, s.y); at(5, s.x + 900, s.y + 150);
@@ -131,7 +131,7 @@ describe('세 영웅 함께', () => {
   });
   it('연습 판: 허수아비도 달아났다가 돌아오며 공포가 씻기고, 모든 스킬이 되풀이해 나간다', () => {
     for (const me of NEW) {
-      const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); give(a, h, 9999, 0); a.drill!.free = true; let n = 0;
+      const a = createArena({ hero: me, seed: 4, practice: true }), h = a.heroes[0]; run(a, 0.5); grown(a, h); a.drill!.free = true; let n = 0;
       for (let k = 0; k < 40; k++) { if (cast(a, h, k % 4, autoAim(a, h, k % 4))) n++; run(a, k % 4 === 2 && me === 'helia' ? 1.9 : 1.05); } expect(n, me).toBeGreaterThan(36); expect(a.bells.length).toBeLessThanOrEqual(1);
       bodyOf(a, h)!.cooldown = 1e9; run(a, 14); const d = bodyOf(a, a.heroes[4])!, p = { ...d.pos }; fear(a, d, 2, { x: p.x - 100, y: p.y }); a.heroes[4].lastHurt = a.b.time; run(a, 1); expect(d.pos.x).toBeGreaterThan(p.x + 40); run(a, 2.2); expect(d.pos.x).toBeCloseTo(p.x, 0); run(a, 5); expect(feared(a, d) || cowed(a, d)).toBe(false); fear(a, bodyOf(a, h)!, 2, p); toDummies(a); expect(feared(a, bodyOf(a, h)!)).toBe(false);
     }

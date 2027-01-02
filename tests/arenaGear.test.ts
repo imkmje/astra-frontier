@@ -8,8 +8,8 @@ import { HEROES, HERO_KEYS, type HeroKey } from '../src/arena/heroes';
 import { BUILD, GIFT, ITEMS, TRAIT_TEXT, gearOf, itemById, planFor } from '../src/arena/items';
 import { cocoonOf, openSpot, root, rooted } from '../src/arena/links';
 import { MAP_H } from '../src/arena/map';
-import { addUnit, autoBuy, bodyOf, cast, give, heal, hurt, kindOf, slow, strike, stun, type ArenaState } from '../src/arena/rules';
-import { createArena } from './calmArena';
+import { addUnit, autoBuy, bodyOf, cast, heal, hurt, kindOf, slow, strike, stun, type ArenaState } from '../src/arena/rules';
+import { createArena, grown } from './calmArena';
 import { stepArena, towersLeft } from '../src/arena/sim';
 import { fromText, toText } from '../src/arena/snapshot';
 
@@ -20,7 +20,7 @@ const duel = (me: HeroKey, item: string | null = null, holder = 0) => {
   const mates = (['velo', 'lennox', 'cecilia'] as HeroKey[]).filter((k) => k !== me).slice(0, 2), foes = (['halvar', 'orr', 'bran'] as HeroKey[]).filter((k) => k !== me);
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, ...mates], enemy: [foes[0], foes[1], 'teres'] } } as never); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; give(a, o, 9999, 0); o.gold = 0; } run(a, 0.1);
+  for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; grown(a, o); o.gold = 0; } run(a, 0.1);
   const s = openSpot({ x: 1950, y: MAP_H / 2 }, { x: 1950, y: MAP_H / 2 }), at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.cooldown = 1e9; v.stats.maxHp = BIG; v.hp = BIG / 2; return v; };
   const u = at(0, s.x, s.y), m = at(1, s.x - 60, s.y + 20); at(2, s.x - 900, s.y); const v = at(3, s.x + 90, s.y), w = at(4, s.x + 900, s.y); at(5, s.x + 900, s.y + 200);
   if (item) a.heroes[holder].items = [item]; for (const o of a.heroes) { o.boosts = []; o.rushUntil = 0; } return { a, h: a.heroes[0], mate: a.heroes[1], foe: a.heroes[3], u, m, v, w, s };

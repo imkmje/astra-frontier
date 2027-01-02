@@ -8,8 +8,8 @@ import { cocoonOf, openSpot } from '../src/arena/links';
 import { MAP_H, MAP_IDS } from '../src/arena/map';
 import { RULE_KEYS } from '../src/arena/modes';
 import { ORIGINALS, loadoutKey } from '../src/arena/originals';
-import { addUnit, bodyOf, cast, dist, give, hurt, kindOf, stun, stunned, type ArenaState } from '../src/arena/rules';
-import { createArena } from './calmArena';
+import { addUnit, bodyOf, cast, dist, hurt, kindOf, stun, stunned, type ArenaState } from '../src/arena/rules';
+import { createArena, grown } from './calmArena';
 import { stepArena } from '../src/arena/sim';
 import { fromText, pack, toText, unpack } from '../src/arena/snapshot';
 import { commanders } from '../src/data/roster';
@@ -21,7 +21,7 @@ const BIG = 9000;
 const duo = (me: HeroKey = 'vesper', foe: HeroKey = 'halvar', full = false) => {
   const a = createArena({ hero: me, seed: 9, map: 'glacia', teams: { player: [me, 'velo', 'lennox'], enemy: [foe, 'orr', 'velo'] } } as never); run(a, 0.2);
   a.nextWave = 1e9; for (const c of a.camps) c.at = 1e9; a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)));
-  for (const t of a.b.units) t.cooldown = 1e9; const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) give(a, o, 9999, 0); run(a, 0.1);
+  for (const t of a.b.units) t.cooldown = 1e9; const h = a.heroes[0]; for (const o of a.heroes) { o.ai = false; o.move = { x: 0, y: 0 }; o.attack = false; o.gold = 0; } for (const o of a.heroes) grown(a, o); run(a, 0.1);
   const at = (n: number, x: number, y: number) => { const v = bodyOf(a, a.heroes[n])!; v.pos = { x, y }; v.cooldown = 1e9; return v; };
   const u = bodyOf(a, h)!, s = openSpot({ x: 1950, y: MAP_H / 2 }, u.pos); u.pos = { ...s }; u.cooldown = 1e9; u.facing = u.turretAngle = 0;
   const m = at(1, s.x - 900, s.y); at(2, s.x - 900, s.y + 150); const v = at(3, s.x + 70, s.y), w = at(4, s.x + 900, s.y); at(5, s.x + 900, s.y + 150);
@@ -68,7 +68,7 @@ describe('베스페르: 스킬', () => {
     run(stay.a, 4); expect(stay.a.dusks.length).toBe(0); expect(kindOf(stay.a, stay.v)).toBe('hero'); const x = stay.v.pos.x; stay.a.heroes[3].move = { x: 1, y: 0 }; run(stay.a, 0.5); expect(stay.v.pos.x).toBeGreaterThan(x + 20);
   });
   it('해의 끌림은 아무도 바위 속에 남기지 않는다: 다섯 전장 곳곳에서 끌려도 제 발로 나온다', () => {
-    for (const map of MAP_IDS) { const a = createArena({ hero: 'vesper', seed: 5, map, teams: { player: ['vesper', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); run(a, 0.2); a.nextWave = 1e9; for (const o of a.heroes) { o.ai = false; give(a, o, 9999, 0); } const h = a.heroes[0], u = bodyOf(a, h)!, v = bodyOf(a, a.heroes[3])!; u.cooldown = v.cooldown = 1e9; v.stats.maxHp = v.hp = 1e7;
+    for (const map of MAP_IDS) { const a = createArena({ hero: 'vesper', seed: 5, map, teams: { player: ['vesper', 'velo', 'lennox'], enemy: ['halvar', 'orr', 'velo'] } } as never); run(a, 0.2); a.nextWave = 1e9; for (const o of a.heroes) { o.ai = false; grown(a, o); } const h = a.heroes[0], u = bodyOf(a, h)!, v = bodyOf(a, a.heroes[3])!; u.cooldown = v.cooldown = 1e9; v.stats.maxHp = v.hp = 1e7;
       for (let i = 0; i < 8; i++) { const p = openSpot({ x: 900 + i * 260, y: MAP_H * (0.25 + 0.07 * i) }, u.pos); u.pos = { ...p }; v.pos = openSpot({ x: p.x + 190 * Math.cos(i), y: p.y + 190 * Math.sin(i) }, p); u.hp = u.stats.maxHp = 1e7; h.cds.fill(0); a.heroes[3].move = { x: 0, y: 0 }; cast(a, h, 3, { ...p }); run(a, 3.3); let far = 0; for (let j = 0; j < 8; j++) { const o = { ...v.pos }; a.heroes[3].move = { x: Math.cos(j * Math.PI / 4), y: Math.sin(j * Math.PI / 4) }; run(a, 0.4); far = Math.max(far, dist(o, v.pos)); } expect(far, `${map} ${i}`).toBeGreaterThan(15); a.b.bullets && (a.b.bullets.length = 0); } }
   }, 120000);
 });
