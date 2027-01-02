@@ -46,7 +46,7 @@ import { ANNALS } from './annal';
 import { FRONTS } from './front';
 import { dodgeFront, frontAim, steerFront, unfallen } from './frontai';
 import { ROWS } from './row';
-import { dodgeRow, rowAim, steerRow } from './rowai';
+import { dodgeRow, early, rowAim, steerRow, timid } from './rowai';
 import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
 import { DEFEND, defend, standAt, wayBack } from './defend';
@@ -273,7 +273,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   foes.sort((p, q) => p.d - q.d);
   const near = foes.filter((f) => f.d < 560);
   const danger = near.reduce((s, f) => s + might(f.h, f.u), 0);
-  const solo = aider(h) && !pals.some((p) => p.d < 480) ? ALONE : 1;
+  const solo = (aider(h) && !pals.some((p) => p.d < 480) ? ALONE : 1) * timid(h, pals.filter((p) => p.d < 480).length);
   const power = might(h, u) * solo + pals.filter((p) => p.d < 480).reduce((s, p) => s + might(p.h, p.u), 0);
   const tower = enemyTowerAt(a, h, u.pos, 20);
 
@@ -330,7 +330,7 @@ function decide(a: ArenaState, h: HeroSt): void {
   const finish = near.find((f) => f.d < 260 && f.u.hp < 160 + 30 * h.level && hp > 0.2);
   if (br.mode === 'retreat' && br.shop && hp > 0.45 && orderFor(a, h)) { br.shop = false; br.mode = 'lane'; } // 물건을 사러 가다가도 신호를 받으면 그만둔다
   if (br.mode === 'retreat') { if (hp > 0.88 && !br.shop) br.mode = 'lane'; }
-  else if (!finish && !(a.gate && dauntless(a, h)) && (hp < 0.24 || (hp < 0.4 && danger > power * 1.2))) br.mode = 'retreat';
+  else if (!finish && !(a.gate && dauntless(a, h)) && (hp < 0.24 + early(h) || (hp < 0.4 + early(h) && danger > power * 1.2))) br.mode = 'retreat';
   // 쉼터까지 쫓아온 적 앞에서는 맞는 동안 체력이 차지 않으므로 가만히 서 있지 않고 맞선다
   const cornered = atFountain(a, h) && !resting(a, h) && near.some((f) => f.d < 340);
   if (br.mode === 'retreat' && !cornered) {
@@ -749,7 +749,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   // 도하: 거수에게는 줄을 걸고 내리찍는다
   if (h.def.key === 'doha' && CAMPS[br.hunt].kind === 'giant' && a.b.time >= br.castAt && canCast(a, h, 3) && dist(best.pos, u.pos) < h.def.skills[3].range * 0.8 && cast(a, h, 3, best.pos)) br.castAt = a.b.time + 1.2;
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
+    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (s.id === 'axe' && h.rove.axe || s.id === 'liftup' || s.id === 'lullaby') continue; // 되부르기는 think 가 정한다. 괴수는 뜨지 않는다
     if (s.id === 'echodouble' && canSwap(a, h)) continue; // 남겨 둔 분신과 자리를 바꿀 까닭이 없다
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
@@ -1093,7 +1093,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = skillNow(a, h, i);
-    if (!canCast(a, h, i) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' && s.id !== 'doorbash' && s.id !== 'crater' && s.id !== 'sundial' || s.id === 'crater' && canBlow(a, h) || s.id === 'sundial' && canPoint(a, h) || s.id === 'sendflock' || s.id === 'sneezedust' || s.use === 'buff' || s.id === 'palm' || s.id === 'bulkhead' || s.id === 'deadeye' || s.id === 'axe' && h.rove.axe || s.id === 'liftup' && canThrow(a, h) || s.id === 'standback') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
+    if (!canCast(a, h, i) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' && s.id !== 'doorbash' && s.id !== 'crater' && s.id !== 'sundial' || s.id === 'crater' && canBlow(a, h) || s.id === 'sundial' && canPoint(a, h) || s.id === 'sendflock' || s.id === 'sneezedust' || s.use === 'buff' || s.id === 'palm' || s.id === 'bulkhead' || s.id === 'deadeye' || s.id === 'axe' && h.rove.axe || s.id === 'liftup' && canThrow(a, h) || s.id === 'standback') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
     if (s.id === 'crystalchain') { const l = mob.filter((m) => dist(m.pos, u.pos) < s.range && blightOf(a, m) > 1); if (l.length < 3 || l.reduce((x, m) => x + blightOf(a, m), 0) < 9) continue; } // 결정은 쌓인 것이 있어야 터진다
     if (s.id === 'echodouble' && canSwap(a, h)) continue;
     let best: UnitState | null = null, n = 2;

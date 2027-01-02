@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FURROW, WALKGATE, SHOULDER, BESIDE, STOMP, beside, inLine, marchOf, rowWord, stompUp } from '../src/arena/row';
+import { HALT, early, timid } from '../src/arena/rowai';
 import { clearPath, root } from '../src/arena/links';
 import { addUnit, bodyOf, cast, dist, hurt, isTroop, kindOf, stun, stunned, type ArenaState } from '../src/arena/rules';
 import { createArena, grown } from './calmArena';
@@ -56,6 +57,14 @@ describe('도르: 스킬', () => {
   it('어깨 맞대기: 도르가 묶이면 멈추고, 발이 묶여 있으면 쓸 수 없다. 옆으로 비켜난 적은 밀리지 않는다', () => {
     const { a, h, u, v, run, at } = duel(); v.pos.y += SHOULDER.half + 60; const was = { ...v.pos }; cast(a, h, 1, { x: at.x + 300, y: at.y }); run(1); stun(a, u, 0.5); run(0.1); expect(marchOf(a, h)).toBeNull(); const x = u.pos.x; run(0.3); expect(u.pos.x).toBe(x); expect(dist(v.pos, was)).toBeLessThan(2);
     const d = duel(); root(d.a, d.u, 2); d.run(0.05); expect(cast(d.a, d.h, 1, { x: 9, y: 9 })).toBe(false); expect(d.h.cds[1]).toBe(0);
+  });
+  it('어깨 맞대기: 밀린 적은 한 번만 피해를 입고, 사람이 반대쪽으로 움직이면 멈춘다', () => {
+    const { a, h, v, run, at } = duel('velo', 2); let n = 0, was = v.hp; cast(a, h, 1, { x: at.x + 300, y: at.y }); for (let i = 0; i < 60; i++) { run(1 / 30); if (v.hp < was - 20) n++; was = v.hp; } expect(n).toBe(1);
+    expect(marchOf(a, h)).toBeTruthy(); h.move = { x: -1, y: 0 }; run(SHOULDER.back - 0.15); expect(marchOf(a, h)).toBeTruthy(); run(0.3); expect(marchOf(a, h)).toBeNull(); expect(h.holdUntil).toBeLessThanOrEqual(a.b.time);
+  });
+  it('컴퓨터 도르는 줄을 이끌다가도 체력이 모자라면 줄을 풀고, 혼자면 제 힘을 낮춰 본다', () => {
+    const { a, h, u, run, at } = duel('velo', 3); h.ai = true; cast(a, h, 1, { x: at.x + 300, y: at.y }); run(0.5); expect(marchOf(a, h)).toBeTruthy(); u.hp = u.stats.maxHp * (HALT.hp - 0.05); run(0.1); expect(marchOf(a, h)).toBeNull();
+    h.row.n = 0; expect(timid(h, 0)).toBeLessThan(1); expect(timid(h, 1)).toBe(1); expect(timid(a.heroes[1], 0)).toBe(1); expect(early(a.heroes[1])).toBe(0);
   });
   it('이랑 갈기: 꿰인 적을 띄우고, 솟은 땅은 남아 뒤늦게 밟은 적을 느리게만 한다', () => {
     const { a, h, v, run, at, put } = duel(), late = put(200, 260, 'enemy'); cast(a, h, 2, { x: at.x + 300, y: at.y }); expect(worst(run, v, FURROW.late + 0.25)).toBeGreaterThan(50); expect(stunned(a, v)).toBe(true); expect(aloft(a, v)).toBe(true); run(FURROW.up + 0.4); expect(v.lofted).toBeUndefined(); expect(stunned(a, v)).toBe(false); expect(v.slowFactor).toBeCloseTo(1 - FURROW.slow, 5);

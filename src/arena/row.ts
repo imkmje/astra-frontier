@@ -23,8 +23,8 @@ import { aloft } from './trek';
 export const BESIDE = { r: 160, cut: 0.02, most: 5, mend: 2, heal: 0.008, every: 1 };
 /** 발 구르기: 구르기까지 · 느려짐과 그 시간 · 곁의 하나마다 느는 피해와 그 끝 */
 export const STOMP = { late: 0.35, slow: 0.3, slowFor: 2, each: 0.12, most: 0.45 };
-/** 어깨 맞대기: 줄을 짓는 시간 · 나아가는 시간 · 빠르기 · 줄에 서는 병사의 끝 · 사이 간격 · 혼자일 때 미는 너비의 절반과 그 끝 · 앞으로 미는 거리 · 덜 입는 피해 */
-export const SHOULDER = { late: 0.25, sec: 3, speed: 112, most: 6, gap: 36, half: 46, wide: 150, front: 30, cut: 0.25 };
+/** 어깨 맞대기: 줄을 짓는 시간 · 나아가는 시간 · 빠르기 · 줄에 서는 병사의 끝 · 사이 간격 · 혼자일 때 미는 너비의 절반과 그 끝 · 앞으로 미는 거리 · 덜 입는 피해 · 반대쪽으로 이만큼 움직이면 멈춘다 */
+export const SHOULDER = { late: 0.25, sec: 3, speed: 112, most: 6, gap: 36, half: 46, wide: 150, front: 30, cut: 0.25, back: 0.5 };
 /** 이랑 갈기: 시작까지 · 땅이 솟으며 나아가는 빠르기 · 폭의 절반 · 띄우는 시간 · 남는 시간 · 느려짐과 그 시간 */
 export const FURROW = { late: 0.35, fly: 900, half: 46, up: 0.6, sec: 5, slow: 0.3, slowFor: 0.4 };
 /** 성문이 걷는다: 솟기까지 · 걷는 거리 · 걷는 시간 · 폭의 절반 · 앞으로 미는 거리 · 문이 닫히기까지 · 닫힐 때의 반경 · 묶는 시간 · 도르 앞 어디서 솟나 */
@@ -41,6 +41,7 @@ export interface Row {
   born: number; /** 효과가 시작되는 때 */ at: number; until: number; /** 일으킨 횟수 */ n: number; /** 끝난 때 */ gone: number; /** 터진 때 (그림만) */ hitAt: number;
   /** 줄에 선 병사 · 함께 발을 구른 이 · 이랑에 이미 맞은 적 */ uids: number[];
   /** 미는 너비의 절반 */ half: number; /** 나아간 거리 */ run: number; /** 성문이 걸을 거리 (싸움터 끝에서는 짧아진다) */ far: number;
+  /** 줄: 사람이 반대쪽으로 움직인 시간 */ back: number;
 }
 /** 줄 맞춰 서기 */
 export interface HeroRow { /** 지금 줄에 선 수 */ n: number; /** 수가 바뀐 때 (그림만) */ at: number; /** 다음에 체력이 찰 때 */ next: number; /** 마지막으로 찬 때 (그림만) */ fed: number }
@@ -53,7 +54,7 @@ export const going = (a: ArenaState, p: Row): boolean => !p.gone && a.b.time < p
 const jolt = (a: ArenaState, h: HeroSt, mine: number, rest: number): void => { a.b.shake = Math.max(a.b.shake, h.me ? mine : rest); };
 const ahead = (p: Vec2, dir: number, l: number): Vec2 => ({ x: p.x + Math.cos(dir) * l, y: p.y + Math.sin(dir) * l });
 const make = (a: ArenaState, h: HeroSt, kind: RowKind, pos: Vec2, r: number, dmg: number, dir: number, late: number, sec: number): Row => {
-  const now = a.b.time, e: Row = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, from: { ...pos }, r, dmg, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hitAt: -9, uids: [], half: 0, run: 0, far: 0 };
+  const now = a.b.time, e: Row = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, from: { ...pos }, r, dmg, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, hitAt: -9, uids: [], half: 0, run: 0, far: 0, back: 0 };
   a.rows.push(e); return e;
 };
 /** 나아갈 수 없는 몸인가: 묶였거나 달아나거나 떠 있다 */
@@ -92,7 +93,7 @@ function shove(a: ArenaState, p: Row, front: number, step: number): void {
   const c = Math.cos(p.dir), s = Math.sin(p.dir);
   for (const t of preyOf(a, p.side)) {
     const x = t.pos.x - p.pos.x, y = t.pos.y - p.pos.y, al = x * c + y * s, off = Math.abs(y * c - x * s), to = front + t.radius; if (al < -18 || al >= to || off > p.half + t.radius * 0.5 || !shiftable(a, t)) continue;
-    slide(t, p.dir, Math.min(to - al, step * 2 + 2)); if (!p.uids.includes(-t.uid)) { p.uids.push(-t.uid); p.hitAt = a.b.time; } // 민 적은 음수로 적어 둔다 (그림과 소리를 한 번만)
+    slide(t, p.dir, Math.min(to - al, step * 2 + 2)); if (!p.uids.includes(-t.uid)) { p.uids.push(-t.uid); p.hitAt = a.b.time; if (p.dmg > 0 && p.kind === 'march') hurt(a, t, p.dmg, { hero: p.hero, uid: a.heroes[p.hero].uid }); } // 민 적은 음수로 적어 둔다 (그림과 소리를 한 번만)
   }
 }
 
@@ -105,7 +106,7 @@ export function useRow(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, _
   switch (sk.id) {
     case 'rowstomp': make(a, h, 'stomp', u.pos, sk.size, D, u.facing, STOMP.late, 0.05); if (!marchOf(a, h)) hold(STOMP.late + 0.1); return;
     case 'shoulderline': {
-      for (const o of a.rows) if (o.kind === 'march' && o.hero === h.id && going(a, o)) o.gone = now; const p = make(a, h, 'march', u.pos, 0, 0, dir, SHOULDER.late, SHOULDER.sec * vigor());
+      for (const o of a.rows) if (o.kind === 'march' && o.hero === h.id && going(a, o)) o.gone = now; const p = make(a, h, 'march', u.pos, 0, D, dir, SHOULDER.late, SHOULDER.sec * vigor());
       // 선 자리에서 왼쪽·오른쪽 차례를 정해야 병사끼리 엇갈리지 않는다
       const side = (t: UnitState) => (t.pos.y - u.pos.y) * Math.cos(dir) - (t.pos.x - u.pos.x) * Math.sin(dir), men = beside(a, h, u).filter((t) => isTroop(kindOf(a, t)) && !isRisen(a.info.get(t.uid)) && !stunned(a, t) && !inLine(a, t)).slice(0, SHOULDER.most).sort((m, n) => side(m) - side(n) || m.uid - n.uid);
       p.uids = men.map((t) => t.uid); p.half = Math.min(SHOULDER.wide, SHOULDER.half + men.length * SHOULDER.gap / 2); p.n = men.length; h.holdUntil = p.until; return;
@@ -118,10 +119,14 @@ export function useRow(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, _
 /** 쓰러지거나 사라지면 이끌던 줄이 풀리고, 아직 구르지 않은 발과 갈지 않은 이랑은 없던 일이 된다. 걷기 시작한 성문은 끝까지 간다 */
 export function clearRow(a: ArenaState, h: HeroSt): void { const now = a.b.time; for (const p of a.rows) if (p.hero === h.id && !p.gone && (p.kind === 'march' || p.kind !== 'gate' && !due(a, p.at) || p.kind === 'gate' && !due(a, p.at))) p.gone = now; h.row = newRow(); }
 
+/** 나아가던 줄을 멈춘다 */
+export function haltRow(a: ArenaState, h: HeroSt): void { const p = marchOf(a, h); if (!p) return; p.gone = a.b.time; if (h.holdUntil <= p.until + 1e-6) h.holdUntil = a.b.time; }
 /** 줄 하나를 한 걸음 */
 function marchStep(a: ArenaState, h: HeroSt, u: UnitState | null, p: Row, dt: number): void {
   const now = a.b.time, end = () => { p.gone = now; if (h.holdUntil <= p.until + 1e-6) h.holdUntil = now; };
   if (!u || limp(a, u) || (u.leapAt ?? -9) > p.born || due(a, p.until)) { end(); return; } // 묶이거나 밀려나면 멈춘다
+  // 사람이 반대쪽으로 물러나려 하면 줄을 푼다 (컴퓨터는 rowai.ts 가 푼다)
+  if (!h.ai && h.move) { p.back = h.move.x * Math.cos(p.dir) + h.move.y * Math.sin(p.dir) < -0.35 ? p.back + dt : 0; if (p.back >= SHOULDER.back) { end(); return; } }
   const go = due(a, p.at), step = go ? SHOULDER.speed * dt : 0, c = Math.cos(p.dir), s = Math.sin(p.dir), was = { ...u.pos }; u.facing = u.turretAngle = p.dir;
   if (go) { shove(a, p, SHOULDER.front, step); if (!slide(u, p.dir, step)) { end(); return; } h.movedAt = now; u.vel = { x: (u.pos.x - was.x) / dt, y: (u.pos.y - was.y) / dt }; p.run += dist(was, u.pos); } p.pos = { ...u.pos };
   // 병사는 도르의 왼쪽과 오른쪽에 번갈아 선다. 쓰러졌거나 묶인 자리는 비워 둔다
