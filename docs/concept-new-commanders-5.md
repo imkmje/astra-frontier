@@ -70,4 +70,4 @@
 - 새 기원이라 함께 만들 것: 특성 규칙, 기지·방어 시설 모양, 기원 표식, 위키·보관소 글. 동료 사령관은 플루비아의 반응을 보고 따로 구상한다.
 
 ## 만들어 둔 초상 (캔바 그림 번호)
-- 에딕트 MAHfdg6UI60 · 요람 MAHfdq-5jeE · 바칸트 MAHfdjdQROA. 아나포라 MAHfdkZHuOQ. 플루비아는 다시 그리는 중.
+- 에딕트 MAHfdg6UI60 · 요람 MAHfdq-5jeE · 바칸트 MAHfd2aO1mY(다시 그림). 아나포라 MAHfdkZHuOQ. 플루비아는 다시 그리는 중.

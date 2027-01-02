@@ -25,6 +25,7 @@ import { startRollCall, stepRollCall } from './medal';
 import { startParade, stepParade } from './pilgrim';
 import { startCross, stepCross } from './dash';
 import { startChoir, stepChoir } from './mimic';
+import { startReturn, stepReturn } from './wear';
 import { startRise, stepRise } from './coldRoom';
 import { startLastLine, stepLastLine } from './writ';
 import { startBook, stepBook } from './study';
@@ -94,6 +95,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
   if (sp.kind === 'twelveCross') { startCross(s, sp, pos, who); return true; }
   if (sp.kind === 'beforeAll') { startFront(s, sp, who); return true; }
   if (sp.kind === 'valleyChoir') { startChoir(s, sp, pos, who); return true; }
+  if (sp.kind === 'guardReturn') { startReturn(s, sp, who); return true; }
   if (sp.kind === 'allRise') { startRise(s, sp, pos, who); return true; }
   if (sp.kind === 'lastLine') { startLastLine(s, sp, pos, who); return true; }
   if (sp.kind === 'openBook') { startBook(s, sp, pos, who); return true; }
@@ -550,6 +552,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'twelveCross') return stepCross(s, ctx, r);
   if (r.kind === 'beforeAll') return stepFront(s, ctx, r);
   if (r.kind === 'valleyChoir') return stepChoir(s, r);
+  if (r.kind === 'guardReturn') return stepReturn(s, ctx, r);
   if (r.kind === 'allRise') return stepRise(s, ctx, r);
   if (r.kind === 'lastLine') return stepLastLine(s, r);
   if (r.kind === 'openBook') return stepBook(s, ctx, r);

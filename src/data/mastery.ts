@@ -238,6 +238,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 도착', describe: (n) => `자리를 바꾼 모스가 주변에 주는 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, damage: m.damage * (1 + 0.04 * n) } : m) },
   },
+  vacant: {
+    troops: { name: '두드려 편 판', describe: (n) => `바칸트의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['vc_armor', 'vc_lancer', 'vc_bearer'] } }] },
+    command: { name: '빠른 환복', describe: (n) => `입혀 주기 충전 시간 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'wear' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '몸에 맞는 갑옷', describe: (n) => `갑옷을 입은 병력의 공격력 +${pct(0.01 * n)}`,
+      mechanic: (m, n) => (m.type === 'wear' ? { ...m, attack: m.attack + 0.01 * n } : m) },
+  },
   yoram: {
     troops: { name: '오래 쓴 선체', describe: (n) => `요람의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['yr_guard', 'yr_keeper', 'yr_nurse', 'yr_hangar'] } }] },

@@ -113,6 +113,7 @@ import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
 import { mimicDir, mimicFrom, mimicRecharge, mimicShape, lastHeard, pruneMimic, updateMimic, useMimic } from './mimic';
+import { pruneWear, updateWear, useWear, wearValid } from './wear';
 import { coldOf, coldRecharge, coldValid, pruneCold, updateCold, useColdRoom } from './coldRoom';
 import { pruneWrit, updateWrit } from './writ';
 import { callStudy, studyValid, updateStudy } from './study';
@@ -242,6 +243,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'stars') return 60;
   if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
   if (m?.type === 'mimic') { const t = mimicShape(s, who); return t.type === 'point' ? t.previewRadius : t.type === 'line' ? t.width / 2 : 120; }
+  if (m?.type === 'wear') return m.pick;
   if (m?.type === 'coldRoom') return 30 + 30 * Math.sqrt(Math.max(1, coldOf(s, who).beds.length));
   if (m?.type === 'phalanx') return m.gather;
   if (m?.type === 'boltRod') return m.gather;
@@ -344,6 +346,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
   if (m?.type === 'boltRod') return rodValid(s, ctx, pos, who);
   if (m?.type === 'mimic') return st.charge >= 1;
+  if (m?.type === 'wear') return wearValid(s, pos, who);
   if (m?.type === 'coldRoom') return coldValid(s, m, pos, who);
   if (m?.type === 'phalanx') return phalanxValid(s, pos, who);
   if (m?.type === 'study') return studyValid(s, pos, who);
@@ -448,6 +451,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'placeSwap') { const r = useSwap(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'study') { const r = callStudy(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'mimic') { const r = useMimic(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'wear') { const r = useWear(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'coldRoom') { const r = useColdRoom(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'phalanx') { const r = callPhalanx(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1258,6 +1262,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'placeSwap') updateSwap(s, ctx, m, dt, who);
     if (m.type === 'writ') updateWrit(s, m, who);
     if (m.type === 'mimic') { recharge(mimicRecharge(s, m, who)); updateMimic(s, who); }
+    if (m.type === 'wear') { recharge(m.recharge); updateWear(s, who, dt); }
     if (m.type === 'coldRoom') { recharge(coldRecharge(s, m, who)); updateCold(s, who, dt); }
     if (m.type === 'study') recharge(m.recharge);
     if (m.type === 'phalanx' && !s.phalanxes?.some((p) => p.who === who)) recharge(m.recharge);
@@ -1340,7 +1345,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStone(s, ctx, dt);
   updateStudy(s);
   pruneWrit(s);
-  pruneCold(s);
+  pruneCold(s); pruneWear(s);
   pruneMimic(s, ctx);
   updateBoulders(s);
   updateSpores(s, ctx, dt);

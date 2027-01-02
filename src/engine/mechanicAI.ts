@@ -43,6 +43,7 @@ import { planAurora } from './aurora';
 import { planWind } from './storm';
 import { planPhalanx } from './phalanx';
 import { planMimic } from './mimic';
+import { planWear } from './wear';
 import { planCold } from './coldRoom';
 import { planWrit } from './writ';
 import { planStudy } from './study';
@@ -465,6 +466,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'phalanx': return planPhalanx(s, who);
     case 'writ': return planWrit(s, who);
     case 'mimic': return planMimic(s, ctx, who);
+    case 'wear': return planWear(s, who);
     case 'coldRoom': return planCold(s, ctx, who);
     case 'study': return planStudy(s, who);
     case 'placeSwap': return planSwap(s, ctx, who);

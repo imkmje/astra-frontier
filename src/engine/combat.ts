@@ -16,6 +16,7 @@ import { takeVolt, voltArc, voltImpact } from './storm';
 import { wallBack } from './phalanx';
 import { answerHit, ringAgain } from './mimic';
 import { coldCatch } from './coldRoom';
+import { dressAbsorb, glareMiss, wornAbsorb } from './wear';
 import { studyMul, studyOnKill } from './study';
 import { standIn } from './swap';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
@@ -124,6 +125,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.passage && u.tunnelTo) return;
   // 5.84 격벽 (마르타): 벽 너머의 내 편에게는 닿지 않는다
   if (s.walls && wallBlocks(s, u, raw, attackerUid)) return;
+  // 6.4 거울 닦기 (바칸트): 눈이 부신 적의 공격은 두 번에 한 번 빗나간다
+  if (s.glareUntil !== undefined && u.side === 'player' && attackerUid !== null && attackerUid >= 0 && glareMiss(s, attackerUid)) return;
   u.hurtAt = s.time;
   // 자르칸 「맞받아치기」 교리: 자르칸이 맞으면 투지가 쌓인다
   if (u.defId === 'zrk_hero' && attackerUid !== null && attackerUid >= 0) zrkStruck(s, u, addFury);
@@ -207,6 +210,9 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (s.sortieFx && sortieBlocksHit(s, u, dmg)) return;
   // 린네아 「서리 갑옷」 교리: 넘친 회복으로 쌓인 얼음 갑옷이 먼저 막는다
   if (u.linMail) { dmg = mailAbsorb(s, u, dmg); if (dmg <= 0) { u.hitFlash = 0.08; return; } }
+  // 6.4 바칸트: 궁극기의 빛 갑옷 → 입은 갑옷이 차례로 먼저 맞는다
+  if (u.dress) { dmg = dressAbsorb(s, u, dmg); if (dmg <= 0) { u.hitFlash = 0.08; return; } }
+  if (u.worn?.length) { wornAbsorb(s, u, dmg, pierce); u.hitFlash = 0.08; return; }
   let absorbed = 0;
   if (u.shield > 0) {
     absorbed = Math.min(u.shield, dmg);

@@ -109,7 +109,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['coolant', 'treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['presentArms', 'blindLight', 'coolant', 'treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -390,6 +390,10 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     }
     return { pos: c.pos, dir: 0 };
   }
+
+  // 6.4 근무 교대 (바칸트): 맞붙은 아군이 여럿 모인 곳
+  const rl = sk.effects.find((e) => e.kind === 'relief');
+  if (rl?.kind === 'relief') { const c = densest(engaged(mine, foes), rl.radius * 0.85); return c && c.score >= 4 ? { pos: c.pos, dir: 0 } : null; }
 
   // 6.3 비상 격벽 (요람): 맞붙은 아군 무리에서 가장 가까운 적 쪽으로 조금 앞
   if (kinds.has('hatch')) {

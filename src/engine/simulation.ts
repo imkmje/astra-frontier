@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { hearSkill } from './mimic';
+import { ARMOR, wornCount } from './wear';
 import { asleepOf } from './coldRoom';
 import { writTarget } from './writ';
 import { waveFrom } from './waveFrom';
@@ -982,7 +983,7 @@ export function armyCount(s: BattleState): number {
     if (unitById.get(u.defId)?.lifetime && !(queen && u.parentUid === undefined && s.buildable.includes(u.defId))) continue;
     n++;
   }
-  return n + vkPending(s); // 발키리 교리: 궤도에 올라가 있거나 모여 있는 병력도 센다
+  return n + wornCount(s) + vkPending(s); // 발키리 교리: 궤도에 올라가 있거나 모여 있는 병력도 센다
 }
 
 /** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
@@ -990,7 +991,7 @@ export function activeCount(s: BattleState, unitId: Id): number {
   // 5.34 야누: 그늘의 층에 선 병력도 짝(생산 병종)으로 센다. 궁극기로 나온 쌍둥이는 세지 않는다
   return s.units.filter((u) => lightIdOf(u.defId) === unitId && u.jnOutOf === undefined && !(u.echo && u.defId !== unitId) && u.controller === 'player' && u.hp > 0).length
     + s.productionQueue.filter((q) => q.unitId === unitId).length
-    + s.drops.filter((d) => d.unitId === unitId).length + asleepOf(s, unitId);
+    + s.drops.filter((d) => d.unitId === unitId).length + asleepOf(s, unitId) + (unitId === ARMOR ? wornCount(s) : 0);
 }
 
 export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
@@ -1436,7 +1437,7 @@ function separate(s: BattleState): void {
   const keyOf = (x: number, y: number) => (Math.floor(x / cell) + 4096) * 8192 + (Math.floor(y / cell) + 4096);
   for (let i = 0; i < n; i++) {
     // 5.16 바닥에 깔린 틈(덫·출구)과 틈 속에 삼켜진 적은 몸이 없다
-    if (us[i].hp <= 0 || us[i].riftHeld || us[i].dashing || NO_BODY.has(us[i].defId)) continue;
+    if (us[i].hp <= 0 || us[i].riftHeld || us[i].dashing || us[i].vcGoal || NO_BODY.has(us[i].defId)) continue;
     const k = keyOf(us[i].pos.x, us[i].pos.y);
     const b = grid.get(k);
     if (b) b.push(i); else grid.set(k, [i]);
@@ -1444,7 +1445,7 @@ function separate(s: BattleState): void {
   const near: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = us[i];
-    if (a.hp <= 0 || a.riftHeld || a.dashing || NO_BODY.has(a.defId)) continue;
+    if (a.hp <= 0 || a.riftHeld || a.dashing || a.vcGoal || NO_BODY.has(a.defId)) continue;
     const cx = Math.floor(a.pos.x / cell) + 4096, cy = Math.floor(a.pos.y / cell) + 4096;
     near.length = 0;
     for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {

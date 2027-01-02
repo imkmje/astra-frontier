@@ -27,7 +27,7 @@ import { forgeScale, forgeStage } from '../engine/forge';
 const FLY_BASE: Record<string, number> = { en_wraith: 10, en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { ms_hero: 2.3, an_valley: 2.4, yr_hangar: 2.4, yr_keeper: 1.95, yr_nurse: 1.5, ed_walker: 2.5, cx_tower: 3.4, dr_gate: 3.7, rh_hero: 1.3, rh_hero_dash: 1.3, sg_hero: 1.5, sg_hero_bare: 1.5, mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
+const HERO_FOOT: Record<string, number> = { vc_bearer: 3.1, ms_hero: 2.3, an_valley: 2.4, yr_hangar: 2.4, yr_keeper: 1.95, yr_nurse: 1.5, ed_walker: 2.5, cx_tower: 3.4, dr_gate: 3.7, rh_hero: 1.3, rh_hero_dash: 1.3, sg_hero: 1.5, sg_hero_bare: 1.5, mu_hero: 1.3, ky_hero: 1.5, en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
@@ -126,6 +126,7 @@ export const LIVERIES: Record<string, Livery> = {
   muyoung: { id: 'muyoung', hull: 0xe6dcc6, dark: 0x3b2f52, accent: 0xe8503f },   // 탈춤꾼: 흰 소매, 보랏빛 어둠, 붉은 띠
   kaya: { id: 'kaya', hull: 0x9a5a34, dark: 0x3a2c26, accent: 0xffc45c },      // 현상금 사냥꾼: 붉은 흙빛 줄무늬 망토, 금빛 조준경
   mos: { id: 'mos', hull: 0xc9c5b8, dark: 0x5c5a50, accent: 0xffd27a },    // 바깥문지기: 흰 회색 돌 · 이끼, 금빛 문틈
+  vacant: { id: 'vacant', hull: 0xc49a4c, dark: 0x1d1c26, accent: 0xf2cf7a }, // 닳은 금빛 갑옷, 흑철
   yoram: { id: 'yoram', hull: 0xd6d2c4, dark: 0x2f4560, accent: 0xffc978 }, // 빛바랜 선체, 호박빛 등불
   anaphora: { id: 'anaphora', hull: 0x7c8a84, dark: 0x2c3835, accent: 0x6fe3c1 }, // 골짜기의 돌, 옥빛 소리
   edict: { id: 'edict', hull: 0x7f865e, dark: 0x3a3c36, accent: 0xffb44a },    // 버려진 포대: 바랜 올리브 · 드러난 쇠, 호박빛 외눈
@@ -433,7 +434,7 @@ const NO_EMBLEM = new Set(['ksh_maw', 'odr_spitter', 'odr_digger', 'odr_eggsac',
   // 케흐트 거구: 문장이 머리 위에 떠서 얼굴을 가린다
   'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall',
   // 5.101~5.110 새 사령관의 큰 병력: 문장 판이 지붕·고리·송이 위에 떠 보인다
-  'rk_slot', 'rl_orrery', 'vn_colossus', 'lt_cradle', 'md_needle', 'nd_spire', 'wa_shrine', 'iv_beacon', 'nb_wagon', 'tm_sailcar', 'ir_cannon', 'dr_gate', 'cx_tower', 'ed_wheel', 'ed_dozer', 'ed_walker', 'an_answer', 'an_belfry', 'an_valley', 'yr_keeper', 'yr_nurse', 'yr_hangar']);
+  'rk_slot', 'rl_orrery', 'vn_colossus', 'lt_cradle', 'md_needle', 'nd_spire', 'wa_shrine', 'iv_beacon', 'nb_wagon', 'tm_sailcar', 'ir_cannon', 'dr_gate', 'cx_tower', 'ed_wheel', 'ed_dozer', 'ed_walker', 'an_answer', 'an_belfry', 'an_valley', 'yr_keeper', 'yr_nurse', 'yr_hangar', 'vc_armor', 'vc_bearer']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */

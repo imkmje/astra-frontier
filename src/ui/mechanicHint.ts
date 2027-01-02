@@ -4,6 +4,7 @@
  */
 import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
+import { freeArmors } from '../engine/wear';
 import { coldOf } from '../engine/coldRoom';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
@@ -145,6 +146,12 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'placeSwap':
       return s.mechanic.charge < 1 ? { key: 'ms-charge', now: false, title: '모스의 고유 장치: 자리 바꾸기', text: '모스 곁의 아군은 덜 다칩니다. 막대가 차면 위험한 아군과 모스의 자리를 맞바꿀 수 있습니다' }
         : { key: 'ms-ready', now: true, title: '자리를 바꿔 보세요', text: '[자리 바꾸기]를 누른 뒤 적에게 맞고 있는 아군을 누르세요. 모스가 대신 서면서 주변의 적을 기절시킵니다' };
+    case 'wear': {
+      const n = freeArmors(s, 'player').length;
+      return !n ? { key: 'vc-none', now: false, title: '바칸트의 고유 장치: 입혀 주기', text: '입힐 빈 갑옷이 없습니다. 빈 갑옷을 생산하거나, 입은 병력을 다시 눌러 갑옷을 내리세요' }
+        : s.worn?.length ? { key: 'vc-worn', now: false, title: `갑옷을 입은 병력 ${s.worn.length}기`, text: '갑옷이 부서져도 안의 병력은 다치지 않습니다. 입은 병력을 다시 누르면 갑옷이 내려 따로 싸웁니다' }
+        : { key: 'vc-ready', now: true, title: '갑옷을 입혀 보세요', text: '[입혀 주기]를 누른 뒤 아군 하나를 누르세요. 가까운 빈 갑옷이 달려가 감싸고, 공격력이 늘어납니다' };
+    }
     case 'coldRoom': {
       const n = coldOf(s).beds.length;
       return !n ? { key: 'yr-empty', now: false, title: '요람의 고유 장치: 냉동실', text: '쓰러질 만큼 맞은 병력이 얼음 침대에 담깁니다. 잃은 것이 아니니 걱정하지 마세요. 깨울 수 있게 되면 알려 드립니다' }

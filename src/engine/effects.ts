@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { boltStep, goodNews, javelin } from './dash';
 import { furrow, snack, stomp } from './phalanx';
+import { blindLight, presentArms, relief } from './wear';
 import { callName, coolant, hatch } from './coldRoom';
 import { giveBack, shoutTick, stillness } from './mimic';
 import { exempt, reread, underline } from './writ';
@@ -447,6 +448,9 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'shoutOut': shoutTick(s, ctx, fx, e); return; // 6.2 외침 · 고요 · 맞받아치기 (아나포라)
     case 'stillness': stillness(s, fx.pos, e, fx.scale); fx.done = true; return;
     case 'giveBack': giveBack(s, fx.pos, e, fx.scale); fx.done = true; return;
+    case 'presentArms': presentArms(s, ctx, fx, e); fx.done = true; return; // 6.4 받들어 창 · 근무 교대 · 거울 닦기 (바칸트)
+    case 'relief': relief(s, fx.pos, e); fx.done = true; return;
+    case 'blindLight': blindLight(s, fx.pos, e, fx.scale); fx.done = true; return;
     case 'coolant': coolant(s, ctx, fx, e); fx.done = true; return; // 6.3 냉각수 · 비상 격벽 · 이름 부르기 (요람)
     case 'hatch': hatch(s, ctx, fx.pos, e, fx.owner === 'allyAI' ? 'allyAI' : 'player', fx.scale); fx.done = true; return;
     case 'callName': callName(s, e, fx.scale); fx.done = true; return;
