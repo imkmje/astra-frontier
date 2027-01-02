@@ -295,11 +295,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   orr: {
     key: 'orr', unitId: 'orr_hero', born: { style: 'tracer', speed: 760, trail: 14 }, name: '오르', role: '시간 직조자', cls: 'support', color: '#5fe0d0',
     blurb: '시간을 늦추고, 당기고, 되감습니다. 체력이 깎인 우리 편을 몇 초 전으로 돌려놓습니다. 「남는 시간」: 스킬을 쓸 때마다 다른 스킬의 대기 시간이 0.6초씩 줄어듭니다.',
-    melee: false, hp: 1015, hpUp: 109, atk: 56, atkUp: 5.4, armor: 26, armorUp: 3.4, speed: 121, range: 195, atkCd: 0.88, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 985, hpUp: 105, atk: 56, atkUp: 5.4, armor: 26, armorUp: 3.4, speed: 121, range: 195, atkCd: 0.88, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'stasis', icon: 'orr_stasis', name: '정지장', desc: '고른 자리의 시간을 4초 동안 늦춥니다. 안에 든 적은 계속 피해를 입고 40% 느려집니다.', aim: 'point', range: 330, size: 115, cd: 10, dmg: 24, hits: 8 },
       { id: 'haste', use: 'buff', icon: 'orr_haste', name: '시간 가속', desc: '5초 동안 자신과 곁의 우리 영웅은 이동 속도가 15%, 공격 속도가 15% 빨라집니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
-      { id: 'rewind', use: 'aid', icon: 'mech_orr', name: '되감기', desc: '자신과, 체력이 가장 많이 깎인 우리 영웅의 체력을 지난 4초 가운데 가장 많던 때로 되돌립니다 (최대 체력의 28%까지). 오르는 4초 전 자리로 돌아갑니다.', aim: 'self', range: 340, size: 340, cd: 23, dmg: 0 },
+      { id: 'rewind', use: 'aid', icon: 'mech_orr', name: '되감기', desc: '자신과, 체력이 가장 많이 깎인 우리 영웅의 체력을 지난 4초 가운데 가장 많던 때로 되돌립니다 (최대 체력의 28%까지). 오르는 4초 전 자리로 돌아갑니다.', aim: 'self', range: 340, size: 340, cd: 25, dmg: 0 },
       { id: 'timestop', use: 'mass', icon: 'ult_orr', name: '시간 정지', desc: '고른 자리의 적을 멈춥니다. 영웅은 1.25초, 병사와 괴수는 3초입니다. 멈춘 동안 받은 피해는 쌓였다가 풀릴 때 20% 늘어 한꺼번에 터집니다.', aim: 'point', range: 370, size: 190, cd: 78, dmg: 150 },
     ],
   },
