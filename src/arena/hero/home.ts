@@ -59,6 +59,7 @@ import { mosHome, postGeo } from './mos';
 import { tamarHome } from './tamar';
 import { irmaHome, standRod } from './irma';
 import { letheHome } from './lethe';
+import { rahunHome } from './rahun';
 import { dorHome, radishGeo } from './dor';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -995,6 +996,28 @@ export const HOMES: Record<string, Home> = {
     // 문짝을 내려놓으면 등 뒤로 이끼 낀 돌기둥 둘이 솟고 처마돌이 얹힌다. 지키던 문이 열려 따뜻한 빛이 차고, 그 안으로 물러선 뒤 문이 내려앉는다
     build: (g) => { const stone = solid(0x777870, 0.95, 0, { vertexColors: true }), G = kid(g, [0, 0, -0.42]), P = [-1, 1].map((s) => mesh(G, postGeo(s + 3), stone, [s * 0.6, 0, 0])), cap = mesh(G, postGeo(9), stone, [0, 0, 0]), glow = mesh(G, new THREE.PlaneGeometry(0.98, 1.62).translate(0, 0.81, 0), light(0xffb44a, 0.75, 1.5), [0, 0, -0.03]), pool = mesh(g, pond(1, 0.15), fading(light(0xffa63c, 0.5, 1.5)), [0, Y, 0]); cap.rotation.z = PI / 2;
       return (t, B) => { const out = S(4.45, 4.95, t), open = S(2.5, 3.5, t) * (1 - out); P.forEach((o, i) => { const on = S(1.5 + i * 0.25, 2.1 + i * 0.25, t); size(o, 1, 1.68 * Math.max(0, on * (1 - out)), 1); o.visible = on > 0.01 && out < 0.99; if (B.hit(1.55 + i * 0.25)) for (let j = 0; j < 4; j++) B.puff('smoke', [o.position.x + (j - 1.5) * 0.14, 0.05, -0.35], 0.7); }); const c = S(2.15, 2.45, t); cap.visible = c > 0.01 && out < 0.99; cap.scale.set(1.05, 1.62, 1.05); cap.position.set(0.81, 1.8 * (1 - out) + 0.55 * (1 - c), 0); if (B.hit(2.44)) for (const x of [-0.6, 0.6]) { B.puff('smoke', [x, 1.7, -0.4], 0.8); B.puff('spark', [x, 1.7, -0.35], 0.6); } size(glow, open, 1 - 0.9 * out, 1); size(pool, S(0.6, 1.6, t) * 0.5 + 0.5 * open, 1, S(0.6, 1.6, t) * 0.5 + 0.5 * open); if (out > 0.98) pool.visible = false; if (B.hit(4.9)) for (let j = 0; j < 5; j++) B.puff('smoke', [(j - 2) * 0.3, 0.08, -0.4], 0.8); if (t > 2.7 && t < 4.8 && B.tick(7)) B.puff('spark', [(rnd(t * 31) - 0.5) * 0.8, 0.2 + 1.3 * rnd(t * 47), -0.35], 0.35); }; },
+  },
+  // 라훈: 멀리서 온 신호에 귀를 기울이고 가방을 툭 친 뒤, 낮게 웅크려 발밑에 번개를 모았다가 한 줄기로 튀어 나간다
+  arah_hero: {
+    turn: -1.57, act: rahunHome,
+    body: (t) => ({ fwd: 4.6 * Math.max(0, (Math.min(5, t) - 4.25) / 0.6) ** 1.7, melt: S(4.5, 4.78, t), flash: 0.25 * S(3.4, 4.2, t) + 1.4 * S(4.2, 4.6, t) }),
+    build: (g) => {
+      const blue = (k = 1) => light(0x2a7cff, 0.95, 2.1 * k), hot = light(0xe6f6ff, 0.95, 1.8);
+      /** 꺾인 번개 한 가닥 (길이 1, +z 쪽) */
+      const zig = (seed: number, n: number, wild: number, w: number): THREE.BufferGeometry => { const P: P3[] = Array.from({ length: n + 1 }, (_, i) => { const e = i && i < n ? wild : 0; return [(rnd(i * 3 + seed) - 0.5) * e, (rnd(i * 5 + seed) - 0.5) * e, i / n]; }); return sweep(P, [[w, w], [w, w], [w * 0.2, w * 0.2]], { seg: n * 3, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] }); };
+      const pool = mesh(g, pond(0.95, 0.1), fading(light(0x2a7cff, 0.6, 1.5)), [0, Y, 0]), legs = Array.from({ length: 14 }, (_, i) => { const o = kid(g, [0, 0.04, 0]); mesh(o, zig(i, 6, 0.16, 0.012), blue()); mesh(o, zig(i, 6, 0.16, 0.004), hot); return o; }), wind = Array.from({ length: 8 }, (_, i) => { const o = kid(g, [0, 0.1, 0]); mesh(o, zig(i + 40, 5, 0.12, 0.009), blue()); return o; });
+      const dash = [0, 1, 2].map((i) => { const o = kid(g, [0, 0.45, 0]); mesh(o, zig(i + 70, 11, 0.1 + 0.05 * i, 0.03 - 0.006 * i), blue(1.2)); mesh(o, zig(i + 70, 11, 0.1 + 0.05 * i, 0.011), hot); return o; }), call = [0, 1, 2].map(() => mesh(g, ring(0.2, 0.006, 40), light(0x58b0ff, 0.8, 1.8), [0.42, 0.98, 0.05], [0, PI / 2, 0]));
+      return (t, B) => {
+        const c = S(2.9, 4.1, t), go = S(4.3, 4.72, t), out = 1 - S(4.8, 5.35, t), beat = Math.floor(t * 15); size(pool, c * out);
+        // 신호: 왼귀로 좁혀 드는 고리 셋
+        call.forEach((o, i) => { const q = (t * 1.1 + i / 3) % 1, k = S(0.5, 0.8, t) * (1 - S(1.5, 1.9, t)); size(o, 1.5 - 1.2 * q); o.position.x = 0.62 - 0.45 * q; o.visible = k > 0.02; (o.material as THREE.MeshBasicMaterial).opacity = 0.9 * k * Math.sin(PI * q); });
+        legs.forEach((o, i) => { const on = rnd(beat * 1.7 + i * 9) < 0.35 + 0.4 * c; o.rotation.set(-0.04, i / 14 * PI * 2 + rnd(beat + i), 0); const k = on ? c * out * (0.45 + 0.5 * rnd(beat + i * 3)) : 0; size(o, +(k > 0.02), +(k > 0.02), k); });
+        wind.forEach((o, i) => { const on = rnd(beat * 2.3 + i * 5) < 0.5; o.rotation.set(-1.1 - 0.4 * rnd(i + beat), i / 8 * PI * 2 + t * 3, 0); const k = on ? c * (1 - go) * (0.3 + 0.4 * rnd(i)) : 0; size(o, +(k > 0.02), +(k > 0.02), k); o.position.set(Math.sin(i / 8 * PI * 2) * 0.24, 0.1, Math.cos(i / 8 * PI * 2) * 0.24); });
+        dash.forEach((o, i) => { const w = S(4.72, 5.15, t); o.position.y = 0.3 + 0.28 * i; const f = go > 0.01 ? 1 - w : 0; size(o, f * (0.8 + 0.4 * rnd(beat + i)), f, 5.2 * go * f); o.position.z = 5.2 * w; });
+        if (B.hit(2.1)) B.puff('smoke', [0.2, 0.55, -0.02], 0.12); if (B.hit(3.15)) for (let i = 0; i < 4; i++) B.puff('smoke', [Math.cos(i * 1.6) * 0.25, 0.04, Math.sin(i * 1.6) * 0.25], 0.3);
+        if (t > 3 && t < 4.4 && B.tick(12)) B.puff('spark', [(rnd(t * 7) - 0.5) * 0.9, 0.05, (rnd(t * 3) - 0.5) * 0.9], 0.3); if (B.hit(4.4)) for (let i = 0; i < 9; i++) { B.puff('smoke', [(rnd(i) - 0.5) * 0.7, 0.08, -0.1 - 0.5 * rnd(i + 4)], 0.75); B.puff('spark', [(rnd(i + 2) - 0.5) * 0.6, 0.2, 0.3 * i], 0.5); }
+      };
+    },
   },
   /* 도르: 쪼그려 앉아 씨를 묻고 두드리면 둘레에 이랑이 줄 맞춰 솟고, 무가 차례로 돋는다. 일어나 팔짱을 끼고 고개를 한 번 끄덕인다 */
   ador_hero: {

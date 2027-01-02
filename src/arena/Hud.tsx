@@ -29,6 +29,8 @@ import { FACES, canRecall, nextFace, planted } from './rove';
 import { Spoils } from './Spoils';
 import { AnnalBar } from './AnnalBar';
 import { RowBar } from './RowBar';
+import { SurgeBar } from './SurgeBar';
+import { runOf } from './surge';
 import { DuskBar } from './DuskBar';
 import { Crossing } from './Crossing';
 import { canPoint, dialOf } from './errand';
@@ -171,13 +173,14 @@ export function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 2 && canSwap(a, h) && <strong>바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
             {i === 0 && cd <= 0 && canRecall(a, h) && <strong>부르기 {Math.ceil(planted(a, h)!.until - a.b.time)}</strong>}
             {i === 0 && cd <= 0 && canThrow(a, h) && <strong>던지기 {Math.max(0, liftOf(a, h)!.until - a.b.time).toFixed(1)}</strong>}
+            {i === 2 && cd <= 0 && runOf(a, h) && <strong>벼락 {runOf(a, h)!.n} · {Math.max(0, runOf(a, h)!.until - a.b.time).toFixed(1)}</strong>}
             {i === 0 && cd <= 0 && canBlow(a, h) && <strong>터뜨리기 {Math.floor(blowNext(a, h) * 100 + 1e-6)}%</strong>}
             {i === 0 && cd <= 0 && canPoint(a, h) && <strong>세우기 {Math.ceil(dialOf(a, h)!.until - a.b.time)}</strong>}
             {s.id === 'sendflock' && open(i) && cd <= 0 && <strong>꽃 {Math.floor((h.errand.flock?.pollen ?? 0) * 100 + 1e-6)}%</strong>}
             {s.id === 'awardmedal' && open(i) && cd <= 0 && <strong>{h.muster.medals ? `훈장 ${h.muster.medals}` : `공 ${Math.floor(h.muster.merit * 100)}%`}</strong>}
             {s.id === 'starhang' && open(i) && cd <= 0 && <strong>별 {starsOf(a, h).length}/{STAR.max}</strong>}
             {s.id === 'toss' && open(i) && cd <= 0 && <strong>{FACES[h.rove.mask]}</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && s.id !== 'mask' && s.id !== 'awardmedal' && s.id !== 'sendflock' && s.id !== 'starhang' && <strong>새 스킬</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && !h.rove.axe && !h.surge.run && s.id !== 'mask' && s.id !== 'awardmedal' && s.id !== 'sendflock' && s.id !== 'starhang' && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${Math.round((1 - Math.min(1, cd / cdOf(a, h, i))) * 240) * 1.5}deg, rgba(8,10,12,0.62) 0)` }} /><b className={s.id === 'mask' ? 'up' : undefined}>{cd > 1 ? Math.ceil(cd) : Math.max(0.1, cd).toFixed(1)}</b></>}
             {s.id === 'mask' && open(i) && <strong>{FACES[nextFace(h)]}로</strong>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
@@ -351,6 +354,7 @@ export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onSh
       <DuskBar a={a} />
       <AnnalBar a={a} />
       <RowBar a={a} />
+      <SurgeBar a={a} />
       {h.level > 1 && now - h.levelAt < 0.6 && <u key={h.level} className="ar-lvup" />}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">

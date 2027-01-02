@@ -1,4 +1,5 @@
 /** 아레나 한 판: 만들기와 한 걸음(1/30초) */
+import { slipping } from './surge';
 import { josa } from '../engine/josa';
 import { loadoutKey } from './originals';
 import { chasePace } from './trait';
@@ -80,7 +81,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.ult = undefined;
   const a = { b, ctx, rule: setup.practice ? 'std' : setup.gate ? 'gate' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
     orbits: [],
-    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], tows: [], gusts: [], annals: [], fronts: [], rows: [], bolts: [],
+    roves: [], treks: [], vigils: [], musters: [], errands: [], fates: [], hunts: [], bounds: [], dusks: [], tows: [], gusts: [], annals: [], fronts: [], rows: [], surges: [], bolts: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 적은 우리 편(skip)을 뽑지 않는다: 같은 얼굴이 양쪽에 서면 헷갈린다.
   // 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
@@ -171,7 +172,7 @@ function separate(a: ArenaState): void {
     const { x, y } = u.pos;
     if (!shut(x + dx, y + dy) || shut(x, y)) { u.pos.x = x + dx; u.pos.y = y + dy; } else if (!shut(x + dx, y)) u.pos.x = x + dx; else if (!shut(x, y + dy)) u.pos.y = y + dy;
   };
-  const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk' && !crawling(a, a.info.get(u.uid)!); }); // 식물·기관차·허물은 밀리지도 막지도 않는다
+  const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !slipping(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk' && !crawling(a, a.info.get(u.uid)!); }); // 식물·기관차·허물은 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
     if (dd >= r * r) continue;
@@ -230,7 +231,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   let sp = speedOf(a, u);
   if (sieged(a, h)) sp = 0;
   if (b.time < h.beamUntil) sp *= 0.45;
-  if (hitting && u.cooldown > u.stats.attackCooldown - 0.22) sp *= 0.35; // 휘두르는 순간엔 발이 느려진다
+  if (hitting && u.cooldown > u.stats.attackCooldown - 0.22 && !slipping(a, u)) sp *= 0.35; // 휘두르는 순간엔 발이 느려진다. 질주하는 라훈은 달리면서 찌른다
   if (b.time < (u.leapAt ?? -9) + 0.4) sp = 0;
   if (mx || my) {
     if (sp > 0) h.movedAt = b.time;
