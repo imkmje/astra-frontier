@@ -14,7 +14,7 @@ import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { CLASS_RULE } from './classes';
-import { HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type ArenaSkill, type HeroKey } from './heroes';
+import { GATE_LEVEL, HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type ArenaSkill, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
 import { GIFT, HONE, allMade, gearOf, itemById, nextBuy, nextHone, planFor, priceOf, sellPrice, SLOTS, type Gear, type Item } from './items';
 import './born';
@@ -49,6 +49,7 @@ import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove
 import { boonCast, boonEnds, boonHit, boonKill, boonMul, boonSave, boonStrike, boonTend, boonThorns } from './boons';
 import { GIANT, gateGiant, type GateSt } from './gate';
 import { crawling } from './gatecrawl';
+import { RISE, bury, isRisen, stirring, type Rising } from './risen';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
@@ -129,6 +130,7 @@ export interface UnitInfo {
   taunt?: { by: number; until: number }; scan?: { at: number; until: number; side: Side }; acidUntil?: number; nest?: Nest; pup?: { kind: 'brood' | 'matron'; nest: number };
   /** 에반의 잠식(쌓인 겹 · 마지막으로 맞은 때 · 쌓은 영웅 · 늘어난 때) · 에코의 망령과 그리트의 거인 (relic.ts) */
   blight?: { n: number; at: number; by: number; grew: number; spent?: true }; raised?: { kind: 'ghost' | 'giant'; at: number };
+  /** 쓰러뜨린 편으로 일어선 거수: 일어선 때 · 길에 올랐나 (risen.ts) */ risen?: { at: number; on?: true };
   /** 별문에서 기어 나오는 거수: 나오기 시작한 때 (gatecrawl.ts) */ crawl?: number; /** 위험하다고 알린 우리 포탑 */ told?: boolean;
   /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
   thrall?: { until: number; hero: number };
@@ -280,6 +282,7 @@ export interface ArenaState {
   /** 그 편 눈에 보이는 상대편·괴수 uid (0.1초마다 다시 살핀다) */
   vis: Record<Side, Set<number>>; visAt: number;
   camps: Array<{ left: number; at: number }>;
+  /** 쓰러져 누운 거수: 곧 쓰러뜨린 편으로 일어선다 (risen.ts) */ rises?: Rising[];
   /** 이번에 낼 아레나 소리 (화면이 꺼내 간다) */
   cues: Cue[];
   /** 이어지는 궁극기 */
@@ -369,8 +372,8 @@ export const levelOf = (a: ArenaState): typeof LEVELS.normal => (a.gate && a.lev
 /** 고르는 화면의 한 줄 */
 export const levelNote = (l: Level, gate: boolean): string => (gate && l === 'firm' ? GATE_FIRM : LEVELS[l]).note;
 
-/** 쓰러진 뒤 다시 나오기까지 (초): 레벨 1에 7초쯤, 레벨 10에 27초쯤 */
-export const respawnSec = (level: number, t: number): number => 5 + level * 1.5 + Math.min(8, t / 90);
+/** 쓰러진 뒤 다시 나오기까지 (초): 레벨 1에 7초쯤, 레벨 10에 27초쯤, 그 뒤로는 레벨마다 0.5초씩 */
+export const respawnSec = (level: number, t: number): number => 5 + Math.min(10, level) * 1.5 + Math.max(0, level - 10) * 0.5 + Math.min(8, t / 90);
 /** 우리 편 동료의 솜씨. 난이도와 상관없이 늘 같다 */
 export const PAL = { think: 0.2, wait: 1, dodge: 6, miss: 36, brave: 1, income: 1, team: 0.5 };
 /** 저장된 글자가 난이도인가 */
@@ -382,7 +385,10 @@ export const FALLEN_KEEP = 20;
 export const XP_RANGE = 640;
 /** 처음 가진 골드 · 가만히 있어도 1초에 들어오는 골드. 처음 골드로는 어느 재료 아이템이든 하나 살 수 있어야 한다 */
 export const PURSE = { start: 400, sec: 2.6 };
-export const xpNeed = (level: number): number => 80 + 44 * level;
+/** 다음 레벨까지의 경험치. 10레벨부터는 더 가파르다: 끝 레벨은 긴 판에서만 닿는다 */
+export const xpNeed = (level: number): number => 80 + 44 * level + 130 * Math.max(0, level - 9);
+/** 이 판에서 오를 수 있는 끝 레벨 */
+export const topLevel = (a: ArenaState): number => (a.gate || a.rule === 'gate' ? GATE_LEVEL : MAX_LEVEL);
 /** 귀환에 걸리는 시간 */
 export const RECALL = 5;
 /** 보는 거리 · 풀숲에 숨은 적을 알아채는 거리 */
@@ -462,7 +468,7 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
   if (inSky(a, u) || away(a, u)) return true;
   const i = a.info.get(u.uid);
   if (!i) return false;
-  if (crawling(a, i)) return true; // 별문에서 다 나올 때까지
+  if (crawling(a, i) || stirring(a, i)) return true; // 별문에서 다 나올 때까지, 다 일어설 때까지
   if (i.kind === 'core') return towersOf(a, u.side).some((t) => a.info.get(t.uid)!.road === undefined); // 본진 포탑이 무너지면 열린다. 다른 길에 남은 포탑은 상관없다
   if (i.kind === 'tower') {
     const ts = towersOf(a, u.side).map((t) => a.info.get(t.uid)!);
@@ -521,7 +527,7 @@ export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp 
 export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
 /** 영웅이 병사에게 주는 피해의 배수. 병사는 시간이 갈수록 단단해지므로 영웅의 손맛도 따라 세진다. 병사끼리, 병사와 건물 사이의 셈은 그대로다 */
 export const TROOP_CUT = { base: 1.25, grow: 0.9, art: 1.15 };
-export const troopCut = (i: UnitInfo, basic: boolean): number => TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
+export const troopCut = (i: UnitInfo, basic: boolean): number => isRisen(i) ? 1 : TROOP_CUT.base * Math.max(1, i.grown ?? 1) ** TROOP_CUT.grow * (basic ? 1 : TROOP_CUT.art);
 /** 영웅이 영웅에게 주는 피해의 배수. 레벨이 오르면 체력과 방어력이 함께 자라 평타 수가 갈수록 늘던 것을 되돌린다.
  * 0.05 로는 맨몸끼리 겨우 제자리였고, 실제 판에서는 상대의 방어 아이템과 회복 때문에 한 방의 몫이 3.3%에서 2.6%로 줄었다 */
 export const DUEL = { base: 1.08, level: 0.12 };
@@ -548,9 +554,9 @@ export function refreshHero(a: ArenaState, h: HeroSt): void {
 
 export function give(a: ArenaState, h: HeroSt, xp: number, gold: number, way: number = WAY.time): void {
   const R = RULES[a.rule]; h.gold += gold * R.gold; if (gold) noteGold(a, h, gold * R.gold, way);
-  if (h.level >= MAX_LEVEL) return;
+  const top = topLevel(a); if (h.level >= top) return;
   h.xp += xp * R.xp;
-  while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) {
+  while (h.level < top && h.xp >= xpNeed(h.level)) {
     h.xp -= xpNeed(h.level);
     h.level++; h.levelAt = a.b.time;
     refreshHero(a, h);
@@ -558,7 +564,7 @@ export function give(a: ArenaState, h: HeroSt, xp: number, gold: number, way: nu
     if (u) { emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 60 }); emit(a.b, 'ember', u.pos, h.def.color, { count: 10, speed: 90, life: 0.8, size: 2.6 }); }
     if (h.me) cue(a, 'levelUp', undefined, true);
   }
-  if (h.level >= MAX_LEVEL) h.xp = 0;
+  if (h.level >= top) h.xp = 0;
 }
 
 /** 살 수 있는 곳인가: 본진 샘이거나, 쓰러져 기다리는 동안 */
@@ -749,7 +755,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
     const alone = !escorted(a, t), bare = alone && i.kind === 'tower'; if (alone) dmg *= bare ? TURRET.alone : 0.3;
-    if (from.hero === null) dmg *= 1.7; // 병사는 건물을 잘 부순다
+    if (from.hero === null) dmg *= 1.7 * (from.uid !== null && isRisen(a.info.get(from.uid)) ? RISE.raze : 1); // 병사는 건물을 잘 부순다. 일어선 거수는 더
     if (src?.def.key === 'ironclad') dmg *= 1 + SIEGE.doctrine; // 공성 교리
     dmg *= (bare ? 1 : siegeTime(b.time)) * RULES[a.rule].raze;
     if (a.mirrors) dmg *= shoneMul(a, t); // 거울탑 둘의 빛이 비친 포탑
@@ -959,6 +965,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   if (!src) return;
   const team = a.heroes.filter((h) => h.side === src.side);
   if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
+  if (kind === 'giant') bury(a, t, src.side);
   if (kind === 'giant' && a.gate) gateGiant(a, src.side);
   if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold, WAY.beast); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${josa(B.name, '을/를')} 쓰러뜨렸습니다. ${B.lasts}초 동안 ${src.side === 'player' ? B.buff : B.buff.replace('우리 편', '적')}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
@@ -986,7 +993,7 @@ export function stun(a: ArenaState, u: UnitState, base: number): void {
   const k = kindOf(a, u);
   if (k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || guarded(a, u)) return;
   chain(a, u);
-  const sec = base * vigor();
+  const sec = base * vigor() * (isRisen(a.info.get(u.uid)) ? RISE.stun : 1);
   if (stunned(a, u) && u.slowUntil > a.b.time + sec) return;
   u.slowFactor = 0; u.slowUntil = a.b.time + sec;
 }

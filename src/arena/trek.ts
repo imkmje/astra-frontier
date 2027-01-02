@@ -11,6 +11,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import type { ArenaSkill } from './heroes';
 import { segD2 } from './ground';
 import { clearPath, openSpot } from './links';
+import { isRisen } from './risen';
 import { blast, bodyOf, boost, d2, dist, guarded, heal, heroOf, hurt, kindOf, preyOf, refreshHero, slow, stun, stunned, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 /* ───────────── 비아토르 ───────────── */
@@ -69,7 +70,7 @@ export const onRoad = (p: Trek, q: Vec2, pad = 0): boolean => segD2(q, p.pos, p.
 export const roadOpen = (a: ArenaState, p: Trek): boolean => p.kind === 'road' && !p.gone && due(a, p.at) && a.b.time < p.until;
 const stiff = (a: ArenaState, t: UnitState): boolean => { const k = kindOf(a, t); return k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || k === 'decor'; };
 /** 띄우거나 끌 수 있나: 영웅과 병사만 */
-export const light = (a: ArenaState, t: UnitState): boolean => !stiff(a, t) && kindOf(a, t) !== 'beast' && !guarded(a, t);
+export const light = (a: ArenaState, t: UnitState): boolean => !stiff(a, t) && kindOf(a, t) !== 'beast' && !isRisen(a.info.get(t.uid)) && !guarded(a, t);
 const within = (t: UnitState, p: Vec2, r: number): boolean => d2(t.pos, p) <= (r + t.radius) ** 2;
 const make = (a: ArenaState, h: HeroSt, kind: TrekKind, pos: Vec2, r: number, dmg: number, dir: number, late: number, sec: number): Trek => {
   const now = a.b.time, e: Trek = { id: a.b.nextId++, art: art(), kind, hero: h.id, side: h.side, pos: { ...pos }, to: { ...pos }, r, wide: 0, dmg, dir, born: now, at: now + late, until: now + late + sec, n: 0, gone: 0, uids: [], hitAt: -9, cd: 0 };

@@ -10,14 +10,16 @@ import { UNLOCK } from './heroes';
 import type { ArenaState, HeroSt } from './rules';
 
 /** 강화 점수가 하나씩 생기는 레벨 */
-export const POINTS_AT = [4, 6, 7, 9, 10] as const;
-/** 보통 스킬의 끝 단계 · 궁극기가 저절로 2단계가 되는 레벨 */
-export const TOP = 4, ULT_AT = 8;
+export const POINTS_AT = [4, 6, 7, 9, 10, 11, 12, 13, 14] as const;
+/** 글로 적을 때: 이어지는 레벨은 묶어 읽는다 */
+export const POINTS_TEXT = '4, 6, 7과 9부터 14까지';
+/** 보통 스킬의 끝 단계 · 궁극기가 저절로 2단계, 3단계가 되는 레벨 */
+export const TOP = 4, ULT_AT = [8, 15] as const;
 /** 한 번 강화할 때마다 느는 몫. dmg 피해·회복·보호막, cd 대기 시간, fx 묶는 시간과 이어지는 시간 */
 export const UP = { dmg: 0.15, cd: 0.07, fx: 0.09 };
 /** 궁극기 2단계 */
 export const ULT_UP = { dmg: 0.25, cd: 0.1, fx: 0.2 };
-/** 레벨마다 저절로 느는 스킬 피해. 1.4.0 전에는 0.1 이었고, 줄인 만큼을 강화가 맡는다 (다섯 점을 다 쓴 10레벨에서 평균이 예전과 같다) */
+/** 레벨마다 저절로 느는 스킬 피해. 1.4.0 전에는 0.1 이었고, 줄인 만큼을 강화가 맡는다 (다섯 점을 쓴 10레벨에서 평균이 예전과 같다) */
 export const LEVEL_UP = 0.058, WAS = 0.1;
 
 /* ───────────── 점수와 단계 ───────────── */
@@ -28,8 +30,8 @@ const live = (h: HeroSt): number[] => h.picks.slice(0, pointsOf(h.level));
 /** 남은 점수 */
 export const pointsLeft = (h: HeroSt): number => Math.max(0, pointsOf(h.level) - h.picks.length);
 /** 처음에서 몇 번 올랐나 (궁극기는 0 이나 1) */
-export const stepsOf = (h: HeroSt, i: number): number => (i === 3 ? (h.level >= ULT_AT ? 1 : 0) : live(h).filter((k) => k === i).length);
-export const topOf = (i: number): number => (i === 3 ? 2 : TOP);
+export const stepsOf = (h: HeroSt, i: number): number => (i === 3 ? ULT_AT.filter((l) => h.level >= l).length : live(h).filter((k) => k === i).length);
+export const topOf = (i: number): number => (i === 3 ? ULT_AT.length + 1 : TOP);
 /** 단계: 0 = 아직 열리지 않음 */
 export const rankOf = (h: HeroSt, i: number): number => (h.level < UNLOCK[i] ? 0 : 1 + stepsOf(h, i));
 export const canUpgrade = (h: HeroSt, i: number): boolean => i >= 0 && i < 3 && h.level >= UNLOCK[i] && pointsLeft(h) > 0 && stepsOf(h, i) < TOP - 1;
@@ -65,11 +67,11 @@ export const levelMul = (h: HeroSt): number => levelAt(h.level);
 /** 레벨마다 정한 만큼 느는 값(보호막, 새끼의 체력)에서 강화로 옮긴 몫을 덜어 낸다 */
 export const easeAt = (level: number): number => levelAt(level) / (1 + WAS * (level - 1));
 export const ease = (h: HeroSt): number => easeAt(h.level);
-const mulOf = (i: number, n: number, k: 'dmg' | 'fx'): number => (i === 3 ? 1 + ULT_UP[k] * Math.min(1, n) : 1 + UP[k] * n);
+const mulOf = (i: number, n: number, k: 'dmg' | 'fx'): number => (i === 3 ? 1 + ULT_UP[k] * Math.min(ULT_AT.length, n) : 1 + UP[k] * n);
 /** i 번째 스킬을 n 번 강화한 배수 */
 export const dmgAt = (i: number, n: number): number => mulOf(i, n, 'dmg');
 export const fxAt = (i: number, n: number): number => mulOf(i, n, 'fx');
-export const cdAt = (i: number, n: number): number => 1 - (i === 3 ? ULT_UP.cd * Math.min(1, n) : UP.cd * n);
+export const cdAt = (i: number, n: number): number => 1 - (i === 3 ? ULT_UP.cd * Math.min(ULT_AT.length, n) : UP.cd * n);
 export const dmgOf = (h: HeroSt, i: number): number => dmgAt(i, stepsOf(h, i));
 export const fxOf = (h: HeroSt, i: number): number => fxAt(i, stepsOf(h, i));
 export const cdMul = (h: HeroSt, i: number): number => cdAt(i, stepsOf(h, i));

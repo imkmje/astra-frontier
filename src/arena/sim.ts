@@ -21,6 +21,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import { autoUpgrade } from './grade';
 import { cue } from './audio';
 import { CRAWL, crawlPos, crawling } from './gatecrawl';
+import { riseStep, stirring, toRoad, willRise } from './risen';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { towerName, HAVEN_BLOCKS, ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
@@ -264,7 +265,7 @@ function camps(a: ArenaState, dt: number): void {
     }
     if (kind === 'giant') {
       const u = a.b.units[a.b.units.length - 1]; a.info.get(u.uid)!.crawl = a.b.time; u.pos = crawlPos(pos, 0);
-      say(a, `${josa(B.name, '이/가')} 나왔습니다${a.gate ? '' : '. 잡으면 우리 편 모두 강해집니다'}`, null, true); cue(a, 'giant'); emit(a.b, 'ring', RUIN_GATE, '#ff7ac0', { life: 1, size: 220 }); emit(a.b, 'ember', RUIN_GATE, '#ff7ac0', { count: 26, speed: 150, life: 1.2, size: 3.4 });
+      say(a, `${josa(B.name, '이/가')} 나왔습니다${a.gate ? '' : '.' + (willRise(a) ? ' 쓰러뜨린 편으로 다시 일어섭니다' : ' 잡으면 우리 편 모두 강해집니다')}`, null, true); cue(a, 'giant'); emit(a.b, 'ring', RUIN_GATE, '#ff7ac0', { life: 1, size: 220 }); emit(a.b, 'ember', RUIN_GATE, '#ff7ac0', { count: 26, speed: 150, life: 1.2, size: 3.4 });
     }
   });
 }
@@ -299,7 +300,7 @@ function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
 function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   const b = a.b, dir = dirOf(u.side);
   u.vel.x = u.vel.y = 0;
-  if (stunned(a, u) || a.winner || rising(a, i)) return;
+  if (stunned(a, u) || a.winner || rising(a, i) || stirring(a, i)) return;
   if (feared(a, u)) { flee(a, u, dt); return; }
   const bait = tauntOf(a, u); if (bait) { lured(a, u, bait, dt); return; }
   let t = unitOf(a, u.targetUid);
@@ -330,6 +331,8 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     const m = damOf(a, i)!, d = dist(m.pos, u.pos), k = d > 70 ? Math.min(1, (d - 50) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
   } else if (lordOf(a, i)) { // 망령과 고철 거인도 칠 적이 없으면 주인을 따라다닌다
     const m = lordOf(a, i)!, d = dist(m.pos, u.pos), k = d > 80 ? Math.min(1, (d - 60) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
+  } else if (i.risen && !i.risen.on && (to = toRoad(u, i))) { // 일어선 거수는 먼저 길로 내려온다
+    walk(u, to.x * sp, to.y * sp, dt);
   } else if ((a.skyway || a.mirrors) && !!(to = marchDir(a, u, i))) { // 별다리를 건너 적의 포탑 뒤로. 골목으로 밀려난 병사는 큰길로
     walk(u, to.x * sp, to.y * sp, dt);
   } else {
@@ -436,7 +439,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   enter(); act();
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
-  skywayStep(a, dt); mirrorsStep(a, dt); alarm(a);
+  skywayStep(a, dt); mirrorsStep(a, dt); riseStep(a); alarm(a);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }

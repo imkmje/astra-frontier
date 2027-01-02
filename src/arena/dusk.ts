@@ -14,6 +14,7 @@ import { cue } from './audio';
 import type { ArenaSkill } from './heroes';
 import { segD2 } from './ground';
 import { clearPath, cocoonOf, rooted } from './links';
+import { isRisen } from './risen';
 import { blast, bodyOf, boost, d2, dist, fill, guarded, heroOf, hurt, inSky, kindOf, pop, preyOf, slow, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom, type Kind, type UnitInfo } from './rules';
 
 /** 노을: 적 영웅을 맞히면 · 그 밖을 맞히면 · 적 영웅에게 맞으면 · 그 밖에 맞으면 / 잇따라 차는 빠르기의 끝(1초) · 한꺼번에 차는 끝 / 싸움이 멎고 지기 시작할 때까지 · 1초에 지는 만큼 */
@@ -107,7 +108,7 @@ function nudge(u: UnitState, to: Vec2, by_: number): boolean { const l = dist(u.
 /** 부채꼴 안인가 */
 const inFan = (from: Vec2, dir: number, r: number, half: number, t: UnitState): boolean => { const l = dist(t.pos, from); if (l > r + t.radius) return false; if (l < t.radius + 14) return true; const w = Math.atan2(t.pos.y - from.y, t.pos.x - from.x) - dir; return Math.abs(Math.atan2(Math.sin(w), Math.cos(w))) <= half * Math.PI / 180 + Math.asin(Math.min(1, t.radius / l)); };
 /** 해의 끌림. 바위에 막히면 옆으로 미끄러지지 않고 그 자리에 선다 */
-export const pulled = (a: ArenaState, p: Dusk, t: UnitState): boolean => { const k = kindOf(a, t); return !stiffKind(k) && k !== 'beast' && !guarded(a, t) && !inSky(a, t) && dist(t.pos, p.pos) <= p.r; };
+export const pulled = (a: ArenaState, p: Dusk, t: UnitState): boolean => { const k = kindOf(a, t); return !stiffKind(k) && k !== 'beast' && !isRisen(a.info.get(t.uid)) && !guarded(a, t) && !inSky(a, t) && dist(t.pos, p.pos) <= p.r; };
 
 /** 물리 한 번마다 */
 export function tickDusk(a: ArenaState, dt: number): void {
@@ -123,7 +124,7 @@ export function tickDusk(a: ArenaState, dt: number): void {
         let stop = held || left <= CHARGE.fly * STEP + 0.5 || due(a, p.until); const nose = ahead(u.pos, p.dir, 26);
         for (const t of [...preyOf(a, p.side)]) {
           if (p.met.includes(t.uid) || inSky(a, t) || guarded(a, t) || segD2(t.pos, was, nose) > (CHARGE.wide + t.radius) ** 2) continue; p.met.push(t.uid); p.hitAt = now; hurt(a, t, p.dmg, from); if (t.hp <= 0) continue; slow(a, t, CHARGE.slow, CHARGE.slowFor);
-          const k = kindOf(a, t); if (k === 'hero') { stop = true; for (let l = 0; l < CHARGE.push; l += 11) if (!nudge(t, ahead(t.pos, p.dir, 11), 11)) break; } else if (k === 'beast' || stiffKind(k)) stop = true;
+          const k = kindOf(a, t); if (k === 'hero') { stop = true; for (let l = 0; l < CHARGE.push; l += 11) if (!nudge(t, ahead(t.pos, p.dir, 11), 11)) break; } else if (k === 'beast' || stiffKind(k) || isRisen(a.info.get(t.uid))) stop = true;
         }
         if (!stop) break; p.gone = now; h.holdUntil = 0; jolt(a, h, p.met.length ? 0.45 : 0.15, 0.1); sound(b, p.met.length ? 'boomSmall' : 'hit', nose);
         if (p.up) { // 방패에 모인 노을이 앞으로 쏟아진다

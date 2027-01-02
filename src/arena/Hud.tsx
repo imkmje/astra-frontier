@@ -8,7 +8,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 import { sfx } from '../audio/sfx';
 import { SkillIcon as Painted } from '../ui/SkillIcon';
 import { CLASSES, CLASS_RULE } from './classes';
-import { MAX_LEVEL, UNLOCK, type ClassKey } from './heroes';
+import { UNLOCK, type ClassKey } from './heroes';
 import { useHint } from './hint';
 import { FoePic } from './FoePic';
 import { LOW, buyable, deadTip, lastBlow, lastFoe, lowGlow } from './mystate';
@@ -49,6 +49,8 @@ import { isPhone } from './phone';
 import { useCalmTouch } from './touch';
 import { SOON, castBlock, overNix, tellMe } from './castwhy';
 import { CRAWL } from './gatecrawl';
+import { isRisen } from './risen';
+import { topLevel } from './rules';
 import { ultCut } from './ultcut';
 import { face } from './pics';
 import { ZONE_R } from './gate';
@@ -231,6 +233,7 @@ export function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
       const k = kindOf(a, u), col = u.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillStyle = col;
       if (k === 'beast' || !seen(a, 'player', u)) continue;
       if (k === 'tower') { g.beginPath(); g.moveTo(x(u.pos.x), y(u.pos.y) - 7); g.lineTo(x(u.pos.x) + 6, y(u.pos.y) + 5); g.lineTo(x(u.pos.x) - 6, y(u.pos.y) + 5); g.fill(); }
+      else if (isRisen(a.info.get(u.uid))) { g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 4.5, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#e6c15a'; g.stroke(); }
       else if (k !== 'hero') g.fillRect(x(u.pos.x) - 1.2, y(u.pos.y) - 1.2, 2.4, 2.4);
     }
     // 관문: 차지할 자리와 적장
@@ -330,7 +333,7 @@ export const BUFF = { shell: { icon: 'ar_carapace', word: '방어 강화' }, aci
 /** 사격의 눈금 수 */ const NOTCHES = CLASS_RULE.marksman.hits;
 /** 내 영웅: 체력·경험치·얻은 힘·골드·가진 아이템. 상점과 귀환 단추는 자판·마우스로 할 때만 둔다. 손으로 할 때는 엄지 곁의 단추(Errand)가 맡고, 가방 줄을 누르면 상점을 구경한다 */
 export function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () => void; onHome: () => void }) {
-  const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
+  const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= topLevel(a), now = a.b.time;
   const last = useRef(0); if (u) last.current = u.stats.maxHp; // 쓰러져 있는 동안에도 최대 체력은 보인다
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || heroHp(h));
   const rich = !!buyable(a, h), open = canShop(a, h);

@@ -14,6 +14,7 @@ import { freeze } from './elements';
 import type { ArenaSkill } from './heroes';
 import { clearPath, rooted } from './links';
 import { push } from './moves';
+import { isRisen } from './risen';
 import { blast, bodyOf, boost, d2, dist, guarded, heal, hurt, inSky, kindOf, preyOf, slow, stun, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 서리 숨결: 닿는 거리 · 1초에 되찾는 최대 체력 · 덜 받는 피해 */
@@ -67,7 +68,7 @@ const rock = (a: ArenaState, t: UnitState): boolean => { const k = kindOf(a, t);
 /** 잠든 괴수: 피해를 주지 않는 것으로는 깨우지도 묶지도 않는다 */
 const asleep = (a: ArenaState, t: UnitState): boolean => kindOf(a, t) === 'beast' && a.info.get(t.uid)?.rage == null;
 /** 물살과 자석에 끌려다니는 것: 영웅과 병사, 불러낸 것. 건물과 괴수는 꿈쩍하지 않는다 */
-const light = (a: ArenaState, t: UnitState): boolean => !rock(a, t) && kindOf(a, t) !== 'beast' && !guarded(a, t);
+const light = (a: ArenaState, t: UnitState): boolean => !rock(a, t) && kindOf(a, t) !== 'beast' && !isRisen(a.info.get(t.uid)) && !guarded(a, t);
 const within = (t: UnitState, p: Vec2, r: number): boolean => d2(t.pos, p) <= (r + t.radius) ** 2;
 /** 조금씩 옮긴다. 바위와 물가에서는 멈춘다 */
 function shift(t: UnitState, dx: number, dy: number): boolean { const p = { x: t.pos.x + dx, y: t.pos.y + dy }; if (!clearPath(p)) return false; t.pos = p; return true; }

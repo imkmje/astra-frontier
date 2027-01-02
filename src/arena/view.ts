@@ -36,6 +36,7 @@ import { rehearse, type Act, type Pins } from './rehearse';
 import { dimField, toolReady } from './coarse';
 import { Den, beastsReady } from './hero/beasts';
 import { crawlAt, crawling, gateOpen } from './gatecrawl';
+import { isRisen, stirAt, willRise } from './risen';
 import { closeShop, recallOrders } from './hero/smith';
 import { loadTroops, reelsReady, Troops } from './hero/troops';
 import { ahead, bespeak, Troupe, type Mood } from './hero/troupe';
@@ -211,7 +212,7 @@ export class ArenaView {
   private async gather(gfx: Gfx, alive: () => boolean): Promise<Troupe | null> {
     const fine = fineOf(gfx), ids = this.a.heroes.map((h) => h.def.unitId); bespeak(ids, fine, SLIM[gfx]).catch(() => { /* 아래에서 다시 짓는다 */ });
     const [rig, troops] = await Promise.all([loadRig(), loadTroops(), reelsReady(), beastsReady(fine, SLIM[gfx]), toolReady()]); if (!alive()) return null;
-    const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine, (uid) => { const i = this.a.info.get(uid); return i && crawling(this.a, i) ? crawlAt(this.a.b.time - i.crawl!) : 1; }), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
+    const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine, (uid) => { const i = this.a.info.get(uid); return !i ? 1 : crawling(this.a, i) ? crawlAt(this.a.b.time - i.crawl!) : stirAt(this.a, i); }, (u) => (isRisen(this.a.info.get(u.uid)) ? u.side === 'player' ? 0x58b7ff : 0xff5a3c : 0xffd27a)), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
     t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); this.basic?.seat(this.a, u, root); this.rove?.seat(this.a, u, root); this.hunt?.seat(this.a, u, root); this.bounds?.seat(this.a, u, root); this.dusk?.seat(this.a, u, root); this.tow?.seat(this.a, u, root); this.annal?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
     await t.ready(ids, alive); return t;
   }
@@ -270,7 +271,7 @@ export class ArenaView {
     for (const [id, side, ctl] of [
       ['lgn_bulwarkGuard', 'player', 'allyAI'], ['v07_shockRifleman', 'player', 'allyAI'], ['icl_siegeWalker', 'player', 'allyAI'], ['cha_wraith', 'player', 'allyAI'],
       ['ug_shield', 'enemy', 'enemyAI'], ['ug_guard', 'enemy', 'enemyAI'], ['ug_lancer', 'enemy', 'enemyAI'], ['cha_wraith', 'enemy', 'enemyAI'],
-      ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'],
+      ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'], ['cd_maw', 'player', 'allyAI'],
     ] as const) spawnUnit(warm, id, side, ctl, { x: 600, y: 500 });
     // 로코의 기관차와 베스파의 유충은 그 영웅이 나온 판에서만 미리 그린다
     for (const h of this.a.heroes) for (const id of h.def.key === 'loco' ? ['lc_runaway'] : h.def.key === 'vespa' ? ['ves_larva'] : h.def.key === 'odra' ? ['odr_worm'] : h.def.key === 'selin' ? ['sel_brood'] : h.def.key === 'arche' ? ['arh_brood', 'arh_matron'] : h.def.key === 'echo' ? ['ech_ghost'] : h.def.key === 'grit' ? ['grt_titan'] : []) spawnUnit(warm, id, h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', { x: 600, y: 500 });
@@ -966,12 +967,12 @@ export class ArenaView {
         if (core || low < y || !this.lidded(foot.x, low)) { if (!core && low > y) { g.fillStyle = 'rgba(10,17,32,0.72)'; g.fillRect(foot.x - 62, y + 11, 124, 18); } this.letters.put(g, '앞 포탑부터 부수세요', small(600, core ? 13 : 12, core ? '#f3eee0' : '#d6d0c0'), this.vp.dpr, foot.x, low); } }
       return;
     }
-    const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
+    const risen = isRisen(this.a.info.get(u.uid)), w = risen ? 130 : u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     if (k === 'plant') this.plantTag(u, foot.x, topY);
-    else { const th = this.a.info.get(u.uid)?.thrall; if (th) this.tag(`숙주 ${Math.max(0, th.until - this.a.b.time).toFixed(0)}초`, foot.x, topY, '#ffb3dc'); }
+    else { const th = this.a.info.get(u.uid)?.thrall; if (th) this.tag(`숙주 ${Math.max(0, th.until - this.a.b.time).toFixed(0)}초`, foot.x, topY, '#ffb3dc'); else if (risen) this.tag(u.side === 'player' ? '우리 편 거수' : '적의 거수', foot.x, topY, u.side === 'player' ? '#bfe4ff' : '#ffc9b8'); }
     // 괴수: 이름과, 잡으면 무엇을 얻는지 (한 무리에 하나만 적는다)
     const info = this.a.info.get(u.uid), named = k === 'beast' && info?.camp !== undefined && !this.a.b.units.some((o) => o.hp > 0 && o.uid < u.uid && this.a.info.get(o.uid)?.camp === info.camp) ? BEASTS[CAMPS[info.camp].kind] : null;
-    const A = small(600, 14, '#f1e3b4'), B = small(500, 13, '#d6d0c0'), dpr = this.vp.dpr, gain = named ? `잡으면 ${named.lasts}초 동안 ${named.buff}` : ''; let bx = foot.x, by = topY, tx = bx; // bx 는 체력 띠, tx 는 글의 가운데
+    const A = small(600, 14, '#f1e3b4'), B = small(500, 13, '#d6d0c0'), dpr = this.vp.dpr, gain = !named ? '' : named === BEASTS.giant && willRise(this.a) ? '잡으면 우리 편으로 일어나 적 포탑으로 갑니다' : `잡으면 ${named.lasts}초 동안 ${named.buff}`; let bx = foot.x, by = topY, tx = bx; // bx 는 체력 띠, tx 는 글의 가운데
     if (k === 'beast') {
       const out = Math.max(-foot.x, foot.x - W, 0) / 40; if (out >= 1) return; g.save(); g.globalAlpha = 1 - out; // 화면 밖으로 나간 괴수의 글은 잘리는 대신 옅어지며 사라진다
       const half = Math.max(w / 2 + 1, named ? this.letters.width(gain, B, dpr) / 2 + 2 : 0), box = (): Box => ({ x0: Math.min(tx - half, bx - w / 2 - 1), x1: Math.max(tx + half, bx + w / 2 + 1), y0: by - (named ? 40 : 7), y1: by });

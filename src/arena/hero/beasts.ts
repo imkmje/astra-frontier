@@ -150,11 +150,11 @@ function turnTo(a: THREE.Vector3, b: THREE.Vector3, A: THREE.Vector3, Bv: THREE.
 export class Den {
   private pen = new Map<number, { c: Creature; at: Place; id: string }>(); private scene: THREE.Scene | null = null;
   /** out: 별문에서 나온 만큼 0~1. 문 안에서는 몸을 옹송그렸다가 나오며 펴진다 */
-  constructor(private fine: number, private out: (uid: number) => number = () => 1) { for (const id of Object.keys(BEAST_LOOKS)) beastSuit(id, fine); }
+  constructor(private fine: number, private out: (uid: number) => number = () => 1, /** 몸 가장자리의 빛: 어느 편인지 */ private rim: (u: UnitState) => number = () => 0xffd27a) { for (const id of Object.keys(BEAST_LOOKS)) beastSuit(id, fine); }
   enter(scene: THREE.Scene): void { this.scene = scene; }
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in BEAST_LOOKS, tallOf: (id) => BEAST_LOOKS[id].tall,
-    place: (u, at, _n, t) => { let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const c = new Creature(u.defId, this.fine); c.beat = (u.uid * 2.63) % 7; c.doll.live.uRim.value.set(0xffd27a); this.scene.add(c.group); this.pen.set(u.uid, e = { c, id: u.defId, at: { ...at, tall: 1 } }); } Object.assign(e.at, at); e.c.update(u, e.at, t, { flash: Math.min(1, u.hitFlash / 0.12), out: this.out(u.uid) }); },
+    place: (u, at, _n, t) => { let e = this.pen.get(u.uid); if (!e) { if (!this.scene) return; const c = new Creature(u.defId, this.fine); c.beat = (u.uid * 2.63) % 7; c.doll.live.uRim.value.set(this.rim(u)); this.scene.add(c.group); this.pen.set(u.uid, e = { c, id: u.defId, at: { ...at, tall: 1 } }); } Object.assign(e.at, at); e.c.update(u, e.at, t, { flash: Math.min(1, u.hitFlash / 0.12), out: this.out(u.uid) }); },
     fallen: (uid, sec, floor, _n, t) => { const e = this.pen.get(uid); if (!e) return; e.c.doll.live.uMelt.value = Math.min(1.1, Math.max(0, sec - 1.5) / 0.5 * 1.1); e.c.update(null, { ...e.at, y: floor }, t, { dead: sec }); },
   };
   sweep(t: number): void { for (const [id, e] of this.pen) if (e.c.seen !== t) { e.c.group.visible = false; if (t - e.c.seen > 3) { e.c.dispose(); this.pen.delete(id); } } }

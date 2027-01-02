@@ -19,6 +19,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
+import { isRisen } from './risen';
 import { PROOF, addUnit, blast, bodyOf, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, heroOf, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
@@ -55,13 +56,13 @@ function line(a: ArenaState, side: Side, p: Vec2, q: Vec2, w: number, dmg: numbe
 }
 /** at 에서 바깥으로 민다 (건물은 안 밀린다) */
 export function push(a: ArenaState, u: UnitState, at: Vec2, by: number): void {
-  if (solid(a, u) || guarded(a, u)) return;
+  if (solid(a, u) || guarded(a, u) || isRisen(a.info.get(u.uid))) return;
   const l = dist(u.pos, at) || 1, dx = (u.pos.x - at.x) / l, dy = (u.pos.y - at.y) / l, from = { ...u.pos };
   for (let k = by; k > 4; k -= 10) { const p = { x: u.pos.x + dx * k, y: u.pos.y + dy * k }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
 }
 /** 자리로 끌어온다 (괴수와 건물은 꿈쩍하지 않는다). 겹치지 않게 rest 만큼 떨어뜨린다 */
 export function drag(a: ArenaState, u: UnitState, to: Vec2, rest = 28): void {
-  if (solid(a, u) || guarded(a, u) || kindOf(a, u) === 'beast') return;
+  if (solid(a, u) || guarded(a, u) || kindOf(a, u) === 'beast' || isRisen(a.info.get(u.uid))) return;
   const l = dist(u.pos, to); if (l < rest + 6) return;
   const from = { ...u.pos };
   for (let k = rest; k < l; k += 12) { const p = { x: to.x + (u.pos.x - to.x) * k / l, y: to.y + (u.pos.y - to.y) * k / l }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }

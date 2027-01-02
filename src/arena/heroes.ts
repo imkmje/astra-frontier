@@ -82,7 +82,9 @@ export interface ArenaHero {
 export const UNLOCK = [1, 2, 3, 5] as const;
 /** 고유한 힘(패시브)의 수치. 레녹스 잔여 출력 · 세실리아 거울 갑주 · 발키리 교범 사격 · 오르 남는 시간 */
 export const OWN = { spare: { sec: 4, dmg: 0.35 }, mirror: 0.06, manual: { far: 2 / 3, dmg: 0.1 }, spareTime: 0.6 };
-export const MAX_LEVEL = 10;
+export const MAX_LEVEL = 15;
+/** 관문은 짧아서 여기까지만 오른다 (관문의 세기를 이 레벨에 맞춰 두었다) */
+export const GATE_LEVEL = 10;
 
 export const HEROES: Record<HeroKey, ArenaHero> = {
   velo: {

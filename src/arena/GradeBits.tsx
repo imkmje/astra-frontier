@@ -2,10 +2,10 @@
 import { coachOn, setCoach } from './coach';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
-import { POINTS_AT, ULT_AT, ULT_UP, UP, canUpgrade, pointsLeft, rankOf, topOf, upgrade } from './grade';
+import { POINTS_TEXT, ULT_AT, ULT_UP, UP, canUpgrade, pointsLeft, rankOf, topOf, upgrade } from './grade';
 import { growRows, upText } from './gradeinfo';
 import { skillNow } from './dread';
-import type { ArenaState, HeroSt } from './rules';
+import { topLevel, type ArenaState, type HeroSt } from './rules';
 import './grade.css';
 
 const KEY = 'astra-frontier.arena.autoGrade', pct = (v: number): string => `${Math.round(v * 100)}%`;
@@ -14,8 +14,8 @@ export const gradeAuto = (): boolean => { try { return localStorage.getItem(KEY)
 const saveAuto = (on: boolean): void => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
 
 /** 강화의 규칙을 글로 (영웅 고르기 화면). 궁극기는 저절로 오른다 */
-export const gradeNote = (ult: boolean): string => ult ? `레벨 ${ULT_AT}에 저절로 2단계가 되어 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다.`
-  : `레벨 ${POINTS_AT.join(', ')}에 스킬을 하나씩 강화합니다. 한 번에 피해와 회복, 보호막은 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간은 ${pct(UP.fx)} 늘고 대기 시간은 ${pct(UP.cd)} 줄어듭니다.`;
+export const gradeNote = (ult: boolean): string => ult ? `레벨 ${ULT_AT.join('와 ')}에 저절로 한 단계씩 오릅니다. 그때마다 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다.`
+  : `레벨 ${POINTS_TEXT}에 스킬을 하나씩 강화합니다. 한 번에 피해와 회복, 보호막은 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간은 ${pct(UP.fx)} 늘고 대기 시간은 ${pct(UP.cd)} 줄어듭니다.`;
 
 /** 설정 「스킬 강화 자동」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
 export function GradeSetting({ h }: { h?: HeroSt }) {
@@ -69,11 +69,11 @@ export function GradeMarks({ a, h, hide, pc }: { a: ArenaState; h: HeroSt; hide:
 
 /** 꾹 누른 설명 창: 지금 값과 다음 단계의 값 */
 export function GrowTable({ a, h, i }: { a: ArenaState; h: HeroSt; i: number }) {
-  const n = rankOf(h, i), top = topOf(i), rows = growRows(a, h, i, skillNow(a, h, i)), more = n > 0 && n < top;
+  const n = rankOf(h, i), top = i === 3 ? 1 + ULT_AT.filter((l) => l <= topLevel(a)).length : topOf(i), rows = growRows(a, h, i, skillNow(a, h, i)), more = n > 0 && n < top;
   return (
     <>
       <dl className="ar-grow">{rows.map((r) => <div key={r.label}><dt>{r.label}</dt><dd>{r.now}{more && r.next && r.next !== r.now && <><i aria-label="다음 단계">→</i><b>{r.next}</b></>}</dd></div>)}</dl>
-      {n > 0 && <p className="ar-grow-end">{n >= top ? `${n}단계입니다. 더 강화할 수 없습니다.` : i === 3 ? `지금 ${n}단계입니다. 레벨 ${ULT_AT}에 저절로 ${n + 1}단계가 됩니다.` : `지금 ${n}단계입니다. ${pointsLeft(h) ? '강화하면' : '다음에 강화하면'} ${n + 1}단계가 됩니다.`}</p>}
+      {n > 0 && <p className="ar-grow-end">{n >= top ? `${n}단계입니다. 더 강화할 수 없습니다.` : i === 3 ? `지금 ${n}단계입니다. 레벨 ${ULT_AT[n - 1]}에 저절로 ${n + 1}단계가 됩니다.` : `지금 ${n}단계입니다. ${pointsLeft(h) ? '강화하면' : '다음에 강화하면'} ${n + 1}단계가 됩니다.`}</p>}
     </>
   );
 }

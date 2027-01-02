@@ -18,6 +18,7 @@ import { segD2 } from './ground';
 import { clearPath, cocoonOf, openSpot } from './links';
 import { push } from './moves';
 import { away } from './phase';
+import { isRisen } from './risen';
 import { addUnit, blast, bodyOf, d2, dist, guarded, heroOf, hurt, inSky, isTroop, kindOf, pop, preyOf, seen, slow, stun, stunned, towersOf, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 갈고리: 던지기까지 · 빠르기 · 굵기의 절반 · 떨어진 자리에서 거는 거리 · 우리 편을 고르는 거리 */
@@ -102,14 +103,14 @@ export function hookMark(a: ArenaState, h: HeroSt, at: Vec2): { u: UnitState; wh
   const way = men.filter((m) => m.o.side !== h.side && segD2(m.v.pos, u.pos, spot) <= (HOOK.wide + m.v.radius) ** 2).sort((p, q) => d2(p.v.pos, u.pos) - d2(q.v.pos, u.pos))[0] ?? near; if (way) return { u: way.v, who: 'foe', spot };
   const mob = mobAt(a, h.side, spot); return mob ? { u: mob, who: 'troop', spot } : null;
 }
-const mobAt = (a: ArenaState, side: Side, p: Vec2): UnitState | null => { let best: UnitState | null = null, near = HOOK.snap; for (const t of preyOf(a, side)) { if (!isTroop(kindOf(a, t)) || guarded(a, t) || !seen(a, side, t)) continue; const l = dist(t.pos, p) - t.radius; if (l < near) { near = l; best = t; } } return best; };
+const mobAt = (a: ArenaState, side: Side, p: Vec2): UnitState | null => { let best: UnitState | null = null, near = HOOK.snap; for (const t of preyOf(a, side)) { if (!isTroop(kindOf(a, t)) || isRisen(a.info.get(t.uid)) || guarded(a, t) || !seen(a, side, t)) continue; const l = dist(t.pos, p) - t.radius; if (l < near) { near = l; best = t; } } return best; };
 /** 짧게 눌렀을 때 던질 자리: 싸우다 체력이 절반 아래로 떨어진 우리 영웅, 없으면 가장 가까운 적 영웅, 그도 없으면 가까운 병사 */
 export function hookAim(a: ArenaState, h: HeroSt, want: number | null = null): Vec2 | null {
   const u = bodyOf(a, h); if (!u) return null; const R = h.def.skills[0].range;
   const mate = a.heroes.flatMap((o) => { const v = o !== h && o.side === h.side ? bodyOf(a, o) : null; return v && catchable(a, v) && v.hp < v.stats.maxHp * 0.5 && a.b.time - o.lastHurt < 3 && dist(v.pos, u.pos) <= R + HOOK.pick && wants(a, h, o, v) ? [v] : []; }).sort((p, q) => p.hp / p.stats.maxHp - q.hp / q.stats.maxHp)[0]; if (mate) return { ...mate.pos };
   const foe = a.heroes.flatMap((o) => { const v = o.side !== h.side ? bodyOf(a, o) : null; return v && catchable(a, v) && seen(a, h.side, v) && dist(v.pos, u.pos) <= R + HOOK.snap + v.radius ? [v] : []; }).sort((p, q) => +(q.uid === want) - +(p.uid === want) || d2(p.pos, u.pos) - d2(q.pos, u.pos))[0];
   if (foe) { const k = HOOK.late + dist(foe.pos, u.pos) / HOOK.fly; return { x: foe.pos.x + foe.vel.x * k, y: foe.pos.y + foe.vel.y * k }; }
-  let best: Vec2 | null = null, near = R; for (const t of preyOf(a, h.side)) if (isTroop(kindOf(a, t)) && !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) < near) { near = dist(t.pos, u.pos); best = { ...t.pos }; } return best;
+  let best: Vec2 | null = null, near = R; for (const t of preyOf(a, h.side)) if (isTroop(kindOf(a, t)) && !isRisen(a.info.get(t.uid)) && !guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) < near) { near = dist(t.pos, u.pos); best = { ...t.pos }; } return best;
 }
 
 /* ───────────── 줄 ───────────── */

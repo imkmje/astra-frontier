@@ -3,6 +3,7 @@
  * 0.2초마다 한 번씩 정한다: 물러날까 → 바닥 예고를 피할까 → 싸울까 → 포탑을 칠까 → 병사를 잡을까 → 줄을 따라갈까.
  * 사람처럼 틈이 있도록 스킬은 생각한 뒤 조금 늦게 쓰고, 예고를 늘 피하지는 못한다.
  */
+import { willRise } from './risen';
 import { FINISH, finishing } from './finish';
 import { blockedAt, clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
@@ -720,7 +721,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
     const giant = CAMPS.findIndex((c) => c.kind === 'giant');
     const trophy = h.def.key === 'doha' ? prowl(a, h, u) : -1;
     if (trophy >= 0) br.hunt = trophy;
-    else if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = giant;
+    else if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - (willRise(a) ? 0 : 1) || lv(mates) >= lv(foes) + 3)) br.hunt = giant; // 쓰러뜨린 편으로 일어서는 때에는 수가 같아도 먼저 나선다
     else if (h.id % 3 === 2 && !pressing(a, h, skillOf(a, h).team)) { const n = CAMPS.findIndex((c, k) => c.side === h.side && up(k) && dist(c.pos, u.pos) < 1000); if (n >= 0) br.hunt = n; }
   }
   if (br.hunt === null) return false;

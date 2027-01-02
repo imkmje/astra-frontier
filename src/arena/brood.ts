@@ -85,7 +85,7 @@ export function hatch(a: ArenaState, h: HeroSt, at: Vec2): UnitState[] {
 const soldier = (k?: string): boolean => k === 'melee' || k === 'ranged' || k === 'siege';
 /** 군락 점령으로 빼앗을 병사 (단단한 것부터) */
 export function hostsAt(a: ArenaState, side: Side, at: Vec2, r: number): UnitState[] {
-  return [...living(a, other(side))].filter((t) => { const i = a.info.get(t.uid); return !!i && soldier(i.kind) && !i.thrall && d2(t.pos, at) <= (r + t.radius) ** 2; }).sort((p, q) => q.stats.maxHp - p.stats.maxHp).slice(0, BROOD.take);
+  return [...living(a, other(side))].filter((t) => { const i = a.info.get(t.uid); return !!i && soldier(i.kind) && !i.thrall && !i.risen && d2(t.pos, at) <= (r + t.radius) ** 2; }).sort((p, q) => q.stats.maxHp - p.stats.maxHp).slice(0, BROOD.take);
 }
 /** 군락 점령: 병사는 우리 편이 되고(골드·경험치는 이때 한 번만), 적 영웅은 다치고 묶인다. 빼앗은 병사들 */
 export function seize(a: ArenaState, h: HeroSt, at: Vec2, r: number, D: number): UnitState[] {

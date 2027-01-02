@@ -1,4 +1,5 @@
 /** 화면 여러 곳이 함께 쓰는 글: 낱말 풀이, 이기는 법, 조작 안내 */
+import { RISE } from './risen';
 import { type MapId } from './map';
 import { BROOD, HUSK } from './brood';
 import { FEAR, FLESH, FRENZY, GRIEF, MUTATE, RAY, VOW } from './dread';
@@ -133,6 +134,7 @@ export const WORDS: Array<[string, string]> = [
   ['가는 중, 모이는 중, 미는 중, 물러나는 중, 거수 사냥', `내가 보낸 신호를 동료가 따르는 동안 그 동료의 이름 옆에 뜹니다. 「${SIGNALS.here.name}」는 ${SIGNALS.here.sec}초, 「${SIGNALS.gather.name}」는 ${SIGNALS.gather.sec}초, 「${SIGNALS.push.name}」는 ${SIGNALS.push.sec}초, 「${SIGNALS.back.name}」는 ${SIGNALS.back.sec}초, 「${SIGNALS.giant.name}」는 ${SIGNALS.giant.sec}초까지 따릅니다. 체력이 얼마 남지 않은 동료는 따르지 않습니다.`],
   ['적장', `관문 「${GATES.chief.name}」에서 쓰러뜨려야 하는 적 영웅입니다. 다른 적보다 최대 체력이 ${pct(CHIEF.hp - 1)}, 주는 피해가 ${pct(CHIEF.dmg - 1)} 많고 물러서지 않습니다. 작은 지도에서는 노란 고리를 두릅니다.`],
   ['숙주', '베스파가 「군락 점령」으로 빼앗은 적 병사입니다. 옆에 적힌 시간이 지나면 쓰러집니다.'],
+  ['우리 편 거수, 적의 거수', `판이 ${RISE.from / 60}분을 넘긴 뒤에 쓰러뜨린 대턱 거수는 쓰러뜨린 편으로 일어나 병사들과 함께 상대 포탑으로 걸어갑니다. 체력은 쓰러지기 전과 같고, 건물에 주는 피해가 병사보다 ${pct(RISE.raze - 1)} 많습니다. 밀리거나 끌리지 않으며, 묶이는 시간이 ${pct(1 - RISE.stun)} 짧습니다.`],
   ['싹, 덤불, 나무', '루엔이 심은 식물이 자란 단계입니다. 옆의 숫자는 다음 단계로 자라기까지 남은 시간이고, 나무는 시들기까지 남은 시간입니다.'],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],

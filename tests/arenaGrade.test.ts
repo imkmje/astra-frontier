@@ -2,10 +2,10 @@ import { craters } from '../src/arena/vigil';
 import { describe, expect, it, vi } from 'vitest';
 import { kitOf } from '../src/arena/gate';
 import { startOf, newRun, loadRun, saveRun, planNow } from '../src/arena/gates';
-import { LEVEL_UP, POINTS_AT, TOP, ULT_AT, ULT_UP, UP, WAS, autoOrder, autoUpgrade, canUpgrade, cdAt, dmgAt, dmgOf, fxAt, levelAt, pointsLeft, pointsOf, rankOf, regrade, stepsOf, upgrade, validPicks } from '../src/arena/grade';
+import { LEVEL_UP, POINTS_AT, POINTS_TEXT, TOP, ULT_AT, ULT_UP, UP, WAS, autoOrder, autoUpgrade, canUpgrade, cdAt, dmgAt, dmgOf, fxAt, levelAt, pointsLeft, pointsOf, rankOf, regrade, stepsOf, upgrade, validPicks } from '../src/arena/grade';
 import { GROWS, growRows } from '../src/arena/gradeinfo';
 import { levelNote } from '../src/arena/gradefx';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
+import { GATE_LEVEL, HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
 import { openSpot } from '../src/arena/links';
 import { MAP_H } from '../src/arena/map';
 import { RULES, RULE_KEYS } from '../src/arena/modes';
@@ -31,18 +31,20 @@ function still(hero: HeroKey, level: number, picks: number[]) {
 }
 
 describe('점수와 단계', () => {
-  it('점수는 레벨 4, 6, 7, 9, 10 에 하나씩 생기고 다섯이 끝이다', () => {
-    expect(Array.from({ length: MAX_LEVEL }, (_, i) => pointsOf(i + 1))).toEqual([0, 0, 0, 1, 1, 2, 3, 3, 4, 5]); expect(POINTS_AT.length).toBe(5);
+  it('점수는 레벨 4, 6, 7과 9부터 14까지 하나씩 생긴다. 모두 아홉이라 끝 레벨에는 세 스킬을 다 올릴 수 있다', () => {
+    expect(Array.from({ length: MAX_LEVEL }, (_, i) => pointsOf(i + 1))).toEqual([0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 9]); expect(POINTS_AT.length).toBe(3 * (TOP - 1)); expect(POINTS_TEXT).toBe('4, 6, 7과 9부터 14까지'); expect(POINTS_AT).toEqual([4, 6, 7, 9, 10, 11, 12, 13, 14]);
     const a = make('velo'), h = a.heroes[0]; expect([0, 1, 2, 3].map((i) => rankOf(h, i))).toEqual([1, 0, 0, 0]); expect(canUpgrade(h, 0)).toBe(false); expect(upgrade(a, h, 0)).toBe(false);
     raise(a, h, 4); expect(pointsLeft(h)).toBe(1); expect(upgrade(a, h, 3)).toBe(false); expect(upgrade(a, h, 1)).toBe(true); expect(rankOf(h, 1)).toBe(2); expect(pointsLeft(h)).toBe(0); expect(upgrade(a, h, 1)).toBe(false);
   });
-  it('보통 스킬은 4단계가 끝이고, 궁극기는 레벨 8 에 저절로 2단계가 된다', () => {
+  it('보통 스킬은 4단계가 끝이고, 궁극기는 레벨 8과 15에 저절로 한 단계씩 오른다', () => {
     const a = make('velo'), h = a.heroes[0]; raise(a, h, 7); expect(rankOf(h, 3)).toBe(1); for (let k = 0; k < 3; k++) expect(upgrade(a, h, 0)).toBe(true);
     raise(a, h, 10); expect(rankOf(h, 0)).toBe(TOP); expect(canUpgrade(h, 0)).toBe(false); expect(rankOf(h, 3)).toBe(2); expect(upgrade(a, h, 1) && upgrade(a, h, 2)).toBe(true); expect(pointsLeft(h)).toBe(0); expect([0, 1, 2].some((i) => canUpgrade(h, i))).toBe(false);
+    raise(a, h, 14); expect(rankOf(h, 3)).toBe(2); raise(a, h, 15); expect(rankOf(h, 3)).toBe(3); for (const i of [1, 1, 2, 2]) expect(upgrade(a, h, i)).toBe(true); expect([0, 1, 2].map((i) => rankOf(h, i))).toEqual([TOP, TOP, TOP]); expect(pointsLeft(h)).toBe(0);
+    give(a, h, 99999, 0); expect([h.level, h.xp]).toEqual([15, 0]);
     a.winner = 'player'; h.picks = []; expect(upgrade(a, h, 0)).toBe(false);
   });
   it('피해와 대기는 1단계 값에서 셈하고, 다섯 점을 다 쓴 10레벨의 평균 피해가 예전과 같다', () => {
-    expect(dmgAt(0, 3)).toBeCloseTo(1 + 3 * UP.dmg); expect(fxAt(0, 2)).toBeCloseTo(1 + 2 * UP.fx); expect(cdAt(0, 3)).toBeCloseTo(1 - 3 * UP.cd); expect([dmgAt(3, 1), cdAt(3, 1), fxAt(3, 1)]).toEqual([1 + ULT_UP.dmg, 1 - ULT_UP.cd, 1 + ULT_UP.fx]);
+    expect(dmgAt(0, 3)).toBeCloseTo(1 + 3 * UP.dmg); expect(fxAt(0, 2)).toBeCloseTo(1 + 2 * UP.fx); expect(cdAt(0, 3)).toBeCloseTo(1 - 3 * UP.cd); expect([dmgAt(3, 1), cdAt(3, 1), fxAt(3, 1)]).toEqual([1 + ULT_UP.dmg, 1 - ULT_UP.cd, 1 + ULT_UP.fx]); expect([dmgAt(3, 2), cdAt(3, 2), fxAt(3, 2)]).toEqual([1 + 2 * ULT_UP.dmg, 1 - 2 * ULT_UP.cd, 1 + 2 * ULT_UP.fx]); expect(dmgAt(3, 3)).toBe(dmgAt(3, 2));
     const old = 1 + WAS * 9, now = levelAt(10); expect(now * (3 + 5 * UP.dmg) / 3 / old).toBeCloseTo(1, 1); expect(now * dmgAt(3, 1) / old).toBeCloseTo(1, 1); expect(LEVEL_UP).toBeLessThan(WAS);
     const { a, h, s } = still('lennox', 10, [0, 0, 0]); for (const i of [0, 1, 2, 3]) expect(cdOf(a, h, i) / HEROES.lennox.skills[i].cd).toBeCloseTo(cdAt(i, stepsOf(h, i)), 5);
     cast(a, h, 0, s); expect(h.cds[0]).toBeCloseTo(9 * 0.79, 5);
@@ -108,15 +110,15 @@ describe('컴퓨터와 여러 판', () => {
     const last = { ...r, n: 5 }, a = open(last), h = a.heroes[0]; expect(pointsLeft(h)).toBe(pointsOf(h.level)); expect(h.level).toBeGreaterThanOrEqual(UNLOCK[3]); stepArena(a); for (const o of a.heroes.slice(1)) expect(pointsLeft(o)).toBe(0);
     while (pointsLeft(h)) upgrade(a, h, [2, 1, 0].find((i) => canUpgrade(h, i))!); const kit = kitOf(a); expect(kit[0].ups).toEqual(h.picks); saveRun({ ...last, kit: [{ ...kit[0], ups: [...h.picks, 7, 'x'] as never }, ...kit.slice(1)] }); const back = loadRun()!; expect(back.kit[0].ups).toEqual(h.picks);
     expect(open(back).heroes[0].picks).toEqual(h.picks.slice(0, pointsOf(h.level))); const early = open({ ...back, n: 1 }).heroes[0]; expect(early.picks.length).toBeLessThanOrEqual(pointsOf(early.level)); const old = open({ ...back, kit: back.kit.map(({ ups: _, ...k }) => k) }).heroes[0]; expect(old.picks).toEqual([]); vi.unstubAllGlobals();
-    expect(validPicks([0, 0, 0, 0, 3, -1, 1, 2, 2])).toEqual([0, 0, 0, 1, 2]);
+    expect(validPicks([0, 0, 0, 0, 3, -1, 1, 2, 2])).toEqual([0, 0, 0, 1, 2, 2]); give(a, h, 99999, 0); expect(h.level).toBe(GATE_LEVEL); expect(pointsOf(h.level)).toBe(5); // 관문은 10레벨에서 멈춘다
   });
   it('연습 판: 레벨을 올리면 점수가 생기고 다시 고를 수 있다', () => {
-    const a = make('velo', { practice: true } as never), h = a.heroes[0]; levelUp(a, 'max'); expect(pointsLeft(h)).toBe(5); upgrade(a, h, 0); upgrade(a, h, 2); expect(rankOf(h, 2)).toBe(2); regrade(a, h); expect(pointsLeft(h)).toBe(5); expect(rankOf(h, 2)).toBe(1);
+    const a = make('velo', { practice: true } as never), h = a.heroes[0]; levelUp(a, 'max'); expect(h.level).toBe(MAX_LEVEL); expect(pointsLeft(h)).toBe(9); upgrade(a, h, 0); upgrade(a, h, 2); expect(rankOf(h, 2)).toBe(2); regrade(a, h); expect(pointsLeft(h)).toBe(9); expect(rankOf(h, 2)).toBe(1);
     const b = make('velo'); raise(b, b.heroes[0], 4); upgrade(b, b.heroes[0], 0); regrade(b, b.heroes[0]); expect(rankOf(b.heroes[0], 0)).toBe(2);
   });
   it('이어하기와 결정론: 같은 씨앗은 같은 판이고, 강화한 채 적어 두었다 되살려도 똑같이 흐른다. 기록에 단계가 남는다', () => {
     const play = (cut: boolean) => { let a = createArena({ hero: 'morgan', seed: 11, auto: true }); a.heroes[0].me = true; run(a, 100); a.heroes.forEach((h) => raise(a, h, 7)); run(a, 5); if (cut) a = fromText(toText(a)); run(a, 40); return a; };
     const sum = (a: ArenaState) => JSON.stringify([a.b.time, a.b.units.map((u) => [u.uid, u.hp, u.pos]), a.heroes.map((h) => [h.level, h.xp, h.gold, h.picks, h.cds, h.dealt])]), a = play(false), b = play(true); expect(a.heroes.every((h) => h.picks.length === pointsOf(h.level))).toBe(true); expect(sum(b)).toBe(sum(a)); expect(sum(play(false))).toBe(sum(a));
-    const t = diaryText(a); expect(t).toContain(`스킬 단계 ${HEROES.morgan.skills[0].name} ${rankOf(a.heroes[0], 0)}`); expect(t).toContain('강화한 차례'); expect(t.length).toBeLessThanOrEqual(DIARY_MAX); expect(ULT_AT).toBe(8);
+    const t = diaryText(a); expect(t).toContain(`스킬 단계 ${HEROES.morgan.skills[0].name} ${rankOf(a.heroes[0], 0)}`); expect(t).toContain('강화한 차례'); expect(t.length).toBeLessThanOrEqual(DIARY_MAX); expect(ULT_AT).toEqual([8, 15]);
   }, 60000);
 });
