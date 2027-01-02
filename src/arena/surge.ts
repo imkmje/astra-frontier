@@ -64,9 +64,11 @@ const make = (a: ArenaState, h: HeroSt, kind: SurgeKind, pos: Vec2, to: Vec2, r:
 
 /* ───────────── 달리는 기세 ───────────── */
 
+/** 기세만큼 공격력을 올린다. 다 식으면 흔적도 남기지 않는다 */
+const fire = (a: ArenaState, h: HeroSt): void => { const n = h.surge.n; bare(() => boost(a, h, 'surge', n ? 9999 : 0, { atk: PACE.atk * n })); if (!n) h.boosts = h.boosts.filter((x) => x.id !== 'surge'); };
 function count(a: ArenaState, h: HeroSt, n: number): void {
   const S = h.surge, was = S.n; S.n = Math.max(0, Math.min(PACE.most, n)); if (S.n === was) return; if (S.n > was) S.upAt = a.b.time;
-  if (S.n >= PACE.most) S.ready = true; else S.ready = false; bare(() => boost(a, h, 'surge', 9999, { atk: PACE.atk * S.n }));
+  if (S.n >= PACE.most) S.ready = true; else S.ready = false; fire(a, h);
 }
 /** 제 발로 걸은 만큼 쌓고, 멈추면 식힌다. 밀리거나 끌려가거나 뛰어넘은 거리는 걸음이 아니다 */
 function walk(a: ArenaState, h: HeroSt, u: UnitState): void {
@@ -124,7 +126,7 @@ export function useSurge(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
 }
 /** 벼락: 모은 번개를 그 자리에 쏟는다 */
 function clap(a: ArenaState, h: HeroSt, u: UnitState, p: Surge): void {
-  const now = a.b.time; p.gone = now; settle(a, h); h.boosts = h.boosts.filter((x) => x.id !== 'galedash'); bare(() => boost(a, h, 'surge', 9999, { atk: PACE.atk * h.surge.n })); // 걸음을 되돌린다
+  const now = a.b.time; p.gone = now; settle(a, h); h.boosts = h.boosts.filter((x) => x.id !== 'galedash'); fire(a, h); // 걸음을 되돌린다
   u.cast = { id: 'rh_clap', at: now }; // 벼락을 내리꽂는 동작
   const was = art(); enter(p.art); const e = make(a, h, 'clap', u.pos, u.pos, p.r, 0, 0, 0.5); e.n = p.n; e.hitAt = now;
   blast(a, h.side, u.pos, p.r, p.dmg * clapOf(p.n), { hero: h.id, uid: u.uid }, (t) => stun(a, t, DASH.stun)); enter(was); jolt(a, h, 0.35 + 0.05 * p.n, 0.15 + 0.02 * p.n); cue(a, 'surgeclap', u.pos, h.me); sound(a.b, p.n > 3 ? 'boomBig' : 'boomSmall', u.pos);
