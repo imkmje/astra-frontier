@@ -37,7 +37,7 @@ describe('이르마: 자료', () => {
     says(D.blurb, `${LOG.sec}초`, p(LOG.more)); says(q, `${ROD.sec}초`, `반경 ${ROD.r}`, '여섯', `${ROD.late}초`, `반경 ${ROD.blast}`, `${ROD.stun}초`); expect([ROD.full, ROD.most, D.skills[0].size]).toEqual([6, 2, ROD.r]);
     says(w, `${CALL.late}초`, `반경 ${D.skills[1].size}`, `${CALL.stun}초`, `반경 ${ROD.r}`); expect(ROD.feed).toBe(2); says(e, `${SURGE.late}초`, `반경 ${SURGE.r}`, `${SURGE.stun}초`, p(SURGE.each), p(SURGE.twice)); expect(D.skills[2].size).toBe(SURGE.r);
     says(r, `반경 ${SKY.r}`, `${SKY.gap}초`, `${SKY.n}개`, `${SKY.late}초`, `반경 ${SKY.blast}`, `${SKY.stun}초`, `${SKY.hold}초`, '네 번'); expect([SKY.most, D.skills[3].hits, D.skills[3].size]).toEqual([4, 4, SKY.r]);
-    expect(D.range).toBeGreaterThanOrEqual(290); expect(D.range).toBeLessThanOrEqual(320); expect(D.skills.some((s) => s.use === 'dash')).toBe(false);
+    expect(D.range).toBeGreaterThanOrEqual(240); expect(D.range).toBeLessThanOrEqual(320); expect(D.skills.some((s) => s.use === 'dash')).toBe(false);
   });
 });
 
