@@ -529,7 +529,7 @@ export class ArenaView {
         if (this.b3d && !a.gate) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
       }
       this.fin?.update(this.endedFor, dt);
-      const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
+      const back = this.glide(); const swap = a.fronts.some((p) => p.kind === 'trade' && (p.uid === me.uid || p.hero === me.id) && b.time - p.born < 0.7); /* 모스와 자리가 바뀌면 카메라가 훅 튀지 않게 조금 느리게 따라간다 */ this.follow(1 - Math.exp(-dt * (swap ? 4.5 : 7)), dt); back();
     }
     const ear = { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag), dim: DIM }, heard = this.ownHits.take(b.effects, b.sounds);
     if (b.sounds.length) { b.sounds = []; sfx.playEvents(heard, ear); }

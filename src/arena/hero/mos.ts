@@ -150,7 +150,7 @@ const to = (s: Slab, g: Partial<Slab>, k: number): void => { for (const n of KEY
 export interface FrontMood { on: number; stood: number; slam: number }
 
 function leafGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, dead: number, dt: number) => void {
-  const root = doll.root, D = leafBits(), hot = { ...doll.live, uHeat: { value: 1 } }, hull = paint(HULL, doll.live), lamp = paint({ color: 0xffb648, kind: 'glow', glow: 1.9 }, hot), arms = new Arms(doll, fig), feet = new Feet(doll, fig), pace = new Pace(), door = new THREE.Group(), rock = new THREE.Mesh(boulderGeo(), hull);
+  const root = doll.root, D = leafBits(), hot = { ...doll.live, uHeat: { value: 1 } }, cool = { ...doll.live, uRimK: { value: 0 } }, hull = paint(HULL, cool), lamp = paint({ color: 0xffb648, kind: 'glow', glow: 1.9 }, hot), arms = new Arms(doll, fig), feet = new Feet(doll, fig), pace = new Pace(), door = new THREE.Group(), rock = new THREE.Mesh(boulderGeo(), hull);
   for (const [g, m] of [[D.hull, hull], [D.lit, lamp]] as const) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = m === hull; o.frustumCulled = false; door.add(o); } rock.castShadow = true; rock.frustumCulled = false; rock.visible = false; root.add(door, rock); root.userData.leaf = door;
   (doll.mesh.material as THREE.Material[])[0]?.addEventListener('dispose', () => { hull.dispose(); lamp.dispose(); });
   const now: Slab = { x: 0.56, y: 0, z: 0.3, yaw: 0.7, lean: 0.06, roll: 0 }, W: Slab = { ...now }, vel: Slab = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, roll: 0 };
@@ -169,6 +169,7 @@ function leafGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, d
     F?.hand?.(at, arms); const two = dead < 0 ? F?.both?.(at) ?? 0 : 0; if (two > 0) { g.set(-0.25, 0.56, -TH - 0.05).applyQuaternion(q).add(p); f.set(0.25, 0.97, 0).applyQuaternion(q); n.set(0, 0, 1).applyQuaternion(q); arms.put(0, g, f, n, two); g.copy(bar).addScaledVector(u.set(-0.94, 0.16, 0.02).applyQuaternion(q), -0.087 * hk).addScaledVector(u.set(0, 0, -1).applyQuaternion(q), -0.023 * hk); } arms.step(dt, 60); if (drop < 0.02 && dead < 0) { arms.wrist(1, u).sub(g); if (u.length() > 0.004) p.add(u); }
     door.position.copy(p); door.quaternion.copy(q);
     const size = dead < 0 ? F?.rock?.(at) ?? 0 : 0; rock.visible = size > 0.02; if (rock.visible) { arms.wrist(0, u); rock.position.set(u.x + 0.02, u.y + 0.1 + 0.22 * size, u.z + 0.06); rock.scale.setScalar(0.27 * size); rock.rotation.set(0.3, 1.1, 0.2); }
+    cool.uRimK.value = doll.live.uRimK.value * 0.2; // 넓고 판판한 문짝이 편 빛깔의 테두리 빛에 통째로 물들지 않게 한다
     hot.uHeat.value = (dead >= 0 ? 1 - 0.95 * ramp(0.5, 1.8, dead) : 1) * (0.55 + 0.06 * Math.sin(T * 2.1) + 0.5 * (doll.live.uHeat.value - 1) + 1.1 * on + 1.5 * Math.exp(-(mood?.stood ?? 9) * 5));
   };
 }
