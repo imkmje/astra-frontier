@@ -879,7 +879,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   irma: {
     key: 'irma', unitId: 'airm_hero', born: { style: 'tracer', speed: 1050, trail: 14 }, name: '이르마', role: '벼락 관측사', cls: 'marksman', color: '#8fd8ff',
     blurb: '사십 년 동안 벼락이 떨어진 자리와 시각을 적어 온 노학자. 피뢰침을 먼저 세우고, 그 곁의 적을 쳐서 벼락을 부릅니다. 멀리서 강하지만 달아나는 스킬이 없습니다. 「벼락 기록」: 이르마의 벼락(피뢰침, 벼락 예고, 방전, 궁극기)에 맞은 적은 6초 동안 이르마에게 입는 피해가 12% 늘어납니다.',
-    melee: false, hp: 880, hpUp: 92, atk: 82, atkUp: 8, armor: 23, armorUp: 3, speed: 116, range: 300, atkCd: 1.25, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 880, hpUp: 92, atk: 82, atkUp: 8, armor: 23, armorUp: 3, speed: 116, range: 250, atkCd: 1.25, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'boltrod', icon: 'mech_irma', name: '피뢰침', desc: '고른 자리에 피뢰침을 세웁니다. 20초 동안 서 있고, 둘까지 세울 수 있으며, 더 세우면 오래된 것이 걷힙니다. 피뢰침의 반경 260 안에 있는 적을 이르마가 평타로 칠 때마다 번개가 하나씩 모이고, 벼락 예고와 궁극기의 벼락이 떨어지면 둘씩 모입니다. 여섯이 차면 그 안의 적 하나(영웅부터)에게 0.5초 뒤 벼락이 떨어져 반경 80 안의 적에게 피해를 주고 0.5초 동안 묶습니다. 피뢰침은 길을 막지 않고 부서지지 않습니다.', aim: 'point', range: 380, size: 260, cd: 10, dmg: 105 },
       { id: 'boltcall', icon: 'ir_bolt', name: '벼락 예고', desc: '고른 자리에 1초 뒤 벼락이 떨어져 반경 95 안의 적에게 피해를 주고 0.9초 동안 묶습니다. 떨어진 자리가 피뢰침의 반경 260에 닿으면 그 피뢰침에 번개가 둘 모입니다.', aim: 'point', range: 420, size: 95, cd: 10, dmg: 125 },

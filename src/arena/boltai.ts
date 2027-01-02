@@ -9,7 +9,7 @@ import { bodyOf, canCast, cast, dist, isTroop, kindOf, seen, type ArenaState, ty
 /** 미리 세우기: 이 안에 적이 있어야 한다 · 적에게서 내 쪽으로 이만큼 당겨 세운다 · 이미 선 피뢰침이 이 안이면 더 세우지 않는다 · 곧 걷힐 것은 없는 셈 친다 */
 export const SET = { see: 620, back: 90, near: 210, old: 4 };
 /** 방전: 이만큼 모였으면 쓴다 · 파고드는 적으로 보는 거리 */
-export const USE = { full: 4, rush: 190 };
+export const USE = { full: 3, rush: 190 };
 
 /** 그 자리를 맡고 있는 피뢰침이 있나 */
 const kept = (a: ArenaState, h: HeroSt, p: Vec2): boolean => rodsOf(a, h).some((q) => q.until - a.b.time > SET.old && dist(q.pos, p) < SET.near);

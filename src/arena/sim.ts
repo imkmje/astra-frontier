@@ -59,7 +59,7 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-const TOWER = { hp: 3750, atk: 200, cd: 0.95, range: 255, body: 26 };
+export const TOWER = { hp: 3750, atk: 200, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
 export const TOWERS = [TOWER, { ...TOWER, hp: 3950, atk: 215 }, { ...TOWER, hp: 4400, atk: 240, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
