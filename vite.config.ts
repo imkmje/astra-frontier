@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { arenaOffline } from './vite.offline';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
 
@@ -15,6 +16,7 @@ export default defineConfig({
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version }) });
       },
     },
+    arenaOffline(),
   ],
   base: './',
   // 3.0 시안 페이지(mockup.html)와 외전 「아레나」(arena.html)를 게임과 함께 배포한다
