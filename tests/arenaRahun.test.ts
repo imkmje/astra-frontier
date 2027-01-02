@@ -90,3 +90,25 @@ describe('라훈: 글과 소리, 저장', () => {
     for (const i of [1, 2, 3]) { const d = duel(); d.h.move = { x: 1, y: 0.2 }; cast(d.a, d.h, i, d.v.pos); d.run(0.5); const b = fromText(toText(d.a)) as ArenaState; expect(toText(b)).toBe(toText(d.a)); for (let k = 0; k < 90; k++) { stepArena(d.a); stepArena(b); } expect(toText(b)).toBe(toText(d.a)); }
   });
 });
+
+describe('라훈: 컴퓨터의 쓰임', () => {
+  /** 두 편만 남기고 컴퓨터에게 맡긴다 */
+  const field = (foes: Array<[number, number, number]>, mine = 1, life = 3000) => {
+    const d = duel(); d.h.ai = true; d.h.level = 12; d.h.ranks = [5, 5, 5, 3]; d.h.cds.fill(0); d.u.stats.maxHp = 3000; d.u.hp = 3000 * mine;
+    foes.forEach(([x, y, hp], i) => { const v = bodyOf(d.a, d.a.heroes[3 + i])!; v.pos = { x: d.at.x + x, y: d.at.y + y }; v.stats.maxHp = life; v.hp = life * hp; }); return d;
+  };
+  const watch = (d: ReturnType<typeof duel>, sec: number, each: () => void = () => undefined) => { const seen = new Set<string>(); for (let i = 0; i < sec * 30; i++) { stepArena(d.a); for (const p of d.a.surges) seen.add(p.kind); each(); } return seen; };
+  it('적 둘이 모여 있으면 질주로 스치며 번개를 모아 벼락을 치고, 궁극기도 쓴다', () => {
+    const d = field([[170, 0, 0.7], [210, 60, 0.7]], 1, 30000); let most = 0; const s = watch(d, 9, () => { for (const p of d.a.surges) if (p.kind === 'clap') most = Math.max(most, p.n); });
+    expect([...s]).toEqual(expect.arrayContaining(['run', 'clap', 'bolts'])); expect(most).toBeGreaterThan(1);
+  }, 60000);
+  it('창을 던지고, 맞붙어서는 멈춰 서지 않고 기세를 쌓는다', () => {
+    const d = field([[300, 0, 1]]); let n = 0, k = 0; const s = watch(d, 7, () => { n += d.h.surge.n; k++; }); expect(s.has('spear')).toBe(true); expect(n / k).toBeGreaterThan(2);
+  }, 60000);
+  it('체력이 얼마 없으면 덤비지 않고, 질주나 번개 걸음으로 적에게서 멀어진다', () => {
+    const d = field([[120, 0, 1], [150, 60, 1]], 0.16); const was = dist(d.u.pos, d.v.pos), s = watch(d, 2.5, () => { d.u.hp = Math.max(d.u.hp, 300); }); expect(s.has('run') || s.has('trail')).toBe(true); expect(s.has('bolts')).toBe(false); expect(dist(d.u.pos, d.v.pos)).toBeGreaterThan(was + 120);
+  }, 60000);
+  it('적의 질주와 궁극기 자리에서 비켜선다', () => {
+    const d = duel(); d.f.ai = true; d.f.brain.mode = 'lane'; d.v.pos = { x: d.at.x + 150, y: d.at.y + 40 }; cast(d.a, d.h, 3, { x: d.at.x + 60, y: d.at.y }); const was = dist(d.v.pos, d.u.pos); let far = 0; for (let i = 0; i < 20; i++) { stepArena(d.a); far = Math.max(far, dist(d.v.pos, d.u.pos)); } expect(far).toBeGreaterThan(was + 5);
+  }, 60000);
+});

@@ -116,7 +116,7 @@ export function useSurge(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
       const sec = DASH.sec * vigor(), e = make(a, h, 'run', u.pos, u.pos, sk.size, D, 0, sec); h.surge.run = { id: e.id, at: now, cd: h.cds[2] }; h.cds[2] = DASH.wait; bare(() => boost(a, h, 'galedash', sec, { speed: DASH.speed })); return;
     }
     case 'thunderbody': {
-      const on = runOf(a, h); if (on) clap(a, h, u, on); // 달리던 번개는 떠나는 자리에 내려놓는다
+      const on = runOf(a, h); const own = u.cast; if (on) { clap(a, h, u, on); u.cast = own; } // 달리던 번개는 떠나는 자리에 내려놓는다
       const q = openSpot(p, u.pos), e = make(a, h, 'bolts', q, q, sk.size, D, THUNDER.late, THUNDER.every * (THUNDER.n - 1) + THUNDER.fall); e.path = [{ ...u.pos }]; slipTow(a, u.uid);
       u.pos = { ...q }; u.leapFrom = { ...e.path[0] }; u.leapAt = now; u.invulnUntil = e.until; h.holdUntil = Math.max(h.holdUntil, e.until + 0.15); return;
     }
@@ -125,6 +125,7 @@ export function useSurge(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
 /** 벼락: 모은 번개를 그 자리에 쏟는다 */
 function clap(a: ArenaState, h: HeroSt, u: UnitState, p: Surge): void {
   const now = a.b.time; p.gone = now; settle(a, h); h.boosts = h.boosts.filter((x) => x.id !== 'galedash'); bare(() => boost(a, h, 'surge', 9999, { atk: PACE.atk * h.surge.n })); // 걸음을 되돌린다
+  u.cast = { id: 'rh_clap', at: now }; // 벼락을 내리꽂는 동작
   const was = art(); enter(p.art); const e = make(a, h, 'clap', u.pos, u.pos, p.r, 0, 0, 0.5); e.n = p.n; e.hitAt = now;
   blast(a, h.side, u.pos, p.r, p.dmg * clapOf(p.n), { hero: h.id, uid: u.uid }, (t) => stun(a, t, DASH.stun)); enter(was); jolt(a, h, 0.35 + 0.05 * p.n, 0.15 + 0.02 * p.n); cue(a, 'surgeclap', u.pos, h.me); sound(a.b, p.n > 3 ? 'boomBig' : 'boomSmall', u.pos);
 }
