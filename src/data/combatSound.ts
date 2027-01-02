@@ -20,9 +20,10 @@ const BY_ID: Record<string, HitMaterial> = {
   exm_altar: 'stone', df_haloSanctum: 'stone', df_judgmentSpire: 'stone', cha_ossuary: 'stone', cha_bonecaster: 'stone',
   // 나무는 둔탁한 살 쪽이 가깝다
   ru_ancient: 'flesh', ru_sprout: 'flesh', ru_bush: 'flesh', ru_tree: 'flesh',
+  an_belfry: 'stone', an_valley: 'stone',
   // 유령·그림자
   cha_thrall: 'ghost', cha_wraith: 'ghost', cha_hero: 'ghost', rie_wisp: 'ghost', rie_chorus: 'ghost', rie_requiem: 'ghost',
-  tn_choir: 'ghost', tn_string: 'ghost', nox_orb: 'ghost', nox_wall: 'ghost', nox_umbra: 'ghost', fp_echo: 'ghost', en_voice: 'ghost', oy_bell: 'metal',
+  an_answer: 'ghost', tn_choir: 'ghost', tn_string: 'ghost', nox_orb: 'ghost', nox_wall: 'ghost', nox_umbra: 'ghost', fp_echo: 'ghost', en_voice: 'ghost', oy_bell: 'metal',
   // 군체 (생체 태그가 없는 옛 병종)
   en_spitter: 'flesh', en_carapace: 'flesh', en_wraith: 'flesh', en_hiveMother: 'flesh', en_festKing: 'flesh',
 };
@@ -42,7 +43,7 @@ export function materialOf(def: UnitDef): HitMaterial {
 }
 
 /** 둔기(주먹·망치·방패·몸통)로 치는 근접 병력. 나머지 근접은 날붙이 */
-const BLUNT = new Set(['mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
+const BLUNT = new Set(['an_belfry', 'mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
   'exm_warden', 'cn_warden', 'fx_apprentice', 'fx_anvil', 'jn_shield', 'jn_titan', 'gd_giant', 'ru_ancient', 'cc_shield', 'kt_giant', 'en_coldHusk',
   'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer',
   'vel_warden', 'grt_hulk', 'arc_carrier', 'ves_host', 'odr_digger', 'cd_digger', 'cd15_digger', 'urs_bog', 'cd_bog', 'sl_weaver']);
@@ -136,7 +137,7 @@ const TONES: ReadonlyArray<readonly [HitTone, readonly string[]]> = [
   ['bio', ['nb_', 'sel_', 'arc_', 'ves_', 'zrk_', 'sl_', 'odr_', 'ksh_', 'urs_', 'tr_', 'kt_', 'cd_', 'cd15_', 'hg_tentacle', 'df_thorn', 'df_spore', 'df_burrow', 'df_acid']],
   ['scrap', ['ky_', 'grt_', 'mag_', 'brn_', 'ign_', 'lc_', 'rk_', 'df_scrap', 'df_junk']],
   ['frost', ['bor_', 'iv_', 'ska_', 'lin_', 'hlv_', 'sg_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
-  ['void', ['rie_', 'lt_', 'mu_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
+  ['void', ['rie_', 'lt_', 'mu_', 'ech_', 'cha_', 'oy_', 'tn_', 'an_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
   ['halo', ['exm_', 'au_', 'cn_', 'cc_', 'rl_', 'wa_', 'df_judgment', 'df_halo']],
 ];
 const has = (id: string, list: readonly string[]): boolean => list.some((p) => id.startsWith(p));

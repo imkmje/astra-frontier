@@ -14,6 +14,7 @@ import { ionCutKill } from './ionDoc';
 import { auroraMul } from './aurora';
 import { takeVolt, voltArc, voltImpact } from './storm';
 import { wallBack } from './phalanx';
+import { answerHit, ringAgain } from './mimic';
 import { studyMul, studyOnKill } from './study';
 import { standIn } from './swap';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
@@ -262,6 +263,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.dream) dreamStruck(s, ctx, u, dmg); // 5.104 잠든 적: 깨울지 보고, 이어진 꿈으로 다른 적에게
   u.hp -= dmg;
   u.hitFlash = 0.12;
+  if (u.giveBack || u.defId === 'an_belfry') answerHit(s, ctx, u, dmg, attackerUid); // 6.2 맞받아치기 · 빈 종루 (아나포라)
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
 }
 
@@ -1107,6 +1109,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     const aimed = p.targetUid !== null ? units.get(p.targetUid) : undefined;
     const crack = aimed && aimed.hp > 0 && p.side === 'player' && s.loadout.mainCommanderId === 'borea' && dist2(aimed.pos, p.target) <= (splash + aimed.radius) ** 2 ? borBreakMul(s, aimed, units.get(p.ownerUid)) : 1;
     damageArea(s, ctx, p.side, p.target, splash, p.damage * sm, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
+    if (p.def.again) ringAgain(s, p); // 6.2 먼 골짜기 (아나포라)
     if (crack > 1 && aimed && aimed.hp > 0) damageUnit(s, ctx, aimed, p.damage * sm * (crack - 1), p.ownerUid, p.def.armorPierce ?? 0);
     if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
     const byId = units.get(p.ownerUid)?.defId ?? '';

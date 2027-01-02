@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { hearSkill } from './mimic';
 import { writTarget } from './writ';
 import { waveFrom } from './waveFrom';
 import { musterSpot } from './muster';
@@ -582,6 +583,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   for (const e of effs) startEffect(s, e, 'player', src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1, skill.id, src?.uid);
   // 5.32 돌림노래 (토니카): 준비되어 있으면 두 마디 뒤 같은 곳에서 한 번 더
   roundOnCast(s, 'player', skill, effs, src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1);
+  hearSkill(s, 'player', skill, effs, src?.pos ?? at, slot.effectScale ?? 1); // 6.2 아나포라가 듣는다
   const caster = heroUnit(s, 'player');
   if (caster) caster.cast = { id: skill.id, at: s.time };
   sound(s, 'skill');

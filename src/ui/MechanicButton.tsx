@@ -40,7 +40,7 @@ import { duelLabel } from '../engine/veloDoc';
 import { helDoctrine } from '../engine/heliaDoc';
 import { noxDoctrine } from '../engine/noxDoc';
 import { fxDoctrine } from '../engine/fornaxDoc';
-import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
+import { rechargeSeconds, SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState, CardKind } from '../engine/types';
 import { josa } from '../engine/josa';
 import { brawlHero, brawlOf, useGrab } from '../engine/brawl';
@@ -72,6 +72,7 @@ import { wayCharges } from '../engine/pilgrim';
 import { msDocOf, swapsLeft } from '../engine/swap';
 import { notesOf, studyPower } from '../engine/study';
 import { phalanxOf } from '../engine/phalanx';
+import { heardName, lastHeard, mimicPower } from '../engine/mimic';
 import { rodsOf } from '../engine/rod';
 import { dashOf, dashSec, stopDamage, useDash } from '../engine/dash';
 import { auroraCharges } from '../engine/aurora';
@@ -121,6 +122,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   /** 5.31 판결 기입: 모아 둔 판결 칸 */
   let pips: { n: number; max: number; color?: string } | null = null;
   /** 5.32 박자: 지금 마디 안 몇째 박인가 (0 = 강박) · 모든 박이 강박인가(레퀴엠) */
+  let heardArt: string | undefined;
   let beats: { at: number; all: boolean } | null = null;
   /** 5.101 패 돌리기: 손에 든 패 (이름 아래 여섯 칸) · 방금 판이 깨졌는가 */
   let cards: { hand: CardKind[]; bust: boolean } | null = null;
@@ -726,6 +728,15 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     sub = !h ? '모스 회복 중' : back ? `${Math.max(0, back.at - s.time).toFixed(1)}초 뒤 돌아옴` : ready ? '바꿀 아군 고르기' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => { if (!h) { onToast('모스가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다'); return; } if (!ready) { onToast(`모스가 자세를 고치는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
+  } else if (m.type === 'mimic') {
+    // 6.2 따라 하기: 지금 기억한 스킬의 이름과 그림이 그대로 보인다
+    const h = lastHeard(s);
+    title = heardName(h);
+    heardArt = h ? paintedIcon(h.skillId) : undefined;
+    ready = s.mechanic.charge >= 1;
+    fill = s.mechanic.charge;
+    sub = ready ? `따라 하기 ${Math.round(mimicPower(s, m, 'player') * 100)}%` : `따라 하기 ${Math.ceil((1 - s.mechanic.charge) * (rechargeSeconds(s) ?? m.recharge))}초`;
+    onClick = () => { if (!ready) { onToast(`목소리를 모으는 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; } onAim(); };
   } else if (m.type === 'writ') {
     // 6.1 명령문: 단추에 지금 문장이 그대로 적힌다. 막대는 지켜서 쌓인 공격력(다 쌓이면 가득), 바꿀 수 없을 때는 남은 대기
     const w = writOf(s), st = writStack(s, m, 'player'), wait = writWait(s), open = writOpen(s);
@@ -945,7 +956,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     };
   }
 
-  const art = paintedIcon(`mech_${s.loadout.mainCommanderId}`);
+  const art = heardArt ?? paintedIcon(`mech_${s.loadout.mainCommanderId}`);
   const handRow = cards && (
   // 5.101 가진 패: 들어온 순서대로 색 칸에 그림, 빈자리는 테두리만
   <span aria-label={cards.hand.length ? `가진 패: ${cards.hand.map((k) => CARD_NAME[k]).join(', ')}` : '가진 패 없음'} style={S.hand}>
@@ -1089,6 +1100,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'placeSwap' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 아군을 누르세요. 거리에 상관없이 모스와 그 아군이 자리를 맞바꿉니다. 모스가 도착한 자리 주변(${Math.round(m.radius)})의 적은 ${Math.round(m.damage)} 피해를 받고 ${m.stun}초 동안 기절합니다. 빠져나온 아군은 체력을 ${Math.round(m.heal * 100)}% 되찾습니다. 건물이나 움직이지 못하는 병력과는 바꿀 수 없습니다`
     : m.type === 'writ' ? `버튼에 적힌 문장이 지금 명령입니다. 누르면 화면 위쪽에 「누구를」 셋과 「어떻게」 셋이 나오고, 고르는 즉시 모든 병력이 따릅니다. 처음 바꾼 뒤 3초 안에는 이어서 더 고칠 수 있고, 그다음에는 ${Math.round(m.recharge)}초(교리에 따라 다름) 동안 바꿀 수 없습니다. 손대지 않아도 같은 문장을 지키는 동안 공격력이 계속 쌓입니다. 땅을 누르면 띠가 닫힙니다.`
     : m.type === 'study' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 적을 누르세요. 그 적과 같은 종류에게 칼릭스의 병력이 ${Math.round(m.give * 100)}% 더 큰 피해를 주고, 받는 피해는 ${Math.round(m.guard * 100)}% 줄어듭니다. ${m.slots}종류까지 기억하고, 더 익히면 가장 오래된 것을 잊습니다. 익히는 순간 둘레(${m.gasp})의 같은 종류가 ${m.stun}초 동안 멈칫하므로, 이미 익힌 종류가 몰려들 때 다시 눌러도 좋습니다. 보스에게는 절반만 통합니다`
+    : m.type === 'mimic' ? `버튼에 보이는 그림과 이름이 지금 기억한 스킬입니다. 막대가 다 차면(${Math.round(rechargeSeconds(s) ?? m.recharge)}초) 버튼을 누른 뒤 쓸 곳을 누르세요. 아직 들은 스킬이 없으면 「외침」을 따라 합니다. 새 스킬이 쓰이면 기억이 바뀌니, 따라 하고 싶은 스킬이 나온 바로 뒤에 누르는 편이 좋습니다.`
     : m.type === 'phalanx' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 병력 둘레(${m.gather})의 병력이 ${m.max}기까지 줄지어 서서, 누른 쪽으로 ${m.duration}초 동안 적을 밀며 나아갑니다. 밀리는 적은 초당 ${Math.round(m.dps)} 피해를 받습니다. 줄에 선 병력은 받는 피해가 ${Math.round(m.guard * 100)}% 줄어듭니다. 병력을 모아 둔 뒤 쓰면 줄이 넓어집니다`
     : m.type === 'windCall' ? `막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 누른 뒤 지도를 누르세요. 가장 가까운 내 병력에게서 누른 쪽으로 폭 ${m.width}, 길이 ${m.length}의 바람길이 ${m.duration}초 동안 열립니다. 바람길 안의 아군은 ${Math.round(m.speed * 100)}% 빠르게 달리고 전기가 두 배로 쌓이며, 적은 ${Math.round(m.slow * 100)}% 느려집니다. 전기가 가득 찬 병력의 다음 공격은 곁의 적 둘에게 번개로 옮겨붙습니다. 후퇴할 때 뒤쪽으로 열어도 좋습니다`
     : m.type === 'aurora' ? `버튼 왼쪽 위 칸이 모아 둔 오로라입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 1개씩 충전). 버튼을 누른 뒤 내 병력과 적 사이를 누르면 길이 ${m.length}의 장막을 ${m.duration}초 동안 펼칩니다. 방향은 자동으로 정해집니다. 장막을 지나는 내 공격은 피해가 ${Math.round(m.boost * 100)}% 늘고, 적의 공격은 ${Math.round(m.guard * 100)}% 줄어듭니다. 장막에 닿은 적은 ${m.damage} 피해를 받고 ${m.freeze}초 동안 얼어붙습니다.`
