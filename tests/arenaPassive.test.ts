@@ -3,15 +3,15 @@ import { HERO_KEYS, HEROES } from '../src/arena/heroes';
 import { passiveIcon, passiveOf } from '../src/arena/passive';
 import { paintedName } from '../src/ui/SkillIcon';
 
-/** 그림이 없어 얼굴로 대신하는 영웅 */
-const UNPAINTED: string[] = ['mos']; // 그림(pas_mos)이 들어오면 뺀다
+/** 그림이 없어 얼굴로 대신하는 영웅. 없어야 배포한다 */
+const UNPAINTED: string[] = [];
 
 describe('고유 패시브의 이름·설명·그림', () => {
-  it('70명 모두 이름 붙은 패시브가 있고, 소개 글에는 패시브 문장이 남지 않는다', () => {
+  it('71명 모두 이름 붙은 패시브가 있고, 소개 글에는 패시브 문장이 남지 않는다', () => {
     const all = HERO_KEYS.map((k) => ({ k, h: HEROES[k], p: passiveOf(HEROES[k]) }));
-    expect(all.length).toBe(70);
+    expect(all.length).toBe(71);
     expect(all.filter((x) => !x.p.named).map((x) => x.k)).toEqual([]);
-    expect(new Set(all.map((x) => x.p.name)).size).toBe(70);
+    expect(new Set(all.map((x) => x.p.name)).size).toBe(71);
     for (const { k, h, p } of all) {
       expect(p.intro, k).not.toBe(''); expect(p.intro, k).not.toContain(`「${p.name}」`); expect(p.intro, k).not.toContain(p.text);
       expect(`${p.intro} 「${p.name}」: ${p.text}`, k).toBe(h.blurb);

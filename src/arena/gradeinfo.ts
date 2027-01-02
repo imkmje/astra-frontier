@@ -20,6 +20,7 @@ import { DIAL, FLARE, FLOCK, MAIL, POD, REPLY, SNEEZE, WIND } from './errand';
 import { COMET, DICE, FACE, FALLING, SHIFT as SLIDE, STAKE } from './fate';
 import { AHEAD, COME, ROCK, TRADE } from './front';
 import { MEMO, SHELF, SLAB, TOME } from './annal';
+import { FURROW, SHOULDER, STOMP, WALKGATE } from './row';
 import { HAUL, STAKE as PEG } from './tow';
 import { CHARGE as RAM, SUNSET, SWEEP, WRAP } from './dusk';
 import { FRONT, RAIN, SAIL, WIND as LANE } from './gust';
@@ -89,6 +90,7 @@ export const GROWS: Record<string, Grow[]> = {
   mirrorcharge: [drag(RAM.slowFor), { k: 's', label: '노을 때 묶는 시간', v: RAM.stun }], dusksweep: [{ k: 'p', label: '영웅 하나마다 회복(최대 체력)', v: SWEEP.mend }], lastlight: [many('보호막', (h) => h.def.skills[2].dmg * skillMul(h)), last(WRAP.sec)], sunset: [drag(SUNSET.slowFor)],
   callwind: [last(LANE.sec)], harpoonrain: [hold(RAIN.stun)], opensail: [many('보호막', (h) => (SAIL.flat + SAIL.up * powLv(h)) * ease(h) * gearMul(h)), last(SAIL.sec)], stormfront: [hold(FRONT.stun), { k: 's', label: '우리 편이 빨라지는 시간', v: FRONT.sec }],
   rubbing: [drag(SLAB.slowFor), { k: 's', label: '간파한 적의 발을 묶는 시간', v: SLAB.hold }], annotate: [last(MEMO.sec), { k: 's', label: '간파한 적을 묶는 시간', v: MEMO.stun }], oldslabs: [last(SHELF.sec)], thousandyears: [drag(TOME.slowFor)],
+  rowstomp: [drag(STOMP.slowFor)], shoulderline: [{ k: 's', label: '나아가는 시간', v: SHOULDER.sec }], plowground: [{ k: 's', label: '띄우는 시간', v: FURROW.up }], gatewalk: [{ k: 's', label: '묶는 시간', v: WALKGATE.stun }],
   crater: [{ k: 's', label: '가득 찼을 때 묶는 시간', v: VENT.stun }], stokeup: [drag(STOKE.slowFor)], lullaby: [last(SONG.sec)], hushword: [drag(WHISPER.slowFor)], deeprest: [mend(REST.heal), { k: 'p', label: '잠든 적 하나마다 회복', v: REST.more }],
 };
 

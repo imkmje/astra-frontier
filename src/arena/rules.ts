@@ -45,6 +45,7 @@ import { FRONTS, clearFront, endures, frontNo, newFront, rockCut, stood, tickFro
 import { ANNALS, bookSees, clearAnnal, knownMul, newAnnal, tickAnnal, traded, useAnnal, witness, type Annal, type HeroAnnal } from './annal';
 import { GUSTS, clearGust, newGust, sparked, tickGust, useGust, type Gust, type HeroGust } from './gust';
 import { HUNTS, campFell, clearHunt, cracked, heroFell, huntMul, newHunt, poised, siegeFell, tickHunt, tracked, useHunt, type HeroHunt, type Hunt } from './hunt';
+import { ROWS, clearRow, lineCut, menCut, newRow, rowNo, tickRow, useRow, type HeroRow, type Row } from './row';
 import { TREKS, WEIGHT, clearTrek, newTrek, tickTrek, useTrek, weighed, type HeroTrek, type Trek } from './trek';
 import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove, type HeroRove, type Rove } from './rove';
 import { boonCast, boonEnds, boonHit, boonKill, boonMul, boonSave, boonStrike, boonTend, boonThorns } from './boons';
@@ -232,6 +233,8 @@ export interface HeroSt {
   annal: HeroAnnal;
   /** 모스가 대신 받은 것 (front.ts) */
   front: HeroFront;
+  /** 도르 곁의 줄 (row.ts) */
+  row: HeroRow;
   /** 엑스마키나의 집행 명부 (writ.ts) */
   writ: HeroWrit;
   /** 병과의 힘 (trait.ts) */
@@ -340,6 +343,8 @@ export interface ArenaState {
   annals: Annal[];
   /** 모스의 스킬이 남긴 것 (front.ts) */
   fronts: Front[];
+  /** 도르의 스킬이 남긴 것: 구르는 발, 나아가는 줄, 솟은 땅, 걷는 성문 (row.ts) */
+  rows: Row[];
   level: Level;
   /** 관문 돌파의 관문 (gate.ts). 다른 판에는 없다 */
   gate?: GateSt;
@@ -736,11 +741,12 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!from.burn) dmg *= tideMul(a, who, t); // 서리 숨결과 얼음 성소, 고물상 장부
     if (!from.burn) dmg *= orbitMul(a, who, t); // 함선 보급
     if (!from.burn && behind(a, who, t)) dmg *= 1 - BEHIND.taken; // 내 뒤로
-    dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + towCut(a, t) + rockCut(a, t) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0) + (who.def.cls === 'bulwark' ? CLASS_RULE.bulwark.self : 0));
+    dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + towCut(a, t) + rockCut(a, t) + lineCut(a, who) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0) + (who.def.cls === 'bulwark' ? CLASS_RULE.bulwark.self : 0));
   }
   if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
   if (src && who && !from.burn && !from.pure && !from.echo) dmg *= duelMul(src);
   if (src && isTroop(i.kind) && !from.burn && !from.dream) dmg *= troopCut(i, !!from.basic);
+  if (!who && a.rows.length) dmg *= 1 - menCut(a, t); // 도르의 줄에 선 병사
   if (i.stake) dmg *= stakeMul(a, i, t.side === 'player' ? 'enemy' : 'player'); // 판돈이 걸린 적
   if (!src && from.uid !== null) dmg *= rankHit(a, from.uid); if (!who && i.rank && !from.burn) dmg *= rankCut(a, i); // 하겐이 승진시킨 병사
   if (i.sentry && !from.burn) dmg *= 1 - SENTRY.taken; // 야전 축성
@@ -888,7 +894,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v); clearOutpost(a, v); clearHatch(a, v); clearRelic(a, v);
   clearTide(a, v);
   clearOrbit(a, v);
-  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v); clearBound(a, v); clearDusk(a, v); clearTow(a, v); clearGust(a, v); clearAnnal(a, v); clearFront(a, v);
+  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v); clearBound(a, v); clearDusk(a, v); clearTow(a, v); clearGust(a, v); clearAnnal(a, v); clearFront(a, v); clearRow(a, v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -1290,7 +1296,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (!u || !canCast(a, h, i)) return false;
   const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
   const stay = swapNo(a, h, u, h.def.skills[i]); if (stay) { if (h.me) pop(a, u.pos, stay, 'take'); return false; } // 분신과 자리 바꾸기
-  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i], at); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
+  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i], at) || rowNo(a, u, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
   openArt(a, h, i, stepsOf(h, i)); // 여기서부터 이 스킬의 표를 든다 (cast 가 되돌려 놓는다)
   const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * power() * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;
@@ -1325,6 +1331,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (BOUNDS.has(sk.id)) { useBound(a, h, u, sk, p, dir, D); return true; }
   if (ANNALS.has(sk.id)) { useAnnal(a, h, u, sk, p, dir, D); return true; }
   if (FRONTS.has(sk.id)) { useFront(a, h, u, sk, p, D); return true; }
+  if (ROWS.has(sk.id)) { useRow(a, h, u, sk, p, dir, D); return true; }
   if (TOWS.has(sk.id)) { useTow(a, h, u, sk, p, dir, D); return true; }
   if (DUSKS.has(sk.id)) { useDusk(a, h, u, sk, p, dir, D); return true; }
   switch (sk.id) {
@@ -1392,7 +1399,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a); tickOutpost(a); tickHatch(a); tickRelic(a);
   tickTide(a);
   tickOrbit(a);
-  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a); if (a.bounds.length) tickBound(a); tickDusk(a, dt); tickTow(a, dt); tickGust(a); tickAnnal(a); tickFront(a);
+  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a); if (a.bounds.length) tickBound(a); tickDusk(a, dt); tickTow(a, dt); tickGust(a); tickAnnal(a); tickFront(a); tickRow(a, dt);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -1485,6 +1492,6 @@ export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: b
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, picks: [], auto: false, shopAuto: false, undo: [], gold: PURSE.start, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   orbit: newOrbit(),
-  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(), front: newFront(), trait: newTrait(), writ: newWrit(),
+  rove: newRove(), trek: newTrek(), vigil: newVigil(), muster: newMuster(), errand: newErrand(), fate: newFate(), hunt: newHunt(), dusk: newDusk(), tow: newTow(), gust: newGust(), annal: newAnnal(), front: newFront(), row: newRow(), trait: newTrait(), writ: newWrit(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

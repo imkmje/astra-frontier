@@ -6,6 +6,7 @@ import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
 import { AHEAD, ASK, COME, ROCK, STAND, TRADE } from '../../src/arena/front';
+import { FURROW, WALKGATE, SHOULDER, BESIDE, STOMP } from '../../src/arena/row';
 import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../../src/arena/tow';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
@@ -108,6 +109,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `돛의 보호막은 이미 더 두꺼운 보호막이 있으면 덮어쓰지 않습니다.`,
     `폭풍 벽은 1초에 ${FRONT.speed}만큼 나아갑니다. 같은 적을 두 번 밀지 않습니다. 벼락은 벽에서 앞뒤로 ${FRONT.near} 안의 적에게만 칩니다.`,
     '쓰러지면 쌓은 정전기를 잃습니다. 타마르가 쓰러지면 불러 둔 바람길과 회오리, 폭풍 벽도 함께 멎습니다.',
+  ]],
+  dor: ['줄 맞춰 서기', [
+    `반경 ${BESIDE.r} 안에 선 우리 병사와 영웅을 셉니다. 하나마다 받는 피해가 ${pc(BESIDE.cut)}씩, ${BESIDE.most}까지 셉니다. 포탑과 본진은 세지 않습니다.`,
+    `곁에 ${BESIDE.mend} 이상이 서 있으면 ${BESIDE.every}초마다 최대 체력의 ${Math.round(BESIDE.heal * 1000) / 10}%를 회복합니다. 맞고 있는 동안에도 회복합니다.`,
+    `발 구르기는 줄에 선 하나마다 피해가 ${pc(STOMP.each)}씩 늘어 ${pc(STOMP.most)}까지 오릅니다. 발을 구르는 순간에 곁에 선 수로 셉니다.`,
+    `어깨를 맞댈 때는 곁의 우리 병사를 가까운 차례로 ${SHOULDER.most}까지 줄에 세웁니다. 영웅은 줄에 세우지 않습니다. 1초에 ${SHOULDER.speed}만큼 나아가고, 병사 하나마다 줄이 ${SHOULDER.gap}만큼 넓어집니다. 병사가 없으면 도르 혼자 나아갑니다.`,
+    `줄과 성문은 적을 조금씩 밉니다. 바위에 걸린 적은 옆으로 미끄러지고, 그래도 막히면 그 자리에 남습니다.`,
+    `이랑은 솟는 순간에만 피해를 줍니다. 그 뒤에 밟은 적은 ${pc(FURROW.slow)} 느려지기만 합니다.`,
+    `성문의 폭은 ${WALKGATE.half * 2}이고, 싸움터 끝에 닿으면 그 앞에서 멈추어 닫힙니다. 걷기 시작한 성문은 도르가 쓰러져도 끝까지 갑니다.`,
   ]],
   calix: ['적 익히기', [
     `기록은 적 영웅마다 따로 ${LEARN.full}줄까지 쌓입니다. 반경 ${LEARN.sight} 안에서 스킬을 쓰는 것을 보면 ${LEARN.art}줄, 궁극기는 ${LEARN.ult}줄입니다. 한 적에게서 ${LEARN.gap}초에 한 번만 셉니다. 수풀 속이라 보이지 않으면 적지 못합니다.`,

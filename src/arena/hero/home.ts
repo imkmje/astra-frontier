@@ -58,6 +58,7 @@ import { calixHome, steleParts } from './calix';
 import { mosHome, postGeo } from './mos';
 import { tamarHome } from './tamar';
 import { letheHome } from './lethe';
+import { dorHome, radishGeo } from './dor';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -978,6 +979,19 @@ export const HOMES: Record<string, Home> = {
     // 문짝을 내려놓으면 등 뒤로 이끼 낀 돌기둥 둘이 솟고 처마돌이 얹힌다. 지키던 문이 열려 따뜻한 빛이 차고, 그 안으로 물러선 뒤 문이 내려앉는다
     build: (g) => { const stone = solid(0x777870, 0.95, 0, { vertexColors: true }), G = kid(g, [0, 0, -0.42]), P = [-1, 1].map((s) => mesh(G, postGeo(s + 3), stone, [s * 0.6, 0, 0])), cap = mesh(G, postGeo(9), stone, [0, 0, 0]), glow = mesh(G, new THREE.PlaneGeometry(0.98, 1.62).translate(0, 0.81, 0), light(0xffb44a, 0.75, 1.5), [0, 0, -0.03]), pool = mesh(g, pond(1, 0.15), fading(light(0xffa63c, 0.5, 1.5)), [0, Y, 0]); cap.rotation.z = PI / 2;
       return (t, B) => { const out = S(4.45, 4.95, t), open = S(2.5, 3.5, t) * (1 - out); P.forEach((o, i) => { const on = S(1.5 + i * 0.25, 2.1 + i * 0.25, t); size(o, 1, 1.68 * Math.max(0, on * (1 - out)), 1); o.visible = on > 0.01 && out < 0.99; if (B.hit(1.55 + i * 0.25)) for (let j = 0; j < 4; j++) B.puff('smoke', [o.position.x + (j - 1.5) * 0.14, 0.05, -0.35], 0.7); }); const c = S(2.15, 2.45, t); cap.visible = c > 0.01 && out < 0.99; cap.scale.set(1.05, 1.62, 1.05); cap.position.set(0.81, 1.8 * (1 - out) + 0.55 * (1 - c), 0); if (B.hit(2.44)) for (const x of [-0.6, 0.6]) { B.puff('smoke', [x, 1.7, -0.4], 0.8); B.puff('spark', [x, 1.7, -0.35], 0.6); } size(glow, open, 1 - 0.9 * out, 1); size(pool, S(0.6, 1.6, t) * 0.5 + 0.5 * open, 1, S(0.6, 1.6, t) * 0.5 + 0.5 * open); if (out > 0.98) pool.visible = false; if (B.hit(4.9)) for (let j = 0; j < 5; j++) B.puff('smoke', [(j - 2) * 0.3, 0.08, -0.4], 0.8); if (t > 2.7 && t < 4.8 && B.tick(7)) B.puff('spark', [(rnd(t * 31) - 0.5) * 0.8, 0.2 + 1.3 * rnd(t * 47), -0.35], 0.35); }; },
+  },
+  /* 도르: 쪼그려 앉아 씨를 묻고 두드리면 둘레에 이랑이 줄 맞춰 솟고, 무가 차례로 돋는다. 일어나 팔짱을 끼고 고개를 한 번 끄덕인다 */
+  ador_hero: {
+    turn: -1.57, act: dorHome,
+    body: (t) => ({ up: 0, melt: S(4.35, 4.95, t) }),
+    build: (g) => {
+      const soil = solid(0x5a4530, 1), skin = solid(0xffffff, 0.7, 0, { vertexColors: true }), mound = sweep([[0, 0, -0.62], [0, 0.012, -0.5], [0, 0.016, 0], [0, 0.012, 0.5], [0, 0, 0.62]], [[0.02, 0.01], [0.082, 0.05], [0.09, 0.056], [0.082, 0.05], [0.02, 0.01]], { seg: 26 }), one = radishGeo();
+      const rows = [-0.86, -0.56, 0.56, 0.86].map((x, i) => { const o = mesh(g, mound, soil, [x, -0.07, -0.06]); return { o, at: 0.95 + 0.14 * (Math.abs(x) > 0.7 ? 1 : 0) + 0.04 * i }; }), crop = rows.flatMap((r, i) => [0, 1, 2, 3].map((j) => { const o = kid(g, [r.o.position.x, 0, -0.46 + j * 0.27]); o.rotation.y = i * 1.3 + j * 2.1; mesh(o, one, skin); return { o, at: 1.75 + 0.24 * j + 0.05 * i, k: 0.135 + 0.018 * Math.sin(i * 2.3 + j * 1.7) }; }));
+      const pool = mesh(g, pond(1.35, 0.1), fading(light(0xffb648, 0.5, 1.3)), [0, Y, 0]), ray = mesh(g, beam(0.6, 0.85, 3), beamMat(0xffcf7a, 0.42, 1.1));
+      return (t, B) => { const end = S(4.95, 5.6, t); for (const r of rows) { r.o.position.y = -0.07 + 0.075 * S(r.at, r.at + 0.3, t) - 0.09 * end; r.o.visible = t > r.at && end < 0.99; if (B.hit(r.at + 0.05)) for (const z of [-0.45, 0, 0.4]) B.puff('smoke', [r.o.position.x, 0.04, z], 0.22); }
+        for (const q of crop) { const u = S(q.at, q.at + 0.28, t), pop = u * (1 + 0.35 * Math.sin(PI * S(q.at + 0.05, q.at + 0.5, t))); q.o.position.y = 0.045 - 0.11 * (1 - u) + 0.012 * Math.sin(PI * S(q.at, q.at + 0.4, t)) - 0.12 * end; size(q.o, q.k * Math.max(0.001, pop) * (1 - end)); }
+        size(pool, S(1.6, 3.2, t) * (1 - end)); size(ray, S(3.6, 4.4, t) * (1 - end), S(3.6, 4.4, t) * (1 - end)); if (t > 1.8 && t < 5 && B.tick(t > 3.6 ? 10 : 4)) { const a = rnd(t * 7) * 6.3, r = 0.35 + 0.6 * rnd(t * 5); B.puff('spark', [Math.cos(a) * r, 0.15 + rnd(t * 3) * 1.5, Math.sin(a) * r], 0.2); } };
+    },
   },
 };
 /** 전단에 쓰는 종이 한 장 (z 만큼 앞으로 띄운다) */
