@@ -156,6 +156,16 @@
 - **하지 말 것:** 푸른빛(천인·폭풍과 헷갈림), 매끈한 대리석 조각상, 날개나 후광, 이끼로 뒤덮인 괴물.
 - **문구:** `ancient living stone guardian, weathered pale grey-white stone, fine glowing gold inlaid patterns along the cheeks and brow, faint gold light in deep-set eyes, blurred ancient highland shrine of pale stone pillars at dusk, soft side light, muted cool dusk light with warm gold glow`
 
+### 물결 (물결족 · 그릇에 나눠 담긴 바다, 7.0)
+- **기존:** 플루비아.
+- **누구:** 물로 된 몸. 맑은 물이 사람 얼굴의 윤곽을 이루고, 깨진 도자기와 유리 그릇이 그 몸을 담는다. 차분하고 오래된 얼굴.
+- **기원 표식(모두 같게):** 금 간 **흰 도자기 조각**, 조각을 묶은 젖은 밧줄, 틈으로 비치는 **맑은 물**. 빛은 물속의 은은한 빛만 쓴다.
+- **배경:** 얼어붙은 바닷가. 젖은 자갈, 물러나는 살얼음, 낮은 해.
+- **이미 쓴 머리:** 플루비아=금 간 흰 도자기 두건 안의 투명한 물 얼굴, 소금이 낀 둥근 도자기 어깨, 밧줄을 엮어 묶은 가슴판 (Canva MAHfd9yE3dY)
+- **다음 초상:** 같은 물이라도 그릇을 다르게 한다(옹기, 유리병, 청화 항아리 등). 천인의 흰 도자기 갑주와 헷갈리지 않게 금테, 후광, 날개를 쓰지 않는다.
+- **하지 말 것:** 점액이나 해파리 몸, 인어 꼬리, 물방울 마스코트, 푸른 피부의 맨 사람.
+- **문구:** `being made of clear softly glowing water shaped like a calm human face, held inside cracked weathered white porcelain vessel pieces bound with wet rope, salt crust, frozen seashore with wet pebbles and melting ice at low sun, soft side light, photorealistic`
+
 ### 천인 (하늘 성소의 집행자, 5.8)
 - **기존:** 엑스마키나·아우레아·카논·세실리아·라엘·비아토르.
 - **반드시:** 승인된 시안(`docs/concepts/exmachina_A.webp`, Canva media `MAHdyqq6xYk`)을 generate-image 의 imageReferences 로 넣어 만든다. 글로만 묘사하면 시안과 다른 인물이 나온다(5.8 첫 시도에서 실패).

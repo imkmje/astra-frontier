@@ -16,6 +16,7 @@ import { takeVolt, voltArc, voltImpact } from './storm';
 import { wallBack } from './phalanx';
 import { answerHit, ringAgain } from './mimic';
 import { coldCatch } from './coldRoom';
+import { inflowOnFall } from './pour';
 import { dressAbsorb, glareMiss, wornAbsorb } from './wear';
 import { studyMul, studyOnKill } from './study';
 import { standIn } from './swap';
@@ -339,6 +340,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
       emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
       heroAbsorbPulse(s, who, u.pos);
     }
+    if (u.stats.inflow) inflowOnFall(s, u); // 7.0 물결족 「흘러듦」
     if (u.echo) return;
     layEgg(s, u); // 아르케 「알 낳기」 교리
     vesHop(s, ctx, u); // 베스파 「숙주 갈아타기」 교리

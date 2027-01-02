@@ -43,7 +43,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
     case 'diceThrow': return { ...e, radius: e.radius * k, spread: e.spread * k };
-    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'rubbing': case 'relief': case 'blindLight': case 'coolant': case 'shoutOut': case 'stillness': case 'giveBack': case 'exempt': case 'comeHere': case 'boulder': case 'gatherUp': case 'slabs': case 'stomp': case 'snack': case 'boltCall': case 'goodNews': case 'boltWard': case 'rodBurst': case 'harpoonRain': case 'sailUp': case 'twister': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
+    case 'chop': case 'axeRoar': case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'rubbing': case 'waterFall': case 'shallows': case 'brimming': case 'relief': case 'blindLight': case 'coolant': case 'shoutOut': case 'stillness': case 'giveBack': case 'exempt': case 'comeHere': case 'boulder': case 'gatherUp': case 'slabs': case 'stomp': case 'snack': case 'boltCall': case 'goodNews': case 'boltWard': case 'rodBurst': case 'harpoonRain': case 'sailUp': case 'twister': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'presentArms': return { ...e, width: e.width * k };
     case 'hatch': return { ...e, half: e.half * k };
     case 'notate': return { ...e, pick: e.pick * k, spread: e.spread * k };
@@ -71,7 +71,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
  * 5.160 땅에 원을 놓는 궁극기 규칙. 조준 원은 자란 만큼 넓게 보이는데 규칙은 기본 크기로 돌던 것을 맞춘다.
  * (불기둥·격류·대맥동은 ultRun.ts 가 시작할 때 스스로 키운다. 영웅 둘레·지도 전체·선 궁극기는 조준 원이 없어 그대로)
  */
-const AIMED_SPECIAL = new Set<UltSpecial['kind']>(['allRise', 'valleyChoir', 'stasis', 'meteorDive', 'rift', 'takeover', 'tentacles', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'stormFront', 'gateWalk', 'replySky']);
+const AIMED_SPECIAL = new Set<UltSpecial['kind']>(['oneSea', 'allRise', 'valleyChoir', 'stasis', 'meteorDive', 'rift', 'takeover', 'tentacles', 'bloodTrail', 'verdictReading', 'longNight', 'twelveNoons', 'threeFalls', 'wokenPeak', 'lowSky', 'stormFront', 'gateWalk', 'replySky']);
 export function scaleSpecialArea(sp: UltSpecial, k: number): UltSpecial {
   if (!(k > 1.0001) || !AIMED_SPECIAL.has(sp.kind)) return sp;
   const o = { ...sp } as unknown as Record<string, unknown>;

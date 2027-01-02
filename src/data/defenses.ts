@@ -209,6 +209,24 @@ export const defenses: UnitDef[] = [
     aura: { id: 'aura_oldAltar', radius: 240, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }] },
     visual: { hull: 'circle', size: 16 }, role: 'back',
   },
+  // 7.0 물결족: 물을 쏘는 항아리와 물이 넘치는 사발
+  {
+    id: 'df_tideJar', name: '물살 항아리',
+    description: '비스듬히 눕힌 큰 항아리가 물줄기를 쏩니다. 맞은 적은 1.5초 동안 25% 느려집니다. 길목에 두면 적을 오래 붙듭니다. 짓는 데 7초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 160, ether: 0 }, buildTime: 7, unlockLevel: 1,
+    stats: { maxHp: 860, armor: 4, moveSpeed: 0, attackDamage: 32, attackCooldown: 0.95, attackRange: 275, targets: ['ground', 'structure'], sightRange: 320 },
+    projectile: { style: 'tracer', speed: 720, color: '#a9d9d2', slow: { factor: 0.75, duration: 1.5 } },
+    visual: { hull: 'circle', size: 15 }, role: 'front',
+  },
+  {
+    id: 'df_springBowl', name: '샘 사발',
+    description: '물이 넘쳐흐르는 세 단 사발입니다. 곁(240)의 아군은 초당 최대 체력의 0.7%를 회복합니다. 스스로는 멀리(320)까지 물덩이를 던져 떨어진 곳 주변(45)을 칩니다. 짓는 데 8초 걸립니다.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 180, ether: 35 }, buildTime: 8, unlockLevel: 1,
+    stats: { maxHp: 820, armor: 3, moveSpeed: 0, attackDamage: 38, attackCooldown: 2.1, attackRange: 320, targets: ['ground', 'structure'], sightRange: 340 },
+    projectile: { style: 'shell', speed: 470, color: '#a9d9d2', splashRadius: 45 },
+    aura: { id: 'aura_springBowl', radius: 240, modifiers: [{ stat: 'regen', op: 'add', value: 0.007 }] },
+    visual: { hull: 'circle', size: 16 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -224,5 +242,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   천인: ['df_judgmentSpire', 'df_haloSanctum'],
   폭풍: ['df_boltPillar', 'df_mastTower'],
   파수: ['df_standStone', 'df_oldAltar'],
+  물결: ['df_tideJar', 'df_springBowl'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

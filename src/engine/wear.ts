@@ -10,6 +10,7 @@
 import { unitById } from '../data/roster';
 import { damageArea, damageUnit, dist2, type BattleCtx } from './combat';
 import { addTakenBuff, keyedBuff } from './fear';
+import { vanish } from './gone';
 import { addShake, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
@@ -79,7 +80,7 @@ export function takeOff(s: BattleState, u: UnitState, who: MechanicOwner): numbe
 /** 갑옷이 닿아 몸을 감싼다 */
 function putOn(s: BattleState, a: UnitState, u: UnitState, who: MechanicOwner): void {
   const w: WornArmor = { who, uid: u.uid, hp: a.hp, maxHp: a.stats.maxHp, armor: a.stats.armor, x: u.pos.x, y: u.pos.y, at: s.time };
-  a.hp = 0; // 쓰러진 것이 아니라 몸에 입혀진 것 (손실 규칙도 잔해도 없다)
+  vanish(s, a); // 쓰러진 것이 아니라 몸에 입혀진 것 (손실 규칙도 잔해도 없다)
   (s.worn ??= []).push(w); (u.worn ??= []).push(w); refit(s, u, who);
   push(s, { kind: 'on', x: u.pos.x, y: u.pos.y, at: s.time, r: u.radius, uid: u.uid }); sound(s, 'suitShift', u.pos);
 }

@@ -238,6 +238,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 도착', describe: (n) => `자리를 바꾼 모스가 주변에 주는 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, damage: m.damage * (1 + 0.04 * n) } : m) },
   },
+  pluvia: {
+    troops: { name: '단단히 구운 그릇', describe: (n) => `플루비아의 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['pl_cup', 'pl_jar', 'pl_gate', 'pl_cupBig', 'pl_jarBig'] } }] },
+    command: { name: '막힘없는 물길', describe: (n) => `나눠 담기 충전 시간 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'pour' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '모인 물의 힘', describe: (n) => `합친 몸의 공격력 +${pct(0.01 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.01 * n, filter: { unitIds: ['pl_cupBig', 'pl_jarBig'] } }] },
+  },
   vacant: {
     troops: { name: '두드려 편 판', describe: (n) => `바칸트의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['vc_armor', 'vc_lancer', 'vc_bearer'] } }] },

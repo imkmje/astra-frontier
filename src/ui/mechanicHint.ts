@@ -4,6 +4,7 @@
  */
 import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
+import { isBig, pourPlan } from '../engine/pour';
 import { freeArmors } from '../engine/wear';
 import { coldOf } from '../engine/coldRoom';
 import type { BattleState } from '../engine/types';
@@ -146,6 +147,13 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'placeSwap':
       return s.mechanic.charge < 1 ? { key: 'ms-charge', now: false, title: '모스의 고유 장치: 자리 바꾸기', text: '모스 곁의 아군은 덜 다칩니다. 막대가 차면 위험한 아군과 모스의 자리를 맞바꿀 수 있습니다' }
         : { key: 'ms-ready', now: true, title: '자리를 바꿔 보세요', text: '[자리 바꾸기]를 누른 뒤 적에게 맞고 있는 아군을 누르세요. 모스가 대신 서면서 주변의 적을 기절시킵니다' };
+    case 'pour': {
+      const big = s.units.some((u) => u.controller === 'player' && u.hp > 0 && isBig(u));
+      const ready = !big && s.units.some((u) => u.controller === 'player' && u.hp > 0 && !isBig(u) && (() => { const p = pourPlan(s, u.pos); return p.ok || p.reason === 'charge'; })());
+      return big ? { key: 'pl-big', now: false, title: '큰 몸이 싸우고 있습니다', text: '큰 몸을 누르면 셋으로 나뉘어 잠시 빨라집니다. 많이 다쳤을 때 나누면 한꺼번에 쓰러지지 않습니다' }
+        : ready ? { key: 'pl-ready', now: true, title: '하나로 모아 보세요', text: '[나눠 담기]를 누른 뒤 잔이나 물동이를 누르세요. 주변의 같은 병력이 모여 큰 몸이 됩니다' }
+        : { key: 'pl-few', now: false, title: '플루비아의 고유 장치: 나눠 담기', text: '같은 병력이 가까이 모여 있어야 합칠 수 있습니다. 잔을 더 생산하세요' };
+    }
     case 'wear': {
       const n = freeArmors(s, 'player').length;
       return !n ? { key: 'vc-none', now: false, title: '바칸트의 고유 장치: 입혀 주기', text: '입힐 빈 갑옷이 없습니다. 빈 갑옷을 생산하거나, 입은 병력을 다시 눌러 갑옷을 내리세요' }
