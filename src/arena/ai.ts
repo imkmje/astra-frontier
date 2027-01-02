@@ -46,6 +46,8 @@ import { ANNALS } from './annal';
 import { FRONTS } from './front';
 import { dodgeFront, frontAim, steerFront, unfallen } from './frontai';
 import { ROWS } from './row';
+import { SURGES } from './surge';
+import { dodgeSurge, steerSurge, surgeAim } from './surgeai';
 import { dodgeRow, early, rowAim, steerRow, timid } from './rowai';
 import { annalAim, dodgeAnnal } from './annalai';
 import { DUSKS } from './dusk';
@@ -215,6 +217,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (a.tows.length || h.def.key === 'tarae') steerTow(a, h, skillOf(a, h));
   if (h.def.key === 'mos') steerFront(a, h, skillOf(a, h).team);
   if (h.def.key === 'dor') steerRow(a, h);
+  if (h.def.key === 'rahun') steerSurge(a, h);
   if (h.def.key === 'meridia') turnHand(a, h); else if (h.def.key === 'nubi') sendMail(a, h);
   // 비아토르: 세워 둔 이정표가 가까우면 마저 걸어가 닿는다
   if (h.def.key !== 'viator') return; const u = bodyOf(a, h), p = u && postOf(a, h); if (!u || !p) return;
@@ -464,6 +467,11 @@ function decide(a: ArenaState, h: HeroSt): void {
   // 도르가 구를 땅과 솟을 이랑, 밀고 오는 줄과 성문
   for (const p of a.rows) {
     if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeRow(a, h, u, p); if (ang === null) continue;
+    h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
+  // 라훈의 창이 날아올 길과 남은 번개, 멈추면 터질 질주, 벼락이 오가는 자리
+  for (const p of a.surges) {
+    if (p.side === side || (p.id * 7 + h.id * 13) % 10 >= K.dodge) continue; const ang = dodgeSurge(a, h, u, p); if (ang === null) continue;
     h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
   // 타마르의 작살이 쏟아질 자리와 회오리, 다가오는 폭풍 벽
@@ -749,7 +757,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   // 도하: 거수에게는 줄을 걸고 내리찍는다
   if (h.def.key === 'doha' && CAMPS[br.hunt].kind === 'giant' && a.b.time >= br.castAt && canCast(a, h, 3) && dist(best.pos, u.pos) < h.def.skills[3].range * 0.8 && cast(a, h, 3, best.pos)) br.castAt = a.b.time + 1.2;
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
+    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'galedash' || s.id === 'hookline' || s.id === 'comeon' || s.id === 'shoulderline' || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || s.id === 'guardwall' || s.id === 'closeup' || s.id === 'bulkhead' || s.id === 'analyze' || s.id === 'reassemble' || s.id === 'deadeye' || s.id === 'icesanctum' || s.id === 'greatmagnet' || s.id === 'crystalchain' && blightOf(a, best) < 6 || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (s.id === 'axe' && h.rove.axe || s.id === 'liftup' || s.id === 'lullaby') continue; // 되부르기는 think 가 정한다. 괴수는 뜨지 않는다
     if (s.id === 'echodouble' && canSwap(a, h)) continue; // 남겨 둔 분신과 자리를 바꿀 까닭이 없다
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
@@ -1018,6 +1026,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (ANNALS.has(s.id)) { const q = annalAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 칼릭스 (annalai.ts)
     else if (FRONTS.has(s.id)) { const q = frontAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 모스 (frontai.ts)
     else if (ROWS.has(s.id)) { const q = rowAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 도르 (rowai.ts)
+    else if (SURGES.has(s.id)) { const q = surgeAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 라훈 (surgeai.ts)
     else if (TOWS.has(s.id)) { const q = towAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 타래 (towai.ts)
     else if (DUSKS.has(s.id)) { const q = duskAim(a, h, u, s, { t, near, hit, fleeing, thin, tower: !!enemyTowerAt(a, h, t.u.pos, 0), lead: (v, late) => lead(a, v, late, K.miss * 0.6) }); if (!q) continue; at = q; } // 베스페르 (duskai.ts)
     // 도하: 찌르기는 창끝이 닿게, 갈고리는 이길 만한 싸움에 끼어들 때, 넘기는 붙은 적의 옆으로, 사냥은 끝낼 만하거나 함께 싸울 때

@@ -231,7 +231,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   let sp = speedOf(a, u);
   if (sieged(a, h)) sp = 0;
   if (b.time < h.beamUntil) sp *= 0.45;
-  if (hitting && u.cooldown > u.stats.attackCooldown - 0.22) sp *= 0.35; // 휘두르는 순간엔 발이 느려진다
+  if (hitting && u.cooldown > u.stats.attackCooldown - 0.22 && !slipping(a, u)) sp *= 0.35; // 휘두르는 순간엔 발이 느려진다. 질주하는 라훈은 달리면서 찌른다
   if (b.time < (u.leapAt ?? -9) + 0.4) sp = 0;
   if (mx || my) {
     if (sp > 0) h.movedAt = b.time;

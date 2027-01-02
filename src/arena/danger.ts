@@ -12,6 +12,7 @@ import { FLOCK, HOURS } from './errand';
 import { annalZones } from './annalzone';
 import { frontZones } from './frontzone';
 import { rowZones } from './rowzone';
+import { surgeZones } from './surgezone';
 import { duskZones } from './duskzone';
 import { towZones } from './towzone';
 import { HUNT, THRUST, lasting as hunting } from './hunt';
@@ -102,6 +103,7 @@ export function dangers(a: ArenaState, near: Vec2, out: Zone[] = []): Zone[] {
   annalZones(a, now, DANGER.in, DANGER.out, out); // 칼릭스의 것
   frontZones(a, now, DANGER.in, DANGER.out, out); // 모스의 것
   rowZones(a, now, DANGER.in, DANGER.out, out); // 도르의 것
+  surgeZones(a, now, DANGER.in, DANGER.out, out); // 라훈의 것
   // 타마르의 것: 열리는 바람길, 작살이 쏟아질 자리, 나아가는 회오리, 폭풍 벽이 아직 지나지 않은 길
   for (const p of a.gusts) {
     if (p.side !== 'enemy' || !blowing(a, p) || p.kind === 'sail' || p.kind === 'arc' || p.kind === 'bolt') continue;
