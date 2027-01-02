@@ -19,7 +19,7 @@ import { blast, bodyOf, boost, d2, dist, guarded, heal, inSky, pop, preyOf, stun
 import { slipTow } from './tow';
 
 /** 앞에 선 이: 반경 · 대신 받는 몫 · 그 가운데 모스가 입는 몫 · 체력이 이 아래면 멈춘다 */
-export const STAND = { r: 170, share: 0.2, bear: 0.6, keep: 0.15 };
+export const STAND = { r: 170, share: 0.2, bear: 0.5, keep: 0.3 };
 /** 돌 던지기: 떨어지기까지 · 묶는 시간 · 바위가 남는 시간 · 가려 주는 반경 · 덜 입는 피해 */
 export const ROCK = { late: 0.45, stun: 0.6, sec: 5, r: 120, cut: 0.1 };
 /** 자리 바꾸기: 고른 자리에서 우리 영웅을 찾는 거리 · 회복(최대 체력) · 모스가 선 자리의 반경 · 묶는 시간 */

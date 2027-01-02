@@ -855,13 +855,13 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   mos: {
     key: 'mos', unitId: 'amos_hero', born: { style: 'tracer', speed: 0 }, name: '모스', role: '자리를 바꾸는 방패', cls: 'bulwark', color: '#8fc8c0',
-    blurb: '떨어져 나간 거석문의 문짝을 방패로 드는 파수. 말없이 먼저 나섭니다. 「앞에 선 이」: 반경 170 안의 다른 우리 영웅이 입을 피해의 20%를 모스가 대신 받고, 모스는 그 가운데 60%만 입습니다. 모스의 체력이 15% 아래이면 대신 받지 않습니다.',
-    melee: true, hp: 1850, hpUp: 195, atk: 96, atkUp: 8.5, armor: 44, armorUp: 4.6, speed: 112, range: 80, atkCd: 1.16, lifesteal: 0, splash: 0, body: 15,
+    blurb: '떨어져 나간 거석문의 문짝을 방패로 드는 파수. 말없이 먼저 나섭니다. 「앞에 선 이」: 반경 170 안의 다른 우리 영웅이 입을 피해의 20%를 모스가 대신 받고, 모스는 그 가운데 절반만 입습니다. 모스의 체력이 30% 아래이면 대신 받지 않습니다.',
+    melee: true, hp: 1960, hpUp: 207, atk: 102, atkUp: 9, armor: 46, armorUp: 4.9, speed: 114, range: 80, atkCd: 1.1, lifesteal: 0, splash: 0, body: 15,
     skills: [
       { id: 'rockthrow', icon: 'ms_boulder', name: '돌 던지기', desc: '고른 자리에 바위를 던져, 0.45초 뒤 반경 90 안의 적에게 피해를 주고 0.6초 동안 묶습니다. 바위는 5초 동안 남아 반경 120 안의 우리 영웅이 받는 피해를 10% 줄입니다. 길을 막지는 않습니다.', aim: 'point', range: 300, size: 90, cd: 9, dmg: 125 },
       { id: 'standin', use: 'aid', icon: 'mech_mos', name: '자리 바꾸기', desc: '거리 480 안의 우리 영웅과 자리를 맞바꿉니다. 바뀐 영웅은 최대 체력의 10%를 회복하고, 모스가 선 곳의 반경 130 안에 있는 적은 피해를 입고 0.8초 동안 묶입니다. 짧게 누르면 피해를 입은 우리 영웅 가운데 체력이 가장 낮은 영웅을 고릅니다. 바꿀 영웅이 없으면 쓰이지 않습니다.', aim: 'point', range: 480, size: 130, cd: 16, dmg: 70 },
       { id: 'comeon', use: 'close', icon: 'ms_come', name: '이리 와', desc: '0.2초 뒤 반경 200 안의 적을 불러 1.2초 동안 도발합니다. 도발된 적은 스킬을 쓰지 못하고 모스만 공격합니다. 그동안 모스가 받는 피해는 25% 줄어듭니다.', aim: 'self', range: 200, size: 200, cd: 14, dmg: 0 },
-      { id: 'infront', use: 'mass', icon: 'ult_mos', name: '모두의 앞에', desc: '5초 동안 반경 600 안의 다른 우리 영웅이 입을 피해의 50%를 모스가 대신 받고, 그 가운데 60%만 입습니다. 그동안 모스는 아무리 맞아도 쓰러지지 않습니다. 끝날 때 그동안 입은 피해의 50%를 반경 250 안의 적에게 돌려주고 0.8초 동안 묶습니다. 돌려주는 피해는 적힌 피해보다 적지 않고, 그 2.5배를 넘지 않습니다.', aim: 'self', range: 600, size: 250, cd: 90, dmg: 140 },
+      { id: 'infront', use: 'mass', icon: 'ult_mos', name: '모두의 앞에', desc: '5초 동안 반경 600 안의 다른 우리 영웅이 입을 피해의 50%를 모스가 대신 받고, 그 가운데 절반만 입습니다. 그동안 모스는 아무리 맞아도 쓰러지지 않습니다. 끝날 때 그동안 입은 피해의 50%를 반경 250 안의 적에게 돌려주고 0.8초 동안 묶습니다. 돌려주는 피해는 적힌 피해보다 적지 않고, 그 2.5배를 넘지 않습니다.', aim: 'self', range: 600, size: 250, cd: 90, dmg: 140 },
     ],
   },
   dor: {
