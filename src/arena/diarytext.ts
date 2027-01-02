@@ -68,7 +68,7 @@ export function diaryText(a: ArenaState): string {
       `병사 막타 ${h.cs}, 곁에서 놓친 막타 ${D.lost}, 받은 피해 ${num(h.taken)}`,
       `귀환 ${D.homes}번, 본진에 있던 시간 ${num(D.rest)}초, 쓰러져 있던 시간 ${num(D.down)}초`, '',
       `[준 피해] 합 ${num(damageOf(D))}`, '출처 | 씀 | 맞힘 | 영웅 맞힘 | 영웅 | 병사 | 건물 | 괴수',
-      ...D.dmg.map((l, s) => `${s === 0 ? '평타' : s === REST ? '패시브, 아이템 등' : h.def.skills[s - 1].name} | ${s === REST ? '- | - | -' : `${D.uses[s]} | ${Math.min(D.hits[s], D.uses[s])} | ${Math.min(D.onHero[s], D.uses[s])}`} | ${l.map(num).join(' | ')}`), '',
+      ...D.dmg.map((l, s) => `${s === 0 ? '평타' : s === REST ? '패시브, 아이템 등' : h.def.skills[s - 1].name} | ${s === REST ? '- | - | -' : s > 0 && !h.def.skills[s - 1].dmg && !D.hits[s] ? `${D.uses[s]} | - | -` : `${D.uses[s]} | ${Math.min(D.hits[s], D.uses[s])} | ${Math.min(D.onHero[s], D.uses[s])}`} | ${l.map(num).join(' | ')}`), '',
       `[골드] 번 골드 ${num(all)} (1분에 ${num((all - D.start) / min)})`,
       `처음 ${num(D.start)}, 시간 ${num(D.gold[0])}, 막타 ${num(D.gold[1])}, 곁의 병사 ${num(D.gold[2])}, 처치와 도움 ${num(D.gold[3])}, 포탑 ${num(D.gold[4])}, 괴수 ${num(D.gold[5])}`,
       `아이템에 씀 ${num(D.spent)}, 되팔아 받음 ${num(D.back)}, 남음 ${num(h.gold)}`, '',

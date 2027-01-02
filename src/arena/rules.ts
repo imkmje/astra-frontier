@@ -388,7 +388,7 @@ export const PURSE = { start: 400, sec: 2.6 };
 /** 다음 레벨까지의 경험치. 10레벨부터는 더 가파르다: 끝 레벨은 긴 판에서만 닿는다 */
 export const xpNeed = (level: number): number => 80 + 44 * level + (level < 10 ? 0 : 320 + 110 * (level - 9));
 /** 가장 앞선 영웅보다 낮으면 벌어진 레벨마다 경험치를 더 얻는다 (한 레벨 차이는 여느 일이라 셈하지 않는다). 레벨이 계속 오르는 긴 판에서 뒤진 편이 따라붙게 */
-export const CATCH = { free: 1, per: 0.15, most: 0.6 };
+export const CATCH = { free: 1, per: 0.2, most: 0.8 };
 export const catchUp = (a: ArenaState, h: HeroSt): number => (a.gate || a.drill ? 1 : 1 + Math.min(CATCH.most, CATCH.per * Math.max(0, Math.max(...a.heroes.map((o) => o.level)) - h.level - CATCH.free)));
 /** 이 판에서 오를 수 있는 끝 레벨 */
 export const topLevel = (a: ArenaState): number => (a.gate || a.rule === 'gate' ? GATE_LEVEL : MAX_LEVEL);
