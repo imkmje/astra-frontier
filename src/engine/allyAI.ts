@@ -32,6 +32,7 @@ import { skillTweakOf } from './perks';
 import { roleFormation } from './simulation';
 import { spawnUnit } from './spawn';
 import { roundOnCast } from './tempo';
+import { hearSkill } from './mimic';
 import { resolveGlobal } from './stats';
 import { josa } from './josa';
 import { radioOnce } from './radio';
@@ -375,6 +376,7 @@ function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {
     }
     // 5.32 돌림노래 (토니카): 준비되어 있으면 두 마디 뒤 한 번 더
     roundOnCast(s, 'allyAI', sk, sk.effects.map((e) => scaleEffect(e, s.areaMul?.allyAI ?? 1)), src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1);
+    hearSkill(s, 'allyAI', sk, sk.effects.map((e) => scaleEffect(e, s.areaMul?.allyAI ?? 1)), src?.pos ?? at, slot.effectScale ?? 1); // 6.2 아나포라가 듣는다
     emit(s, 'ring', at, '#9ad8ff', { life: 0.5, size: 60 });
     return;
   }

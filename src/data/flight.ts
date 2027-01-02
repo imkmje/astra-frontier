@@ -60,7 +60,7 @@ export const FLIGHT: Readonly<Record<Id, Flight>> = {
   lt_cradle: f('light', undefined, 1.2), md_needle: f('light', undefined, 1.2), rl_orrery: f('light', undefined, 1.2), rl_lantern: f('light'), wa_bellman: f('light', undefined, 0.8), wa_shrine: f('light', undefined, 1.1),
   iv_beacon: f('light', undefined, 1.1), nox_corona: f('light', undefined, 1.2), jn_gunner: f('light', undefined, 1.1), orr_anchor: f('light', undefined, 1.5), exm_cannon: f('light', undefined, 1.2),
   // 소리 물결
-  rie_resonator: f('sound', undefined, 1.1), rie_chorus: f('sound', undefined, 1.3), tn_choir: f('sound'), tn_timpani: f('sound', undefined, 1.5), mu_piper: f('sound', undefined, 0.8), mu_drum: f('sound', undefined, 1.3), ech_dirge: f('sound', undefined, 1.5),
+  rie_resonator: f('sound', undefined, 1.1), rie_chorus: f('sound', undefined, 1.3), tn_choir: f('sound'), an_answer: f('sound', undefined, 1.1), an_valley: f('sound', undefined, 1.7), tn_timpani: f('sound', undefined, 1.5), mu_piper: f('sound', undefined, 0.8), mu_drum: f('sound', undefined, 1.3), ech_dirge: f('sound', undefined, 1.5),
 };
 
 /** 불꽃 폭발이 아닌 것으로 터지나 */

@@ -144,6 +144,9 @@ function baseHint(s: BattleState): MechanicHint | null {
     case 'placeSwap':
       return s.mechanic.charge < 1 ? { key: 'ms-charge', now: false, title: '모스의 고유 장치: 자리 바꾸기', text: '모스 곁의 아군은 덜 다칩니다. 막대가 차면 위험한 아군과 모스의 자리를 맞바꿀 수 있습니다' }
         : { key: 'ms-ready', now: true, title: '자리를 바꿔 보세요', text: '[자리 바꾸기]를 누른 뒤 적에게 맞고 있는 아군을 누르세요. 모스가 대신 서면서 주변의 적을 기절시킵니다' };
+    case 'mimic':
+      return s.mechanic.charge < 1 ? { key: 'an-charge', now: false, title: '아나포라의 고유 장치: 따라 하기', text: '전장에서 마지막에 쓰인 스킬을 듣고 기억합니다. 부관의 스킬도 듣습니다. 막대가 차면 알려 드립니다' }
+        : { key: 'an-ready', now: true, title: '따라 해 보세요', text: '버튼에 보이는 스킬이 지금 기억한 스킬입니다. [따라 하기]를 누른 뒤 쓸 곳을 누르세요. 에테르가 들지 않습니다' };
     case 'writ':
       return { key: 'ed-ready', now: s.time > 40, title: '에딕트의 고유 장치: 명령문', text: '그대로 두어도 공격력이 쌓입니다. 밀릴 때는 [명령문]을 눌러 「막는다」로, 큰 적이 오면 「큰 적」으로 바꾸세요. 바꾸면 쌓인 공격력은 처음부터입니다' };
     case 'study':

@@ -71,6 +71,7 @@ const SPECS: Spec[] = [
   { id: 'canon', mech: { name: '판결 기입', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '기록된 백오십', title: '지워지지 않는 이름' },
   { id: 'rahun', mech: { name: '질주', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '백오십 통 배달', title: '멈추지 않는 전령' },
   { id: 'mos', mech: { name: '자리 바꾸기', n: 15 }, sig: { kind: 'kills', n: 150 }, sigName: '바깥문의 하루', title: '바깥문지기' },
+  { id: 'anaphora', mech: { name: '따라 하기', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '온 골짜기의 대답', title: '제 목소리를 찾은 자' },
   { id: 'edict', mech: { name: '명령문', n: 8 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '아흔하루째 아침', title: '제 명령을 쓰는 자' },
   { id: 'calix', mech: { name: '적 익히기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '백오십 줄의 기록', title: '기록지기' },
   { id: 'dor', mech: { name: '어깨 맞대기', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '한 걸음도 물러서지 않다', title: '대열장' },

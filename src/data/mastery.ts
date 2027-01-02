@@ -238,6 +238,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '묵직한 도착', describe: (n) => `자리를 바꾼 모스가 주변에 주는 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'placeSwap' ? { ...m, damage: m.damage * (1 + 0.04 * n) } : m) },
   },
+  anaphora: {
+    troops: { name: '굵어진 메아리', describe: (n) => `아나포라의 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['an_answer', 'an_belfry', 'an_valley'] } }] },
+    command: { name: '밝은 귀', describe: (n) => `따라 하기 충전 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'mimic' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '닮아 가는 소리', describe: (n) => `따라 한 스킬의 세기 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'mimic' ? { ...m, power: m.power * (1 + 0.02 * n) } : m) },
+  },
   edict: {
     troops: { name: '닦아 둔 포신', describe: (n) => `에딕트의 병력 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ed_wheel', 'ed_dozer', 'ed_walker'] } }] },

@@ -71,7 +71,7 @@
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
 import { holdHere } from './holdHere';
-import { aimHits, seen, type AimSide } from './aimHits';
+import { aimHits, aimSide, seen, type AimSide } from './aimHits';
 import { masteredMechanic } from '../data/mastery';
 import { plainMech, ratio } from './docMastery';
 import { scaleMechanic } from './areaScale';
@@ -112,6 +112,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { mimicDir, mimicFrom, mimicRecharge, mimicShape, lastHeard, pruneMimic, updateMimic, useMimic } from './mimic';
 import { pruneWrit, updateWrit } from './writ';
 import { callStudy, studyValid, updateStudy } from './study';
 import { swapValid, updateBoulders, updateSwap, useSwap } from './swap';
@@ -239,6 +240,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'garden') return m.healRadius;
   if (m?.type === 'stars') return 60;
   if (m?.type === 'vents' || m?.type === 'lullaby' || m?.type === 'gravity' || m?.type === 'medals') return m.radius;
+  if (m?.type === 'mimic') { const t = mimicShape(s, who); return t.type === 'point' ? t.previewRadius : t.type === 'line' ? t.width / 2 : 120; }
   if (m?.type === 'phalanx') return m.gather;
   if (m?.type === 'boltRod') return m.gather;
   if (m?.type === 'windCall') return tmDocOf(s, who) === 'eye' ? EYE.radius : m.width / 2;
@@ -257,6 +259,7 @@ export function mechanicAimSide(s: BattleState): AimSide | undefined {
   const m = mechanicOf(s);
   if (!m) return undefined;
   if (m.type === 'orbitalShip') return shipPickOf(s, 'player') === 'barrage' ? 'foe' : 'ally';
+  if (m.type === 'mimic') { const h = lastHeard(s); return h ? aimSide({ targeting: h.shape, effects: h.effects }) : undefined; } // 6.2 들은 스킬이 겨누는 쪽
   const byDoc = DOC_SIDE[s.loadout.doctrineId ?? ''];
   if (byDoc) return byDoc;
   if (m.type === 'gravity' && mstate(s, 'player').gravHeld) return undefined; // 던질 곳을 고르는 중
@@ -268,6 +271,7 @@ export function mechanicAimTargets(s: BattleState, pos: Vec2): UnitState[] {
   const m = mechanicOf(s), side = mechanicAimSide(s);
   if (!m || !side) return [];
   if (m.type === 'biomass') return mutableIn(s, pos, m.radius);
+  if (m.type === 'mimic') { const t = mimicShape(s), dir = t.type === 'line' ? mimicDir(s, pos) : 0; return aimHits(s, { pos: mimicFrom(t, pos, dir), dir, targeting: t }, side); }
   if (m.type === 'echoClone') return echoSources(s, pos, m.radius).slice(0, m.maxClones);
   if (m.type === 'hostTakeover') return takeoverTargets(s, pos, m).slice(0, m.maxUnits).filter((u) => seen(s, u));
   if (m.type === 'ambushMark') return ambushTargets(s, pos, m.radius, 'player');
@@ -337,6 +341,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'axeThrow') return axeValid(s, pos, who);
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
   if (m?.type === 'boltRod') return rodValid(s, ctx, pos, who);
+  if (m?.type === 'mimic') return st.charge >= 1;
   if (m?.type === 'phalanx') return phalanxValid(s, pos, who);
   if (m?.type === 'study') return studyValid(s, pos, who);
   if (m?.type === 'placeSwap') return swapValid(s, pos, who);
@@ -439,6 +444,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'boltRod') { const r = plantRod(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'placeSwap') { const r = useSwap(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'study') { const r = callStudy(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  if (m.type === 'mimic') { const r = useMimic(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'phalanx') { const r = callPhalanx(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'windCall') { const r = callWind(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1182,6 +1188,7 @@ export function rechargeSeconds(s: BattleState, who: MechanicOwner = 'player'): 
     : m.type === 'eclipse' ? noxRechargeMul(s, who) : m.type === 'hostTakeover' ? hostRechargeMul(s, who) : m.type === 'bulkhead' ? bulkRecharge(s, who)
     : m.type === 'phaseShift' ? jnRechargeMul(s, who) : m.type === 'mirror' ? 1 / ccRechargeMul(s, who) : m.type === 'phaseDash' ? ionRechargeMul(s, who)
     : m.type === 'phaseGate' ? vlRechargeMul(s, who) : m.type === 'solarLens' ? lensRechargeMul(s, who) : m.type === 'reassemble' ? grtRechargeMul(s, who)
+    : m.type === 'mimic' ? mimicRecharge(s, m, who) / base
     : m.type === 'maskDance' ? maskRecharge(s, m, who) / base : m.type === 'deadeye' ? deadeyeRecharge(s, m, who) / base
     : m.type === 'soulHarvest' && chaDocOf(s, who) === 'pour' ? POUR_RECHARGE : 1;
   return base * doc / mechChargeMul(s, who);
@@ -1246,6 +1253,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'boltDash') updateDash(s, ctx, m, dt, who);
     if (m.type === 'placeSwap') updateSwap(s, ctx, m, dt, who);
     if (m.type === 'writ') updateWrit(s, m, who);
+    if (m.type === 'mimic') { recharge(mimicRecharge(s, m, who)); updateMimic(s, who); }
     if (m.type === 'study') recharge(m.recharge);
     if (m.type === 'phalanx' && !s.phalanxes?.some((p) => p.who === who)) recharge(m.recharge);
     if (m.type === 'windCall') recharge(m.recharge);
@@ -1327,6 +1335,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateStone(s, ctx, dt);
   updateStudy(s);
   pruneWrit(s);
+  pruneMimic(s, ctx);
   updateBoulders(s);
   updateSpores(s, ctx, dt);
   updateSmokes(s);

@@ -502,7 +502,7 @@ describe('2.2: 공생 기원 셀린', () => {
     expect(commanders.find((c) => c.id === 'dor')?.origin).toBe('파수');
     expect(commanders.find((c) => c.id === 'calix')?.origin).toBe('파수');
     expect(commanders.find((c) => c.id === 'mos')?.origin).toBe('파수');
-    expect(commanders.filter((c) => !['mos', 'calix', 'dor', 'rahun', 'irma', 'sigur', 'muyoung', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'bran', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea', 'velo', 'ion', 'charon', 'halvar', 'aster', 'maren', 'igna', 'zarkan', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'loco', 'canon', 'tonica', 'fornax', 'janu', 'grida', 'kecht', 'cecilia', 'ruen', 'riko', 'rael', 'velken', 'lethe', 'meridia', 'nadir', 'hagen', 'viator', 'ivar', 'nubi', 'kaya', 'tamar'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+    expect(commanders.filter((c) => !['vacant', 'anaphora', 'mos', 'calix', 'dor', 'rahun', 'irma', 'sigur', 'muyoung', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'bran', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea', 'velo', 'ion', 'charon', 'halvar', 'aster', 'maren', 'igna', 'zarkan', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'loco', 'canon', 'tonica', 'fornax', 'janu', 'grida', 'kecht', 'cecilia', 'ruen', 'riko', 'rael', 'velken', 'lethe', 'meridia', 'nadir', 'hagen', 'viator', 'ivar', 'nubi', 'kaya', 'tamar'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
   });
 
   it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {

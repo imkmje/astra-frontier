@@ -42,6 +42,7 @@ import { planPilgrimage } from './pilgrim';
 import { planAurora } from './aurora';
 import { planWind } from './storm';
 import { planPhalanx } from './phalanx';
+import { planMimic } from './mimic';
 import { planWrit } from './writ';
 import { planStudy } from './study';
 import { planSwap } from './swap';
@@ -462,6 +463,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     // (5.193) 어깨 맞대기: 병력 넷이 적 셋 이상과 맞붙었을 때 그쪽으로 민다
     case 'phalanx': return planPhalanx(s, who);
     case 'writ': return planWrit(s, who);
+    case 'mimic': return planMimic(s, ctx, who);
     case 'study': return planStudy(s, who);
     case 'placeSwap': return planSwap(s, ctx, who);
     case 'boltDash': return planDash(s, ctx, who);

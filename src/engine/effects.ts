@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { boltStep, goodNews, javelin } from './dash';
 import { furrow, snack, stomp } from './phalanx';
+import { giveBack, shoutTick, stillness } from './mimic';
 import { exempt, reread, underline } from './writ';
 import { notate, rubbing, slabs } from './study';
 import { boulder, comeHere, gatherUp } from './swap';
@@ -442,6 +443,9 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       fx.done = true;
       return;
     }
+    case 'shoutOut': shoutTick(s, ctx, fx, e); return; // 6.2 외침 · 고요 · 맞받아치기 (아나포라)
+    case 'stillness': stillness(s, fx.pos, e, fx.scale); fx.done = true; return;
+    case 'giveBack': giveBack(s, fx.pos, e, fx.scale); fx.done = true; return;
     case 'underline': case 'exempt': case 'reread': {
       // 6.1 밑줄 · 예외 조항 · 다시 읽기 (에딕트)
       if (e.kind === 'underline') underline(s, fx.pos, e, fx.scale);

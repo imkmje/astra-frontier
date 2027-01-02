@@ -24,6 +24,7 @@ import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { lineToEdge, rayInside } from '../engine/ultRun';
 import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
+import { mimicDir, mimicFrom, mimicShape } from '../engine/mimic';
 import { callPhalanx, drDocOf, phalanxPlan, slotsOf } from '../engine/phalanx';
 import { callWind, tmDocOf, WIND_BACK, windFrom } from '../engine/storm';
 import { launchFrom, useAvalanche } from '../engine/avalanche';
@@ -229,6 +230,12 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
         const w = toWorld(screen);
         const mm = mechanicOf(loop.state);
         if (mm?.type === 'tempo' || mm?.type === 'writ') { loop.overlay.aim = null; return; } // 5.32 악장 바꾸기는 위쪽 띠에서 고른다: 땅에 원을 그리지 않는다
+        if (mm?.type === 'mimic') {
+          // 6.2 따라 하기: 들은 스킬의 모양 그대로. 줄 모양이면 누른 곳이 한가운데가 된다
+          const t = mimicShape(loop.state), dir = t.type === 'line' ? mimicDir(loop.state, w) : 0;
+          loop.overlay.aim = { pos: mimicFrom(t, w, dir), at: w, dir, targeting: t, color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w), count: mechanicAimSide(loop.state) };
+          return;
+        }
         if (mm?.type === 'avalanche') {
           // 5.35 눈사태: 굴러갈 길 (손가락에 가장 가까운 내 병력 앞 → 손가락 쪽, 최대 거리까지)
           const from = launchFrom(loop.state, loop.ctx, w, 'player');
@@ -449,7 +456,7 @@ export function BattlefieldCanvas({ loop, onSlow, aimingSlot, onAimDone, onSelec
             cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
             return;
           }
-          const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
+          const r = useMechanicAt(loop.state, loop.ctx, aim.at && mechanicOf(loop.state)?.type === 'mimic' ? aim.at : aim.pos);
           if (r.ok && r.pending) { cbRef.current.onSelectionChange(); return; } // 시작점만 정했다: 조준을 이어 간다
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;

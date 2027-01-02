@@ -82,6 +82,9 @@ function effectText(e: Effect): string {
     case 'comeHere': return `${e.sec}초 도발 · 모스 받는 피해 -${Math.round(e.guard * 100)}%`;
     case 'boulder': return `피해 ${e.damage} · 기절 ${e.stun}초 · 가림 ${e.sec}초`;
     case 'gatherUp': return `아군을 데려오고 ${Math.round(e.heal * 100)}% 회복`;
+    case 'shoutOut': return `피해 ${e.damage} · ${e.delay}초 뒤 ${e.echo} 더`;
+    case 'stillness': return `공격하지 못함 ${e.sec}초 · 보스는 느려짐 ${Math.round(e.bossSlow * 100)}%`;
+    case 'giveBack': return `받은 피해의 ${Math.round(e.share * 100)}%를 돌려줌 ${e.sec}초`;
     case 'underline': return `모두가 먼저 노림 · 받는 피해 +${Math.round(e.vuln * 100)}% ${e.sec}초`;
     case 'exempt': return `피해를 받지 않음 ${e.sec}초 · 체력 +${Math.round(e.heal * 100)}% · 공격하지 않음`;
     case 'reread': return `명령문 효과 ${e.mul}배 ${e.sec}초`;
