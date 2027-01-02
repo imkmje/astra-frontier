@@ -20,7 +20,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 쉰 안팎의 마른 얼굴: 높은 광대, 꺼진 볼, 곧고 얇은 입, 각진 턱 */
-const face = () => mold({ old: 0.35, 'cheek-bones-incr': 0.9, 'cheek-volume-decr': 0.6, 'head-diamond': 0.3, 'chin-prominent-incr': 0.2, 'x-mouth-corner-puller': 0.1, 'eye-height2-decr': 0.3, 'nose-greek-incr': 0.2 }, { brow: { y: 0.0172, arch: 0.0052, th: 0.0021 } });
+const face = () => mold({ old: 0.35, 'cheek-bones-incr': 1.1, 'cheek-volume-decr': 1.02, 'head-diamond': 0.51, 'chin-prominent-incr': 0.34, 'x-mouth-corner-puller': 0.1, 'eye-height2-decr': 0.51, 'nose-greek-incr': 0.34, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0172, arch: 0.0052, th: 0.0021 } });
 export const volkovaShape: Shape = { clavicle: [1.0, 0.98], neck_01: [1.14, 0.94], pelvis: [1, 0.96], spine_01: [1.05, 0.88], spine_02: [1.04, 0.91], spine_03: [1.02, 0.95], upperarm: [1.03, 0.94], lowerarm: [1.06, 0.93], thigh: [1.07, 0.96], calf: [1.1, 0.94], Head: [1, 0.95] };
 
 /* ───────────── 몸 ───────────── */

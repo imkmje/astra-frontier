@@ -17,7 +17,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 햇볕에 그은 얼굴: 갸름하고 턱이 단단하다. 눈가에 잔주름, 한쪽 입꼬리에 걸린 옅은 웃음 */
-const face = () => mold({ old: 0.28, 'x-mouth-corner-puller': 0.42, 'cheek-bones-incr': 0.4, 'head-oval': 0.4, 'chin-width-decr': 0.2, 'mouth-scale-horiz-incr': 0.15 }, { brow: { y: 0.0195, arch: 0.005, th: 0.0021 } });
+const face = () => mold({ old: 0.28, 'x-mouth-corner-puller': 0.42, 'cheek-bones-incr': 0.68, 'head-oval': 0.68, 'chin-width-decr': 0.34, 'mouth-scale-horiz-incr': 0.15, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0195, arch: 0.005, th: 0.0021 } });
 export const morganShape: Shape = { clavicle: [1.04, 1.02], neck_01: [1.02, 1.0], pelvis: [1, 1.0], spine_01: [1, 0.98], spine_02: [1.01, 1.0], spine_03: [1.0, 1.04, 1.02], upperarm: [1.02, 1.02], lowerarm: [1.03, 1.04], hand: [1.02, 1.03], thigh: [1.05, 1.0], calf: [1.06, 1.0], foot: [1.02, 1.02], Head: [1, 0.98] };
 
 /** 총의 앞은 손가락이 뻗는 쪽(-x), 위는 엄지 쪽(+z). 총구까지의 거리와 높이 */

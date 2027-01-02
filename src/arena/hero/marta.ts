@@ -22,7 +22,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 쉰여덟의 얼굴: 넓고 다부진 턱, 곧은 입, 무겁게 내려앉은 눈꺼풀, 처진 볼살. 눈썹 안쪽은 찌푸리지 않고 편안하다 */
-const face = () => mold({ old: 1, male: 0.15, 'head-square': 0.35, 'mouth-upperlip-volume-decr': 0.4, 'mouth-lowerlip-volume-decr': 0.3, 'x-mouth-corner-puller': 0.12, 'cheek-volume-decr': 0.3 }, { lipK: 0.45, lash: 0.6, brow: { y: 0.0165, arch: 0.003, th: 0.0028 } });
+const face = () => mold({ old: 1, male: 0.15, 'head-square': 0.59, 'mouth-upperlip-volume-decr': 0.68, 'mouth-lowerlip-volume-decr': 0.51, 'x-mouth-corner-puller': 0.12, 'cheek-volume-decr': 0.51 }, { lipK: 0.45, lash: 0.6, brow: { y: 0.0165, arch: 0.003, th: 0.0028 } });
 /** 이마·미간·눈가·팔자·입가의 주름 */
 const LINES: Crease[] = [
   { p: [[-0.036, 0.034], [-0.018, 0.0375], [0, 0.0365], [0.02, 0.038], [0.039, 0.0335]], w: 0.0015, d: 0.0009 }, { p: [[-0.03, 0.045], [-0.01, 0.0475], [0.012, 0.0465], [0.033, 0.0455]], w: 0.0015, d: 0.0008 }, { p: [[-0.02, 0.055], [0.004, 0.0565], [0.024, 0.0545]], w: 0.0014, d: 0.0005 },

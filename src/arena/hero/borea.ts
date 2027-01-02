@@ -18,7 +18,7 @@ const ICE: Look = { color: 0xb4e6ff, kind: 'stone', rough: 0.08, metal: 0.15, fr
 const WOOL: Look = { color: 0x33466b, kind: 'cloth', rough: 0.96, freq: 260, bump: 1.2 };
 
 /** 쉰 줄의 단정한 얼굴: 입가와 눈 밑이 조금 처지고 볼이 살짝 꺼졌다. 턱은 갸름하다 */
-const face = () => mold({ old: 0.5, 'head-fat-incr': 0.25, 'chin-triangle': 0.2, 'x-mouth-corner-puller': 0.16, 'mouth-upperlip-volume-decr': 0.2, 'eye-bag-incr': 0.2 }, { brow: { y: 0.0188, th: 0.0021 }, lipK: 0.7 });
+const face = () => mold({ old: 0.5, 'head-fat-incr': 0.42, 'chin-triangle': 0.34, 'x-mouth-corner-puller': 0.16, 'mouth-upperlip-volume-decr': 0.34, 'eye-bag-incr': 0.2, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0188, th: 0.0021 }, lipK: 0.7 });
 
 /** 봉화대의 치수 (손잡이에서 위로 m) */
 const TOP = 0.93, FOOT = -0.875;

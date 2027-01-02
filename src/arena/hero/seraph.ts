@@ -21,7 +21,7 @@ const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THREE.Buffe
 
 /* ───────────── 얼굴 ───────────── */
 /** 조종사의 얼굴: 다듬은 얼굴 자료를 베껴 광대를 세우고 턱을 갸름하게, 눈매를 조금 가늘게 고친다 (원본은 건드리지 않는다) */
-const face = () => mold({ 'cheek-volume-incr': 0.25, 'mouth-upperlip-volume-incr': 0.35, 'mouth-lowerlip-volume-incr': 0.35, 'x-mouth-corner-puller': 0.1, 'nose-point-up': 0.2, 'head-round': 0.15 }, { brow: { y: 0.0172, th: 0.0026, arch: 0.0036 } });
+const face = () => mold({ 'cheek-volume-incr': 0.42, 'mouth-upperlip-volume-incr': 0.59, 'mouth-lowerlip-volume-incr': 0.59, 'x-mouth-corner-puller': 0.1, 'nose-point-up': 0.34, 'head-round': 0.26, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0172, th: 0.0026, arch: 0.0036 } });
 
 /* ───────────── 몸 ───────────── */
 /** 따로 단 부품이 쓰는 자리: 지은 몸의 등·머리뼈를 거꾸로 돌리는 틀, 바이저의 돌쩌귀, 날개의 돌쩌귀 */

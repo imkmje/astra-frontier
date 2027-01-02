@@ -24,7 +24,7 @@ import type { Mats } from './velo';
 const TAU = PI * 2, PLATE = 0xa2a9b1, PALE = 0x858e98;
 export const linneaShape: Shape = { clavicle: [1.1, 1.04], neck_01: [1.08, 1.0], pelvis: [1, 1.0], spine_01: [1.02, 1.0], spine_02: [1.02, 1.02], spine_03: [1.02, 1.06, 1.04], upperarm: [1.03, 1.04], lowerarm: [1.04, 1.04], hand: [1.04, 1.04], thigh: [1.05, 1.02], calf: [1.06, 1.02], foot: [1.02, 1.04], Head: [1, 0.96] };
 /** 마흔 줄의 엄한 얼굴: 높은 광대, 곧은 콧날, 다문 입, 조금 내려앉은 눈썹 안쪽 */
-const face = () => mold({ old: 0.1, 'head-square': 0.3, 'cheek-bones-incr': 0.4, 'x-mouth-corner-puller': 0.1, 'mouth-lowerlip-volume-incr': 0.25, 'chin-prominent-incr': 0.15, 'nose-width2-incr': 0.15 }, { brow: { y: 0.0162, arch: 0.0046, th: 0.0026 } });
+const face = () => mold({ old: 0.1, 'head-square': 0.51, 'cheek-bones-incr': 0.68, 'x-mouth-corner-puller': 0.1, 'mouth-lowerlip-volume-incr': 0.42, 'chin-prominent-incr': 0.26, 'nose-width2-incr': 0.26, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0162, arch: 0.0046, th: 0.0026 } });
 const LINES: Crease[] = [
   { p: [[0.0058, 0.012], [0.0068, 0.019], [0.006, 0.026]], w: 0.0014, d: 0.00025, both: true },
   // 왼뺨의 흉터: 귀 앞에서 콧방울 쪽으로 비스듬히 두 갈래

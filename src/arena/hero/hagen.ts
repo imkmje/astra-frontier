@@ -10,7 +10,7 @@ import { drape, n2 } from './echo';
 import { cover, fold } from './evan';
 import { faceOf } from './face';
 import { ramp, type Forge } from './forge';
-import { bristles, OCT, peel, slab, stubble } from './ironclad';
+import { beardTone, bristles, OCT, slab } from './ironclad';
 import { gripOf, Kit, PI } from './kit';
 import { hugOf, itemsOf, lockGeo, mix, rnd, spot, stick, type P3 } from './lady';
 import { trunk } from './limbs';
@@ -24,7 +24,7 @@ const TAU = PI * 2;
 export const hagenShape: Shape = { clavicle: [1.08, 1.02], neck_01: [0.92, 1.1], pelvis: [1, 1.04], spine_01: [1, 1.06], spine_02: [1.01, 1.08], spine_03: [1.02, 1.08, 1.05], upperarm: [1.01, 1.08], lowerarm: [1.01, 1.1], hand: [1.08, 1.1], thigh: [1, 1.06], calf: [1, 1.08], foot: [1.02, 1.06], Head: [1, 1.01] };
 
 /** 예순 줄의 매서운 얼굴: 모난 턱, 꺼진 볼, 낮게 깔린 눈썹뼈, 굳게 다문 입 */
-const face = () => mold({ male: 1, maleOld: 1, 'cheek-volume-decr': 0.4, 'cheek-bones-incr': 0.4, 'nose-hump-incr': 0.4, 'head-square': 0.3, 'eyebrows-trans-down': 0.3 }, { brow: { y: 0.0115, arch: 0.005, th: 0.0036, n: 150, r: 0.00055 }, lipK: 0.35, lash: 0.4 }, { tall: 0.9, wide: 1.065 });
+const face = () => mold({ male: 1, maleOld: 1.15, 'head-rectangular': 0.7, 'cheek-volume-decr': 0.8, 'cheek-bones-incr': 0.6, 'nose-hump-incr': 0.9, 'chin-width-incr': 0.4, 'eyebrows-trans-down': 0.3 }, { brow: { y: 0.012, arch: 0.005, th: 0.0036, n: 150, r: 0.00055 }, lipK: 0.35, lash: 0.4, lift: 2.1 }, { tall: 0.945, wide: 1.07, jaw: 1 });
 
 export function hagen(f: Forge, m: Mats): void {
   const coat = m({ color: 0x575a3a, kind: 'cloth', rough: 0.92, freq: 230, bump: 1.5 }), yoke = m({ color: 0x424629, kind: 'cloth', rough: 0.92, freq: 230, bump: 1.4 }), trou = m({ color: 0x43452f, kind: 'cloth', rough: 0.94, freq: 240, bump: 1.4 }), felt = m({ color: 0x35361f, kind: 'cloth', rough: 0.95, freq: 330, bump: 1.1 }), hide = m({ color: 0x33241a, kind: 'hide', rough: 0.5, freq: 170, bump: 0.8 }), boot = m({ color: 0x17140f, kind: 'hide', rough: 0.36, freq: 150, bump: 0.7, coat: 0.5 }), glove = m({ color: 0x3a2b20, kind: 'hide', rough: 0.62, freq: 200, bump: 0.9 });
@@ -41,12 +41,12 @@ export function hagen(f: Forge, m: Mats): void {
   // 바짝 깎은 옆머리와 뒷머리 (정수리는 모자가 덮는다), 거뭇한 턱
   const side = (x: number, y: number, z: number) => Math.min(ramp(0.004, -0.012, z - 0.35 * Math.max(0, y)), ramp(-0.03 - 0.6 * Math.max(0, -z - 0.05), -0.012 - 0.6 * Math.max(0, -z - 0.05), y)) * (Math.abs(x) > 0.03 || z < -0.05 ? 1 : 0);
   f.part(bristles(Q, fa, fk, 3600, side, (x, _y, _z, r) => ({ len: 0.008 + 0.005 * r, lay: [x * 3, -0.9, -0.7], w: 0.002, c: 0.6 + 0.8 * r }), 5), hair, 'Head');
-  f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.3, (h) => ({ up: 0.0002 * ramp(0, 0.5, h), tone: 0.8, skin: 0.62 + 0.38 * ramp(0.5, 0, h) }), [1.75, 0.95, 0.65]), grey, 'Head');
+  beardTone(Q, fa, fk, [0.7, 0.74, 0.8], 0.4);
   // 콧수염: 인중에서 갈라져 입꼬리 아래로 빗어 내린 굵은 올
   for (const s of [1, -1]) for (let i = 0; i < 74; i++) { const u = rnd(i + (s > 0 ? 0 : 500)), v = rnd(i + 60 + (s > 0 ? 0 : 500)), x = 0.002 + 0.026 * u, y = -0.0425 - 0.006 * v - 0.003 * u, L = 0.013 + 0.006 * rnd(i + 90), q = (dx: number, dy: number, l: number) => hug(at(s * (x + dx), y + dy, 0.03), l); f.part(lockGeo([q(0, 0.001, 0.0006), q(L * 0.5, -L * 0.28, 0.0062 - 0.002 * u), q(L * 0.95, -L * (0.62 + 0.4 * u), 0.0034)], 0.0021 * (0.8 + 0.5 * rnd(i + 120)), { seg: 4, tip: 0.25, flat: 0.7 }), i % 3 ? hair : grey, 'Head'); }
 
   /* ── 교관 모자: 네 군데를 눌러 세운 꼭대기, 넓고 반듯한 챙, 가죽 띠와 놋쇠 단추 ── */
-  { const y0 = H.y + 0.176, z0 = H.z - 0.006, tilt = 0.05, U = 44, W = 12, pos: number[] = [], ix: number[] = [];
+  { const y0 = H.y + 0.182, z0 = H.z - 0.006, tilt = -0.11, U = 44, W = 12, pos: number[] = [], ix: number[] = [];
     for (let j = 0; j <= W; j++) for (let i = 0; i <= U; i++) { const a = i / U * TAU, v = j / W, up = Math.min(1, v / 0.78), top = Math.max(0, (v - 0.78) / 0.22), dent = Math.max(0, Math.cos((a - PI / 4) * 4)) ** 2 * ramp(0.28, 0.85, up), r = mix(0.124, 0.092, up ** 1.5) * (1 - 0.24 * dent) * Math.sqrt(Math.max(0, 1 - top * top)), y = 0.152 * up + 0.022 * Math.sin(top * PI / 2) - 0.008 * dent * top; pos.push(Math.sin(a) * r * 0.95, y0 + y - tilt * Math.cos(a) * r, z0 + Math.cos(a) * r * 1.1); }
     for (let j = 0; j < W; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + U + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(ix); q.computeVertexNormals(); f.part(q, felt, 'Head');
     const X = M([0, y0, z0], [tilt, 0, 0], [0.95, 1, 1.08]); f.part(turn([[0.1, 0.006], [0.15, 0.004], [0.2, 0.007], [0.222, 0.012], [0.225, 0.008], [0.222, 0.003], [0.2, -0.002], [0.15, -0.006], [0.1, -0.006]], 60, 0.9), felt, 'Head', X); f.part(ring(0.2235, 0.0036, 60, TAU, 6).rotateX(PI / 2), yoke, 'Head', X.clone().multiply(M([0, 0.0085, 0])));

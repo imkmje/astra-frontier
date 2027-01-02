@@ -5,7 +5,7 @@ import { ramp, type Forge } from './forge';
 import { Kit, gripOf, move, PI, tuft } from './kit';
 import { faceOf } from './face';
 import { itemsOf } from './lady';
-import { bristles, peel, stubble } from './ironclad';
+import { beardTone, bristles, stubble } from './ironclad';
 import { mold } from './mold';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
@@ -27,17 +27,17 @@ function petals(r: number, n = 5, cup = 0.5): THREE.BufferGeometry[] { return Ar
 
 interface HeadLook { skin: Mat; dark: Mat; gray: Mat; white: Mat; iris: Mat; pupil: Mat; vine: Mat }
 /** 쉰 줄의 온화한 얼굴 */
-const head = () => mold({ male: 1, maleOld: 0.5, 'head-oval': 0.3, 'nose-hump-incr': 0.3, 'cheek-bones-incr': 0.3, 'x-mouth-corner-puller': 0.2 }, { brow: { y: 0.0135, arch: 0.0042, th: 0.0036, n: 170, r: 0.0005 }, lipK: 0.45, lash: 0.6 }, { tall: 0.9, wide: 1.065 });
+const head = () => mold({ male: 1, african: 0.15, maleOld: 0.35, 'head-oval': 0.9, 'nose-width2-incr': 0.5, 'nose-volume-incr': 0.4, 'cheek-bones-incr': 0.5, 'chin-prominent-incr': 0.4, 'mouth-lowerlip-volume-incr': 0.5, 'x-mouth-corner-puller': 0.4 }, { brow: { y: 0.015, arch: 0.0055, th: 0.0036, n: 170, r: 0.0005 }, lipK: 0.45, lash: 0.6 }, { tall: 0.945, wide: 1.07, jaw: 1 });
 /** 민머리 사내의 머리: 얼굴과 짧은 수염, 살갗을 타고 오르는 덩굴. at: 두 눈 가운데 */
 function headOf(f: Forge, L: HeadLook, at: P3, k: number): void {
   const D = head(), half = new Int16Array(bytes(D.pos)), n = half.length / 3, P: number[] = [];
   for (let i = 0; i < n; i++) P.push(half[i * 3] * D.step, half[i * 3 + 1] * D.step, half[i * 3 + 2] * D.step);
   for (let i = 0; i < n; i++) P.push(-P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
   const N = P.length / 3, X = M(at, [0, 0, 0], k), put = (q: THREE.BufferGeometry, m: Mat) => f.part(q, m, 'Head', X);
-  const fi = f.mark(); faceOf(f, D, { ...L, hair: L.dark, lock: L.gray }, at, k, [0, -0.02, -0.165]); const it = itemsOf(f), Q = it[fi].geo; it.splice(it.length - 55, 55);
+  const fi = f.mark(); faceOf(f, D, { ...L, hair: L.dark, lock: L.dark }, at, k, [0, -0.02, -0.165]); const it = itemsOf(f), Q = it[fi].geo; it.splice(it.length - 55, 55);
   // 수염: 살갗에서 떠낸 바탕 위에 짧은 털을 심는다. 턱 끝으로 갈수록 길고, 군데군데 희다
   const chin = (x: number, y: number) => Math.exp(-((x / 0.034) ** 2) - ((y + 0.09) / 0.026) ** 2);
-  f.part(peel(Q, at, k, (x, y, z) => stubble(x, y, z) - 0.14, (h, x, y) => ({ up: -0.001 + (0.0028 + 0.003 * chin(x, y)) * ramp(0, 0.7, h), tone: 0.85, skin: ramp(0.55, 0.02, h) }), [3.6, 2.7, 2]), L.dark, 'Head');
+  beardTone(Q, at, k, [0.42, 0.44, 0.48], 0.6);
   for (const [n, seed, m] of [[2500, 11, L.dark], [1000, 29, L.gray]] as const) f.part(bristles(Q, at, k, n, (x, y, z) => stubble(x, y, z) ** 0.9 * (seed > 20 ? 0.3 + chin(x, y) : 1), (x, y, _z, r) => ({ len: (0.0045 + 0.005 * chin(x, y)) * (0.7 + 0.6 * r), lay: [x * 7, -1, 0.3], w: 0.0019, c: 0.7 + 0.6 * r }), seed), m, 'Head');
   // 공생체의 가는 덩굴: 목깃에서 왼쪽 귀 뒤를 지나 정수리 쪽으로 기어오른다
   const c0 = new THREE.Vector3(0, 0.02, -0.065), dirs = Array.from({ length: N }, (_, i) => new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(c0)), len = dirs.map((d) => d.length()); dirs.forEach((d) => d.normalize());

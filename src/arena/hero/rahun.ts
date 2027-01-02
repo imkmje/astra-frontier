@@ -11,11 +11,12 @@ import { cover, fold } from './evan';
 import { faceOf } from './face';
 import { path } from './grit';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
-import { bristles, manFace, OCT, slab, stubble } from './ironclad';
+import { bristles, OCT, slab, stubble } from './ironclad';
 import { Kit, PI, tuft } from './kit';
-import { carve, crease, fineBrows, hairline, hugOf, hump, itemsOf, lockGeo, mix, parted, rnd, scalp, skullOf, smile, softNose, spot, squat, stick, younger, type P3 } from './lady';
+import { fineBrows, hairline, hugOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, spot, squat, stick, type P3 } from './lady';
 import { swing, trunk, type Beat } from './limbs';
 import { band } from './mantle';
+import { mold } from './mold';
 import { paint } from './paint';
 import type { Shape } from './physique';
 import { play, poleGear, REST } from './pole';
@@ -28,16 +29,11 @@ export const rahunShape: Shape = { clavicle: [1.02, 0.98], neck_01: [1.04, 0.96]
 
 /* ───────────── 얼굴 ───────────── */
 /** 스물 몇: 곧은 콧대, 또렷한 턱, 솟은 볼, 이를 보이는 웃음 */
-const face = () => carve((p, g, fr, lip, low) => {
-  parted(0.0046, 0.0225)(p, g, fr, lip, low); smile(1.5)(p, g, fr, lip, low); younger(1.25)(p, g, fr, lip, low); softNose(0.45)(p, g, fr, lip, low);
-  p.z += fr * (0.0024 * g(0.042, -0.026, 0.017, 0.012) + 0.0016 * g(0, -0.093, 0.014, 0.01) + 0.001 * g(0, -0.012, 0.006, 0.016) - 0.001 * g(0.028, 0.018, 0.02, 0.006));
-  { const fx = 0.013, fy = -0.034, x = Math.abs(p.x), u = Math.min(1, Math.max(0, ((x - 0.017) * fx + (p.y + 0.038) * fy) / (fx * fx + fy * fy))); p.z += 0.0021 * fr * Math.exp(-((Math.hypot(x - 0.017 - fx * u, p.y + 0.038 - fy * u) / 0.0045) ** 2)); } // 사내 얼굴의 팔자 주름을 메운다
-  p.x *= 1 - 0.075 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y) * fr; p.y += fr * 0.0006 * g(0.03, -0.0085, 0.014, 0.004);
-}, manFace());
+const face = () => mold({ male: 0.85, 'x-mouth-corner-puller': 0.6, 'x-mouth-open': 0.06, 'cheek-bones-incr': 0.5, 'cheek-volume-incr': 0.15, 'x-eye-slit': 0.1, 'chin-prominent-incr': 0.15, 'eye-scale-incr': 0.3 }, { lipK: 0.5, lash: 0.9 }, { tall: 0.92, wide: 1.06, jaw: 0.97 });
 /** 벌어진 입술 사이의 윗니와 어두운 입속 */
 function grin(at: (x: number, y: number, z: number) => P3): { teeth: THREE.BufferGeometry; gap: THREE.BufferGeometry } {
   const N = 48, make = (y0: number, y1: number, w: number, z0: number, col: (u: number, v: number) => number): THREE.BufferGeometry => { const pos: number[] = [], c: number[] = [], ix: number[] = [], R = 4; for (let i = 0; i <= N; i++) for (let j = 0; j <= R; j++) { const u = i / N * 2 - 1, v = j / R; pos.push(...at(u * w, mix(y0, y1, v) + 0.005 * u * u, z0 - 0.0085 * u * u + 0.0006 * Math.sin(v * PI))); const q = col(u, v); c.push(q, q, q); if (i < N && j < R) { const a = i * (R + 1) + j; ix.push(a, a + 1, a + R + 1, a + 1, a + R + 2, a + R + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
-  return { gap: make(-0.055, -0.07, 0.0195, 0.0262, () => 0.35), teeth: make(-0.0572, -0.0648, 0.0178, 0.0292, (u, v) => (0.95 - 0.5 * Math.abs(u) ** 3) * (1 - 0.35 * Math.max(0, 1 - v * 2.5)) * (1 - 0.14 * Math.exp(-(((((u * 0.0172 / 0.0058 + 50.5) % 1) - 0.5) / 0.07) ** 2)))) };
+  return { gap: make(-0.055, -0.07, 0.0195, 0.0262, () => 0.35), teeth: make(-0.056, -0.069, 0.0195, 0.0272, (u, v) => (0.95 - 0.5 * Math.abs(u) ** 3) * (1 - 0.35 * Math.max(0, 1 - v * 2.5)) * (1 - 0.14 * Math.exp(-(((((u * 0.0172 / 0.0058 + 50.5) % 1) - 0.5) / 0.07) ** 2)))) };
 }
 /** 볕에 그은 살: 볼과 콧등의 붉은 기, 눈두덩의 그늘, 짧은 수염 자리 */
 function tanned(q: THREE.BufferGeometry, at: P3, k: number): void {
@@ -90,12 +86,12 @@ export function rahun(f: Forge, m: Mats): void {
     f.part(tuft(150, (i, r) => { const u = (i + r()) / 150, [a, c, h] = pos(u, 0.97), p = T.at(a, c, h), o = T.out(a, c); return { p, d: [o[0] * 0.25 + (r() - 0.5) * 0.2, -1, o[2] * 0.25], len: 0.022 + 0.016 * r(), r: 0.0017 }; }, 9), cream, 'spine_03'); }
 
   /* ── 목과 얼굴 ── */
-  f.suit(red, red, 0.001, (b, p) => b === 'neck_01' && p.y <= n.y + 0.03); f.suit(skin, skin, 0.0006, (b, p) => b === 'neck_01' && p.y > n.y + 0.03 && Math.abs(p.x) < 0.07 || b === 'Head' && p.y < H.y + 0.01);
+  f.suit(red, red, 0.001, (b, p) => b === 'neck_01' && p.y <= n.y + 0.03); f.suit(skin, skin, 0.0006, (b, p) => b === 'neck_01' && p.y > n.y + 0.03 && Math.hypot(p.x, p.z - n.z - 0.004) < 0.066 || b === 'Head' && p.y < H.y + 0.01);
   const fk = 1.13, E: P3 = [0, H.y + 0.111, H.z + 0.083], S = skullOf(E, fk), at = (x: number, y: number, z: number): P3 => [E[0] + x * fk, E[1] + y * fk, E[2] + z * fk], fi = f.mark(); faceOf(f, face(), { skin, hair, lock, white, iris, pupil }, E, fk, [0, 0, -0.17]); const it = itemsOf(f); it.splice(fi + 9); const hd = it[fi].geo;
-  tanned(hd, E, fk); crease(hd, E, fk, [{ p: [[0.0185, -0.035], [0.027, -0.045], [0.0315, -0.057]], w: 0.0024, d: 0.0005, both: true }, { p: [[0.0515, 0.001], [0.0575, 0.0036], [0.063, 0.0078]], w: 0.0011, d: 0.0003, both: true }], 0.1); const hug = hugOf(hd);
+  tanned(hd, E, fk); const hug = hugOf(hd);
   { const q = grin(at); f.part(q.gap, gum, 'Head'); f.part(q.teeth, white, 'Head'); }
   // 곧고 굵은 눈썹, 짧은 수염 올
-  fineBrows(f, hd, at, fk, [brow, hair], { n: 250, x0: 0.0095, x1: 0.0525, y: (u) => 0.0212 + 0.0034 * Math.sin(Math.min(1, u * 1.05) * 2.3) - 0.0034 * u, thick: 0.0034, r: 0.0005, len: 0.0082 });
+  fineBrows(f, hd, at, fk, [brow, hair], { n: 250, x0: 0.0095, x1: 0.0525, y: (u) => 0.0172 + 0.0042 * Math.sin(Math.min(1, u * 1.05) * 2.3) - 0.0034 * u, thick: 0.0034, r: 0.0005, len: 0.0082 });
   f.part(bristles(hd, E, fk, 1700, (x, y, z) => stubble(x, y, z) ** 1.3, (x, _y, _z, r) => ({ len: 0.0019 * (0.7 + 0.6 * r), lay: [x * 5, -1.1, 0.1], w: 0.0009, c: 0.45 + 0.7 * r }), 8), lock, 'Head');
 
   /* ── 구리 머리띠: 이마를 가로질러 귀 위로 넘어간다. 잔물결 새김 한 줄 ── */
@@ -113,7 +109,7 @@ export function rahun(f: Forge, m: Mats): void {
   for (let i = 0; i < 150; i++) { const r = rnd(i + 300), q = rnd(i + 340), a = mix(-1.5, 1.5, q) + (i % 5 === 0 ? PI : 0), e = mix(0.62, 1.42, r ** 0.8) + 0.05; puff(i + 300, a, e, -0.75 - 0.4 * rnd(i + 9), 0.03 + 0.014 * rnd(i + 21), 0.012 + 0.014 * rnd(i + 33), 0.0105); }
   for (let i = 0; i < 90; i++) { const a = mix(1.35, TAU - 1.35, (i % 30 + 0.5 + 0.4 * (rnd(i) - 0.5)) / 30), tier = Math.floor(i / 30); puff(i + 800, a, 0.35 + 0.33 * tier + 0.12 * rnd(i + 3), -0.35 * (0.4 + rnd(i + 7)), 0.016 + 0.005 * tier, 0.012 + 0.012 * rnd(i + 13), 0.0115); }
   // 앞머리: 뿌리에서 솟았다가 이마로 떨어지는 굵은 가닥. 그의 오른쪽이 짙다
-  for (let i = 0; i < 34; i++) { const t = (i + 0.5) / 34, r = rnd(i + 500), q = rnd(i + 540), a = mix(-1.15, 0.85, t), e = hairline(a) + 0.12 + 0.14 * r, drop = a < -0.15 ? 0.34 + 0.22 * q : a < 0.35 ? 0.05 + 0.1 * q : 0.04 + 0.07 * q; f.part(lockGeo([S(a + 0.06, e, 0.003), S(a + 0.02, e + 0.12, 0.017 + 0.008 * r), S(a - 0.07, e - 0.02, 0.026 + 0.008 * r), S(a - 0.15 - 0.06 * q, e - drop * 0.6, 0.021 + 0.005 * r), S(a - 0.2 - 0.12 * q, e - drop, 0.0125 + 0.006 * r)], 0.0078 * (0.6 + 0.6 * r), { seg: 12, tip: 0.05, flat: 0.5, up: [0, 0.5, 1] }), tint(i + 500), 'Head'); }
+  for (let i = 0; i < 34; i++) { const t = (i + 0.5) / 34, r = rnd(i + 500), q = rnd(i + 540), a = mix(-1.15, 0.85, t), e = hairline(a) + 0.12 + 0.14 * r, drop = a < -0.15 ? 0.2 + 0.18 * q : a < 0.35 ? 0.05 + 0.1 * q : 0.04 + 0.07 * q; f.part(lockGeo([S(a + 0.06, e, 0.003), S(a + 0.02, e + 0.12, 0.017 + 0.008 * r), S(a - 0.07, e - 0.02, 0.026 + 0.008 * r), S(a - 0.15 - 0.06 * q, e - drop * 0.6, 0.021 + 0.005 * r), S(a - 0.2 - 0.12 * q, e - drop, 0.0125 + 0.006 * r)], 0.0078 * (0.6 + 0.6 * r), { seg: 12, tip: 0.05, flat: 0.5, up: [0, 0.5, 1] }), tint(i + 500), 'Head'); }
   // 귀 앞의 잔머리
   for (const s of [1, -1]) for (let i = 0; i < 11; i++) { const r = rnd(i + (s > 0 ? 610 : 650)), z = -0.012 - 0.004 * i; f.part(lockGeo([at(s * 0.072, 0.05, z), at(s * 0.083, 0.028, z - 0.004), at(s * (0.083 + 0.003 * r), 0.002, z - 0.002), at(s * (0.0795 + 0.004 * r), -0.012 - 0.024 * r, z + 0.006 * r)], 0.0052 * (0.7 + 0.5 * r), { seg: 9, tip: 0.06, flat: 0.5, up: [s, 0, 0.2] }), tint(i + 600), 'Head'); }
 

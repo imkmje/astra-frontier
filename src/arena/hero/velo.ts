@@ -40,7 +40,7 @@ export function velo(f: Forge, m: Mats): void {
   const helm = f.shell([0, H.y - 0.048, 0.008], [0, H.y + 0.267, 0.008], 'Head', egg, 0.115), Q = PI * 0.115;
   f.plate({ on: helm, mat: gold, th: 0.006, gap: 0.004, bev: 0.003, cell: 0.014, crease: 1.1, bulge: (s, l) => 0.006 * Math.exp(-((s / 0.012) ** 2)) * ramp(0.02, 0.1, l) + 0.004 * ramp(0.162, 0.17, l) * ramp(0.185, 0.175, l) * ramp(0.14, 0.1, Math.abs(s)),
     out: [[-Q, 0.012], [Q, 0.012], [Q, 0.316], [-Q, 0.316]], grooves: [{ line: curve([[-0.075, 0.158], [0, 0.151], [0.075, 0.158], [0, 0.1512]], 24), w: 0.0055, d: 0.012, mat: white }, { line: [[0.05, 0.03], [0.09, 0.09], [0.145, 0.12], [0.2, 0.125], [Q, 0.125]], w: 0.0022, d: 0.004, both: true }, { line: [[0, 0.19], [0.0, 0.303]], w: 0.0018, d: 0.003 }] });
-  f.part(ball(0.03, 0.012, 0.034), gold, 'Head', [0, H.y + 0.271, 0.008]);
+  f.crown(helm, gold, 'Head', 0.284, 0.0102);
   // 불의 고리: 달군 테와 불꽃 갈기
   const hy = H.y + 0.15, hz = -0.125, R = 0.235;
   f.part(ring(R, 0.0085, 72, PI * 1.62, 8).rotateZ(-PI * 0.31), fire, 'Head', [0, hy, hz]); f.part(ring(R - 0.017, 0.004, 72, PI * 1.62, 6).rotateZ(-PI * 0.31), gold, 'Head', [0, hy, hz]);

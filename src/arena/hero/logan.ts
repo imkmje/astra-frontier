@@ -10,7 +10,7 @@ import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { faceOf } from './face';
 import { ramp, sym, type Axis, type Forge, type P2 } from './forge';
-import { OCT, peel, slab, stubble } from './ironclad';
+import { beardTone, bristles, OCT, peel, slab, stubble } from './ironclad';
 import { Kit, PI } from './kit';
 import { bell, chevron, comb, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, squat, stick } from './lady';
 import type { Look } from './paint';
@@ -31,7 +31,7 @@ const LOOK = {
 type Key = keyof typeof LOOK;
 
 /** 예순 줄의 얼굴: 무거운 눈두덩, 처진 볼, 넓은 턱, 굵은 코. 입꼬리는 굳게 내려앉았다 */
-const face = () => mold({ male: 1, maleOld: 0.95, 'head-square': 0.5, 'head-fat-incr': 0.35, 'chin-width-incr': 0.3, 'nose-width2-incr': 0.3, 'nose-scale-horiz-incr': 0.2, 'eyebrows-trans-down': 0.3, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0125, arch: 0.0035, th: 0.0036, r: 0.00055, n: 160 }, lipK: 0.4, lash: 0.5 }, { tall: 0.9, wide: 1.085 });
+const face = () => mold({ male: 1, maleOld: 1.1, 'head-square': 1, 'chin-width-incr': 0.7, 'chin-prominent-incr': 0.3, 'nose-width2-incr': 0.6, 'nose-scale-horiz-incr': 0.4, 'eyebrows-trans-down': 0.6, 'eye-bag-incr': 0.5, 'eye-height2-decr': 0.4, 'x-mouth-corner-puller': 0.3 }, { brow: { y: 0.0105, arch: 0.0025, th: 0.0036, r: 0.00055, n: 160 }, lipK: 0.4, lash: 0.5 }, { tall: 0.945, wide: 1.1, jaw: 1 });
 /** 이마의 머리선: 짧은 머리지만 앞은 아직 숱이 많다 */
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.064 + (z - 0.02) * 0.24 : z > -0.008 ? 0.03 + (z + 0.008) * 1.08 : z > -0.024 ? 0.03 + (z + 0.008) * 3.1 : z > -0.046 ? -0.02 : -0.02 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.086; return y + 0.008 * Math.exp(-(((Math.abs(x) - 0.05) / 0.012) ** 2)) * ramp(-0.012, 0.004, z); };
 
@@ -73,18 +73,17 @@ export function logan(f: Forge, m: Mats): void {
   const it = itemsOf(f); it.splice(it.length - 55, 55); const Q = it[fi].geo;
   const cap = peel(Q, fa, fk, (x, y, z) => y - line(x, z) + 0.0014 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), (h, _x, y) => ({ up: -0.001 + 0.005 * ramp(-0.001, 0.02, h) + 0.0035 * ramp(0.05, 0.1, y), tone: 0.5 + 0.34 * ramp(0.02, 0.085, y), skin: ramp(0.014, 0.001, h) }), [0.86, 0.47, 0.31]);
   // 수염: 턱과 코밑이 희고 볼은 성글다
-  f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.1, (h, x, y) => { const wh = Math.exp(-((x / 0.026) ** 2) - ((y + 0.088) / 0.02) ** 2); return { up: -0.001 + 0.0052 * ramp(0, 0.7, h), tone: 0.95 + 0.5 * wh, skin: 0.16 + 0.84 * ramp(0.8, 0.08, h) - 0.1 * wh }; }, [1.75, 0.88, 0.55]), fuzz, 'Head');
+  beardTone(Q, fa, fk, [0.72, 0.78, 0.86], 0.5);
    const hug = hugOf(Q), at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk]; f.part(cap, hair, 'Head');
   // 짧은 머리: 앞머리를 세워 오른쪽으로 비스듬히 넘기고, 옆은 바짝 붙여 뒤로 빗었다
   const Z = skullOf(fa, fk);
   // 가닥은 머리통에 눕힌다 (넓은 면이 살갗과 나란하다)
   const Zc = at(0, 0.02, -0.066), off = (p: P3[]): P3 => { const q = p[p.length >> 1]; return [q[0] - Zc[0], q[1] - Zc[1], q[2] - Zc[2]]; }, wisp = (p: P3[], r: number, o: Parameters<typeof lockGeo>[2]) => tiny((up, k) => lockGeo(p.map(up), r * k, { up: off(p), ...o }));
-  for (let i = 0; i < 260; i++) { const a = (rnd(i) - 0.5) * 2.7, e = mix(0.56, 1.45, rnd(i + 200) ** 0.9) - 0.16 * Math.abs(a), edge = ramp(0.95, 0.56, e), a1 = a - 0.38 - 0.25 * rnd(i + 70), e1 = Math.min(1.52, e + 0.2 + 0.14 * rnd(i + 50)); f.part(wisp(comb(Z, a, e, a1, e1, 0.005 + 0.0085 * edge + 0.003 * rnd(i + 90), 0.18, 5, 0.0075), 0.0046 * (0.75 + 0.5 * rnd(i + 110)), { seg: 5, tip: 0.3, flat: 0.6 }), i % 5 === 1 ? lock : hair, 'Head'); }
+  for (let i = 0; i < 560; i++) { const a = (rnd(i) - 0.5) * 2.7, e = mix(0.56, 1.45, rnd(i + 200) ** 0.9) - 0.16 * Math.abs(a), edge = ramp(0.95, 0.56, e), a1 = a - 0.38 - 0.25 * rnd(i + 70), e1 = Math.min(1.52, e + 0.2 + 0.14 * rnd(i + 50)); f.part(wisp(comb(Z, a, e, a1, e1, 0.003 + 0.006 * edge + 0.004 * rnd(i + 90), 0.18, 5, 0.0055), 0.0024 * (0.75 + 0.5 * rnd(i + 110)), { hairs: 3, flat: 0.6 }), i % 5 === 1 ? lock : hair, 'Head'); }
   for (let i = 0; i < 110; i++) { const s = i % 2 ? 1 : -1, a = s * mix(1.2, 3.1, rnd(i + 300)), e = mix(0.72, 1.3, rnd(i + 330)); f.part(wisp(comb(Z, a, e, a + s * 0.24, e - 0.12, 0.0015 + 0.0015 * rnd(i + 360), 0.06, 4, 0.0062), 0.0042 * (0.8 + 0.4 * rnd(i + 390)), { seg: 3, tip: 0.4, flat: 0.5 }), i % 4 === 1 ? lock : hair, 'Head'); }
   for (let i = 0; i < 170; i++) { const s = i % 2 ? 1 : -1, a = s * mix(1.15, 3.1, rnd(i + 500)), lo = Math.abs(a) < 1.5 ? 0.42 : Math.abs(a) < 1.95 ? 0.5 : -0.1, e = mix(lo, 0.85, rnd(i + 530)); f.part(wisp(comb(Z, a, e, a + s * 0.16, e - 0.13, 0.001 + 0.001 * rnd(i + 560), 0.05, 3, 0.0052), 0.0032 * (0.8 + 0.4 * rnd(i + 590)), { seg: 3, tip: 0.3, flat: 0.45 }), i % 3 === 1 ? lock : hair, 'Head'); }
-  // 수염 올: 살갗의 점에서 아래로 짧게 자란다. 턱끝과 코밑이 촘촘하다
-  { const P = Q.attributes.position, N = Q.attributes.normal; let made = 0; for (let i = 0; made < 420 && i < 9000; i++) { const j = Math.floor(rnd(i + 0.37) * P.count), x = P.getX(j) / fk, y = (P.getY(j) - fa[1]) / fk, z = (P.getZ(j) - fa[2]) / fk, d = stubble(x, y, z), chin = Math.exp(-((x / 0.03) ** 2) - ((y + 0.085) / 0.024) ** 2) + Math.exp(-((x / 0.026) ** 2) - ((y + 0.05) / 0.007) ** 2); if (d < 0.35 || rnd(i + 0.71) > 0.3 + chin) continue; made++;
-      const o: P3 = [P.getX(j), P.getY(j), P.getZ(j)], n0: P3 = [N.getX(j), N.getY(j), N.getZ(j)], L = y > -0.062 && Math.abs(x) < 0.03 ? 0.0048 : 0.006 + 0.004 * chin, lean = (rnd(i + 5) - 0.5) * 0.5, q = (u: number, out: number): P3 => [o[0] + n0[0] * out + (x * 3 + lean) * u * 0.3, o[1] + n0[1] * out - u, o[2] + n0[2] * out]; f.part(wisp([q(0, 0.0002), q(L * 0.5, 0.0028), q(L, 0.0022)], 0.0011, { seg: 2, tip: 0.2, flat: 0.8 }), rnd(i + 9) < 0.35 + 0.4 * Math.min(1, chin) ? hair : lock, 'Head'); } }
+  // 수염 올: 턱과 코밑이 촘촘하고 희다
+  f.part(bristles(Q, fa, fk, 3600, (x, y, z) => stubble(x, y, z) ** 1.2 * (0.7 + 0.8 * Math.exp(-((x / 0.034) ** 2))), (x, y, _z, r) => ({ len: (0.0036 + 0.003 * Math.exp(-((x / 0.03) ** 2) - ((y + 0.088) / 0.026) ** 2)) * (0.7 + 0.6 * r), lay: [x * 5, -1.1, 0.1], w: 0.0013, c: 0.6 + 0.6 * r }), 8), hair, 'Head');
   // 눈썹: 짙고 헝클어진 회색 털. 안쪽 끝이 낮다
   for (const s of [1, -1]) for (let i = 0; i < 40; i++) { const u = i / 39, x = 0.0115 + u * 0.037, y = 0.0125 + 0.0072 * Math.sin(u * 2.3) - 0.002 * u + ((i * 7) % 5 - 2) * 0.0009, q = (dx: number, dy: number, l: number) => hug(at(s * (x + dx), y + dy, 0.032 - 0.02 * u), l); f.part(tiny((up, k) => sweep([q(0, -0.0015, 0.0002), q(0.004, 0.0008, 0.0022), q(0.0085, 0.0016, 0.001)].map(up), [[0.0009 * k, 0.0007 * k], [0.0013 * k, 0.001 * k], [0.0003 * k, 0.0003 * k]], { seg: 4, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] })), i % 3 ? lock : fuzz, 'Head'); }
   // 왼쪽 관자놀이와 뺨의 붉은 생채기 (초상화와 같은 쪽)

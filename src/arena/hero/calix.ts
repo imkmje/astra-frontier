@@ -44,7 +44,7 @@ export const around = (A: Axis, th0: number, r = 0.1, flip = false): Ray => (u, 
 const OPEN: P2[] = [[0, 0], [0.175, 0], [0.195, 0.3], [0.235, 0.56], [0.31, 0.8], [0.42, 0.98], [0.56, 1.06], [0.68, 1.02], [0.8, 0.86], [0.9, 0.7], [1, 0.6]];
 const open = (v: number): number => { let i = 0; while (i < OPEN.length - 2 && v > OPEN[i + 1][0]) i++; const [p, q] = [OPEN[i], OPEN[i + 1]], k = Math.min(1, Math.max(0, (v - p[0]) / (q[0] - p[0]))); return mix(p[1], q[1], mix(k, k * k * (3 - 2 * k), 0.5)); };
 /** 얼굴: 콧등이 곧고 갸름한 석상 */
-const face = () => mold({ 'nose-greek-incr': 0.6, 'head-oval': 0.3, 'x-mouth-corner-puller': 0.1, 'nose-width3-decr': 0.3, 'mouth-lowerlip-volume-incr': 0.2 });
+const face = () => mold({ 'nose-greek-incr': 1.02, 'head-oval': 0.51, 'x-mouth-corner-puller': 0.1, 'nose-width3-decr': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'eye-scale-incr': 0.45 });
 
 export function calix(f: Forge, m: Mats): void {
   const stone = m({ color: 0x716857, kind: 'stone', rough: 0.94, freq: 46, bump: 2.0, chip: { color: 0x5f5748, amt: 0.1, freq: 9 } }), pale = m({ color: 0x9a8e76, kind: 'stone', rough: 0.9, freq: 60, bump: 1.4, chip: { color: 0x8d8779, amt: 0.08, freq: 10 } }), deep = m({ color: 0x3c372e, kind: 'stone', rough: 1, freq: 50, bump: 1.6 }), skin = m({ color: 0xae9f86, kind: 'stone', rough: 0.84, freq: 150, bump: 0.8 });

@@ -39,7 +39,7 @@ export const fold = (at: number, len: number, k = 1) => (l: number, a: number): 
 
 /* ───────────── 얼굴 ───────────── */
 /** 서른 후반: 넓은 턱, 곧고 낮은 눈썹뼈, 마른 볼 */
-const face = () => mold({ male: 1, maleOld: 0.2, 'head-square': 0.3, 'cheek-bones-incr': 0.4, 'chin-cleft-incr': 0.3, 'nose-greek-incr': 0.2, 'mouth-lowerlip-volume-incr': 0.3, 'mouth-upperlip-volume-incr': 0.2, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0125, arch: 0.0036, th: 0.0034, n: 170, r: 0.0005 }, lipK: 0.5, lash: 0.8 }, { tall: 0.9, wide: 1.065 });
+const face = () => mold({ male: 1, maleOld: 0, 'head-square': 0.6, 'cheek-bones-incr': 0.8, 'chin-cleft-incr': 0.8, 'nose-greek-incr': 0.7, 'mouth-lowerlip-volume-incr': 0.6, 'mouth-upperlip-volume-incr': 0.4, 'x-mouth-corner-puller': 0.1 }, { brow: { y: 0.0115, arch: 0.0045, th: 0.0034, n: 170, r: 0.0005 }, lipK: 0.5, lash: 0.8 }, { tall: 0.945, wide: 1.06, jaw: 1 });
 const line = (x: number, z: number): number => { const y = z > 0.02 ? 0.06 + (z - 0.02) * 0.2 : z > -0.008 ? 0.028 + (z + 0.008) * 1.08 : z > -0.024 ? 0.028 + (z + 0.008) * 3.1 : z > -0.046 ? -0.02 : -0.02 + 0.028 * ramp(-0.046, -0.054, z) - ramp(-0.08, -0.105, z) * 0.086; return y + 0.006 * Math.exp(-(((Math.abs(x) - 0.048) / 0.012) ** 2)) * ramp(-0.012, 0.004, z); };
 /** 갑각이 살갗을 먹은 데 (0 보다 크면 덮였다). 이마에서는 가운데를 넘고, 콧날 옆을 타고 내려와 볼을 지나 턱 옆으로 빠진다. 눈은 비워 둔다 */
 const husk = (x: number, y: number, z: number): number => {
@@ -60,7 +60,7 @@ export function evan(f: Forge, m: Mats): void {
   // 오른눈은 검붉은 흰자에 주황 눈동자
   for (const q of it.slice(fi)) { if (q.mat !== eyeW && q.mat !== iris) continue; q.geo.computeBoundingBox(); if (q.geo.boundingBox!.max.x < 0) q.mat = q.mat === iris ? ember : sore; }
   const cap = peel(Q, fa, fk, (x, y, z) => Math.min(y - line(x, z) + 0.0014 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), 0.01 - husk(x, y, z)), (h, _x, y) => ({ up: -0.0012 + 0.006 * ramp(0.002, 0.022, h) + 0.004 * ramp(0.05, 0.1, y), tone: 0.55 + 0.3 * ramp(0.02, 0.085, y), skin: 0 }), [16, 9, 5.5]);
-   { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, h = husk(x, y, z), k = ramp(-0.014, 0, h) * 0.75, e = ramp(-0.03, -0.006, h) * 0.25, fz = Math.max(0.62 * ramp(0, 0.85, stubble(x, y, z)), 0.85 * ramp(-0.012, 0.006, y - line(x, z))) * (0.86 + 0.28 * n2(x * 240, y * 240 + z * 130, 6)); C.setXYZ(i, C.getX(i) * (1 - k) * (1 - fz), C.getY(i) * (1 - k) * (1 - e) * (1 - fz * 0.95), C.getZ(i) * (1 - k) * (1 - e) * (1 - fz * 0.88)); } }
+   { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, h = husk(x, y, z), k = ramp(-0.014, 0, h) * 0.75, e = ramp(-0.03, -0.006, h) * 0.25, fz = Math.max(0.38 * ramp(0, 1, stubble(x, y, z)), 0.85 * ramp(-0.012, 0.006, y - line(x, z))) * (0.86 + 0.28 * n2(x * 240, y * 240 + z * 130, 6)); C.setXYZ(i, C.getX(i) * (1 - k) * (1 - fz), C.getY(i) * (1 - k) * (1 - e) * (1 - fz * 0.95), C.getZ(i) * (1 - k) * (1 - e) * (1 - fz * 0.88)); } }
   const hug = hugOf(Q); f.part(cap, hair, 'Head');
   // 갑각 껍질: 두 겹. 아래는 얇고 넓게 스미고, 위는 두껍게 골이 졌다
   const ridge = (x: number, y: number, z: number) => Math.abs(Math.sin((y * 0.55 - z * 0.75 + x * 0.25) * 150 + 2.4 * Math.sin(y * 34 + z * 20))) ** 0.55;

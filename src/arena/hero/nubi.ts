@@ -21,7 +21,7 @@ const TAU = PI * 2;
 /** 먼 길을 걸어 다져진 몸: 다리가 튼튼하고 어깨는 둥글다 */
 export const nubiShape: Shape = { clavicle: [1.02, 1.0], neck_01: [0.98, 1.0], pelvis: [1, 1.04], spine_01: [0.99, 1.02], spine_02: [0.99, 1.03], spine_03: [1.0, 1.02, 1.0], upperarm: [1.0, 1.04], lowerarm: [1.0, 1.04], hand: [1.03, 1.02], thigh: [1.0, 1.05], calf: [1.0, 1.06], foot: [1.02, 1.06], Head: [1, 1.0] };
 /** 마흔 줄의 둥근 얼굴: 도톰한 볼과 넓은 콧방울, 웃는 입꼬리 */
-const face = () => mold({ african: 0.55, old: 0.12, 'x-mouth-corner-puller': 0.45, 'cheek-volume-incr': 0.3, 'head-round': 0.3, 'mouth-upperlip-volume-decr': 0.3, 'mouth-lowerlip-volume-decr': 0.3 }, { brow: { y: 0.0185, arch: 0.0052, th: 0.0024 } });
+const face = () => mold({ african: 0.55, old: 0.12, 'x-mouth-corner-puller': 0.45, 'cheek-volume-incr': 0.51, 'head-round': 0.51, 'mouth-upperlip-volume-decr': 0.51, 'mouth-lowerlip-volume-decr': 0.51, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0185, arch: 0.0052, th: 0.0024 } });
 
 export function nubi(f: Forge, m: Mats): void {
   const olive = m({ color: 0x626848, kind: 'cloth', rough: 0.95, freq: 210, bump: 1.7 }), seam = m({ color: 0x4a4f36, kind: 'cloth', rough: 0.95, freq: 230, bump: 1.4 }), cap = m({ color: 0x7c7550, kind: 'cloth', rough: 0.96, freq: 260, bump: 1.6 }), shirt = m({ color: 0x23282a, kind: 'cloth', rough: 0.95, freq: 260, bump: 1.2 }), trou = m({ color: 0x4a4433, kind: 'cloth', rough: 0.95, freq: 220, bump: 1.6 }), hide = m({ color: 0x5a3823, kind: 'hide', rough: 0.6, freq: 160, bump: 1 }), boot = m({ color: 0x3a281b, kind: 'hide', rough: 0.62, freq: 140, bump: 1 }), sole = m({ color: 0x17130f, kind: 'hide', rough: 0.9, freq: 60, bump: 1 });

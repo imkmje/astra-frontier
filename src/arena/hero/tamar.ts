@@ -28,7 +28,7 @@ const TAU = PI * 2, V = (p: P3 = [0, 0, 0]) => new THREE.Vector3(...p);
 export const tamarShape: Shape = { clavicle: [1.1, 1.02], neck_01: [1.06, 1.0], pelvis: [1, 1.02], spine_01: [1.02, 1.02], spine_02: [1.02, 1.02], spine_03: [1.03, 1.05, 1.02], upperarm: [1.03, 1.05], lowerarm: [1.04, 1.06], hand: [1.05, 1.06], thigh: [1.05, 1.03], calf: [1.06, 1.03], foot: [1.04, 1.04], Head: [0.99, 0.98] };
 
 /** 쉰 줄의 얼굴: 광대가 높고 턱이 단단하며, 입꼬리가 올라간 여유 있는 웃음 */
-const face = () => mold({ old: 0.7, 'x-mouth-corner-puller': 0.4, 'cheek-bones-incr': 0.4, 'head-oval': 0.3, 'mouth-upperlip-volume-decr': 0.2 }, { lipK: 0.6, brow: { y: 0.019, arch: 0.004, th: 0.0021 } });
+const face = () => mold({ old: 0.7, 'x-mouth-corner-puller': 0.4, 'cheek-bones-incr': 0.68, 'head-oval': 0.51, 'mouth-upperlip-volume-decr': 0.34, 'eye-scale-incr': 0.3 }, { lipK: 0.6, brow: { y: 0.019, arch: 0.004, th: 0.0021 } });
 /** 웃을 때 생기는 눈가와 입가의 옅은 줄만 둔다 */
 const LINES: Crease[] = [
   { p: [[0.0515, 0.0018], [0.0575, 0.0042], [0.0635, 0.0084]], w: 0.0011, d: 0.00025, both: true }, { p: [[0.0515, -0.002], [0.0585, -0.0034], [0.0645, -0.0028]], w: 0.0011, d: 0.00025, both: true },

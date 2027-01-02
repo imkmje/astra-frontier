@@ -17,7 +17,7 @@ export function cecilia(f: Forge, m: Mats): void {
   // 거울 얼굴과 이마띠, 후광
   const H = g.at('Head'); K.egg({ mat: mirror, grow: 0.006, tall: 1.06, cell: 0.013 }); f.part(ring(0.118, 0.008, 44).rotateX(PI / 2 - 0.16).scale(0.93, 1, 1.12), gold, 'Head', [0, H.y + 0.172, H.z + 0.004]); f.part(ball(0.013, 0.018, 0.01, 12), halo, 'Head', [0, H.y + 0.152, H.z + 0.136]); f.part(ring(0.215, 0.0065, 72), halo, 'Head', [0, H.y + 0.2, -0.175]);
   const vs = m({ color: 0xe9e6e0, kind: 'cloth', rough: 0.75, freq: 380, bump: 0.7 }), vx = f.shell([0, H.y - 0.09, H.z - 0.008], [0, H.y + 0.27, H.z - 0.008], 'Head', (t, l) => { const u = l / 0.36, c = Math.cos(t); return (0.125 + 0.03 * Math.max(0, -c) + 0.052 * (1 - u) ** 1.6) * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, u - 0.55) / 0.47, 2.2)), 0.5) + 0.0085 * Math.sin(t * 13) * (1 - u) * ramp(0.7, 1.5, Math.abs(t)); }, 0.115), Q = PI * 0.115;
-  f.plate({ on: vx, mat: vs, th: 0.006, gap: 0.006, cell: 0.016, crease: 1, trim: { w: 0.005, h: 0.002, mat: gold }, out: [[-Q, 0], [-0.13, 0], [-0.105, 0.12], [-0.1, 0.24], [-0.06, 0.29], [0, 0.302], [0.06, 0.29], [0.1, 0.24], [0.105, 0.12], [0.13, 0], [Q, 0], [Q, 0.352], [-Q, 0.352]] });
+  f.plate({ on: vx, mat: vs, th: 0.006, gap: 0.006, cell: 0.016, crease: 1, trim: { w: 0.005, h: 0.002, mat: gold }, out: [[-Q, 0], [-0.13, 0], [-0.105, 0.12], [-0.1, 0.24], [-0.06, 0.29], [0, 0.302], [0.06, 0.29], [0.1, 0.24], [0.105, 0.12], [0.13, 0], [Q, 0], [Q, 0.352], [-Q, 0.352]] }); f.crown(vx, vs, 'Head', 0.32, 0.0122);
   const k = f.mark();
   // 날개: 어깻죽지에서 바깥으로 굽어 오르는 은빛 뼈대에, 길이가 제각각인 푸른 유리 깃 일곱을 뿌리를 띄워 꽂는다.
   // 뿌리가 한 점에 모이고 길이가 고르면 멀리서 우산살로 보인다
