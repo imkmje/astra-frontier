@@ -16,9 +16,10 @@
  * 메이든 아레도 오리지널이다. 신상은 originals/arae.ts, 선과 넘은 자·결투장 규칙은 bound.ts 에 있다.
  * 베스페르도 아레나 오리지널이다. 신상과 이야기는 originals/vesper.ts, 노을과 일몰의 규칙은 dusk.ts 에 있다.
  * 타래도 아레나 오리지널이다. 신상과 이야기는 originals/tarae.ts, 줄과 말뚝의 규칙은 tow.ts 에 있다.
+ * 모스의 대신 받기와 바위·자리 바꾸기·도발·모두의 앞에 규칙은 front.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'mos';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -849,6 +850,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'ironswing', use: 'close', icon: 'tar_swing', name: '쇠뭉치 돌리기', desc: '0.3초 뒤 줄 끝의 쇠뭉치를 크게 돌려 반경 135 안의 적에게 피해를 주고 60만큼 밀쳐 냅니다. 줄에 걸린 적은 밀려나지 않고 피해를 30% 더 입습니다.', aim: 'self', range: 135, size: 135, cd: 8, dmg: 195 },
       { id: 'groundstake', icon: 'tar_stake', name: '말뚝 박기', desc: '0.25초 뒤 고른 자리에 5초 동안 말뚝을 박아 반경 90 안의 적에게 피해를 주고 1.2초 동안 30% 느리게 합니다. 줄이 이어져 있으면 말뚝에 옮겨 매고, 줄 걸기를 곧바로 다시 쓸 수 있습니다. 말뚝에 매인 적은 말뚝에서 170 밖으로 걸어 나가지 못하고, 매인 우리 영웅은 말뚝에서 170 안에 있으면 피해를 12% 덜 입습니다. 적 영웅이 말뚝을 네 번 치면 뽑힙니다.', aim: 'point', range: 200, size: 90, cd: 12, dmg: 160 },
       { id: 'haulall', use: 'mass', icon: 'ult_tarae', name: '모두 끌어내기', desc: '0.6초 뒤 고른 자리의 반경 200 안에 있는 모든 영웅에게 줄을 겁니다. 3초 동안 적 영웅은 타래의 앞으로, 우리 영웅은 등 뒤로 끌려옵니다. 끝나는 순간 줄을 감아, 끌려온 적은 피해를 입고 0.8초 동안 묶이며 끌려온 우리 영웅은 4초 동안 최대 체력의 10%만큼 보호막을 얻습니다. 타래가 묶이거나 밀려나면 줄이 모두 풀립니다.', aim: 'point', range: 420, size: 200, cd: 86, dmg: 340 },
+    ],
+  },
+  mos: {
+    key: 'mos', unitId: 'amos_hero', born: { style: 'tracer', speed: 0 }, name: '모스', role: '자리를 바꾸는 방패', cls: 'bulwark', color: '#8fc8c0',
+    blurb: '떨어져 나간 거석문의 문짝을 방패로 드는 파수. 말없이 먼저 나섭니다. 「앞에 선 이」: 반경 170 안의 다른 우리 영웅이 입을 피해의 20%를 모스가 대신 받고, 모스는 그 가운데 60%만 입습니다. 모스의 체력이 15% 아래이면 대신 받지 않습니다.',
+    melee: true, hp: 1850, hpUp: 195, atk: 96, atkUp: 8.5, armor: 44, armorUp: 4.6, speed: 112, range: 80, atkCd: 1.16, lifesteal: 0, splash: 0, body: 15,
+    skills: [
+      { id: 'rockthrow', icon: 'ms_boulder', name: '돌 던지기', desc: '고른 자리에 바위를 던져, 0.45초 뒤 반경 90 안의 적에게 피해를 주고 0.6초 동안 묶습니다. 바위는 5초 동안 남아 반경 120 안의 우리 영웅이 받는 피해를 10% 줄입니다. 길을 막지는 않습니다.', aim: 'point', range: 300, size: 90, cd: 9, dmg: 125 },
+      { id: 'standin', use: 'aid', icon: 'mech_mos', name: '자리 바꾸기', desc: '거리 480 안의 우리 영웅과 자리를 맞바꿉니다. 바뀐 영웅은 최대 체력의 10%를 회복하고, 모스가 선 곳의 반경 130 안에 있는 적은 피해를 입고 0.8초 동안 묶입니다. 짧게 누르면 피해를 입은 우리 영웅 가운데 체력이 가장 낮은 영웅을 고릅니다. 바꿀 영웅이 없으면 쓰이지 않습니다.', aim: 'point', range: 480, size: 130, cd: 16, dmg: 70 },
+      { id: 'comeon', use: 'close', icon: 'ms_come', name: '이리 와', desc: '0.2초 뒤 반경 200 안의 적을 불러 1.2초 동안 도발합니다. 도발된 적은 스킬을 쓰지 못하고 모스만 공격합니다. 그동안 모스가 받는 피해는 25% 줄어듭니다.', aim: 'self', range: 200, size: 200, cd: 14, dmg: 0 },
+      { id: 'infront', use: 'mass', icon: 'ult_mos', name: '모두의 앞에', desc: '5초 동안 반경 600 안의 다른 우리 영웅이 입을 피해의 50%를 모스가 대신 받고, 그 가운데 60%만 입습니다. 그동안 모스는 아무리 맞아도 쓰러지지 않습니다. 끝날 때 그동안 입은 피해의 50%를 반경 250 안의 적에게 돌려주고 0.8초 동안 묶습니다. 돌려주는 피해는 적힌 피해보다 적지 않고, 그 2.5배를 넘지 않습니다.', aim: 'self', range: 600, size: 250, cd: 90, dmg: 140 },
     ],
   },
 };
