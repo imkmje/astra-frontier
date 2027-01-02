@@ -5,6 +5,7 @@ import { FRONT, SCENT, STATIC, WIND as GUST } from '../../src/arena/gust';
 import { SPOIL, TROPHIES, TROPHY } from '../../src/arena/hunt';
 import { LINE, PUSH, RING as WALL, STONE } from '../../src/arena/bound';
 import { LEARN, MEMO, SHELF, SLAB, TOME } from '../../src/arena/annal';
+import { AHEAD, ASK, COME, ROCK, STAND, TRADE } from '../../src/arena/front';
 import { HAUL as REEL, PULL as TOWED, ROPE as LINE_ON, STAKE as PEG } from '../../src/arena/tow';
 import { CHARGE as DASH, GLOW, SUNSET, SWEEP, WRAP } from '../../src/arena/dusk';
 import { ORIGINAL_MARK, originalOf } from '../../src/arena/originals';
@@ -134,6 +135,15 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
     `우리 영웅은 끌려가는 반대쪽으로 움직이면 바로 풀려납니다. 컴퓨터가 움직이는 타래는 사람의 체력이 30% 아래이고 방금 피해를 입었을 때만 그 사람에게 줄을 겁니다.`,
     `말뚝은 피해량과 상관없이 적 영웅이 ${PEG.hits}번 치면 뽑힙니다. 병사와 포탑은 말뚝을 치지 않습니다. 말뚝에 매인 우리 영웅은 말뚝에서 멀리 걸어 나가도 막히지 않습니다.`,
     `모두 끌어내기는 줄이 나간 뒤 ${REEL.sec}초 동안 이어집니다. 그동안 줄 걸기와 말뚝 박기는 쓰지 못합니다.`,
+  ]],
+  mos: ['대신 받기', [
+    `대신 받는 피해는 막거나 줄일 것을 모두 셈한 뒤의 값입니다. 그 ${pc(STAND.share)}를 모스가 가져가고, 모스의 체력은 가져간 것의 ${pc(STAND.bear)}만큼 줄어듭니다. 이 피해는 다시 나뉘지 않고, 가시 갑옷 같은 되돌리는 힘도 일으키지 않습니다.`,
+    `모스가 둘이면 한 명만 대신 받습니다. 남은 피해에는 병과의 힘으로 나눠 받는 몫이 따로 셈됩니다.`,
+    `바위는 ${ROCK.sec}초 동안 남고, 모스가 쓰러져도 그대로 있습니다. 바위가 둘이어도 받는 피해는 ${pc(ROCK.cut)}까지만 줄어듭니다.`,
+    `자리 바꾸기로 바뀐 영웅은 최대 체력의 ${pc(TRADE.heal)}를 회복합니다. 떠 있거나 달리는 중인 영웅과는 바꿀 수 없고, 모스의 발이 묶였을 때도 쓰지 못합니다.`,
+    `컴퓨터가 움직이는 모스는 사람의 체력이 ${pc(ASK.hp)} 아래이고 방금 피해를 입었을 때만 그 사람과 자리를 바꿉니다. 모스의 자리가 더 위험하거나 적 포탑의 사거리 안이면 바꾸지 않습니다.`,
+    `이리 와의 도발은 ${COME.sec}초입니다. 포탑과 본진, 큰 괴수와 일어선 거수는 도발되지 않습니다.`,
+    `모두의 앞에는 모스가 직접 맞은 피해와 대신 받은 피해를 함께 셉니다. 그 ${pc(AHEAD.back)}를 돌려주며, 그동안에는 체력이 ${pc(STAND.keep)} 아래여도 대신 받기를 멈추지 않습니다.`,
   ]],
   vesper: ['노을', [
     `노을은 적 영웅을 맞히면 ${GLOW.hit}, 다른 적을 맞히면 ${GLOW.tap}, 적 영웅에게 맞으면 ${GLOW.hurt}, 다른 적에게 맞으면 ${GLOW.nick}씩 찹니다. 여럿을 한꺼번에 맞혀도 1초에 ${GLOW.rate}쯤까지만 찹니다. 건물을 때려서는 차지 않습니다.`,

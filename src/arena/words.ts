@@ -11,6 +11,7 @@ import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH } from './orbit';
 import { BOUNTY, FIST, MASK, RINGS, VERVE } from './rove';
 import { LEARN, MEMO } from './annal';
+import { AHEAD, COME, ROCK } from './front';
 import { STATIC, WIND } from './gust';
 import { SPOIL, THRUST } from './hunt';
 import { LINE, RING as WALL, STONE } from './bound';
@@ -56,7 +57,7 @@ export const WORDS: Array<[string, string]> = [
   ['방벽 안', `로건의 방벽이나 성벽 안에 있습니다. 받는 피해가 방벽은 ${pct(DOME.taken)}, 성벽은 ${pct(RING.taken)} 줄고, 적 영웅과 병사가 밖에서 쏜 평타를 막습니다.`],
   ['과부하', `모르간의 「진지 과부하」를 받았습니다. ${OVER.sec}초 동안 공격 속도가 ${pct(OVER.aspd)} 빨라집니다.`],
   ['위상 회피', `적 영웅의 다음 평타 한 번이 베일을 빗나갑니다. 빗나가면 ${EVADE}초 뒤에 다시 채워집니다.`],
-  ['도발', `마르타에게 붙들렸습니다. ${CLOSE.taunt}초 동안 스킬을 쓰지 못하고 마르타에게 다가가 마르타만 공격합니다.`],
+  ['도발', `마르타나 모스에게 붙들렸습니다. 마르타는 ${CLOSE.taunt}초, 모스는 ${COME.sec}초 동안 스킬을 쓰지 못하게 하고 자신만 공격하게 합니다.`],
   ['내 뒤로', `마르타의 등 뒤 ${BEHIND.r} 안에 있습니다. 받는 피해가 ${pct(BEHIND.taken)} 줄어듭니다.`],
   ['버팀', `마르타의 「열하루째」 안에 있습니다. ${HOLD.sec}초 동안 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 루엔의 이름 옆에 떴을 때는 뜻이 다릅니다. ${STILL.sec}초 넘게 제자리에 서 있어 받는 피해가 ${pct(STILL.taken)} 줄어든 상태입니다.`],
   ['분석됨', `볼코바에게 분석당했습니다. ${SCAN.sec}초 동안 받는 피해가 ${pct(SCAN.taken)} 늘고, 숨거나 멀어져도 적에게 보입니다.`],
@@ -97,6 +98,9 @@ export const WORDS: Array<[string, string]> = [
   ['결투장의 벽', `아레가 세우는 둥근 벽입니다. ${WALL.sec}초 뒤 저절로 걷힙니다. 갇힌 쪽도 밖의 동료도 기둥을 칠 수 있고, 기둥 하나를 ${WALL.hits}번 치면 벽 전체가 무너집니다. 뛰어서 나가도 걷힙니다.`],
   ['노을 가득', `베스페르의 노을이 가득 찼습니다. 다음 보통 스킬 하나가 더 크고 거친 모습으로 나갑니다. 싸움이 ${GLOW.calm}초 멎으면 노을은 천천히 집니다.`],
   ['마지막 빛', `베스페르가 나눠 준 빛의 보호막을 둘렀습니다. 끝나거나 깨지면 곁의 적에게 터지고, 남은 보호막의 ${pct(WRAP.back)}는 체력이 됩니다.`],
+  ['모스가 앞에', `우리 편 모스의 「모두의 앞에」 안에 있습니다. ${AHEAD.sec}초 동안 입을 피해의 ${pct(AHEAD.share)}를 모스가 대신 받습니다.`],
+  ['쓰러지지 않음', `모스가 「모두의 앞에」를 쓰고 있습니다. 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 끝날 때 반경 ${AHEAD.blast} 안의 적에게 피해를 돌려주고 ${AHEAD.stun}초 동안 묶습니다.`],
+  ['바위 곁', `우리 편 모스가 던진 바위의 반경 ${ROCK.r} 안에 있습니다. 받는 피해가 ${pct(ROCK.cut)} 줄어듭니다.`],
   ['간파', `적 칼릭스가 이 영웅의 기록 ${LEARN.full}줄을 다 적었습니다. 칼릭스가 이 적에게 피해를 ${pct(LEARN.more)} 더 주고 ${pct(LEARN.less)} 덜 입습니다. 칼릭스가 쓰러지면 기록이 반으로 줄어 풀립니다.`],
   ['주석', `칼릭스의 글자 띠가 감겨 주는 피해가 ${pct(MEMO.weak)} 줄어듭니다. 이미 간파한 적이면 스킬을 쓰는 순간 띠가 죄어 피해를 입고 ${MEMO.stun}초 동안 묶입니다.`],
   ['정전기', `타마르가 있는 편의 영웅이 걸으면 쌓입니다. 「정전기 가득」이 뜨면 다음 평타에서 번개가 곁의 다른 적 ${STATIC.n}에게 옮겨붙습니다. 내 영웅은 얼마나 찼는지도 보입니다.`],

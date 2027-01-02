@@ -4,6 +4,7 @@
  * 땅에 남거나 곧 일어날 것은 a.hatch 에, 둥지는 병력(kind 'plant', info.nest)으로, 새끼와 모체는 병력(kind 'larva', info.pup)으로 둔다. 그림은 hatchfx.ts.
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
+import { isRisen } from './risen';
 import { powLv } from './heroes';
 import { shielded } from './trait';
 import { art, by, acts } from './diary';
@@ -77,10 +78,11 @@ export function tauntOf(a: ArenaState, u: UnitState): UnitState | null {
   const s = a.info.get(u.uid)?.taunt; if (!s || a.b.time >= s.until) return null; const m = unitOf(a, s.by); return m && m.hp > 0 && !guarded(a, m) ? m : null;
 }
 export const taunted = (a: ArenaState, u: UnitState): boolean => !!tauntOf(a, u);
-function taunt(a: ArenaState, m: UnitState, t: UnitState): void {
-  const i = a.info.get(t.uid), k = kindOf(a, t); if (!i || rock(a, t) || guarded(a, t) || inSky(a, t) || asleep(a, t) || k === 'beast' && t.radius > 30) return;
+/** 도발: 잠시 m 만 공격하게 한다. 건물과 잠든 괴수, 큰 괴수, 일어선 거수는 듣지 않는다 (마르타와 모스가 쓴다) */
+export function taunt(a: ArenaState, m: UnitState, t: UnitState, sec = CLOSE.taunt): void {
+  const i = a.info.get(t.uid), k = kindOf(a, t); if (!i || isRisen(i) || rock(a, t) || guarded(a, t) || inSky(a, t) || asleep(a, t) || k === 'beast' && t.radius > 30) return;
   if (i.hero !== null && k === 'hero') { const h = a.heroes[i.hero]; if (shelled(h)) return; h.recallAt = 0; }
-  i.taunt = { by: m.uid, until: a.b.time + CLOSE.taunt * vigor() }; t.targetUid = m.uid; if (k === 'beast') i.rage = m.uid;
+  i.taunt = { by: m.uid, until: a.b.time + sec * vigor() }; t.targetUid = m.uid; if (k === 'beast') i.rage = m.uid;
 }
 /** 격벽에서 본 자리: [앞으로 나온 거리, 옆으로 벗어난 거리] */
 export const wallAt = (p: Hatch, q: Vec2): [number, number] => { const c = Math.cos(p.dir), s = Math.sin(p.dir), x = q.x - p.pos.x, y = q.y - p.pos.y; return [x * c + y * s, y * c - x * s]; };
