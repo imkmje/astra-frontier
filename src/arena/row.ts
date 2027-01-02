@@ -20,13 +20,13 @@ import { vigor } from './grade';
 import { aloft } from './trek';
 
 /** 줄 맞춰 서기: 곁으로 치는 거리 · 하나마다 덜 입는 피해 · 셈에 드는 수의 끝 · 체력이 차기 시작하는 수 · 1초마다 차는 몫(최대 체력) */
-export const BESIDE = { r: 160, cut: 0.02, most: 5, mend: 2, heal: 0.008, every: 1 };
+export const BESIDE = { r: 190, cut: 0.04, most: 5, mend: 2, heal: 0.012, every: 1 };
 /** 발 구르기: 구르기까지 · 느려짐과 그 시간 · 곁의 하나마다 느는 피해와 그 끝 */
-export const STOMP = { late: 0.35, slow: 0.3, slowFor: 2, each: 0.12, most: 0.45 };
+export const STOMP = { late: 0.35, slow: 0.4, slowFor: 2, each: 0.12, most: 0.45 };
 /** 어깨 맞대기: 줄을 짓는 시간 · 나아가는 시간 · 빠르기 · 줄에 서는 병사의 끝 · 사이 간격 · 혼자일 때 미는 너비의 절반과 그 끝 · 앞으로 미는 거리 · 덜 입는 피해 · 반대쪽으로 이만큼 움직이면 멈춘다 */
 export const SHOULDER = { late: 0.25, sec: 3, speed: 112, most: 6, gap: 36, half: 46, wide: 150, front: 30, cut: 0.25, back: 0.5 };
 /** 이랑 갈기: 시작까지 · 땅이 솟으며 나아가는 빠르기 · 폭의 절반 · 띄우는 시간 · 남는 시간 · 느려짐과 그 시간 */
-export const FURROW = { late: 0.35, fly: 900, half: 46, up: 0.6, sec: 5, slow: 0.3, slowFor: 0.4 };
+export const FURROW = { late: 0.35, fly: 900, half: 46, up: 0.85, sec: 5, slow: 0.3, slowFor: 0.4 };
 /** 성문이 걷는다: 솟기까지 · 걷는 거리 · 걷는 시간 · 폭의 절반 · 앞으로 미는 거리 · 문이 닫히기까지 · 닫힐 때의 반경 · 묶는 시간 · 도르 앞 어디서 솟나 */
 export const WALKGATE = { late: 0.7, far: 620, sec: 3, half: 105, front: 34, shut: 0.15, r: 160, stun: 1, off: 50 };
 /** 끝난 뒤 그림이 스러지는 동안만 남겨 두는 시간 */

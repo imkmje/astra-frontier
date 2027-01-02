@@ -866,13 +866,13 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   dor: {
     key: 'dor', unitId: 'ador_hero', born: { style: 'tracer', speed: 0 }, name: '도르', role: '대열장', cls: 'bulwark', color: '#7fc4a8',
-    blurb: '줄 맞추기를 좋아하고 무를 기르는 돌 농부. 곁에 우리 편이 있어야 강하고, 혼자면 약합니다. 「줄 맞춰 서기」: 반경 160 안에 있는 우리 병사와 영웅 하나마다 받는 피해가 2%씩, 10%까지 줄어듭니다. 둘 이상이면 1초마다 최대 체력의 0.8%를 회복합니다. 병사를 불러내지 않고 길을 걷는 우리 병사와 함께 싸우니, 병사들 곁을 떠나지 마세요.',
-    melee: true, hp: 1900, hpUp: 201, atk: 98, atkUp: 8.8, armor: 46, armorUp: 4.9, speed: 111, range: 80, atkCd: 1.15, lifesteal: 0, splash: 0, body: 15,
+    blurb: '줄 맞추기를 좋아하고 무를 기르는 돌 농부. 곁에 우리 편이 있어야 강하고, 혼자면 약합니다. 「줄 맞춰 서기」: 반경 190 안에 있는 우리 병사와 영웅 하나마다 받는 피해가 4%씩, 20%까지 줄어듭니다. 둘 이상이면 1초마다 최대 체력의 1.2%를 회복합니다. 병사를 불러내지 않고 길을 걷는 우리 병사와 함께 싸우니, 병사들 곁을 떠나지 마세요.',
+    melee: true, hp: 1960, hpUp: 217, atk: 106, atkUp: 9.6, armor: 46, armorUp: 4.9, speed: 114, range: 80, atkCd: 1.05, lifesteal: 0, splash: 0, body: 15,
     skills: [
-      { id: 'rowstomp', use: 'close', icon: 'dr_stomp', name: '발 구르기', desc: '0.35초 뒤 땅을 굴러 반경 150 안의 적에게 피해를 주고 2초 동안 30% 느리게 합니다. 줄에 선 우리 편도 함께 발을 굴러, 하나마다 피해가 12%씩 늘어 45%까지 오릅니다.', aim: 'self', range: 150, size: 150, cd: 8, dmg: 120 },
+      { id: 'rowstomp', use: 'close', icon: 'dr_stomp', name: '발 구르기', desc: '0.35초 뒤 땅을 굴러 반경 150 안의 적에게 피해를 주고 2초 동안 40% 느리게 합니다. 줄에 선 우리 편도 함께 발을 굴러, 하나마다 피해가 12%씩 늘어 45%까지 오릅니다.', aim: 'self', range: 150, size: 150, cd: 7, dmg: 165 },
       { id: 'shoulderline', use: 'line', icon: 'mech_dor', name: '어깨 맞대기', desc: '곁의 우리 병사 여섯까지 좌우로 줄을 세워 3초 동안 고른 쪽으로 나아가며 앞의 적을 밀어냅니다. 밀린 적은 한 번 피해를 입습니다. 병사가 많을수록 줄이 넓습니다. 그동안 도르와 줄의 병사는 피해를 25% 덜 입습니다. 괴수와 거수, 포탑, 본진은 밀리지 않습니다. 도르가 묶이거나 밀려나면 멈추고, 0.5초 동안 반대쪽으로 움직여도 멈춥니다. 나아가는 동안에도 다른 스킬은 쓸 수 있습니다.', aim: 'dir', range: 336, size: 180, cd: 14, dmg: 80 },
-      { id: 'plowground', icon: 'dr_furrow', name: '이랑 갈기', desc: '0.35초 뒤 고른 쪽으로 땅이 길게 솟아 적에게 피해를 주고 0.6초 동안 띄웁니다. 솟은 땅은 5초 동안 남아 위에 선 적을 30% 느리게 합니다.', aim: 'dir', range: 320, size: 92, cd: 12, dmg: 115 },
-      { id: 'gatewalk', use: 'mass', icon: 'ult_dor', name: '성문이 걷는다', desc: '0.7초 뒤 앞에서 거대한 돌 성문이 솟아 3초 동안 620을 걸어가며 앞의 적을 밀어냅니다. 다 걸으면 문이 닫히며 반경 160 안의 적에게 큰 피해를 주고 1초 동안 묶습니다. 옆으로 비켜난 적은 밀리지 않고, 괴수와 거수, 포탑, 본진은 밀리지 않습니다.', aim: 'dir', range: 620, size: 210, cd: 88, dmg: 300 },
+      { id: 'plowground', icon: 'dr_furrow', name: '이랑 갈기', desc: '0.35초 뒤 고른 쪽으로 땅이 길게 솟아 적에게 피해를 주고 0.85초 동안 띄웁니다. 솟은 땅은 5초 동안 남아 위에 선 적을 30% 느리게 합니다.', aim: 'dir', range: 320, size: 92, cd: 9.5, dmg: 140 },
+      { id: 'gatewalk', use: 'mass', icon: 'ult_dor', name: '성문이 걷는다', desc: '0.7초 뒤 앞에서 거대한 돌 성문이 솟아 3초 동안 620을 걸어가며 앞의 적을 밀어냅니다. 다 걸으면 문이 닫히며 반경 160 안의 적에게 큰 피해를 주고 1초 동안 묶습니다. 옆으로 비켜난 적은 밀리지 않고, 괴수와 거수, 포탑, 본진은 밀리지 않습니다.', aim: 'dir', range: 620, size: 210, cd: 78, dmg: 360 },
     ],
   },
 };

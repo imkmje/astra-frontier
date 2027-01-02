@@ -1,14 +1,10 @@
 /** 컴퓨터가 도르를 다루는 법과 피하는 법. ai.ts 가 부른다 */
-import { clearLine, findPath, navOf } from '../engine/nav';
 import type { UnitState, Vec2 } from '../engine/types';
 import type { Sight } from './duskai';
 import type { ArenaSkill } from './heroes';
-import { ARENA_MISSION } from './map';
 import { FURROW, STOMP, WALKGATE, SHOULDER, beside, going, haltRow, marchOf, type Row } from './row';
-import { bodyOf, canCast, cast, dist, isTroop, kindOf, living, seen, type ArenaState, type HeroSt } from './rules';
+import { bodyOf, canCast, cast, dist, isTroop, kindOf, seen, type ArenaState, type HeroSt } from './rules';
 
-/** 혼자일 때 우리 편 곁으로 돌아가기: 적이 이만큼 가까우면 · 이 거리 안의 우리 편에게 · 이만큼 붙을 때까지 · 끝낼 만한 적이면 혼자라도 쫓는 체력의 몫 */
-export const BACK = { foe: 560, mate: 1000, near: 110, finish: 0.25 };
 const ang = (p: Vec2, q: Vec2): number => Math.atan2(q.y - p.y, q.x - p.x);
 /** 고른 쪽으로 뻗은 띠 안의 적 수 */
 const along = (u: UnitState, near: Sight['near'], dir: number, l: number, half: number): number => near.filter((f) => { const x = f.u.pos.x - u.pos.x, y = f.u.pos.y - u.pos.y, al = x * Math.cos(dir) + y * Math.sin(dir); return al > -10 && al < l && Math.abs(y * Math.cos(dir) - x * Math.sin(dir)) < half + f.u.radius; }).length;
@@ -50,14 +46,8 @@ function onMarch(a: ArenaState, h: HeroSt, u: UnitState): void {
   const ids = h.def.skills.map((s) => s.id), st = ids.indexOf('rowstomp'), fu = ids.indexOf('plowground'), t = near.sort((p, q) => dist(p.pos, u.pos) - dist(q.pos, u.pos))[0]; if (!t) return; const d = dist(t.pos, u.pos);
   if (d < h.def.skills[st].size * 0.85 && canCast(a, h, st) && cast(a, h, st, u.pos)) h.brain.castAt = a.b.time + STOMP.late; else if (d < h.def.skills[fu].range * 0.8 && canCast(a, h, fu) && cast(a, h, fu, t.pos)) h.brain.castAt = a.b.time + FURROW.late;
 }
-/** 걸음의 마지막 손질: 적이 가까운데 곁에 아무도 없으면 가장 가까운 우리 병사나 영웅 곁으로 간다. think 가 걸음마다 부른다 */
-export function steerRow(a: ArenaState, h: HeroSt): void {
-  const u = bodyOf(a, h); if (u && marchOf(a, h)) { onMarch(a, h, u); return; } if (!u || h.brain.mode !== 'lane' || h.recallAt || h.row.n || marchOf(a, h) || a.b.time - (h.brain.duck?.at ?? -9) < 0.3) return;
-  const foe = a.heroes.flatMap((o) => { const v = o.side !== h.side ? bodyOf(a, o) : null; return v && seen(a, h.side, v) ? [v] : []; }).sort((p, q) => dist(p.pos, u.pos) - dist(q.pos, u.pos))[0]; if (!foe) return; const d = dist(foe.pos, u.pos);
-  if (d > BACK.foe || d < 200 && foe.hp < foe.stats.maxHp * BACK.finish) return;
-  let to: Vec2 | null = null, best = BACK.mate; for (const m of living(a, h.side)) { const k = kindOf(a, m); if (m.uid === u.uid || k !== 'hero' && !isTroop(k)) continue; const l = dist(m.pos, u.pos); if (dist(m.pos, foe.pos) < d + 20 || (m.pos.x - u.pos.x) * (foe.pos.x - u.pos.x) + (m.pos.y - u.pos.y) * (foe.pos.y - u.pos.y) > 0) continue; /* 적 쪽에 있는 우리 편에게는 가지 않는다 */ if (l < best) { best = l; to = m.pos; } } if (!to || best < BACK.near) return;
-  const nav = navOf(ARENA_MISSION), goal = to, p = nav && !clearLine(nav, u.pos, goal) ? findPath(nav, u.pos, goal)?.find((q) => dist(q, u.pos) > 24) ?? goal : goal, l = dist(u.pos, p); if (l > 1) h.move = { x: (p.x - u.pos.x) / l, y: (p.y - u.pos.y) / l };
-}
+/** 줄을 이끄는 동안만 손본다. think 가 걸음마다 부른다 */
+export function steerRow(a: ArenaState, h: HeroSt): void { const u = bodyOf(a, h); if (u && marchOf(a, h)) onMarch(a, h, u); }
 /** 적 도르의 것을 피할 쪽(라디안). 피할 것이 없으면 null */
 export function dodgeRow(a: ArenaState, h: HeroSt, u: UnitState, p: Row): number | null {
   if (!going(a, p)) return null; const now = a.b.time, x = u.pos.x - p.pos.x, y = u.pos.y - p.pos.y, C = Math.cos(p.dir), S = Math.sin(p.dir), al = x * C + y * S, off = y * C - x * S, aside = p.dir + (Math.abs(off) < 2 ? h.brain.strafe : off >= 0 ? 1 : -1) * Math.PI / 2;
