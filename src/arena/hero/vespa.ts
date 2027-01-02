@@ -39,7 +39,7 @@ function calm(q: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
 }
 const FLAT: Array<[number, number]> = [[1, 0], [0.6, 0.8], [0.1, 0.72], [-0.4, 1], [-1, 0], [-0.3, -0.8], [0.3, -0.8]];
 /** 갸름하고 차가운 얼굴: 솟은 광대, 꺼진 볼, 짙은 입술 */
-const head = () => mold({ 'cheek-bones-incr': 1.1, 'head-diamond': 0.51, 'cheek-volume-decr': 0.51, 'mouth-upperlip-volume-incr': 0.51, 'mouth-lowerlip-volume-incr': 0.51, 'nose-width3-decr': 0.68, 'x-mouth-corner-puller': 0.1, 'eye-corner2-up': 0.51, 'chin-width-decr': 0.34, 'eye-scale-incr': 0.45 }, { lip: [0.62, 0.3, 0.32], brow: { y: 0.0168, arch: 0.006, th: 0.0025, n: 150 }, lash: 1.4 });
+const head = () => mold({ 'cheek-bones-incr': 0.68, 'head-diamond': 0.51, 'cheek-volume-decr': 0.45, 'mouth-upperlip-volume-incr': 0.51, 'mouth-lowerlip-volume-incr': 0.51, 'nose-width3-decr': 0.68, 'x-mouth-corner-puller': 0.1, 'eye-corner2-up': 0.51, 'chin-width-decr': 0.34, 'eye-scale-incr': 0.45 }, { lip: [0.62, 0.3, 0.32], brow: { y: 0.0168, arch: 0.006, th: 0.0025, n: 150 }, lash: 1.4 });
 /** at: 두 눈 가운데, k: 배율 */
 function headOf(f: Forge, L: HeadLook, at: P3, k: number): void {
   const D = head(), half = new Int16Array(bytes(D.pos)), quad = new Uint16Array(bytes(D.quad)), n = half.length / 3, P: number[] = [], back: number[] = [], ix: number[] = [];

@@ -29,7 +29,7 @@ export const TARAE_ID = 'atar_hero';
 export const taraeShape: Shape = { clavicle: [1.38, 1.14], neck_01: [0.98, 1.06], pelvis: [0.97, 1.08], spine_01: [0.97, 1.12], spine_02: [0.97, 1.16, 1.1], spine_03: [1.0, 1.24, 1.12], upperarm: [0.98, 1.16], lowerarm: [1.0, 1.2], hand: [1.08, 1.16], thigh: [0.94, 1.14], calf: [0.95, 1.16], foot: [1.06, 1.14], Head: [1, 1.0] };
 export const taraeHabit: Habit = { hunch: 0, spread: 0.07, arms: 0.07 };
 /** 넓은 광대와 단단한 턱, 곧은 콧대, 얇게 다문 입. 웃음기는 입꼬리에만 */
-const face = () => mold({ old: 0.3, male: 0.4, 'x-mouth-corner-puller': 0.25, 'cheek-bones-incr': 0.85, 'head-rectangular': 0.51, 'cheek-volume-decr': 0.34, 'eye-scale-incr': 0.3 }, { lipK: 0.55, lash: 0.7, brow: { y: 0.0172, arch: 0.0028, th: 0.0026 } });
+const face = () => mold({ old: 0.3, male: 0.4, 'x-mouth-corner-puller': 0.25, 'cheek-bones-incr': 0.68, 'head-rectangular': 0.51, 'cheek-volume-decr': 0.34, 'eye-scale-incr': 0.3 }, { lipK: 0.55, lash: 0.7, brow: { y: 0.0172, arch: 0.0028, th: 0.0026 } });
 const LINES: Crease[] = [
   { p: [[0.0505, 0.001], [0.058, 0.0025], [0.0655, 0.007]], w: 0.0011, d: 0.0004, both: true }, { p: [[0.05, -0.0035], [0.0575, -0.006], [0.0645, -0.0065]], w: 0.0011, d: 0.0004, both: true }, { p: [[0.0145, -0.014], [0.023, -0.02], [0.034, -0.0215]], w: 0.0015, d: 0.0005, both: true }, { p: [[0.0165, -0.036], [0.0225, -0.046], [0.028, -0.058]], w: 0.0018, d: 0.00025, both: true }];
 /** 줄에 쓸린 흉터: 콧등을 비스듬히 넘어 왼볼로 */

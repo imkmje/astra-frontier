@@ -35,7 +35,7 @@ const grain = (a: number, v: number): number => v + 0.3 * (1 - Math.abs(Math.cos
 const STRIPES: P2[] = [[-1, 0.2], [0.27, 0.34], [0.4, 0.52], [0.6, 0.67], [0.73, 0.88], [0.96, 1.03], [1.1, 2]];
 const red = (q: number): number => Math.max(...STRIPES.map(([a, b]) => Math.min(q - a, b - q)));
 
-const face = () => mold({ asian: 0.45, old: 0.45, male: 0.12, 'cheek-bones-incr': 1.1, 'cheek-volume-decr': 0.59, 'head-rectangular': 0.51, 'x-mouth-corner-puller': 0.1, 'nose-hump-incr': 0.51, 'eye-height2-decr': 0.34, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0165, arch: 0.0045, th: 0.0028 }, lipK: 0.6, lift: 1.35 });
+const face = () => mold({ asian: 0.45, old: 0.45, male: 0.12, 'cheek-bones-incr': 0.68, 'cheek-volume-decr': 0.45, 'head-rectangular': 0.51, 'x-mouth-corner-puller': 0.1, 'nose-hump-incr': 0.51, 'eye-height2-decr': 0.34, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0165, arch: 0.0045, th: 0.0028 }, lipK: 0.6, lift: 1.35 });
 
 export function kaya(f: Forge, m: Mats): void {
   const wool = (color: number) => m({ color, kind: 'cloth', rough: 0.97, freq: 170, bump: 2.4, bent: true });

@@ -17,7 +17,7 @@ import { paint, type Look } from './paint';
 import type { Mats } from './velo';
 
 /** 서글서글한 얼굴: 광대가 또렷하고 턱이 단단하지만 갸름하며, 입꼬리에 자신 있는 웃음이 옅게 걸린다 */
-const face = () => mold({ old: 0.25, 'cheek-bones-incr': 1.02, 'x-mouth-corner-puller': 0.38, 'head-oval': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'nose-scale-horiz-incr': 0.17, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0178, th: 0.0026, arch: 0.005 } });
+const face = () => mold({ old: 0.25, 'cheek-bones-incr': 0.68, 'x-mouth-corner-puller': 0.38, 'head-oval': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'nose-scale-horiz-incr': 0.17, 'eye-scale-incr': 0.45 }, { brow: { y: 0.0178, th: 0.0026, arch: 0.005 } });
 /** 앞치마 가죽: 닳은 안장 갈색 */
 const HIDE: Look = { color: 0x86624a, kind: 'hide', rough: 0.7, freq: 95, bump: 1.1 }, STRAP = 0x4c3527;
 /** 불티에 그을린 자리 [x, y, 너비, 높이, 세기] */

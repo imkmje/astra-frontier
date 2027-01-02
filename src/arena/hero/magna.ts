@@ -26,7 +26,7 @@ import type { Mats } from './velo';
 const TAU = PI * 2;
 export const magnaShape: Shape = { clavicle: [1.1, 1.08], neck_01: [0.98, 1.08], pelvis: [1, 1.1], spine_01: [0.98, 1.12], spine_02: [0.98, 1.1], spine_03: [1.0, 1.1, 1.08], upperarm: [1.0, 1.1], lowerarm: [1.0, 1.14], hand: [1.08, 1.12], thigh: [0.96, 1.1], calf: [0.97, 1.12], foot: [1.06, 1.1], Head: [1, 1.0] };
 /** 마흔 중반: 넓은 광대, 단단한 턱, 조금 처진 볼, 다문 입 */
-const face = () => mold({ old: 0.42, 'cheek-bones-incr': 1.02, 'cheek-volume-decr': 0.34, 'head-square': 0.34, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0165, arch: 0.0035, th: 0.0029 }, lipK: 0.6 });
+const face = () => mold({ old: 0.42, 'cheek-bones-incr': 0.68, 'cheek-volume-decr': 0.34, 'head-square': 0.34, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'eye-scale-incr': 0.3 }, { brow: { y: 0.0165, arch: 0.0035, th: 0.0029 }, lipK: 0.6 });
 const LINES: Crease[] = [
   { p: [[-0.032, 0.034], [-0.011, 0.0365], [0.01, 0.0358], [0.031, 0.034]], w: 0.0016, d: 0.0005 }, { p: [[0.0052, 0.01], [0.0066, 0.018], [0.0062, 0.026]], w: 0.0014, d: 0.0008, both: true }, { p: [[0.014, -0.014], [0.0225, -0.0205], [0.034, -0.0225], [0.043, -0.019]], w: 0.0015, d: 0.0006, both: true }, { p: [[0.0505, 0.0015], [0.058, 0.003], [0.0655, 0.0075]], w: 0.0011, d: 0.0006, both: true }, { p: [[0.05, -0.0035], [0.0575, -0.006], [0.065, -0.006]], w: 0.0011, d: 0.0006, both: true }, { p: [[0.0495, -0.0085], [0.056, -0.013], [0.061, -0.015]], w: 0.001, d: 0.0004, both: true }, { p: [[0.0165, -0.036], [0.0225, -0.045], [0.0285, -0.057]], w: 0.002, d: 0.0009, both: true }, { p: [[0.0265, -0.066], [0.0275, -0.075]], w: 0.0016, d: 0.0004, both: true },
   // 오른뺨의 긁힌 자국

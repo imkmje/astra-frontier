@@ -22,7 +22,7 @@ import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
 /** 쉰여덟의 얼굴: 넓고 다부진 턱, 곧은 입, 무겁게 내려앉은 눈꺼풀, 처진 볼살. 눈썹 안쪽은 찌푸리지 않고 편안하다 */
-const face = () => mold({ old: 1, male: 0.15, 'head-square': 0.59, 'mouth-upperlip-volume-decr': 0.68, 'mouth-lowerlip-volume-decr': 0.51, 'x-mouth-corner-puller': 0.12, 'cheek-volume-decr': 0.51 }, { lipK: 0.45, lash: 0.6, brow: { y: 0.0165, arch: 0.003, th: 0.0028 } });
+const face = () => mold({ old: 1, male: 0.15, 'head-square': 0.59, 'mouth-upperlip-volume-decr': 0.68, 'mouth-lowerlip-volume-decr': 0.51, 'x-mouth-corner-puller': 0.12, 'cheek-volume-decr': 0.45 }, { lipK: 0.45, lash: 0.6, brow: { y: 0.0165, arch: 0.003, th: 0.0028 } });
 /** 이마·미간·눈가·팔자·입가의 주름 */
 const LINES: Crease[] = [
   { p: [[-0.036, 0.034], [-0.018, 0.0375], [0, 0.0365], [0.02, 0.038], [0.039, 0.0335]], w: 0.0015, d: 0.0009 }, { p: [[-0.03, 0.045], [-0.01, 0.0475], [0.012, 0.0465], [0.033, 0.0455]], w: 0.0015, d: 0.0008 }, { p: [[-0.02, 0.055], [0.004, 0.0565], [0.024, 0.0545]], w: 0.0014, d: 0.0005 },
@@ -96,7 +96,7 @@ export function marta(f: Forge, m: Mats): void {
   // 눈썹: 숱이 많고 부드럽게 누운 잿빛 털. 거의 평평하고 바깥 끝이 살짝 처진다
  
   // 짧은 머리: 정수리는 손으로 쓸어 넘긴 듯 뻗치고, 옆과 뒤는 겹겹이 누운 가닥이 귀 위와 목덜미까지 내려온다
-  f.part(scalp(S, 0.004), lock, 'Head'); const mid = at(0, 0.02, -0.066), tuftOf = (p: P3[], w: number, i: number, o: { seg?: number; tip?: number; flat?: number } = {}) => { const q = p[1]; f.part(tiny((up, k) => lockGeo(p.map(up), w * k, { up: [q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]], seg: 5, tip: 0.12, flat: 0.5, ...o })), i % 5 === 0 ? silver : i % 3 === 1 ? lock : hair, 'Head'); };
+  f.part(scalp(S, 0.004), lock, 'Head'); const mid = at(0, 0.02, -0.066), tuftOf = (p: P3[], w: number, i: number, o: { seg?: number; tip?: number; flat?: number } = {}) => { const q = p[1]; f.part(tiny((up, k) => lockGeo(p.map(up), w * k, { hairs: 4, up: [q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]], seg: 5, tip: 0.12, flat: 0.5, ...o })), i % 5 === 0 ? silver : i % 3 === 1 ? lock : hair, 'Head'); };
   for (let i = 0; i < 280; i++) { // 정수리: 가마에서 앞과 옆으로 흘러 끝만 조금 뻗친다
     const a = (rnd(i) - 0.5) * PI * 2, e = mix(0.56, 1.5, rnd(i + 200) ** 0.75), fr = Math.max(0, Math.cos(a)), a1 = a + (0.5 * fr + 0.12) * (rnd(i + 70) + 0.15) + 0.35 * (rnd(i + 75) - 0.5), up = 0.009 + 0.007 * rnd(i + 90) + 0.006 * fr, e1 = Math.min(1.5, e + (fr > 0.25 ? 0.14 : -0.26) * (0.6 + 0.8 * rnd(i + 50))), wild = rnd(i + 110) ** 3;
     tuftOf([S(a, e, 0.001), S(mix(a, a1, 0.3), mix(e, e1, 0.4), up * 0.75), S(mix(a, a1, 0.7), mix(e, e1, 0.85), up), S(a1, e1, up * (0.85 + 0.9 * wild))], 0.004 * (0.7 + 0.6 * rnd(i + 130)), i, { seg: 4, tip: 0.16, flat: 0.55 }); }

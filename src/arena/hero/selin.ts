@@ -37,7 +37,7 @@ function stand(at: P3, out: P3, tip: P3, lift = 0): THREE.Matrix4 { const z = ne
 const HEX: P2[] = Array.from({ length: 6 }, (_, i): P2 => [Math.cos(i / 6 * PI * 2), Math.sin(i / 6 * PI * 2)]);
 
 /** 마흔쯤의 엄한 얼굴: 턱을 조금 각지게, 눈썹뼈를 내리고 볼을 살짝 꺼뜨린다 */
-const face = () => mold({ old: 0.18, 'cheek-bones-incr': 0.85, 'head-square': 0.42, 'chin-width-incr': 0.17, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'nose-width3-decr': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'eye-scale-incr': 0.45 }, { brow: { y: 0.017, th: 0.0031, n: 150, arch: 0.0038 } });
+const face = () => mold({ old: 0.18, 'cheek-bones-incr': 0.68, 'head-square': 0.42, 'chin-width-incr': 0.17, 'x-mouth-corner-puller': 0.14, 'eye-height2-decr': 0.42, 'nose-width3-decr': 0.51, 'mouth-lowerlip-volume-incr': 0.34, 'eye-scale-incr': 0.45 }, { brow: { y: 0.017, th: 0.0031, n: 150, arch: 0.0038 } });
 
 /* ───────────── 몸 ───────────── */
 export function selin(f: Forge, m: Mats): void {
