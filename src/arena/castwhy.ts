@@ -11,6 +11,7 @@ import { fateNo } from './fate';
 import { towNo } from './tow';
 import { frontNo } from './front';
 import { rowNo } from './row';
+import { boltNo, inSurge } from './bolt';
 import { atFountain, bodyOf, dist, guarded, inSky, kindOf, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
 
 /** 대기 시간이 이만큼(초) 남았을 때 누르면 흘려버리지 않고, 다 차는 순간 나간다 */
@@ -28,7 +29,7 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
   if (raying(h)) return '광선을 쏘는 동안에는 쓸 수 없습니다';
   if (shelled(h)) return '고치 안에서는 쓸 수 없습니다';
   if (locked(a, h)) return '쓰고 있는 스킬이 끝나야 쓸 수 있습니다';
-  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i]) || rowNo(a, u, h.def.skills[i]); if (wait) return wait;
+  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i]) || rowNo(a, u, h.def.skills[i]) || boltNo(a, h, h.def.skills[i]); if (wait) return wait;
   if (h.def.skills[i].use === 'dash' && rooted(a, u)) return '발이 묶여 뛰어들 수 없습니다';
   return '';
 }
@@ -37,9 +38,10 @@ export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
 const FREE: ReadonlySet<Use> = new Set<Use>(['dash', 'call', 'buff', 'aid', 'hide', 'path', 'shade', 'plant']);
 /** 적을 맞히는 스킬인데 닿는 적이 하나도 없나 */
 /** 피해보다 자세를 바꾸는 것이 먼저인 스킬: 싸우기 전에 미리 써도 된다 */
-const STANCE: ReadonlySet<string> = new Set(['layer']);
+const STANCE: ReadonlySet<string> = new Set(['layer', 'boltrod' /* 피뢰침은 싸움이 벌어질 자리에 미리 세운다 */]);
 export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h), s = skillNow(a, h, i); if (!u || s.dmg <= 0 || (s.use && FREE.has(s.use)) || STANCE.has(s.id)) return false;
+  if (s.id === 'discharge') return ![...preyOf(a, h.side)].some((t) => !guarded(a, t) && seen(a, h.side, t) && inSurge(a, h, t)); // 방전은 내 둘레가 아니라 피뢰침 둘레에서 터진다
   const reach = s.aim === 'self' ? Math.max(s.range, s.size) : s.aim === 'point' ? s.range + s.size : s.range;
   for (const t of preyOf(a, h.side)) if (!guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= reach + t.radius && (s.id !== 'beasthunt' || ['hero', 'beast'].includes(kindOf(a, t)))) return false; // 거수 사냥은 병사와 건물을 지나친다
   return true;

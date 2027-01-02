@@ -45,6 +45,7 @@ import { FRONTS, clearFront, endures, frontNo, newFront, rockCut, stood, tickFro
 import { ANNALS, bookSees, clearAnnal, knownMul, newAnnal, tickAnnal, traded, useAnnal, witness, type Annal, type HeroAnnal } from './annal';
 import { GUSTS, clearGust, newGust, sparked, tickGust, useGust, type Gust, type HeroGust } from './gust';
 import { HUNTS, campFell, clearHunt, cracked, heroFell, huntMul, newHunt, poised, siegeFell, tickHunt, tracked, useHunt, type HeroHunt, type Hunt } from './hunt';
+import { BOLTS, boltMul, boltNo, rodCharge, clearBolt, tickBolt, useBolt, type Bolt, type Logged } from './bolt';
 import { ROWS, clearRow, lineCut, menCut, newRow, rowNo, tickRow, useRow, type HeroRow, type Row } from './row';
 import { TREKS, WEIGHT, clearTrek, newTrek, tickTrek, useTrek, weighed, type HeroTrek, type Trek } from './trek';
 import { ROVES, clearRove, locked, newRove, payBounty, roveNo, tickRove, useRove, type HeroRove, type Rove } from './rove';
@@ -81,6 +82,7 @@ export interface UnitInfo {
   /** 도하의 껍질 창날에 금이 간 갑옷이 낫는 때 (hunt.ts) */ crackUntil?: number;
   /** 아레의 선을 넘은 자 (bound.ts) */ crossed?: Crossed; /** 이 몸이 기둥으로 선 둥근 벽 (bound.ts) */ wall?: number;
   /** 이 몸이 타래의 말뚝이면 그 번호 · 타래의 줄에 끌려온 거리와 마지막으로 끌린 때 (tow.ts) */ peg?: number; towed?: { n: number; at: number };
+  /** 이르마의 벼락 기록에 남은 적 (bolt.ts) */ logged?: Logged;
   /** 리엔이 쌓은 메아리 (orbit.ts) */
   echo?: EchoMark;
   /** 제압 영웅이 남긴 표식 · 다시 남길 수 있는 때 (trait.ts) */ snare?: Snare; snareRest?: number;
@@ -345,6 +347,8 @@ export interface ArenaState {
   fronts: Front[];
   /** 도르의 스킬이 남긴 것: 구르는 발, 나아가는 줄, 솟은 땅, 걷는 성문 (row.ts) */
   rows: Row[];
+  /** 이르마의 피뢰침과 떨어질 벼락, 방전, 궁극기의 하늘 (bolt.ts) */
+  bolts: Bolt[];
   level: Level;
   /** 관문 돌파의 관문 (gate.ts). 다른 판에는 없다 */
   gate?: GateSt;
@@ -753,7 +757,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && hummed(a, i)) dmg *= 1 - HIVE.taken; // 군체 의식
   if (!from.burn && scanned(a, t)) dmg *= 1 + ANALYSIS.taken; // 표적 분석
   if (!from.burn && i.noteUntil && noted(a, t)) dmg *= 1 + NOTE.more; // 받는 이 표시
-  if (src) dmg *= huntMul(src, i) * crossMul(a, src, i) * (from.burn ? 1 : knownMul(a, src, who, t)); // 사냥꾼의 눈, 넘은 자, 익힌 적
+  if (src) dmg *= huntMul(src, i) * crossMul(a, src, i) * boltMul(a, src, i) * (from.burn ? 1 : knownMul(a, src, who, t)); // 사냥꾼의 눈, 넘은 자, 벼락 기록, 익힌 적
   if (!from.burn && a.bounds.length) dmg *= wallMul(a, t, from); // 결투장의 벽 너머
   if (!from.burn && weighed(a, t)) dmg *= 1 + WEIGHT.taken; // 남은 무게
   if (!from.burn && ripe(a, t)) dmg *= 1 + BLIGHT.taken; // 가득 찬 잠식
@@ -894,7 +898,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v); clearOutpost(a, v); clearHatch(a, v); clearRelic(a, v);
   clearTide(a, v);
   clearOrbit(a, v);
-  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v); clearBound(a, v); clearDusk(a, v); clearTow(a, v); clearGust(a, v); clearAnnal(a, v); clearFront(a, v); clearRow(a, v);
+  clearRove(a, v); clearTrek(a, v); clearVigil(a, v); clearMuster(a, v); clearErrand(a, v); clearFate(a, v); clearHunt(a, v); clearBound(a, v); clearDusk(a, v); clearTow(a, v); clearGust(a, v); clearAnnal(a, v); clearFront(a, v); clearRow(a, v); clearBolt(a, v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -1164,7 +1168,7 @@ export function updateShots(a: ArenaState, dt: number): void {
     const i = a.info.get(p.ownerUid), src: HitFrom = { hero: i?.hero ?? null, uid: p.ownerUid, basic: true, extra: (p as Shot).extra };
     const splash = i?.splash ?? 0;
     if (t) { hurt(a, t, p.damage, src); if (missed(a, t, p.ownerUid)) { if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); } continue; } chill(a, i, t); hitSound(b, undefined, p.def.style, unitById.get(t.defId) ?? 'metal', t.pos, p.damage); }
-    if (t && i?.kind === 'hero' && i.hero !== null) { rung(a, a.heroes[i.hero], t, p.damage); sparked(a, a.heroes[i.hero], t); } // 궤도 관측과 메아리, 가득 찬 정전기
+    if (t && i?.kind === 'hero' && i.hero !== null) { rung(a, a.heroes[i.hero], t, p.damage); sparked(a, a.heroes[i.hero], t); rodCharge(a, a.heroes[i.hero], t); } // 궤도 관측과 메아리, 가득 찬 정전기, 피뢰침에 모이는 번개
     if (splash > 0) for (const e of [...preyOf(a, p.side)]) if (e !== t && d2(e.pos, p.pos) < (splash + e.radius) ** 2) hurt(a, e, p.damage * 0.5, src);
     hitFx(b, p.pos, p.def.color ?? '#ffe0a0', splash > 0);
     if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); }
@@ -1201,7 +1205,7 @@ export function leap(a: ArenaState, u: UnitState, to: Vec2): Vec2 {
 
 export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h);
-  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !locked(a, h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u)) && !(h.def.skills[i].id === 'awardmedal' && !h.muster.medals) && fateReady(a, h, h.def.skills[i].id) && !frontNo(a, h, h.def.skills[i]) && !rowNo(a, u, h.def.skills[i]);
+  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !taunted(a, u) && !raying(h) && !locked(a, h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u)) && !(h.def.skills[i].id === 'awardmedal' && !h.muster.medals) && fateReady(a, h, h.def.skills[i].id) && !frontNo(a, h, h.def.skills[i]) && !rowNo(a, u, h.def.skills[i]) && !boltNo(a, h, h.def.skills[i]);
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
@@ -1296,7 +1300,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (!u || !canCast(a, h, i)) return false;
   const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
   const stay = swapNo(a, h, u, h.def.skills[i]); if (stay) { if (h.me) pop(a, u.pos, stay, 'take'); return false; } // 분신과 자리 바꾸기
-  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i], at) || rowNo(a, u, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
+  const wait = roveNo(a, h, h.def.skills[i]) || musterNo(h, h.def.skills[i]) || fateNo(a, h, h.def.skills[i]) || towNo(a, h, h.def.skills[i]) || frontNo(a, h, h.def.skills[i], at) || rowNo(a, u, h.def.skills[i]) || boltNo(a, h, h.def.skills[i]); if (wait) { if (h.me) pop(a, u.pos, wait, 'take'); return false; } // 날아가는 도끼, 떨어진 훈장
   openArt(a, h, i, stepsOf(h, i)); // 여기서부터 이 스킬의 표를 든다 (cast 가 되돌려 놓는다)
   const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * power() * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;
@@ -1332,6 +1336,7 @@ function castNow(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (ANNALS.has(sk.id)) { useAnnal(a, h, u, sk, p, dir, D); return true; }
   if (FRONTS.has(sk.id)) { useFront(a, h, u, sk, p, D); return true; }
   if (ROWS.has(sk.id)) { useRow(a, h, u, sk, p, dir, D); return true; }
+  if (BOLTS.has(sk.id)) { useBolt(a, h, u, sk, p, D); return true; }
   if (TOWS.has(sk.id)) { useTow(a, h, u, sk, p, dir, D); return true; }
   if (DUSKS.has(sk.id)) { useDusk(a, h, u, sk, p, dir, D); return true; }
   switch (sk.id) {
@@ -1399,7 +1404,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a); tickOutpost(a); tickHatch(a); tickRelic(a);
   tickTide(a);
   tickOrbit(a);
-  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a); if (a.bounds.length) tickBound(a); tickDusk(a, dt); tickTow(a, dt); tickGust(a); tickAnnal(a); tickFront(a); tickRow(a, dt);
+  tickRove(a, dt); tickTrek(a, dt); tickVigil(a, dt); if (a.musters.length) tickMuster(a); tickErrand(a, dt); tickFate(a); if (a.hunts.length) tickHunt(a); if (a.bounds.length) tickBound(a); tickDusk(a, dt); tickTow(a, dt); tickGust(a); tickAnnal(a); tickFront(a); tickRow(a, dt); tickBolt(a);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;

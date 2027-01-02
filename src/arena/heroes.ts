@@ -6,6 +6,7 @@
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 아스테르·리엔의 함선과 메아리 규칙은 orbit.ts 에, 카야·무영·시구르의 수배·탈·도끼 규칙은 rove.ts 에 있다.
  * 타마르의 바람길·정전기·작살·폭풍 벽 규칙은 gust.ts 에 있다.
+ * 이르마의 벼락 기록과 피뢰침·벼락 예고·방전·궁극기 규칙은 bolt.ts 에 있다.
  * 도르의 줄 맞춰 서기와 발 구르기·어깨 맞대기·이랑 갈기·성문 규칙은 row.ts 에 있다.
  * 칼릭스의 적 익히기와 탁본·주석·돌판·천 년의 기록 규칙은 annal.ts 에 있다.
  * 비아토르·나디르의 걸음·이정표·행렬과 들어 올리기·짓누르기 규칙은 trek.ts 에 있다.
@@ -20,7 +21,7 @@
  * 모스의 대신 받기와 바위·자리 바꾸기·도발·모두의 앞에 규칙은 front.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'mos' | 'dor';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien' | 'kaya' | 'muyoung' | 'sigur' | 'viator' | 'nadir' | 'velken' | 'lethe' | 'hagen' | 'ivar' | 'meridia' | 'nubi' | 'rael' | 'riko' | 'doha' | 'arae' | 'vesper' | 'tamar' | 'calix' | 'tarae' | 'mos' | 'dor' | 'irma';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -873,6 +874,17 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'shoulderline', use: 'line', icon: 'mech_dor', name: '어깨 맞대기', desc: '곁의 우리 병사 여섯까지 좌우로 줄을 세워 3초 동안 고른 쪽으로 나아가며 앞의 적을 밀어냅니다. 밀린 적은 한 번 피해를 입습니다. 병사가 많을수록 줄이 넓습니다. 그동안 도르와 줄의 병사는 피해를 25% 덜 입습니다. 괴수와 거수, 포탑, 본진은 밀리지 않습니다. 도르가 묶이거나 밀려나면 멈추고, 0.5초 동안 반대쪽으로 움직여도 멈춥니다. 나아가는 동안에도 다른 스킬은 쓸 수 있습니다.', aim: 'dir', range: 336, size: 180, cd: 14, dmg: 80 },
       { id: 'plowground', icon: 'dr_furrow', name: '이랑 갈기', desc: '0.35초 뒤 고른 쪽으로 땅이 길게 솟아 적에게 피해를 주고 0.85초 동안 띄웁니다. 솟은 땅은 5초 동안 남아 위에 선 적을 30% 느리게 합니다.', aim: 'dir', range: 320, size: 92, cd: 9.5, dmg: 140 },
       { id: 'gatewalk', use: 'mass', icon: 'ult_dor', name: '성문이 걷는다', desc: '0.7초 뒤 앞에서 거대한 돌 성문이 솟아 3초 동안 620을 걸어가며 앞의 적을 밀어냅니다. 다 걸으면 문이 닫히며 반경 160 안의 적에게 큰 피해를 주고 1초 동안 묶습니다. 옆으로 비켜난 적은 밀리지 않고, 괴수와 거수, 포탑, 본진은 밀리지 않습니다.', aim: 'dir', range: 620, size: 210, cd: 78, dmg: 360 },
+    ],
+  },
+  irma: {
+    key: 'irma', unitId: 'airm_hero', born: { style: 'tracer', speed: 1050, trail: 14 }, name: '이르마', role: '벼락 관측사', cls: 'marksman', color: '#8fd8ff',
+    blurb: '사십 년 동안 벼락이 떨어진 자리와 시각을 적어 온 노학자. 피뢰침을 먼저 세우고, 그 곁의 적을 쳐서 벼락을 부릅니다. 멀리서 강하지만 달아나는 스킬이 없습니다. 「벼락 기록」: 이르마의 벼락(피뢰침, 벼락 예고, 방전, 궁극기)에 맞은 적은 6초 동안 이르마에게 입는 피해가 12% 늘어납니다.',
+    melee: false, hp: 880, hpUp: 92, atk: 82, atkUp: 8, armor: 23, armorUp: 3, speed: 116, range: 300, atkCd: 1.25, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'boltrod', icon: 'mech_irma', name: '피뢰침', desc: '고른 자리에 피뢰침을 세웁니다. 20초 동안 서 있고, 둘까지 세울 수 있으며, 더 세우면 오래된 것이 걷힙니다. 피뢰침의 반경 260 안에 있는 적을 이르마가 평타로 칠 때마다 번개가 하나씩 모이고, 벼락 예고와 궁극기의 벼락이 떨어지면 둘씩 모입니다. 여섯이 차면 그 안의 적 하나(영웅부터)에게 0.5초 뒤 벼락이 떨어져 반경 80 안의 적에게 피해를 주고 0.5초 동안 묶습니다. 피뢰침은 길을 막지 않고 부서지지 않습니다.', aim: 'point', range: 380, size: 260, cd: 10, dmg: 105 },
+      { id: 'boltcall', icon: 'ir_bolt', name: '벼락 예고', desc: '고른 자리에 1초 뒤 벼락이 떨어져 반경 95 안의 적에게 피해를 주고 0.9초 동안 묶습니다. 떨어진 자리가 피뢰침의 반경 260에 닿으면 그 피뢰침에 번개가 둘 모입니다.', aim: 'point', range: 420, size: 95, cd: 10, dmg: 125 },
+      { id: 'discharge', icon: 'ir_burst', name: '방전', desc: '세워 둔 피뢰침마다 0.2초 뒤 반경 180 안의 적에게 피해를 주고 0.5초 동안 묶습니다. 모인 번개 하나마다 그 피뢰침의 피해가 20%씩 늘고, 쓰고 나면 번개는 0부터 다시 모입니다. 두 피뢰침에 겹쳐 맞으면 두 번째 피해는 50%만 들어갑니다. 세워 둔 피뢰침이 없으면 쓸 수 없습니다.', aim: 'self', range: 180, size: 180, cd: 13, dmg: 80 },
+      { id: 'skypick', use: 'mass', icon: 'ult_irma', name: '하늘이 고른 자리', desc: '하늘이 어두워지고, 이르마의 반경 620 안에 보이는 적 영웅 가운데 지금 체력이 많은 이부터 0.35초마다 벼락 10개가 떨어집니다. 벼락마다 0.45초 전에 땅에 표시가 뜨고(적이 선 자리와 걸어가는 앞자리에 번갈아), 반경 46 안에 몸이 들어 있는 적에게 피해를 주고 0.3초 동안 묶습니다. 한 영웅은 네 번까지만 맞고, 묶이는 시간은 모두 합쳐 1초를 넘지 않습니다. 고를 영웅이 없으면 남은 벼락은 병사에게 떨어집니다. 포탑과 본진에는 떨어지지 않습니다. 이르마가 쓰러지면 멈춥니다.', aim: 'self', range: 620, size: 620, cd: 95, dmg: 100, hits: 4 },
     ],
   },
 };
