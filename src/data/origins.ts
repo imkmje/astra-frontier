@@ -84,12 +84,17 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     modifiers: (unitIds) => [{ stat: 'rank', op: 'add', value: 0.03, filter: { unitIds } }],
     withHero: true,
   },
+  물결: {
+    id: '물결', blurb: '다른 별의 바다에서 건너온 물의 생명. 한 몸이 쓰러져도 그 물은 곁의 몸으로 이어집니다.',
+    trait: { name: '흘러듦', description: '병력이 쓰러지면 그 물이 주변(반경 160)에서 가장 많이 다친 아군에게 흘러들어, 쓰러진 병력 최대 체력의 20%만큼 회복시킵니다.' },
+    modifiers: (unitIds) => [{ stat: 'inflow', op: 'add', value: 0.2, filter: { unitIds } }],
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족', 천인: '천인', 폭풍: '폭풍족', 파수: '파수대',
+  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족', 천인: '천인', 폭풍: '폭풍족', 파수: '파수대', 물결: '물결족',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {
@@ -149,6 +154,7 @@ export const SYNERGY_BONUS: Partial<Record<Origin, SynergyBonus>> = {
   천인: { name: '천상 합창', description: '병력 재생 +0.5%(초당 최대 체력의 0.5%)', modifiers: (unitIds) => [{ stat: 'regen', op: 'add', value: 0.005, filter: { unitIds } }] },
   심층: { name: '두꺼운 갑각', description: '병력 장갑 +1', modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }] },
   파수: { name: '한 몸처럼', description: '병력 최대 체력 +7%', modifiers: (unitIds) => [{ stat: 'maxHp', op: 'mul', value: 0.07, filter: { unitIds } }] },
+  물결: { name: '같은 바다', description: '병력 재생 +0.5%(초당 최대 체력의 0.5%)', modifiers: (unitIds) => [{ stat: 'regen', op: 'add', value: 0.005, filter: { unitIds } }] },
   폭풍: { name: '한 바람', description: '병력 이동 속도 +10%', modifiers: (unitIds) => [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { unitIds } }] },
 };
 

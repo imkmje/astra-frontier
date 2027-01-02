@@ -43,7 +43,7 @@ export function materialOf(def: UnitDef): HitMaterial {
 }
 
 /** 둔기(주먹·망치·방패·몸통)로 치는 근접 병력. 나머지 근접은 날붙이 */
-const BLUNT = new Set(['an_belfry', 'vc_bearer', 'yr_keeper', 'mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
+const BLUNT = new Set(['pl_gate', 'pl_cupBig', 'pl_sea', 'an_belfry', 'vc_bearer', 'yr_keeper', 'mu_hero', 'mu_sogo', 'mu_ribbon', 'ky_roper', 'nb_porter', 'hg_drill', 'wa_companion', 'nd_plumb', 'nd_spire', 'md_ward', 'lt_lantern', 'vn_warden', 'vn_colossus', 'rl_acolyte', 'rk_bouncer', 'mta_hero', 'mta_deckhand', 'mta_loader', 'vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw', 'zrk_hero', 'hlv_shield', 'tr_shield', 'au_weight', 'ion_warden', 'cha_ossuary',
   'exm_warden', 'cn_warden', 'fx_apprentice', 'fx_anvil', 'jn_shield', 'jn_titan', 'gd_giant', 'ru_ancient', 'cc_shield', 'kt_giant', 'en_coldHusk',
   'mag_golem', 'en_colossus', 'en_grasp', 'mr_warden', 'vk_warden', 'oy_chain', 'lc_stoker', 'sl_cocoon', 'sel_behemoth', 'arc_mother', 'ev_hulk', 'en_carapace', 'en_rammer',
   'vel_warden', 'grt_hulk', 'arc_carrier', 'ves_host', 'odr_digger', 'cd_digger', 'cd15_digger', 'urs_bog', 'cd_bog', 'sl_weaver']);

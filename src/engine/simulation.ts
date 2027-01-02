@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { hearSkill } from './mimic';
+import { meltedOf, pourExtra } from './pour';
 import { ARMOR, wornCount } from './wear';
 import { asleepOf } from './coldRoom';
 import { writTarget } from './writ';
@@ -983,7 +984,7 @@ export function armyCount(s: BattleState): number {
     if (unitById.get(u.defId)?.lifetime && !(queen && u.parentUid === undefined && s.buildable.includes(u.defId))) continue;
     n++;
   }
-  return n + wornCount(s) + vkPending(s); // 발키리 교리: 궤도에 올라가 있거나 모여 있는 병력도 센다
+  return n + wornCount(s) + pourExtra(s) + vkPending(s); // 발키리 교리: 궤도에 올라가 있거나 모여 있는 병력도 센다
 }
 
 /** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
@@ -991,7 +992,7 @@ export function activeCount(s: BattleState, unitId: Id): number {
   // 5.34 야누: 그늘의 층에 선 병력도 짝(생산 병종)으로 센다. 궁극기로 나온 쌍둥이는 세지 않는다
   return s.units.filter((u) => lightIdOf(u.defId) === unitId && u.jnOutOf === undefined && !(u.echo && u.defId !== unitId) && u.controller === 'player' && u.hp > 0).length
     + s.productionQueue.filter((q) => q.unitId === unitId).length
-    + s.drops.filter((d) => d.unitId === unitId).length + asleepOf(s, unitId) + (unitId === ARMOR ? wornCount(s) : 0);
+    + s.drops.filter((d) => d.unitId === unitId).length + asleepOf(s, unitId) + (unitId === ARMOR ? wornCount(s) : 0) + meltedOf(s, unitId);
 }
 
 export function commandProduce(s: BattleState, unitId: Id): ProduceResult {

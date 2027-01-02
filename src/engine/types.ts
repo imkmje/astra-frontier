@@ -60,6 +60,7 @@ export type StatKey =
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
   | 'nerveLink'            // 5.23 신경 실 (실라): 곁의 내 병력과 실 하나로 이어질 때마다 받는 피해가 이 비율만큼 준다 (실 4가닥까지)
+  | 'inflow'               // 7.0 흘러듦 (물결족): 쓰러지면 곁(160)의 가장 다친 아군이 쓰러진 병력 최대 체력의 이 비율만큼 낫는다
   | 'rank'                 // 5.193 대열 (파수대): 곁(110)의 아군 하나마다 공격력이 이 비율만큼 오르고 받는 피해가 그만큼 준다 (다섯까지)
   | 'static'               // 5.190 정전기 (폭풍족): 전기가 가득 찬 공격이 곁의 적 둘에게 이 비율의 피해로 옮겨붙는다
   | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
@@ -288,6 +289,7 @@ export interface UnitStats {
   burrow?: number;
   /** 5.193 대열 (파수대): 곁의 아군 하나마다 더해지는 비율 */
   rank?: number;
+  inflow?: number;
   /** 5.190 정전기 (폭풍족): 번개가 옮겨붙는 피해 비율 */
   static?: number;
   /** 5.13 공포·겁먹음에 걸린 적에게 더 주는 피해 비율 (오연) */
@@ -581,6 +583,10 @@ export type Effect =
   | { kind: 'shoutOut'; radius: number; damage: number; echo: number; delay: number }
   | { kind: 'stillness'; radius: number; sec: number; bossSlow: number }
   | { kind: 'giveBack'; radius: number; sec: number; share: number }
+  /** 7.0 물벼락 · 얕은 여울 · 넘치는 잔 (플루비아) */
+  | { kind: 'waterFall'; radius: number; damage: number; push: number }
+  | { kind: 'shallows'; radius: number; sec: number; slow: number; heal: number }
+  | { kind: 'brimming'; radius: number; sec: number; shield: number; speed: number }
   /** 6.4 받들어 창 · 근무 교대 · 거울 닦기 (바칸트) */
   | { kind: 'presentArms'; length: number; width: number; damage: number }
   | { kind: 'relief'; radius: number; cut: number; sec: number }
@@ -841,6 +847,7 @@ export type UltRun =
   /** 5.195 모두의 앞에 (모스): until 까지 모든 아군의 피해를 uid 가 take 비율로 대신 받고(bank 에 모은다), 끝날 때 radius 안에 give 만큼 돌려준다 */
   | { kind: 'beforeAll'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; take: number; give: number; min: number; radius: number; bank: number }
   | { kind: 'valleyChoir'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; next: number; gap: number; power: number; spread: number; heard: HeardSkill[] }
+  | { kind: 'oneSea'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; until: number; least: number; left: number; next: number; held: Array<{ defId: Id; n: number; order: UnitOrder }> }
   | { kind: 'guardReturn'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; radius: number; burst: number }
   | { kind: 'allRise'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; n: number; guests: number; guard: number; cut: number; stay: number; open: boolean }
   | { kind: 'lastLine'; who: 'player' | 'allyAI'; x: number; y: number; start: number; until: number; attack: number }
@@ -977,6 +984,8 @@ export type UltSpecial =
   | { kind: 'beforeAll'; duration: number; heal: number; take: number; give: number; min: number; radius: number }
   /** 6.2 골짜기의 합창 (아나포라): 들은 서로 다른 스킬 count 개가 누른 곳 둘레(spread)에서 gap 초마다 세기 power 로 */
   | { kind: 'valleyChoir'; count: number; gap: number; power: number; spread: number }
+  /** 7.0 하나의 바다 (플루비아): sec 초 동안 반경 radius 의 내 병력이 모두 녹아 거대한 물의 몸 하나가 된다. 공격은 모두 더한 것의 attack 배. 끝나면 남은 체력(적어도 least)을 나눠 갖고 돌아온다 */
+  | { kind: 'oneSea'; sec: number; radius: number; attack: number; least: number }
   /** 6.4 돌아온 의장대 (바칸트): sec 초 동안 내 병력이 최대 체력의 shield 만큼 빛의 갑옷을 두르고 speed 만큼 빨라진다. 끝날 때 남은 갑옷의 burst 만큼이 곁(radius)의 적에게 피해가 된다 */
   | { kind: 'guardReturn'; sec: number; shield: number; speed: number; burst: number; radius: number }
   /** 6.3 전원 기상 (요람): 침대를 count 개까지 경비기로 채워 모두 깨운다. guard 초 동안 덜 맞고(cut), 채운 경비기는 stay 초 뒤 돌아간다 */
@@ -1250,6 +1259,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'placeSwap'; recharge: number; pickRadius: number; radius: number; damage: number; stun: number; heal: number; name: string; description: string }
   /** 6.2 따라 하기 (아나포라): 마지막에 쓰인 스킬을 누른 곳에서 세기 power 로 다시 */
   | { type: 'mimic'; recharge: number; power: number; name: string; description: string }
+  /** 7.0 나눠 담기 (플루비아): 누른 곳(pick 안)의 같은 병력 셋을 큰 몸 하나로 합치거나 큰 몸을 셋으로 나눈다 */
+  | { type: 'pour'; recharge: number; pick: number; name: string; description: string }
   /** 6.4 입혀 주기 (바칸트): 누른 아군(pick 안)에게 reach 안의 빈 갑옷이 달려가 감싼다. 입은 병력의 공격력 +attack */
   | { type: 'wear'; recharge: number; pick: number; reach: number; attack: number; name: string; description: string }
   /** 6.3 냉동실 (요람): 쓰러질 병력이 침대 beds 개에 담긴다. 깨우면 체력 hp, 함께 깨어난 수마다 공격력 boost(최대 boostMax) boostSec 초. 깨어난 병력은 again 초 동안 다시 담기지 않는다 */
@@ -1387,7 +1398,7 @@ export type CommanderMechanic = { name: string; description: string } & (
 export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인' | '폭풍' | '파수';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인' | '폭풍' | '파수' | '물결';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -2664,6 +2675,10 @@ export interface UnitState {
   giveBack?: { until: number; share: number };
   tollAt?: number;
   answerFxAt?: number;
+  /** 7.0 플루비아: 큰 몸에 담긴 병력 수 · 합치거나 나뉜 때 · 넘치는 잔이 끝나는 때 */
+  poured?: number;
+  pouredAt?: number;
+  brimUntil?: number;
   /** 6.4 바칸트: 입은 갑옷 · (갑옷이) 달려가는 상대 · 마지막으로 달린 때 · 근무 교대가 끝나는 때 · 눈이 부신 때와 공격 수 · 궁극기의 빛 갑옷 */
   worn?: WornArmor[];
   vcGoal?: { uid: number; until: number; back: UnitOrder; guard?: true };
@@ -2887,6 +2902,9 @@ export interface StoneFx { kind: 'mark' | 'stomp' | 'snack' | 'shut'; x: number;
 export interface HeardSkill { skillId: Id; effects: Effect[]; scale: number; by: 'player' | 'allyAI'; shape: SkillTargeting }
 export interface MimicState { heard: HeardSkill[]; n: number; until: number; mods?: StatModifier[] }
 export interface MimicFx { kind: 'hear' | 'sing' | 'choir' | 'count' | 'shout' | 'echo' | 'still' | 'guard' | 'answer' | 'toll' | 'again'; x: number; y: number; tx?: number; ty?: number; at: number; r: number; sec?: number; uid?: number; who?: 'player' | 'allyAI' }
+/** 7.0 플루비아: 그림 · 얕은 여울 */
+export interface PourFx { kind: 'flow' | 'merge' | 'split' | 'seep' | 'inflow' | 'fall' | 'brim' | 'sea' | 'surge' | 'ebb'; x: number; y: number; at: number; r: number; tx?: number; ty?: number; uid?: number }
+export interface Shoal { x: number; y: number; r: number; at: number; until: number; slow: number; heal: number }
 /** 6.4 바칸트: 누가 입고 있는 갑옷 */
 export interface WornArmor { who: 'player' | 'allyAI'; uid: number; hp: number; maxHp: number; armor: number; x: number; y: number; at: number; hitAt?: number }
 export interface WearFx { kind: 'call' | 'on' | 'off' | 'break' | 'guard' | 'lances' | 'relief' | 'glare' | 'burst'; x: number; y: number; at: number; r: number; sec?: number; uid?: number; dir?: number; len?: number }
@@ -3034,6 +3052,11 @@ export interface BattleState {
   mimicQueue?: Array<{ at: number; who: 'player' | 'allyAI'; heard: HeardSkill; x: number; y: number; power: number }>;
   ringQueue?: Array<{ at: number; side: Side; x: number; y: number; r: number; damage: number; siege: number; uid: number }>;
   mimicFx?: MimicFx[];
+  /** 7.0 조용히 빠진 병력: 쓰러지는 그림을 그리지 않는다 (engine/gone.ts) */
+  gone?: Array<{ uid: number; at: number }>;
+  /** 7.0 플루비아: 얕은 여울 · 그림 */
+  shoals?: Shoal[];
+  pourFx?: PourFx[];
   /** 6.4 바칸트: 입혀진 갑옷들 · 눈부신 적이 있는 때 · 그림 */
   worn?: WornArmor[];
   glareUntil?: number;

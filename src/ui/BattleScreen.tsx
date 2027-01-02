@@ -662,6 +662,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${josa(SHIP_LABEL[shipPickOf(s)], '은/는')} 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
+            : mech?.type === 'pour' ? '같은 병력이 주변 220 안에 모자랍니다. 잔이나 물동이가 모인 곳을 누르세요'
             : mech?.type === 'wear' ? '아군 병력을 바로 눌러야 하고, 600 안에 빈 갑옷이 있어야 합니다'
             : mech?.type === 'coldRoom' ? '아군 병력에서 500 안쪽에만 깨울 수 있습니다'
             : mech?.type === 'mimic' ? (s.mechanic.charge < 1 ? '아직 목소리가 모이지 않았습니다' : '지도 안쪽을 누르세요')
@@ -900,6 +901,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'boltRod' ? '피뢰침을 세울 땅을 누르세요. 원 안에서 튄 번개를 모아 벼락을 부릅니다'
                 : mech.type === 'placeSwap' ? '자리를 바꿀 아군을 누르세요. 모스가 그 자리에 서며 주변의 적을 기절시킵니다'
                 : mech.type === 'study' ? '익힐 적을 누르세요. 그 종류에게 더 강해지고, 둘레의 같은 종류가 잠깐 멈칫합니다'
+                : mech.type === 'pour' ? '합칠 잔이나 물동이를 누르세요. 큰 몸을 누르면 나뉩니다'
                 : mech.type === 'wear' ? '갑옷을 입힐 아군을 누르세요. 이미 입은 병력을 누르면 갑옷이 내립니다'
                 : mech.type === 'coldRoom' ? `병력을 깨울 곳을 누르세요 (아군 주변). 잠든 ${coldOf(s).beds.length}기가 한꺼번에 깨어납니다`
                 : mech.type === 'mimic' ? `「${heardName(lastHeard(s))}」을 따라 할 곳을 누르세요 (세기 ${Math.round(mimicPower(s, mech, 'player') * 100)}%). 에테르는 들지 않습니다`

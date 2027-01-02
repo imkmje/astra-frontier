@@ -109,7 +109,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['presentArms', 'blindLight', 'coolant', 'treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['waterFall', 'presentArms', 'blindLight', 'coolant', 'treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'stomp', 'furrow', 'boltCall', 'boulder', 'javelin', 'boltStep', 'harpoonRain', 'twister', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -390,6 +390,10 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     }
     return { pos: c.pos, dir: 0 };
   }
+
+  // 7.0 얕은 여울 · 넘치는 잔 (플루비아): 맞붙은 아군이 여럿 모인 곳
+  const sh = sk.effects.find((e) => e.kind === 'shallows' || e.kind === 'brimming');
+  if (sh?.kind === 'shallows' || sh?.kind === 'brimming') { const c = densest(engaged(mine, foes), sh.radius * 0.85); return c && c.score >= 3 ? { pos: c.pos, dir: 0 } : null; }
 
   // 6.4 근무 교대 (바칸트): 맞붙은 아군이 여럿 모인 곳
   const rl = sk.effects.find((e) => e.kind === 'relief');

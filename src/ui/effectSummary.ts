@@ -29,6 +29,7 @@ const pc = (v: number) => (Math.abs(v) < 0.1 ? +(v * 100).toFixed(1) : Math.roun
 /** 수정자 하나 → "사거리 +12%" */
 export function modText(m: StatModifier): string {
   if (m.stat === 'drone') return `기계 병력마다 드론 +${m.value}`; // 볼코바
+  if (m.stat === 'inflow') return `${whoText(m)}흘러드는 회복 +${pc(m.value)}%p`;
   if (m.stat === 'rank') return `${whoText(m)}대열의 힘 +${pc(m.value)}%p`;
   if (m.stat === 'static') return `${whoText(m)}번개 피해 +${pc(m.value)}%p`;
   if (m.stat === 'nerveLink') return `곁의 병력과 이어질 때마다 받는 피해 -${pc(m.value)}%`; // 실라
@@ -82,6 +83,9 @@ function effectText(e: Effect): string {
     case 'comeHere': return `${e.sec}초 도발 · 모스 받는 피해 -${Math.round(e.guard * 100)}%`;
     case 'boulder': return `피해 ${e.damage} · 기절 ${e.stun}초 · 가림 ${e.sec}초`;
     case 'gatherUp': return `아군을 데려오고 ${Math.round(e.heal * 100)}% 회복`;
+    case 'waterFall': return `피해 ${e.damage} · 밀어냄`;
+    case 'shallows': return `적 ${Math.round(e.slow * 100)}% 느려짐 · 초당 ${Math.round(e.heal * 1000) / 10}% 회복 · ${e.sec}초`;
+    case 'brimming': return `큰 병력 보호막 ${Math.round(e.shield * 100)}% · 작은 병력 공격 속도 +${Math.round(e.speed * 100)}% · ${e.sec}초`;
     case 'presentArms': return `한 줄로 피해 ${e.damage}`;
     case 'relief': return `아군이 받는 피해 -${Math.round(e.cut * 100)}% · ${e.sec}초`;
     case 'blindLight': return `적 공격 절반 빗나감 · ${e.sec}초`;

@@ -1745,6 +1745,7 @@ export class Battle3D {
 
   private detectEvents(state: BattleState): void {
     const next = this.aliveNext; next.clear();
+    if (state.gone) for (const g of state.gone) this.hidden.add(g.uid); // 7.0 쓰러진 것이 아니라 합쳐지거나 실려 간 병력
     for (const u of state.units) {
       if (u.hp <= 0) continue;
       const def = unitById.get(u.defId);

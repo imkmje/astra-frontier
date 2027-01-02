@@ -46,6 +46,7 @@ export const FLIGHT: Readonly<Record<Id, Flight>> = {
   sl_webber: f('web', 'blob', 0.9), cd_trapper: f('web', 'blob', 0.7), ksh_trapper: f('web', 'blob', 0.7),
   mar_spout: f('water', 'blob', 1.4), mar_skiff: f('water', 'blob', 0.8),
   // 5.153 멀리까지 내려치는 거대한 적: 쏘아 보내지 않고 직접 닿는다
+  pl_jar: f('water'), pl_jarBig: f('water', undefined, 1.6), df_tideJar: f('water'), df_springBowl: f('water', undefined, 1.3),
   en_brood: { burst: 'stone', way: 'limb', paint: 0x4a3560 }, en_agwi: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x5a2226 }, cd_rootHeart: { burst: 'stone', way: 'limb', big: 1.7, paint: 0x3a2434 },
   en_sunHand: { burst: 'stone', way: 'ground', big: 1.5 },
   // 5.155 뿌리 채찍 · 갈고리 · 물줄기 · 얼음포
