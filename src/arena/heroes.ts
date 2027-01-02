@@ -880,11 +880,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rahun: {
     key: 'rahun', unitId: 'arah_hero', born: { style: 'tracer', speed: 0 }, name: '라훈', role: '멈추지 않는 창', cls: 'hunter', color: '#5fc8ff',
     blurb: '배와 배 사이를 뛰어다니는 급하고 밝은 젊은 전령. 달릴수록 강하지만 몸이 약합니다. 「달리는 기세」: 90만큼 걸을 때마다 기세가 하나씩 여덟까지 쌓이고, 하나마다 공격력이 3% 오릅니다. 1.5초 넘게 멈추면 0.5초마다 하나씩 식고, 묶이거나 발이 묶이면 바로 식기 시작합니다. 가득 차면 다음 평타에서 번개가 반경 200 안의 다른 적 하나에게 튀어 공격력의 50%만큼 피해를 줍니다. 가득 찬 채로 90을 더 걸으면 다시 튑니다.',
-    melee: true, hp: 1180, hpUp: 124, atk: 58, atkUp: 5.7, armor: 33, armorUp: 4, speed: 136, range: 98, atkCd: 0.72, lifesteal: 0, splash: 0, body: 10,
+    melee: true, hp: 1200, hpUp: 126, atk: 60, atkUp: 5.8, armor: 33, armorUp: 4, speed: 136, range: 98, atkCd: 0.72, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'javelin', icon: 'rh_javelin', name: '투창', desc: '번개를 두른 창을 던져 길 위의 적을 모두 꿰뚫고 2초 동안 30% 느리게 합니다. 영웅을 맞히면 기세가 가득 찹니다.', aim: 'dir', range: 420, size: 50, cd: 8, dmg: 118 },
       { id: 'boltstep', use: 'dash', icon: 'rh_step', name: '번개 걸음', desc: '고른 자리까지 한 걸음에 내달리며 길 위의 적에게 피해를 줍니다. 지나온 길에는 3초 동안 번개가 남아, 그 위의 적은 0.5초마다 처음 피해의 25%를 입고 25% 느려집니다. 발이 묶이면 쓸 수 없습니다.', aim: 'point', range: 330, size: 60, cd: 11, dmg: 88 },
-      { id: 'galedash', use: 'buff', icon: 'mech_rahun', name: '질주', desc: '3.5초 동안 이동 속도가 55% 빨라지고 적에게 막히지 않습니다. 스친 적은 피해를 입고 번개가 하나 쌓입니다. 번개는 여덟까지 쌓이고, 같은 적은 0.8초에 한 번만 셉니다. 다시 누르거나 시간이 다 되면 멈추면서 벼락이 쳐, 반경 150 안의 적에게 스친 피해의 160%를 주고 0.6초 동안 묶습니다. 번개 하나마다 벼락이 스친 피해의 45%씩 세집니다. 달리는 동안에도 평타와 다른 스킬을 쓸 수 있습니다.', aim: 'self', range: 150, size: 150, cd: 15, dmg: 36 },
+      { id: 'galedash', use: 'buff', icon: 'mech_rahun', name: '질주', desc: '3.5초 동안 이동 속도가 55% 빨라지고 적에게 막히지 않습니다. 스친 적은 피해를 입고 번개가 하나 쌓입니다. 번개는 여덟까지 쌓이고, 같은 적은 0.8초에 한 번만 셉니다. 다시 누르거나 시간이 다 되면 멈추면서 벼락이 쳐, 반경 150 안의 적에게 스친 피해의 160%를 주고 0.6초 동안 묶습니다. 번개 하나마다 벼락이 스친 피해의 45%씩 세집니다. 달리는 동안에도 평타와 다른 스킬을 쓸 수 있습니다.', aim: 'self', range: 150, size: 150, cd: 15, dmg: 38 },
       { id: 'thunderbody', use: 'mass', icon: 'ult_rahun', name: '벼락이 되어', desc: '번개로 흩어져 고른 자리의 반경 300 안에 있는 적 사이를 0.16초마다 열두 번 가로지르며 피해를 줍니다. 그동안 공격받지 않습니다. 맞은 적은 잠깐씩 묶이며, 한 적이 묶이는 시간은 모두 더해 1초까지입니다. 같은 적이 네 번째부터 입는 피해는 절반입니다. 끝나면 고른 자리에 내려앉아 반경 170 안의 적에게 한 번 피해의 2.4배를 줍니다. 질주하다가 쓰면 떠나는 자리에 벼락이 먼저 칩니다.', aim: 'point', range: 420, size: 300, cd: 82, dmg: 42, hits: 13 },
     ],
   },
