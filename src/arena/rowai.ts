@@ -22,7 +22,9 @@ export function rowAim(a: ArenaState, h: HeroSt, u: UnitState, s: ArenaSkill, v:
     // 어깨 맞대기: 병사 둘은 줄에 서야 한다. 적 포탑 아래로는 밀고 들어가지 않는다. 쫓길 때는 바싹 붙은 적을 밀어 떼어 놓는다
     case 'shoulderline': {
       if (marchOf(a, h) || t.d > 210) return null; const men = beside(a, h, u).filter((m) => isTroop(kindOf(a, m))).length;
-      if (fleeing) return t.d < 110 && men > 1 ? { ...t.u.pos } : null; const foes = near.filter((f) => f.d < 420).length; if (men < 2 || hp < 0.5 || v.tower && thin > 0.25 || foes > pals + 1 && thin > 0.3) return null; return { ...t.u.pos }; // 나아가는 동안에는 물러날 수 없으니, 적이 더 많으면 밀고 들어가지 않는다
+      if (fleeing) return t.d < 110 && men > 1 ? { ...t.u.pos } : null; const foes = near.filter((f) => f.d < 420).length; if (men < 2 || hp < 0.5 || v.tower && thin > 0.25 || foes > pals + 1 && thin > 0.3) return null;
+      // 곁의 우리 영웅이 치는 적을 밀어내면 도리어 살려 보낸다: 우리 편이 쫓길 때 떼어 놓거나, 곁에 우리 영웅이 없을 때만 민다
+      const saved = a.heroes.some((o) => { const m = o !== h && o.side === h.side ? bodyOf(a, o) : null; return !!m && m.hp < m.stats.maxHp * 0.5 && a.b.time - o.lastHurt < 1.2 && dist(m.pos, t.u.pos) < 190; }); if (pals && !saved) return null; return { ...t.u.pos }; // 나아가는 동안에는 물러날 수 없으니, 적이 더 많으면 밀고 들어가지 않는다
     }
     // 이랑 갈기: 한 줄로 가장 많이 꿰는 쪽
     case 'plowground': {
